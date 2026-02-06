@@ -1,7 +1,7 @@
-import { auth } from '@/auth';
-import { prisma } from '@/lib/db/prisma';
-import { NextResponse } from 'next/server';
-import { AgentAction, ChannelType } from '@prisma/client';
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { NextResponse } from "next/server";
+import { AgentAction, ChannelType } from "@prisma/client";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // GET - Get agent statistics
@@ -10,7 +10,7 @@ import { AgentAction, ChannelType } from '@prisma/client';
 export async function GET() {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   try {
@@ -41,21 +41,21 @@ export async function GET() {
     ] = await Promise.all([
       // Count by status
       prisma.agentActionHistory.groupBy({
-        by: ['status'],
+        by: ["status"],
         where: { agentSettingsId: settings.id },
         _count: { status: true },
       }),
 
       // Breakdown by action and status
       prisma.agentActionHistory.groupBy({
-        by: ['action', 'status'],
+        by: ["action", "status"],
         where: { agentSettingsId: settings.id },
         _count: true,
       }),
 
       // Breakdown by platform and status
       prisma.agentActionHistory.groupBy({
-        by: ['platform', 'status'],
+        by: ["platform", "status"],
         where: { agentSettingsId: settings.id },
         _count: true,
       }),
@@ -71,7 +71,7 @@ export async function GET() {
       prisma.agentActionHistory.count({
         where: {
           agentSettingsId: settings.id,
-          status: 'APPROVED',
+          status: "APPROVED",
           wasModified: true,
         },
       }),
@@ -80,7 +80,7 @@ export async function GET() {
       prisma.agentActionHistory.count({
         where: {
           agentSettingsId: settings.id,
-          status: { in: ['APPROVED', 'AUTO'] },
+          status: { in: ["APPROVED", "AUTO"] },
           undoneAt: { not: null },
         },
       }),
@@ -110,12 +110,12 @@ export async function GET() {
 
     // Process status counts
     const statusCountMap = new Map(
-      statusCounts.map((s) => [s.status, s._count.status])
+      statusCounts.map((s) => [s.status, s._count.status]),
     );
     const totalActionsProposed = aggregates._count;
-    const totalActionsApproved = statusCountMap.get('APPROVED') ?? 0;
-    const totalActionsRejected = statusCountMap.get('REJECTED') ?? 0;
-    const totalActionsAuto = statusCountMap.get('AUTO') ?? 0;
+    const totalActionsApproved = statusCountMap.get("APPROVED") ?? 0;
+    const totalActionsRejected = statusCountMap.get("REJECTED") ?? 0;
+    const totalActionsAuto = statusCountMap.get("AUTO") ?? 0;
 
     // Calculate rates
     const approvedOrAutoCount = totalActionsApproved + totalActionsAuto;
@@ -140,18 +140,18 @@ export async function GET() {
       {} as Record<
         AgentAction,
         { proposed: number; approved: number; rejected: number; auto: number }
-      >
+      >,
     );
 
     for (const item of actionStatusBreakdown) {
       const actionStats = byAction[item.action];
       if (actionStats) {
         actionStats.proposed += item._count;
-        if (item.status === 'APPROVED') {
+        if (item.status === "APPROVED") {
           actionStats.approved = item._count;
-        } else if (item.status === 'REJECTED') {
+        } else if (item.status === "REJECTED") {
           actionStats.rejected = item._count;
-        } else if (item.status === 'AUTO') {
+        } else if (item.status === "AUTO") {
           actionStats.auto = item._count;
         }
       }
@@ -166,7 +166,7 @@ export async function GET() {
       {} as Record<
         ChannelType,
         { proposed: number; approved: number; rejected: number }
-      >
+      >,
     );
 
     for (const item of platformStatusBreakdown) {
@@ -174,9 +174,9 @@ export async function GET() {
       const platformStats = byPlatform[item.platform];
       if (platformStats) {
         platformStats.proposed += item._count;
-        if (item.status === 'APPROVED') {
+        if (item.status === "APPROVED") {
           platformStats.approved = item._count;
-        } else if (item.status === 'REJECTED') {
+        } else if (item.status === "REJECTED") {
           platformStats.rejected = item._count;
         }
       }
@@ -200,10 +200,10 @@ export async function GET() {
 
     return NextResponse.json({ stats });
   } catch (error) {
-    console.error('Failed to get agent stats:', error);
+    console.error("Failed to get agent stats:", error);
     return NextResponse.json(
-      { error: 'Failed to get agent stats' },
-      { status: 500 }
+      { error: "Failed to get agent stats" },
+      { status: 500 },
     );
   }
 }
@@ -217,7 +217,7 @@ function getEmptyStats() {
     {} as Record<
       AgentAction,
       { proposed: number; approved: number; rejected: number; auto: number }
-    >
+    >,
   );
 
   const byPlatform = Object.values(ChannelType).reduce(
@@ -228,7 +228,7 @@ function getEmptyStats() {
     {} as Record<
       ChannelType,
       { proposed: number; approved: number; rejected: number }
-    >
+    >,
   );
 
   return {

@@ -5,7 +5,7 @@
  * to ensure sensitive data is never sent to the LLM layer.
  */
 
-import type { CompositionContext, RecipientState } from '../world-model/types';
+import type { CompositionContext, RecipientState } from "../world-model/types";
 
 // =============================================================================
 // PII TYPE DEFINITIONS
@@ -13,17 +13,17 @@ import type { CompositionContext, RecipientState } from '../world-model/types';
 
 /** Types of PII that can be detected */
 export type PIIType =
-  | 'email'
-  | 'phone'
-  | 'ssn'
-  | 'creditCard'
-  | 'ipAddress'
-  | 'physicalAddress'
-  | 'dateOfBirth'
-  | 'accountNumber'
-  | 'apiKey'
-  | 'passport'
-  | 'driverLicense';
+  | "email"
+  | "phone"
+  | "ssn"
+  | "creditCard"
+  | "ipAddress"
+  | "physicalAddress"
+  | "dateOfBirth"
+  | "accountNumber"
+  | "apiKey"
+  | "passport"
+  | "driverLicense";
 
 /** Result of PII detection scan */
 export interface PIIDetectionResult {
@@ -128,125 +128,125 @@ export const PII_PATTERNS: Record<PIIType, RegExp> = {
  */
 const SENSITIVE_FIELD_NAMES = new Set([
   // Authentication
-  'password',
-  'passwd',
-  'pwd',
-  'secret',
-  'token',
-  'apikey',
-  'api_key',
-  'apiKey',
-  'accesstoken',
-  'access_token',
-  'accessToken',
-  'refreshtoken',
-  'refresh_token',
-  'refreshToken',
-  'bearer',
-  'auth',
-  'authorization',
-  'credentials',
-  'privatekey',
-  'private_key',
-  'privateKey',
+  "password",
+  "passwd",
+  "pwd",
+  "secret",
+  "token",
+  "apikey",
+  "api_key",
+  "apiKey",
+  "accesstoken",
+  "access_token",
+  "accessToken",
+  "refreshtoken",
+  "refresh_token",
+  "refreshToken",
+  "bearer",
+  "auth",
+  "authorization",
+  "credentials",
+  "privatekey",
+  "private_key",
+  "privateKey",
 
   // Personal identification
-  'ssn',
-  'socialsecurity',
-  'social_security',
-  'socialSecurity',
-  'socialsecuritynumber',
-  'social_security_number',
-  'socialSecurityNumber',
-  'taxid',
-  'tax_id',
-  'taxId',
-  'ein',
-  'tin',
-  'passport',
-  'passportnumber',
-  'passport_number',
-  'passportNumber',
-  'driverslicense',
-  'drivers_license',
-  'driversLicense',
-  'licensenumber',
-  'license_number',
-  'licenseNumber',
+  "ssn",
+  "socialsecurity",
+  "social_security",
+  "socialSecurity",
+  "socialsecuritynumber",
+  "social_security_number",
+  "socialSecurityNumber",
+  "taxid",
+  "tax_id",
+  "taxId",
+  "ein",
+  "tin",
+  "passport",
+  "passportnumber",
+  "passport_number",
+  "passportNumber",
+  "driverslicense",
+  "drivers_license",
+  "driversLicense",
+  "licensenumber",
+  "license_number",
+  "licenseNumber",
 
   // Financial
-  'creditcard',
-  'credit_card',
-  'creditCard',
-  'cardnumber',
-  'card_number',
-  'cardNumber',
-  'cvv',
-  'cvc',
-  'cvv2',
-  'securitycode',
-  'security_code',
-  'securityCode',
-  'accountnumber',
-  'account_number',
-  'accountNumber',
-  'routingnumber',
-  'routing_number',
-  'routingNumber',
-  'bankaccount',
-  'bank_account',
-  'bankAccount',
-  'iban',
-  'swift',
-  'bic',
+  "creditcard",
+  "credit_card",
+  "creditCard",
+  "cardnumber",
+  "card_number",
+  "cardNumber",
+  "cvv",
+  "cvc",
+  "cvv2",
+  "securitycode",
+  "security_code",
+  "securityCode",
+  "accountnumber",
+  "account_number",
+  "accountNumber",
+  "routingnumber",
+  "routing_number",
+  "routingNumber",
+  "bankaccount",
+  "bank_account",
+  "bankAccount",
+  "iban",
+  "swift",
+  "bic",
 
   // Personal data
-  'dob',
-  'dateofbirth',
-  'date_of_birth',
-  'dateOfBirth',
-  'birthdate',
-  'birth_date',
-  'birthDate',
-  'age',
-  'gender',
-  'race',
-  'ethnicity',
-  'religion',
-  'sexualorientation',
-  'sexual_orientation',
-  'sexualOrientation',
+  "dob",
+  "dateofbirth",
+  "date_of_birth",
+  "dateOfBirth",
+  "birthdate",
+  "birth_date",
+  "birthDate",
+  "age",
+  "gender",
+  "race",
+  "ethnicity",
+  "religion",
+  "sexualorientation",
+  "sexual_orientation",
+  "sexualOrientation",
 
   // Contact (when used in certain contexts)
-  'phonenumber',
-  'phone_number',
-  'phoneNumber',
-  'mobilenumber',
-  'mobile_number',
-  'mobileNumber',
-  'homeaddress',
-  'home_address',
-  'homeAddress',
-  'streetaddress',
-  'street_address',
-  'streetAddress',
+  "phonenumber",
+  "phone_number",
+  "phoneNumber",
+  "mobilenumber",
+  "mobile_number",
+  "mobileNumber",
+  "homeaddress",
+  "home_address",
+  "homeAddress",
+  "streetaddress",
+  "street_address",
+  "streetAddress",
 
   // Medical
-  'medicalrecord',
-  'medical_record',
-  'medicalRecord',
-  'healthrecord',
-  'health_record',
-  'healthRecord',
-  'diagnosis',
-  'prescription',
-  'insurance',
-  'insuranceid',
-  'insurance_id',
-  'insuranceId',
-  'memberId',
-  'member_id',
-  'memberid',
+  "medicalrecord",
+  "medical_record",
+  "medicalRecord",
+  "healthrecord",
+  "health_record",
+  "healthRecord",
+  "diagnosis",
+  "prescription",
+  "insurance",
+  "insuranceid",
+  "insurance_id",
+  "insuranceId",
+  "memberId",
+  "member_id",
+  "memberid",
 ]);
 
 // =============================================================================
@@ -260,7 +260,7 @@ const SENSITIVE_FIELD_NAMES = new Set([
  * @returns Detection result with positions and types of detected PII
  */
 export function detectPII(text: string): PIIDetectionResult {
-  const positions: PIIDetectionResult['positions'] = [];
+  const positions: PIIDetectionResult["positions"] = [];
   const detectedTypes = new Set<PIIType>();
 
   for (const [type, pattern] of Object.entries(PII_PATTERNS) as [
@@ -306,39 +306,39 @@ export function detectPII(text: string): PIIDetectionResult {
  */
 function isValidPIIMatch(type: PIIType, match: string): boolean {
   switch (type) {
-    case 'ssn': {
+    case "ssn": {
       // Validate SSN format: not all same digits, not sequential
-      const digits = match.replace(/[-\s]/g, '');
+      const digits = match.replace(/[-\s]/g, "");
       if (digits.length !== 9) return false;
       if (/^(\d)\1{8}$/.test(digits)) return false; // All same digit
-      if (digits === '123456789') return false; // Sequential
+      if (digits === "123456789") return false; // Sequential
       // Valid SSN first digit cannot be 9
-      if (digits.startsWith('9')) return false;
+      if (digits.startsWith("9")) return false;
       return true;
     }
 
-    case 'creditCard': {
+    case "creditCard": {
       // Validate using Luhn algorithm
-      const digits = match.replace(/[-\s]/g, '');
+      const digits = match.replace(/[-\s]/g, "");
       return isValidLuhn(digits);
     }
 
-    case 'phone': {
+    case "phone": {
       // Ensure phone has enough digits (at least 10)
-      const digits = match.replace(/\D/g, '');
+      const digits = match.replace(/\D/g, "");
       return digits.length >= 10;
     }
 
-    case 'ipAddress': {
+    case "ipAddress": {
       // Already validated by regex, but double-check octets
-      const parts = match.split('.');
+      const parts = match.split(".");
       return parts.every((part) => {
         const num = parseInt(part, 10);
         return num >= 0 && num <= 255;
       });
     }
 
-    case 'apiKey': {
+    case "apiKey": {
       // Ensure sufficient length for meaningful keys
       return match.length >= 20;
     }
@@ -386,11 +386,11 @@ function isValidLuhn(digits: string): boolean {
  * @returns Filtered array with no overlaps
  */
 function removeOverlappingMatches(
-  positions: PIIDetectionResult['positions']
-): PIIDetectionResult['positions'] {
+  positions: PIIDetectionResult["positions"],
+): PIIDetectionResult["positions"] {
   if (positions.length === 0) return positions;
 
-  const result: PIIDetectionResult['positions'] = [];
+  const result: PIIDetectionResult["positions"] = [];
   let current = positions[0];
 
   for (let i = 1; i < positions.length; i++) {
@@ -451,7 +451,7 @@ export function redactPII(text: string): RedactionResult {
  * @returns The redacted context and list of redacted field types
  */
 export function redactCompositionContext(
-  context: CompositionContext
+  context: CompositionContext,
 ): CompositionRedactionResult {
   const redactedFields: string[] = [];
 
@@ -489,7 +489,7 @@ export function redactCompositionContext(
  * @returns Privacy-safe summary and list of redacted field types
  */
 export function redactRecipientData(
-  recipients: Map<string, RecipientState>
+  recipients: Map<string, RecipientState>,
 ): RecipientRedactionResult {
   const redactedFields: string[] = [];
   const summaries: string[] = [];
@@ -526,14 +526,14 @@ export function redactRecipientData(
       parts.push(`  Avg response: ~${hours}h`);
     }
 
-    summaries.push(parts.join('\n'));
+    summaries.push(parts.join("\n"));
   }
 
   // Deduplicate redacted fields
   const uniqueRedactedFields = Array.from(new Set(redactedFields));
 
   return {
-    summary: summaries.join('\n\n'),
+    summary: summaries.join("\n\n"),
     redactedFields: uniqueRedactedFields,
   };
 }
@@ -546,7 +546,7 @@ export function redactRecipientData(
  */
 export function isSensitiveField(fieldName: string): boolean {
   // Normalize the field name for comparison
-  const normalized = fieldName.toLowerCase().replace(/[-_\s]/g, '');
+  const normalized = fieldName.toLowerCase().replace(/[-_\s]/g, "");
   return SENSITIVE_FIELD_NAMES.has(normalized);
 }
 
@@ -557,12 +557,12 @@ export function isSensitiveField(fieldName: string): boolean {
  * @returns The redacted object and list of redacted field types
  */
 export function redactObjectPII<T extends Record<string, unknown>>(
-  obj: T
+  obj: T,
 ): { obj: T; redactedFields: string[] } {
   const redactedFields: string[] = [];
 
   function processValue(value: unknown): unknown {
-    if (typeof value === 'string') {
+    if (typeof value === "string") {
       const result = redactPII(value);
       redactedFields.push(...result.redactedFields);
       return result.text;
@@ -572,7 +572,7 @@ export function redactObjectPII<T extends Record<string, unknown>>(
       return value.map(processValue);
     }
 
-    if (value !== null && typeof value === 'object') {
+    if (value !== null && typeof value === "object") {
       const result: Record<string, unknown> = {};
       for (const [key, val] of Object.entries(value)) {
         result[key] = processValue(val);
@@ -624,17 +624,17 @@ export function getSensitivityLevel(types: PIIType[]): 0 | 1 | 2 | 3 {
 
   // Critical: Financial or identity theft risk
   const criticalTypes: PIIType[] = [
-    'ssn',
-    'creditCard',
-    'accountNumber',
-    'apiKey',
-    'passport',
-    'driverLicense',
+    "ssn",
+    "creditCard",
+    "accountNumber",
+    "apiKey",
+    "passport",
+    "driverLicense",
   ];
   if (types.some((t) => criticalTypes.includes(t))) return 3;
 
   // High: Personal identification
-  const highTypes: PIIType[] = ['dateOfBirth', 'physicalAddress'];
+  const highTypes: PIIType[] = ["dateOfBirth", "physicalAddress"];
   if (types.some((t) => highTypes.includes(t))) return 2;
 
   // Medium: Contact information

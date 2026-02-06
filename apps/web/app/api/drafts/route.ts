@@ -1,31 +1,40 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/auth';
-import { prisma } from '@/lib/db/prisma';
-import { GmailClient } from '@/lib/integrations/gmail/client';
-import { ChannelType } from '@prisma/client';
-import { z } from 'zod';
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { GmailClient } from "@/lib/integrations/gmail/client";
+import { ChannelType } from "@prisma/client";
+import { z } from "zod";
 
 // Validates comma-separated email addresses
 const commaSeparatedEmails = z.string().refine(
   (val) => {
     if (!val.trim()) return false;
-    const emails = val.split(',').map((e) => e.trim()).filter(Boolean);
+    const emails = val
+      .split(",")
+      .map((e) => e.trim())
+      .filter(Boolean);
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     return emails.length > 0 && emails.every((email) => emailRegex.test(email));
   },
-  { message: 'Invalid email address(es)' }
+  { message: "Invalid email address(es)" },
 );
 
 // Optional comma-separated emails (empty string or valid emails)
-const optionalCommaSeparatedEmails = z.string().refine(
-  (val) => {
-    if (!val || !val.trim()) return true;
-    const emails = val.split(',').map((e) => e.trim()).filter(Boolean);
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emails.every((email) => emailRegex.test(email));
-  },
-  { message: 'Invalid email address(es)' }
-).optional();
+const optionalCommaSeparatedEmails = z
+  .string()
+  .refine(
+    (val) => {
+      if (!val || !val.trim()) return true;
+      const emails = val
+        .split(",")
+        .map((e) => e.trim())
+        .filter(Boolean);
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      return emails.every((email) => emailRegex.test(email));
+    },
+    { message: "Invalid email address(es)" },
+  )
+  .optional();
 
 // Schema for creating a draft
 const createDraftSchema = z.object({
@@ -42,7 +51,7 @@ export async function GET(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     // Check for Gmail channel
@@ -55,14 +64,17 @@ export async function GET(request: NextRequest) {
     });
 
     if (!channel) {
-      return NextResponse.json({ error: 'Gmail not connected' }, { status: 400 });
+      return NextResponse.json(
+        { error: "Gmail not connected" },
+        { status: 400 },
+      );
     }
 
     // Parse query params
     const { searchParams } = new URL(request.url);
     const maxResults = Math.min(
-      parseInt(searchParams.get('limit') || '20', 10),
-      100
+      parseInt(searchParams.get("limit") || "20", 10),
+      100,
     );
 
     const client = new GmailClient(session.user.id);
@@ -76,10 +88,10 @@ export async function GET(request: NextRequest) {
           const msg = fullDraft.message;
           return {
             id: fullDraft.id,
-            to: msg.to || '',
+            to: msg.to || "",
             cc: msg.cc,
-            subject: msg.subject || '',
-            body: msg.body || '',
+            subject: msg.subject || "",
+            body: msg.body || "",
             createdAt: msg.date.toISOString(),
             updatedAt: msg.date.toISOString(),
           };
@@ -87,18 +99,22 @@ export async function GET(request: NextRequest) {
           // Skip drafts that fail to load
           return null;
         }
-      })
+      }),
     );
 
     // Filter out nulls from failed fetches
-    const validDrafts = drafts.filter((d): d is NonNullable<typeof d> => d !== null);
+    const validDrafts = drafts.filter(
+      (d): d is NonNullable<typeof d> => d !== null,
+    );
 
     return NextResponse.json({ drafts: validDrafts });
   } catch (error) {
-    console.error('Drafts list error:', error);
+    console.error("Drafts list error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Failed to list drafts' },
-      { status: 500 }
+      {
+        error: error instanceof Error ? error.message : "Failed to list drafts",
+      },
+      { status: 500 },
     );
   }
 }
@@ -108,7 +124,7 @@ export async function POST(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     // Check for Gmail channel
@@ -121,7 +137,10 @@ export async function POST(request: NextRequest) {
     });
 
     if (!channel) {
-      return NextResponse.json({ error: 'Gmail not connected' }, { status: 400 });
+      return NextResponse.json(
+        { error: "Gmail not connected" },
+        { status: 400 },
+      );
     }
 
     const body = await request.json();
@@ -129,8 +148,8 @@ export async function POST(request: NextRequest) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        { error: 'Invalid request', details: parsed.error.errors },
-        { status: 400 }
+        { error: "Invalid request", details: parsed.error.errors },
+        { status: 400 },
       );
     }
 
@@ -143,15 +162,18 @@ export async function POST(request: NextRequest) {
         cc: parsed.data.cc,
         bcc: parsed.data.bcc,
         htmlBody: parsed.data.htmlBody,
-      }
+      },
     );
 
     return NextResponse.json({ success: true, draftId });
   } catch (error) {
-    console.error('Draft create error:', error);
+    console.error("Draft create error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Failed to create draft' },
-      { status: 500 }
+      {
+        error:
+          error instanceof Error ? error.message : "Failed to create draft",
+      },
+      { status: 500 },
     );
   }
 }

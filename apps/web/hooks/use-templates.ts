@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback } from 'react';
-import { HOOK_ERROR_CODES } from './error-codes';
+import { useState, useEffect, useCallback } from "react";
+import { HOOK_ERROR_CODES } from "./error-codes";
 
 /**
  * Template/Snippet type from the API
@@ -109,13 +109,10 @@ interface UseTemplatesResult {
  * // Track usage when template is used
  * await trackUsage(template.id);
  */
-export function useTemplates(options: UseTemplatesOptions = {}): UseTemplatesResult {
-  const {
-    category,
-    search,
-    includeTeam = true,
-    autoFetch = true,
-  } = options;
+export function useTemplates(
+  options: UseTemplatesOptions = {},
+): UseTemplatesResult {
+  const { category, search, includeTeam = true, autoFetch = true } = options;
 
   const [state, setState] = useState<TemplatesState>({
     templates: [],
@@ -135,11 +132,11 @@ export function useTemplates(options: UseTemplatesOptions = {}): UseTemplatesRes
 
     try {
       const params = new URLSearchParams();
-      if (category) params.set('category', category);
-      if (search) params.set('search', search);
-      if (!includeTeam) params.set('includeTeam', 'false');
+      if (category) params.set("category", category);
+      if (search) params.set("search", search);
+      if (!includeTeam) params.set("includeTeam", "false");
 
-      const url = `/api/snippets${params.toString() ? `?${params}` : ''}`;
+      const url = `/api/snippets${params.toString() ? `?${params}` : ""}`;
       const response = await fetch(url);
       const data = await response.json();
 
@@ -155,78 +152,98 @@ export function useTemplates(options: UseTemplatesOptions = {}): UseTemplatesRes
         canCreate: data.canCreate ?? true,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : HOOK_ERROR_CODES.TEMPLATES.FETCH_FAILED);
+      setError(
+        err instanceof Error
+          ? err.message
+          : HOOK_ERROR_CODES.TEMPLATES.FETCH_FAILED,
+      );
     } finally {
       setIsLoading(false);
     }
   }, [category, search, includeTeam]);
 
   // Create a new template
-  const createTemplate = useCallback(async (input: CreateTemplateInput): Promise<Template> => {
-    setIsSaving(true);
-    setError(null);
+  const createTemplate = useCallback(
+    async (input: CreateTemplateInput): Promise<Template> => {
+      setIsSaving(true);
+      setError(null);
 
-    try {
-      const response = await fetch('/api/snippets', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(input),
-      });
-      const data = await response.json();
+      try {
+        const response = await fetch("/api/snippets", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(input),
+        });
+        const data = await response.json();
 
-      if (!response.ok) {
-        if (data.code === 'LIMIT_REACHED') {
-          throw new Error(HOOK_ERROR_CODES.TEMPLATES.LIMIT_REACHED);
+        if (!response.ok) {
+          if (data.code === "LIMIT_REACHED") {
+            throw new Error(HOOK_ERROR_CODES.TEMPLATES.LIMIT_REACHED);
+          }
+          if (response.status === 409) {
+            throw new Error(HOOK_ERROR_CODES.TEMPLATES.SHORTCUT_EXISTS);
+          }
+          throw new Error(
+            data.error || HOOK_ERROR_CODES.TEMPLATES.CREATE_FAILED,
+          );
         }
-        if (response.status === 409) {
-          throw new Error(HOOK_ERROR_CODES.TEMPLATES.SHORTCUT_EXISTS);
-        }
-        throw new Error(data.error || HOOK_ERROR_CODES.TEMPLATES.CREATE_FAILED);
+
+        // Refetch to get updated list and counts
+        await fetchTemplates();
+        return data.snippet;
+      } catch (err) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : HOOK_ERROR_CODES.TEMPLATES.CREATE_FAILED;
+        setError(message);
+        throw err;
+      } finally {
+        setIsSaving(false);
       }
-
-      // Refetch to get updated list and counts
-      await fetchTemplates();
-      return data.snippet;
-    } catch (err) {
-      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.TEMPLATES.CREATE_FAILED;
-      setError(message);
-      throw err;
-    } finally {
-      setIsSaving(false);
-    }
-  }, [fetchTemplates]);
+    },
+    [fetchTemplates],
+  );
 
   // Update an existing template
-  const updateTemplate = useCallback(async (id: string, input: UpdateTemplateInput): Promise<Template> => {
-    setIsSaving(true);
-    setError(null);
+  const updateTemplate = useCallback(
+    async (id: string, input: UpdateTemplateInput): Promise<Template> => {
+      setIsSaving(true);
+      setError(null);
 
-    try {
-      const response = await fetch(`/api/snippets/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(input),
-      });
-      const data = await response.json();
+      try {
+        const response = await fetch(`/api/snippets/${id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(input),
+        });
+        const data = await response.json();
 
-      if (!response.ok) {
-        if (response.status === 409) {
-          throw new Error(HOOK_ERROR_CODES.TEMPLATES.SHORTCUT_EXISTS);
+        if (!response.ok) {
+          if (response.status === 409) {
+            throw new Error(HOOK_ERROR_CODES.TEMPLATES.SHORTCUT_EXISTS);
+          }
+          throw new Error(
+            data.error || HOOK_ERROR_CODES.TEMPLATES.UPDATE_FAILED,
+          );
         }
-        throw new Error(data.error || HOOK_ERROR_CODES.TEMPLATES.UPDATE_FAILED);
-      }
 
-      // Refetch to get updated list
-      await fetchTemplates();
-      return data.snippet;
-    } catch (err) {
-      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.TEMPLATES.UPDATE_FAILED;
-      setError(message);
-      throw err;
-    } finally {
-      setIsSaving(false);
-    }
-  }, [fetchTemplates]);
+        // Refetch to get updated list
+        await fetchTemplates();
+        return data.snippet;
+      } catch (err) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : HOOK_ERROR_CODES.TEMPLATES.UPDATE_FAILED;
+        setError(message);
+        throw err;
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [fetchTemplates],
+  );
 
   // Delete a template
   const deleteTemplate = useCallback(async (id: string): Promise<boolean> => {
@@ -235,7 +252,7 @@ export function useTemplates(options: UseTemplatesOptions = {}): UseTemplatesRes
 
     try {
       const response = await fetch(`/api/snippets/${id}`, {
-        method: 'DELETE',
+        method: "DELETE",
       });
       const data = await response.json();
 
@@ -253,7 +270,10 @@ export function useTemplates(options: UseTemplatesOptions = {}): UseTemplatesRes
 
       return true;
     } catch (err) {
-      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.TEMPLATES.DELETE_FAILED;
+      const message =
+        err instanceof Error
+          ? err.message
+          : HOOK_ERROR_CODES.TEMPLATES.DELETE_FAILED;
       setError(message);
       throw err;
     } finally {
@@ -265,11 +285,11 @@ export function useTemplates(options: UseTemplatesOptions = {}): UseTemplatesRes
   const trackUsage = useCallback(async (id: string): Promise<void> => {
     try {
       const response = await fetch(`/api/snippets/${id}`, {
-        method: 'POST',
+        method: "POST",
       });
 
       if (!response.ok) {
-        console.error('[useTemplates] Failed to track usage');
+        console.error("[useTemplates] Failed to track usage");
       }
 
       // Update local state with new usage count
@@ -278,35 +298,40 @@ export function useTemplates(options: UseTemplatesOptions = {}): UseTemplatesRes
         setState((prev) => ({
           ...prev,
           templates: prev.templates.map((t) =>
-            t.id === id ? { ...t, usageCount: data.usageCount } : t
+            t.id === id ? { ...t, usageCount: data.usageCount } : t,
           ),
         }));
       }
     } catch (err) {
       // Don't throw - usage tracking is non-critical
-      console.error('[useTemplates] Usage tracking error:', err);
+      console.error("[useTemplates] Usage tracking error:", err);
     }
   }, []);
 
   // Get template by shortcut
-  const getByShortcut = useCallback(async (shortcut: string): Promise<Template | null> => {
-    try {
-      const response = await fetch(`/api/snippets/by-shortcut?s=${encodeURIComponent(shortcut)}`);
+  const getByShortcut = useCallback(
+    async (shortcut: string): Promise<Template | null> => {
+      try {
+        const response = await fetch(
+          `/api/snippets/by-shortcut?s=${encodeURIComponent(shortcut)}`,
+        );
 
-      if (response.status === 404) {
+        if (response.status === 404) {
+          return null;
+        }
+
+        if (!response.ok) {
+          return null;
+        }
+
+        const data = await response.json();
+        return data.snippet || null;
+      } catch {
         return null;
       }
-
-      if (!response.ok) {
-        return null;
-      }
-
-      const data = await response.json();
-      return data.snippet || null;
-    } catch {
-      return null;
-    }
-  }, []);
+    },
+    [],
+  );
 
   // Load templates on mount
   useEffect(() => {

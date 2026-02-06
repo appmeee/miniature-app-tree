@@ -1,19 +1,22 @@
-'use client';
+"use client";
 
-import * as React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import * as React from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   format,
   differenceInSeconds,
   differenceInMinutes,
   differenceInHours,
   differenceInDays,
-} from 'date-fns';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { cn } from '@/lib/utils';
-import { useTranslation } from '@/lib/i18n/context';
-import { useScheduledMessages, type ScheduledMessage } from '@/hooks/use-scheduled-messages';
+} from "date-fns";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
+import { useTranslation } from "@/lib/i18n/context";
+import {
+  useScheduledMessages,
+  type ScheduledMessage,
+} from "@/hooks/use-scheduled-messages";
 
 // Icons
 function ClockIcon({ className }: { className?: string }) {
@@ -179,7 +182,7 @@ function formatCountdown(targetDate: Date, nowTimestamp: number): string {
   const diffInSeconds = differenceInSeconds(targetDate, now);
 
   if (diffInSeconds <= 0) {
-    return 'Sending now...';
+    return "Sending now...";
   }
 
   const days = differenceInDays(targetDate, now);
@@ -200,40 +203,41 @@ function formatCountdown(targetDate: Date, nowTimestamp: number): string {
 }
 
 // Status badge component
-function StatusBadge({ status }: { status: ScheduledMessage['status'] }) {
+function StatusBadge({ status }: { status: ScheduledMessage["status"] }) {
   const { t } = useTranslation();
 
   const statusConfig = {
     PENDING: {
-      variant: 'secondary' as const,
+      variant: "secondary" as const,
       icon: <ClockIcon className="w-3 h-3" />,
-      label: t('scheduled.status.pending'),
-      className: 'bg-brand-500/10 text-brand-500 border-brand-500/20',
+      label: t("scheduled.status.pending"),
+      className: "bg-brand-500/10 text-brand-500 border-brand-500/20",
     },
     SENT: {
-      variant: 'default' as const,
+      variant: "default" as const,
       icon: <CheckCircleIcon className="w-3 h-3" />,
-      label: t('scheduled.status.sent'),
-      className: 'bg-semantic-success/10 text-semantic-success border-semantic-success/20',
+      label: t("scheduled.status.sent"),
+      className:
+        "bg-semantic-success/10 text-semantic-success border-semantic-success/20",
     },
     CANCELLED: {
-      variant: 'outline' as const,
+      variant: "outline" as const,
       icon: <XCircleIcon className="w-3 h-3" />,
-      label: t('scheduled.status.cancelled'),
-      className: 'bg-muted text-muted-foreground border-border',
+      label: t("scheduled.status.cancelled"),
+      className: "bg-muted text-muted-foreground border-border",
     },
     FAILED: {
-      variant: 'destructive' as const,
+      variant: "destructive" as const,
       icon: <AlertCircleIcon className="w-3 h-3" />,
-      label: t('scheduled.status.failed'),
-      className: 'bg-destructive/10 text-destructive border-destructive/20',
+      label: t("scheduled.status.failed"),
+      className: "bg-destructive/10 text-destructive border-destructive/20",
     },
   };
 
   const config = statusConfig[status];
 
   return (
-    <Badge className={cn('gap-1 font-medium', config.className)}>
+    <Badge className={cn("gap-1 font-medium", config.className)}>
       {config.icon}
       {config.label}
     </Badge>
@@ -245,7 +249,7 @@ function Countdown({ scheduledAt }: { scheduledAt: string }) {
   const now = React.useContext(SharedClockContext);
   const countdown = React.useMemo(
     () => formatCountdown(new Date(scheduledAt), now),
-    [scheduledAt, now]
+    [scheduledAt, now],
   );
 
   return (
@@ -277,13 +281,13 @@ function ScheduledMessageCard({
     try {
       await onCancel(message.id);
     } catch (error) {
-      console.error('Failed to cancel:', error);
+      console.error("Failed to cancel:", error);
     } finally {
       setCancelling(false);
     }
   };
 
-  const isPending = message.status === 'PENDING';
+  const isPending = message.status === "PENDING";
   const scheduledDate = new Date(message.scheduledAt);
 
   return (
@@ -293,11 +297,11 @@ function ScheduledMessageCard({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
       className={cn(
-        'p-4 rounded-xl border transition-all duration-200',
-        'bg-card hover:bg-card/80',
+        "p-4 rounded-xl border transition-all duration-200",
+        "bg-card hover:bg-card/80",
         isPending
-          ? 'border-brand-500/20 hover:border-brand-500/40'
-          : 'border-border/50 hover:border-border'
+          ? "border-brand-500/20 hover:border-brand-500/40"
+          : "border-border/50 hover:border-border",
       )}
     >
       {/* Header */}
@@ -305,14 +309,14 @@ function ScheduledMessageCard({
         <div className="flex items-center gap-2">
           <div
             className={cn(
-              'p-2 rounded-lg',
-              isPending ? 'bg-brand-500/10' : 'bg-muted'
+              "p-2 rounded-lg",
+              isPending ? "bg-brand-500/10" : "bg-muted",
             )}
           >
             <MailIcon
               className={cn(
-                'w-4 h-4',
-                isPending ? 'text-brand-500' : 'text-muted-foreground'
+                "w-4 h-4",
+                isPending ? "text-brand-500" : "text-muted-foreground",
               )}
             />
           </div>
@@ -322,8 +326,8 @@ function ScheduledMessageCard({
               {isPending && <Countdown scheduledAt={message.scheduledAt} />}
             </div>
             <div className="text-xs text-muted-foreground mt-1">
-              {format(scheduledDate, 'EEE, MMM d, yyyy')} at{' '}
-              {format(scheduledDate, 'h:mm a')}
+              {format(scheduledDate, "EEE, MMM d, yyyy")} at{" "}
+              {format(scheduledDate, "h:mm a")}
             </div>
           </div>
         </div>
@@ -332,14 +336,14 @@ function ScheduledMessageCard({
       {/* Recipients */}
       <div className="mb-2">
         <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">
-          {t('scheduled.to')}
+          {t("scheduled.to")}
         </div>
         <div className="text-sm truncate">
-          {message.to.slice(0, 2).join(', ')}
+          {message.to.slice(0, 2).join(", ")}
           {message.to.length > 2 && (
             <span className="text-muted-foreground">
-              {' '}
-              +{message.to.length - 2} {t('scheduled.more')}
+              {" "}
+              +{message.to.length - 2} {t("scheduled.more")}
             </span>
           )}
         </div>
@@ -349,7 +353,7 @@ function ScheduledMessageCard({
       {message.subject && (
         <div className="mb-2">
           <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">
-            {t('scheduled.subject')}
+            {t("scheduled.subject")}
           </div>
           <div className="text-sm font-medium truncate">{message.subject}</div>
         </div>
@@ -358,20 +362,22 @@ function ScheduledMessageCard({
       {/* Preview */}
       <div className="mb-3">
         <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">
-          {t('scheduled.preview')}
+          {t("scheduled.preview")}
         </div>
         <div className="text-sm text-muted-foreground line-clamp-2">
           {message.body.substring(0, 150)}
-          {message.body.length > 150 && '...'}
+          {message.body.length > 150 && "..."}
         </div>
       </div>
 
       {/* Error message for failed */}
-      {message.status === 'FAILED' && message.errorMessage && (
+      {message.status === "FAILED" && message.errorMessage && (
         <div className="mb-3 p-2 rounded-lg bg-destructive/10 border border-destructive/20">
           <div className="flex items-start gap-2">
             <AlertCircleIcon className="w-4 h-4 text-destructive shrink-0 mt-0.5" />
-            <div className="text-xs text-destructive">{message.errorMessage}</div>
+            <div className="text-xs text-destructive">
+              {message.errorMessage}
+            </div>
           </div>
         </div>
       )}
@@ -396,7 +402,7 @@ function ScheduledMessageCard({
             className="gap-1.5"
           >
             <EyeIcon className="w-3.5 h-3.5" />
-            {t('scheduled.actions.view')}
+            {t("scheduled.actions.view")}
           </Button>
         )}
         {isPending && onEdit && (
@@ -407,7 +413,7 @@ function ScheduledMessageCard({
             className="gap-1.5"
           >
             <EditIcon className="w-3.5 h-3.5" />
-            {t('scheduled.actions.edit')}
+            {t("scheduled.actions.edit")}
           </Button>
         )}
         {isPending && (
@@ -421,13 +427,13 @@ function ScheduledMessageCard({
             {cancelling ? (
               <motion.div
                 animate={{ rotate: 360 }}
-                transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+                transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
                 className="w-3.5 h-3.5 border-2 border-destructive/30 border-t-destructive rounded-full"
               />
             ) : (
               <TrashIcon className="w-3.5 h-3.5" />
             )}
-            {t('scheduled.actions.cancel')}
+            {t("scheduled.actions.cancel")}
           </Button>
         )}
       </div>
@@ -448,13 +454,11 @@ function EmptyState({ status }: { status?: string }) {
       <div className="w-16 h-16 rounded-full bg-muted/50 flex items-center justify-center mb-4">
         <ClockIcon className="w-8 h-8 text-muted-foreground/50" />
       </div>
-      <h3 className="text-lg font-medium mb-2">
-        {t('scheduled.empty.title')}
-      </h3>
+      <h3 className="text-lg font-medium mb-2">{t("scheduled.empty.title")}</h3>
       <p className="text-sm text-muted-foreground max-w-xs">
-        {status === 'PENDING'
-          ? t('scheduled.empty.pendingDescription')
-          : t('scheduled.empty.description')}
+        {status === "PENDING"
+          ? t("scheduled.empty.pendingDescription")
+          : t("scheduled.empty.description")}
       </p>
     </motion.div>
   );
@@ -487,7 +491,7 @@ function LoadingSkeleton() {
 
 export interface ScheduledMessagesListProps {
   /** Filter by status */
-  status?: 'PENDING' | 'SENT' | 'CANCELLED' | 'FAILED';
+  status?: "PENDING" | "SENT" | "CANCELLED" | "FAILED";
   /** Show grouped by status */
   grouped?: boolean;
   /** Maximum messages to show */
@@ -553,7 +557,12 @@ export function ScheduledMessagesList({
 
   if (error) {
     return (
-      <div className={cn('p-4 rounded-lg bg-destructive/10 text-destructive', className)}>
+      <div
+        className={cn(
+          "p-4 rounded-lg bg-destructive/10 text-destructive",
+          className,
+        )}
+      >
         <div className="flex items-center gap-2">
           <AlertCircleIcon className="w-4 h-4" />
           <span>{error}</span>
@@ -564,7 +573,7 @@ export function ScheduledMessagesList({
           onClick={() => refetch()}
           className="mt-2"
         >
-          {t('scheduled.retry')}
+          {t("scheduled.retry")}
         </Button>
       </div>
     );
@@ -583,13 +592,14 @@ export function ScheduledMessagesList({
   if (grouped && groupedMessages) {
     return (
       <SharedClockContext.Provider value={now}>
-        <div className={cn('space-y-6', className)}>
+        <div className={cn("space-y-6", className)}>
           {/* Pending */}
           {groupedMessages.pending.length > 0 && (
             <div>
               <h3 className="text-sm font-medium text-muted-foreground mb-3 flex items-center gap-2">
                 <ClockIcon className="w-4 h-4" />
-                {t('scheduled.groups.pending')} ({groupedMessages.pending.length})
+                {t("scheduled.groups.pending")} (
+                {groupedMessages.pending.length})
               </h3>
               <div className="space-y-3">
                 <AnimatePresence mode="popLayout">
@@ -612,7 +622,7 @@ export function ScheduledMessagesList({
             <div>
               <h3 className="text-sm font-medium text-muted-foreground mb-3 flex items-center gap-2">
                 <CheckCircleIcon className="w-4 h-4" />
-                {t('scheduled.groups.sent')} ({groupedMessages.sent.length})
+                {t("scheduled.groups.sent")} ({groupedMessages.sent.length})
               </h3>
               <div className="space-y-3">
                 <AnimatePresence mode="popLayout">
@@ -634,7 +644,7 @@ export function ScheduledMessagesList({
             <div>
               <h3 className="text-sm font-medium text-muted-foreground mb-3 flex items-center gap-2">
                 <AlertCircleIcon className="w-4 h-4" />
-                {t('scheduled.groups.failed')} ({groupedMessages.failed.length})
+                {t("scheduled.groups.failed")} ({groupedMessages.failed.length})
               </h3>
               <div className="space-y-3">
                 <AnimatePresence mode="popLayout">
@@ -656,7 +666,8 @@ export function ScheduledMessagesList({
             <div>
               <h3 className="text-sm font-medium text-muted-foreground mb-3 flex items-center gap-2">
                 <XCircleIcon className="w-4 h-4" />
-                {t('scheduled.groups.cancelled')} ({groupedMessages.cancelled.length})
+                {t("scheduled.groups.cancelled")} (
+                {groupedMessages.cancelled.length})
               </h3>
               <div className="space-y-3">
                 <AnimatePresence mode="popLayout">
@@ -679,7 +690,7 @@ export function ScheduledMessagesList({
 
   return (
     <SharedClockContext.Provider value={now}>
-      <div className={cn('space-y-3', className)}>
+      <div className={cn("space-y-3", className)}>
         <AnimatePresence mode="popLayout">
           {displayMessages.map((message) => (
             <ScheduledMessageCard

@@ -1,23 +1,24 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import {
   CuteMailIcon,
   CuteCheckCircleIcon,
   CuteAlertIcon,
   CuteBellIcon,
-} from '@/components/icons/cute-icons';
+} from "@/components/icons/cute-icons";
 
-type SubscriptionType = 'email' | 'webhook';
+type SubscriptionType = "email" | "webhook";
 
 export function SubscribeToUpdates() {
   const [isOpen, setIsOpen] = useState(false);
-  const [subscriptionType, setSubscriptionType] = useState<SubscriptionType>('email');
-  const [email, setEmail] = useState('');
-  const [webhook, setWebhook] = useState('');
+  const [subscriptionType, setSubscriptionType] =
+    useState<SubscriptionType>("email");
+  const [email, setEmail] = useState("");
+  const [webhook, setWebhook] = useState("");
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,31 +29,29 @@ export function SubscribeToUpdates() {
     setError(null);
 
     try {
-      const response = await fetch('/api/status/subscribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch("/api/status/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
-          subscriptionType === 'email'
-            ? { email }
-            : { webhook }
+          subscriptionType === "email" ? { email } : { webhook },
         ),
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to subscribe');
+        throw new Error(data.error || "Failed to subscribe");
       }
 
       setSuccess(true);
       setTimeout(() => {
         setIsOpen(false);
         setSuccess(false);
-        setEmail('');
-        setWebhook('');
+        setEmail("");
+        setWebhook("");
       }, 3000);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
+      setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
       setLoading(false);
     }
@@ -90,9 +89,9 @@ export function SubscribeToUpdates() {
         <div className="flex items-center gap-3 text-emerald-600 dark:text-emerald-400">
           <CuteCheckCircleIcon className="h-5 w-5" />
           <span>
-            {subscriptionType === 'email'
-              ? 'Check your email to confirm your subscription.'
-              : 'Webhook subscription created successfully!'}
+            {subscriptionType === "email"
+              ? "Check your email to confirm your subscription."
+              : "Webhook subscription created successfully!"}
           </span>
         </div>
       ) : (
@@ -100,12 +99,12 @@ export function SubscribeToUpdates() {
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={() => setSubscriptionType('email')}
+              onClick={() => setSubscriptionType("email")}
               className={cn(
-                'flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-colors',
-                subscriptionType === 'email'
-                  ? 'bg-teal-100 dark:bg-indigo-900/50 text-teal-700 dark:text-indigo-300'
-                  : 'bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-400 hover:bg-slate-200 dark:hover:bg-gray-700'
+                "flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
+                subscriptionType === "email"
+                  ? "bg-teal-100 dark:bg-indigo-900/50 text-teal-700 dark:text-indigo-300"
+                  : "bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-400 hover:bg-slate-200 dark:hover:bg-gray-700",
               )}
             >
               <CuteMailIcon className="h-4 w-4 inline-block mr-2" />
@@ -113,19 +112,19 @@ export function SubscribeToUpdates() {
             </button>
             <button
               type="button"
-              onClick={() => setSubscriptionType('webhook')}
+              onClick={() => setSubscriptionType("webhook")}
               className={cn(
-                'flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-colors',
-                subscriptionType === 'webhook'
-                  ? 'bg-teal-100 dark:bg-indigo-900/50 text-teal-700 dark:text-indigo-300'
-                  : 'bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-400 hover:bg-slate-200 dark:hover:bg-gray-700'
+                "flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
+                subscriptionType === "webhook"
+                  ? "bg-teal-100 dark:bg-indigo-900/50 text-teal-700 dark:text-indigo-300"
+                  : "bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-400 hover:bg-slate-200 dark:hover:bg-gray-700",
               )}
             >
               Webhook
             </button>
           </div>
 
-          {subscriptionType === 'email' ? (
+          {subscriptionType === "email" ? (
             <div>
               <label className="text-sm text-slate-600 dark:text-gray-400">
                 Email address
@@ -165,12 +164,8 @@ export function SubscribeToUpdates() {
             </div>
           )}
 
-          <Button
-            type="submit"
-            disabled={loading}
-            className="w-full"
-          >
-            {loading ? 'Subscribing...' : 'Subscribe'}
+          <Button type="submit" disabled={loading} className="w-full">
+            {loading ? "Subscribing..." : "Subscribe"}
           </Button>
 
           <p className="text-xs text-center text-slate-500 dark:text-gray-500">

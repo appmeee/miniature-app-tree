@@ -5,7 +5,7 @@
  * Handles Matrix-specific features like room events, encrypted messages, reactions, replies, and threads.
  */
 
-import type { MessageNormalizer, NormalizedMessage } from './index';
+import type { MessageNormalizer, NormalizedMessage } from "./index";
 
 // =============================================================================
 // MATRIX-SPECIFIC TYPES
@@ -45,8 +45,8 @@ interface MatrixContent {
     v?: string;
   };
   // Reply content
-  'm.relates_to'?: MatrixRelatesTo;
-  'm.new_content'?: MatrixContent;
+  "m.relates_to"?: MatrixRelatesTo;
+  "m.new_content"?: MatrixContent;
   // Location
   geo_uri?: string;
   // Additional fields for specific message types
@@ -59,7 +59,7 @@ interface MatrixRelatesTo {
   rel_type?: string; // 'm.replace', 'm.annotation', 'm.thread', 'm.reference'
   event_id?: string;
   key?: string; // For reactions
-  'm.in_reply_to'?: {
+  "m.in_reply_to"?: {
     event_id: string;
   };
   is_falling_back?: boolean;
@@ -70,15 +70,15 @@ interface MatrixUnsigned {
   transaction_id?: string;
   prev_content?: MatrixContent;
   redacted_because?: MatrixEvent;
-  'm.relations'?: {
-    'm.annotation'?: {
+  "m.relations"?: {
+    "m.annotation"?: {
       chunk: Array<{
         type: string;
         key: string;
         count: number;
       }>;
     };
-    'm.thread'?: {
+    "m.thread"?: {
       latest_event: MatrixEvent;
       count: number;
       current_user_participated: boolean;
@@ -121,26 +121,26 @@ interface MatrixEventWithContext extends MatrixEvent {
 
 // Matrix message types
 const MATRIX_MESSAGE_TYPES = {
-  TEXT: 'm.text',
-  EMOTE: 'm.emote',
-  NOTICE: 'm.notice',
-  IMAGE: 'm.image',
-  FILE: 'm.file',
-  AUDIO: 'm.audio',
-  VIDEO: 'm.video',
-  LOCATION: 'm.location',
+  TEXT: "m.text",
+  EMOTE: "m.emote",
+  NOTICE: "m.notice",
+  IMAGE: "m.image",
+  FILE: "m.file",
+  AUDIO: "m.audio",
+  VIDEO: "m.video",
+  LOCATION: "m.location",
 } as const;
 
 // Matrix event types
 const MATRIX_EVENT_TYPES = {
-  MESSAGE: 'm.room.message',
-  ENCRYPTED: 'm.room.encrypted',
-  REACTION: 'm.reaction',
-  REDACTION: 'm.room.redaction',
-  MEMBER: 'm.room.member',
-  NAME: 'm.room.name',
-  TOPIC: 'm.room.topic',
-  CREATE: 'm.room.create',
+  MESSAGE: "m.room.message",
+  ENCRYPTED: "m.room.encrypted",
+  REACTION: "m.reaction",
+  REDACTION: "m.room.redaction",
+  MEMBER: "m.room.member",
+  NAME: "m.room.name",
+  TOPIC: "m.room.topic",
+  CREATE: "m.room.create",
 } as const;
 
 // =============================================================================
@@ -157,15 +157,18 @@ export class MatrixNormalizer implements MessageNormalizer {
     if (match) {
       return { username: match[1], server: match[2] };
     }
-    return { username: userId, server: '' };
+    return { username: userId, server: "" };
   }
 
   /**
    * Convert mxc:// URL to HTTP URL
    * Format: mxc://server/media_id -> https://server/_matrix/media/v3/download/server/media_id
    */
-  private mxcToHttp(mxcUrl: string | undefined, homeserver?: string): string | undefined {
-    if (!mxcUrl || !mxcUrl.startsWith('mxc://')) return undefined;
+  private mxcToHttp(
+    mxcUrl: string | undefined,
+    homeserver?: string,
+  ): string | undefined {
+    if (!mxcUrl || !mxcUrl.startsWith("mxc://")) return undefined;
 
     const match = mxcUrl.match(/^mxc:\/\/([^/]+)\/(.+)$/);
     if (!match) return undefined;
@@ -178,25 +181,27 @@ export class MatrixNormalizer implements MessageNormalizer {
    * Parse Matrix formatted body (org.matrix.custom.html) to extract mentions
    * Matrix format: <a href="https://matrix.to/#/@user:server">Display Name</a>
    */
-  private parseFormattedBody(
-    formattedBody: string | undefined
-  ): { cleanHtml: string; mentions: string[] } {
+  private parseFormattedBody(formattedBody: string | undefined): {
+    cleanHtml: string;
+    mentions: string[];
+  } {
     if (!formattedBody) {
-      return { cleanHtml: '', mentions: [] };
+      return { cleanHtml: "", mentions: [] };
     }
 
     const mentions: string[] = [];
     let cleanHtml = formattedBody;
 
     // Extract mentions from matrix.to links
-    const mentionRegex = /<a href="https:\/\/matrix\.to\/#\/(@[^"]+)"[^>]*>([^<]*)<\/a>/g;
+    const mentionRegex =
+      /<a href="https:\/\/matrix\.to\/#\/(@[^"]+)"[^>]*>([^<]*)<\/a>/g;
     let match;
     while ((match = mentionRegex.exec(formattedBody)) !== null) {
       mentions.push(match[1]);
     }
 
     // Convert matrix.to links to simple @mentions for cleaner text
-    cleanHtml = cleanHtml.replace(mentionRegex, '@$2');
+    cleanHtml = cleanHtml.replace(mentionRegex, "@$2");
 
     return { cleanHtml, mentions };
   }
@@ -206,14 +211,14 @@ export class MatrixNormalizer implements MessageNormalizer {
    */
   private stripHtml(html: string): string {
     return html
-      .replace(/<br\s*\/?>/gi, '\n')
-      .replace(/<p>/gi, '')
-      .replace(/<\/p>/gi, '\n')
-      .replace(/<[^>]+>/g, '')
-      .replace(/&nbsp;/g, ' ')
-      .replace(/&amp;/g, '&')
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<p>/gi, "")
+      .replace(/<\/p>/gi, "\n")
+      .replace(/<[^>]+>/g, "")
+      .replace(/&nbsp;/g, " ")
+      .replace(/&amp;/g, "&")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
       .replace(/&quot;/g, '"')
       .trim();
   }
@@ -222,16 +227,16 @@ export class MatrixNormalizer implements MessageNormalizer {
    * Determine thread ID based on event relations
    */
   private getThreadId(event: MatrixEvent): string {
-    const relatesTo = event.content?.['m.relates_to'];
+    const relatesTo = event.content?.["m.relates_to"];
 
     // If part of a thread, use thread root
-    if (relatesTo?.rel_type === 'm.thread' && relatesTo.event_id) {
+    if (relatesTo?.rel_type === "m.thread" && relatesTo.event_id) {
       return `matrix_thread_${relatesTo.event_id}`;
     }
 
     // If this is a reply, use the replied-to event as context
-    if (relatesTo?.['m.in_reply_to']?.event_id) {
-      return `matrix_reply_${relatesTo['m.in_reply_to'].event_id}`;
+    if (relatesTo?.["m.in_reply_to"]?.event_id) {
+      return `matrix_reply_${relatesTo["m.in_reply_to"].event_id}`;
     }
 
     // Default to room ID as thread
@@ -241,8 +246,10 @@ export class MatrixNormalizer implements MessageNormalizer {
   /**
    * Extract attachments from Matrix media events
    */
-  private extractAttachments(event: MatrixEvent): NormalizedMessage['attachments'] {
-    const attachments: NormalizedMessage['attachments'] = [];
+  private extractAttachments(
+    event: MatrixEvent,
+  ): NormalizedMessage["attachments"] {
+    const attachments: NormalizedMessage["attachments"] = [];
     const content = event.content;
     const msgtype = content.msgtype;
 
@@ -259,8 +266,11 @@ export class MatrixNormalizer implements MessageNormalizer {
       if (url) {
         attachments.push({
           id: event.event_id,
-          name: content.body || 'attachment',
-          mimeType: info?.mimetype || content.file?.mimetype || 'application/octet-stream',
+          name: content.body || "attachment",
+          mimeType:
+            info?.mimetype ||
+            content.file?.mimetype ||
+            "application/octet-stream",
           size: info?.size || content.file?.size || 0,
           url: this.mxcToHttp(url),
         });
@@ -287,7 +297,9 @@ export class MatrixNormalizer implements MessageNormalizer {
 
     // Validate required fields
     if (!event.event_id || !event.room_id || !event.sender) {
-      throw new Error('Invalid Matrix event: missing required fields (event_id, room_id, sender)');
+      throw new Error(
+        "Invalid Matrix event: missing required fields (event_id, room_id, sender)",
+      );
     }
 
     // Skip non-message events or handle them specially
@@ -309,7 +321,7 @@ export class MatrixNormalizer implements MessageNormalizer {
     };
 
     // Build recipient list from room members
-    const to: NormalizedMessage['to'] = [];
+    const to: NormalizedMessage["to"] = [];
     if (event.room?.members) {
       for (const member of event.room.members) {
         if (member.user_id !== event.sender) {
@@ -324,12 +336,17 @@ export class MatrixNormalizer implements MessageNormalizer {
     }
 
     // Extract text content
-    let text = event.content.body || '';
+    let text = event.content.body || "";
     let html: string | undefined;
 
     // Handle formatted body
-    if (event.content.format === 'org.matrix.custom.html' && event.content.formatted_body) {
-      const { cleanHtml } = this.parseFormattedBody(event.content.formatted_body);
+    if (
+      event.content.format === "org.matrix.custom.html" &&
+      event.content.formatted_body
+    ) {
+      const { cleanHtml } = this.parseFormattedBody(
+        event.content.formatted_body,
+      );
       html = event.content.formatted_body;
       // Use plain body or strip HTML if body is missing
       if (!text && cleanHtml) {
@@ -338,10 +355,10 @@ export class MatrixNormalizer implements MessageNormalizer {
     }
 
     // Handle edited messages
-    if (event.content['m.new_content']) {
-      text = event.content['m.new_content'].body || text;
-      if (event.content['m.new_content'].formatted_body) {
-        html = event.content['m.new_content'].formatted_body;
+    if (event.content["m.new_content"]) {
+      text = event.content["m.new_content"].body || text;
+      if (event.content["m.new_content"].formatted_body) {
+        html = event.content["m.new_content"].formatted_body;
       }
     }
 
@@ -349,13 +366,15 @@ export class MatrixNormalizer implements MessageNormalizer {
     const attachments = this.extractAttachments(event);
 
     // Extract reactions from unsigned data
-    const reactions = event.unsigned?.['m.relations']?.['m.annotation']?.chunk?.map((r) => ({
+    const reactions = event.unsigned?.["m.relations"]?.[
+      "m.annotation"
+    ]?.chunk?.map((r) => ({
       key: r.key,
       count: r.count,
     }));
 
     // Extract thread info
-    const threadInfo = event.unsigned?.['m.relations']?.['m.thread'];
+    const threadInfo = event.unsigned?.["m.relations"]?.["m.thread"];
 
     // Build metadata with Matrix-specific fields
     const metadata: Record<string, unknown> = {
@@ -366,7 +385,7 @@ export class MatrixNormalizer implements MessageNormalizer {
       roomAlias: event.room?.canonical_alias,
       isDirect: event.room?.is_direct,
       reactions,
-      relatesTo: event.content['m.relates_to'],
+      relatesTo: event.content["m.relates_to"],
       threadInfo: threadInfo
         ? {
             count: threadInfo.count,
@@ -374,7 +393,7 @@ export class MatrixNormalizer implements MessageNormalizer {
           }
         : undefined,
       isEncrypted: event.type === MATRIX_EVENT_TYPES.ENCRYPTED,
-      isEdited: !!event.content['m.new_content'],
+      isEdited: !!event.content["m.new_content"],
       age: event.unsigned?.age,
     };
 
@@ -388,7 +407,7 @@ export class MatrixNormalizer implements MessageNormalizer {
     return {
       id: `matrix_${event.event_id}`,
       threadId: this.getThreadId(event),
-      channel: 'matrix',
+      channel: "matrix",
       from,
       to,
       content: {
@@ -413,13 +432,13 @@ export class MatrixNormalizer implements MessageNormalizer {
         const membership = event.content.membership;
         const displayName = event.content.displayname || username;
         switch (membership) {
-          case 'join':
+          case "join":
             return `${displayName} joined the room`;
-          case 'leave':
+          case "leave":
             return `${displayName} left the room`;
-          case 'invite':
+          case "invite":
             return `${displayName} was invited`;
-          case 'ban':
+          case "ban":
             return `${displayName} was banned`;
           default:
             return `${displayName} membership changed to ${membership}`;
@@ -437,14 +456,17 @@ export class MatrixNormalizer implements MessageNormalizer {
   /**
    * Create a system message for non-message events
    */
-  private createSystemMessage(event: MatrixEvent, text: string): NormalizedMessage {
+  private createSystemMessage(
+    event: MatrixEvent,
+    text: string,
+  ): NormalizedMessage {
     return {
       id: `matrix_${event.event_id}`,
       threadId: `matrix_room_${event.room_id}`,
-      channel: 'matrix',
+      channel: "matrix",
       from: {
-        id: 'system',
-        name: 'System',
+        id: "system",
+        name: "System",
       },
       to: [],
       content: { text },
@@ -470,11 +492,11 @@ export class MatrixNormalizer implements MessageNormalizer {
     let msgtype: string = MATRIX_MESSAGE_TYPES.TEXT;
     if (normalized.attachments.length > 0) {
       const att = normalized.attachments[0];
-      if (att.mimeType.startsWith('image/')) {
+      if (att.mimeType.startsWith("image/")) {
         msgtype = MATRIX_MESSAGE_TYPES.IMAGE;
-      } else if (att.mimeType.startsWith('audio/')) {
+      } else if (att.mimeType.startsWith("audio/")) {
         msgtype = MATRIX_MESSAGE_TYPES.AUDIO;
-      } else if (att.mimeType.startsWith('video/')) {
+      } else if (att.mimeType.startsWith("video/")) {
         msgtype = MATRIX_MESSAGE_TYPES.VIDEO;
       } else {
         msgtype = MATRIX_MESSAGE_TYPES.FILE;
@@ -489,13 +511,13 @@ export class MatrixNormalizer implements MessageNormalizer {
 
     // Add HTML formatting if present
     if (normalized.content.html) {
-      content.format = 'org.matrix.custom.html';
+      content.format = "org.matrix.custom.html";
       content.formatted_body = normalized.content.html;
     }
 
     // Add reply reference if present
     if (metadata?.relatesTo) {
-      content['m.relates_to'] = metadata.relatesTo;
+      content["m.relates_to"] = metadata.relatesTo;
     }
 
     // Build the full event structure

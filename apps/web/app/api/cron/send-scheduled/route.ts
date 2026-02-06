@@ -1,38 +1,42 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/db/prisma';
-import { GmailClient } from '@/lib/integrations/gmail/client';
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/db/prisma";
+import { GmailClient } from "@/lib/integrations/gmail/client";
+import { applyAutoBccRules } from "@/lib/email/send-helpers";
 
-export const dynamic = 'force-dynamic'; // Prevent caching
+export const dynamic = "force-dynamic"; // Prevent caching
 
 /**
  * Send a scheduled message via Gmail
  */
-async function sendViaGmail(
-  message: {
-    id: string;
-    to: string[];
-    cc: string[];
-    bcc: string[];
-    subject: string | null;
-    body: string;
-    htmlBody: string | null;
-    userId: string;
-  }
-): Promise<void> {
+async function sendViaGmail(message: {
+  id: string;
+  to: string[];
+  cc: string[];
+  bcc: string[];
+  subject: string | null;
+  body: string;
+  htmlBody: string | null;
+  userId: string;
+}): Promise<void> {
   // Create Gmail client - it will load credentials from the user's active Gmail channel
   const gmailClient = new GmailClient(message.userId);
 
   // Send to each recipient
   // Gmail API handles multiple recipients, so we join them
-  const to = message.to.join(', ');
-  const cc = message.cc.length > 0 ? message.cc.join(', ') : undefined;
-  const bcc = message.bcc.length > 0 ? message.bcc.join(', ') : undefined;
+  const to = message.to.join(", ");
+  const cc = message.cc.length > 0 ? message.cc.join(", ") : undefined;
+  const bcc = message.bcc.length > 0 ? message.bcc.join(", ") : undefined;
 
-  await gmailClient.sendMessage(to, message.subject || '(No Subject)', message.body, {
-    cc,
-    bcc,
-    htmlBody: message.htmlBody ?? undefined,
-  });
+  await gmailClient.sendMessage(
+    to,
+    message.subject || "(No Subject)",
+    message.body,
+    {
+      cc,
+      bcc,
+      htmlBody: message.htmlBody ?? undefined,
+    },
+  );
 }
 
 /**
@@ -43,20 +47,20 @@ async function sendViaGmail(
  */
 export async function GET(request: NextRequest) {
   // Verify cron secret (Vercel sends Authorization header for crons)
-  const authHeader = request.headers.get('authorization');
+  const authHeader = request.headers.get("authorization");
   const cronSecret = process.env.CRON_SECRET;
 
   // In production, require auth
-  if (process.env.NODE_ENV !== 'development') {
+  if (process.env.NODE_ENV !== "development") {
     if (!cronSecret) {
-      console.error('[SendScheduled] CRON_SECRET not configured');
+      console.error("[SendScheduled] CRON_SECRET not configured");
       return NextResponse.json(
-        { error: 'Server misconfiguration' },
-        { status: 500 }
+        { error: "Server misconfiguration" },
+        { status: 500 },
       );
     }
     if (authHeader !== `Bearer ${cronSecret}`) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
   }
 
@@ -71,9 +75,9 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   // Verify cron secret
-  const authHeader = request.headers.get('authorization');
+  const authHeader = request.headers.get("authorization");
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   return runSendScheduled();
@@ -94,7 +98,7 @@ async function runSendScheduled() {
     // Find all pending messages that are due
     const dueMessages = await prisma.scheduledMessage.findMany({
       where: {
-        status: 'PENDING',
+        status: "PENDING",
         scheduledAt: { lte: now },
       },
       include: {
@@ -116,21 +120,32 @@ async function runSendScheduled() {
       stats.processed++;
 
       try {
+        // Re-evaluate auto-BCC rules at send time (rules may have changed since scheduling)
+        const finalBcc = await applyAutoBccRules(
+          message.userId,
+          {
+            to: message.to,
+            cc: message.cc,
+            subject: message.subject ?? undefined,
+          },
+          message.bcc,
+        );
+
         // Get the appropriate email client based on channel type
-        if (message.channel.type === 'GMAIL') {
+        if (message.channel.type === "GMAIL") {
           await sendViaGmail({
             id: message.id,
             to: message.to,
             cc: message.cc,
-            bcc: message.bcc,
+            bcc: finalBcc,
             subject: message.subject,
             body: message.body,
             htmlBody: message.htmlBody,
             userId: message.userId,
           });
-        } else if (message.channel.type === 'OUTLOOK') {
+        } else if (message.channel.type === "OUTLOOK") {
           // TODO: Implement Outlook sending
-          throw new Error('Outlook scheduled send not yet implemented');
+          throw new Error("Outlook scheduled send not yet implemented");
         } else {
           throw new Error(`Unsupported channel type: ${message.channel.type}`);
         }
@@ -139,20 +154,23 @@ async function runSendScheduled() {
         await prisma.scheduledMessage.update({
           where: { id: message.id },
           data: {
-            status: 'SENT',
+            status: "SENT",
             sentAt: new Date(),
           },
         });
 
         stats.sent++;
-        console.log(`[SendScheduled] Sent message ${message.id} to ${message.to.join(', ')}`);
+        console.log(
+          `[SendScheduled] Sent message ${message.id} to ${message.to.join(", ")}`,
+        );
       } catch (error) {
         // Mark as failed
         await prisma.scheduledMessage.update({
           where: { id: message.id },
           data: {
-            status: 'FAILED',
-            errorMessage: error instanceof Error ? error.message : 'Unknown error',
+            status: "FAILED",
+            errorMessage:
+              error instanceof Error ? error.message : "Unknown error",
           },
         });
 
@@ -161,17 +179,17 @@ async function runSendScheduled() {
       }
     }
 
-    console.log('[SendScheduled] Complete:', stats);
+    console.log("[SendScheduled] Complete:", stats);
 
     return NextResponse.json({
       success: true,
       stats,
     });
   } catch (error) {
-    console.error('[SendScheduled] Error:', error);
+    console.error("[SendScheduled] Error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Processing failed' },
-      { status: 500 }
+      { error: error instanceof Error ? error.message : "Processing failed" },
+      { status: 500 },
     );
   }
 }

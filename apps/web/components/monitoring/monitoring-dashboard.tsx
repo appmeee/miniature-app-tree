@@ -1,11 +1,17 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useMemo } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { useState, useEffect, useMemo } from "react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -13,7 +19,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
+} from "@/components/ui/table";
 import {
   CuteActivityIcon,
   CuteAlertIcon,
@@ -24,11 +30,11 @@ import {
   CuteTrendingUpIcon,
   CuteUsersIcon,
   CuteXCircleIcon,
-} from '@/components/icons/cute-icons';
-import { formatDistanceToNow } from 'date-fns';
+} from "@/components/icons/cute-icons";
+import { formatDistanceToNow } from "date-fns";
 
 interface SystemHealth {
-  status: 'healthy' | 'warning' | 'critical';
+  status: "healthy" | "warning" | "critical";
   system: {
     cpuCount: number;
     memoryTotal: number;
@@ -62,14 +68,12 @@ export function MonitoringDashboard() {
   const [slowEndpoints, setSlowEndpoints] = useState<any[]>([]);
   const [errorEndpoints, setErrorEndpoints] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedTab, setSelectedTab] = useState('overview');
+  const [selectedTab, setSelectedTab] = useState("overview");
 
   // O(n) unique user count using Set instead of O(n^2) findIndex in filter
   const uniqueUsersCount = useMemo(() => {
     const userIds = new Set(
-      auditLogs
-        .filter(log => log.userId)
-        .map(log => log.userId)
+      auditLogs.filter((log) => log.userId).map((log) => log.userId),
     );
     return userIds.size;
   }, [auditLogs]);
@@ -83,9 +87,9 @@ export function MonitoringDashboard() {
   const fetchData = async () => {
     try {
       const [healthRes, logsRes, metricsRes] = await Promise.all([
-        fetch('/api/monitoring/health'),
-        fetch('/api/monitoring/audit-logs?type=recent&limit=50'),
-        fetch('/api/monitoring/metrics'),
+        fetch("/api/monitoring/health"),
+        fetch("/api/monitoring/audit-logs?type=recent&limit=50"),
+        fetch("/api/monitoring/metrics"),
       ]);
 
       if (healthRes.ok) {
@@ -104,7 +108,7 @@ export function MonitoringDashboard() {
         setErrorEndpoints(metricsData.metrics.errorEndpoints || []);
       }
     } catch (error) {
-      console.error('Error fetching monitoring data:', error);
+      console.error("Error fetching monitoring data:", error);
     } finally {
       setLoading(false);
     }
@@ -112,11 +116,11 @@ export function MonitoringDashboard() {
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case 'healthy':
+      case "healthy":
         return <CuteCheckCircleIcon className="h-5 w-5 text-green-500" />;
-      case 'warning':
+      case "warning":
         return <CuteAlertIcon className="h-5 w-5 text-yellow-500" />;
-      case 'critical':
+      case "critical":
         return <CuteXCircleIcon className="h-5 w-5 text-red-500" />;
       default:
         return null;
@@ -125,18 +129,18 @@ export function MonitoringDashboard() {
 
   const getLevelBadgeVariant = (level: string) => {
     switch (level) {
-      case 'INFO':
-        return 'secondary';
-      case 'WARNING':
-        return 'outline';
-      case 'ERROR':
-        return 'destructive';
-      case 'SECURITY':
-        return 'default';
-      case 'CRITICAL':
-        return 'destructive';
+      case "INFO":
+        return "secondary";
+      case "WARNING":
+        return "outline";
+      case "ERROR":
+        return "destructive";
+      case "SECURITY":
+        return "default";
+      case "CRITICAL":
+        return "destructive";
       default:
-        return 'secondary';
+        return "secondary";
     }
   };
 
@@ -170,7 +174,9 @@ export function MonitoringDashboard() {
             <Alert>
               <div className="flex items-center space-x-2">
                 {getStatusIcon(health.status)}
-                <AlertTitle>System Status: {health.status.toUpperCase()}</AlertTitle>
+                <AlertTitle>
+                  System Status: {health.status.toUpperCase()}
+                </AlertTitle>
               </div>
               <AlertDescription>
                 Last updated: {new Date().toLocaleTimeString()}
@@ -186,7 +192,9 @@ export function MonitoringDashboard() {
                 <CuteServerIcon className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{health?.system.cpuCount}</div>
+                <div className="text-2xl font-bold">
+                  {health?.system.cpuCount}
+                </div>
                 <p className="text-xs text-muted-foreground">
                   Load: {health?.system.loadAverage[0].toFixed(2)}
                 </p>
@@ -195,7 +203,9 @@ export function MonitoringDashboard() {
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Memory Usage</CardTitle>
+                <CardTitle className="text-sm font-medium">
+                  Memory Usage
+                </CardTitle>
                 <CuteDatabaseIcon className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
@@ -203,14 +213,17 @@ export function MonitoringDashboard() {
                   {health?.system.memoryUsagePercent.toFixed(1)}%
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {health?.system.memoryUsed.toFixed(1)} / {health?.system.memoryTotal.toFixed(1)} GB
+                  {health?.system.memoryUsed.toFixed(1)} /{" "}
+                  {health?.system.memoryTotal.toFixed(1)} GB
                 </p>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Avg Response Time</CardTitle>
+                <CardTitle className="text-sm font-medium">
+                  Avg Response Time
+                </CardTitle>
                 <CuteClockIcon className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
@@ -228,16 +241,16 @@ export function MonitoringDashboard() {
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Error Rate</CardTitle>
+                <CardTitle className="text-sm font-medium">
+                  Error Rate
+                </CardTitle>
                 <CuteAlertIcon className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
                   {health?.application.errorRate.toFixed(2)}%
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  Last 5 minutes
-                </p>
+                <p className="text-xs text-muted-foreground">Last 5 minutes</p>
               </CardContent>
             </Card>
           </div>
@@ -246,12 +259,16 @@ export function MonitoringDashboard() {
           <div className="grid gap-4 md:grid-cols-2 mt-4">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">System Activity</CardTitle>
+                <CardTitle className="text-sm font-medium">
+                  System Activity
+                </CardTitle>
                 <CuteActivityIcon className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  {health?.system.uptime ? `${(health.system.uptime / 3600).toFixed(1)}h` : '0h'}
+                  {health?.system.uptime
+                    ? `${(health.system.uptime / 3600).toFixed(1)}h`
+                    : "0h"}
                 </div>
                 <p className="text-xs text-muted-foreground">
                   Uptime since last restart
@@ -261,13 +278,13 @@ export function MonitoringDashboard() {
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Active Users</CardTitle>
+                <CardTitle className="text-sm font-medium">
+                  Active Users
+                </CardTitle>
                 <CuteUsersIcon className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">
-                  {uniqueUsersCount}
-                </div>
+                <div className="text-2xl font-bold">{uniqueUsersCount}</div>
                 <p className="text-xs text-muted-foreground">
                   Unique users today
                 </p>
@@ -279,12 +296,17 @@ export function MonitoringDashboard() {
           <Card>
             <CardHeader>
               <CardTitle>Recent Activity</CardTitle>
-              <CardDescription>Latest system events and user actions</CardDescription>
+              <CardDescription>
+                Latest system events and user actions
+              </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
                 {auditLogs.slice(0, 5).map((log) => (
-                  <div key={log.id} className="flex items-center justify-between">
+                  <div
+                    key={log.id}
+                    className="flex items-center justify-between"
+                  >
                     <div className="flex items-center space-x-2">
                       <Badge variant={getLevelBadgeVariant(log.level) as any}>
                         {log.level}
@@ -292,7 +314,9 @@ export function MonitoringDashboard() {
                       <span className="text-sm">{log.message}</span>
                     </div>
                     <span className="text-xs text-muted-foreground">
-                      {formatDistanceToNow(new Date(log.timestamp), { addSuffix: true })}
+                      {formatDistanceToNow(new Date(log.timestamp), {
+                        addSuffix: true,
+                      })}
                     </span>
                   </div>
                 ))}
@@ -307,7 +331,9 @@ export function MonitoringDashboard() {
             <Card>
               <CardHeader>
                 <CardTitle>Slowest Endpoints</CardTitle>
-                <CardDescription>Endpoints with highest average response time</CardDescription>
+                <CardDescription>
+                  Endpoints with highest average response time
+                </CardDescription>
               </CardHeader>
               <CardContent>
                 <Table>
@@ -324,7 +350,9 @@ export function MonitoringDashboard() {
                         <TableCell className="font-mono text-sm">
                           {endpoint.method} {endpoint.endpoint}
                         </TableCell>
-                        <TableCell>{endpoint.avgDuration?.toFixed(0)}ms</TableCell>
+                        <TableCell>
+                          {endpoint.avgDuration?.toFixed(0)}ms
+                        </TableCell>
                         <TableCell>{endpoint.requestCount}</TableCell>
                       </TableRow>
                     ))}
@@ -394,7 +422,7 @@ export function MonitoringDashboard() {
                       <TableCell className="text-xs">{log.action}</TableCell>
                       <TableCell className="text-sm">{log.message}</TableCell>
                       <TableCell>
-                        {log.duration ? `${log.duration}ms` : '-'}
+                        {log.duration ? `${log.duration}ms` : "-"}
                       </TableCell>
                     </TableRow>
                   ))}

@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/auth';
-import { prisma } from '@/lib/db/prisma';
-import { z } from 'zod';
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { z } from "zod";
 
 const updateSnippetSchema = z.object({
   name: z.string().min(1).max(100).optional(),
@@ -9,7 +9,7 @@ const updateSnippetSchema = z.object({
   shortcut: z
     .string()
     .max(20)
-    .regex(/^[a-z0-9_-]+$/i, 'Shortcut must be alphanumeric with _ or -')
+    .regex(/^[a-z0-9_-]+$/i, "Shortcut must be alphanumeric with _ or -")
     .optional()
     .nullable(),
   category: z.string().max(50).optional().nullable(),
@@ -22,12 +22,12 @@ const updateSnippetSchema = z.object({
  */
 export async function GET(
   _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { id } = await params;
@@ -40,7 +40,7 @@ export async function GET(
     });
 
     if (!snippet) {
-      return NextResponse.json({ error: 'Snippet not found' }, { status: 404 });
+      return NextResponse.json({ error: "Snippet not found" }, { status: 404 });
     }
 
     // Extract variables from content
@@ -53,10 +53,10 @@ export async function GET(
       },
     });
   } catch (error) {
-    console.error('[Snippets] Get error:', error);
+    console.error("[Snippets] Get error:", error);
     return NextResponse.json(
-      { error: 'Failed to get snippet' },
-      { status: 500 }
+      { error: "Failed to get snippet" },
+      { status: 500 },
     );
   }
 }
@@ -68,12 +68,12 @@ export async function GET(
  */
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { id } = await params;
@@ -82,8 +82,8 @@ export async function PATCH(
 
     if (!result.success) {
       return NextResponse.json(
-        { error: 'Invalid request', details: result.error.errors },
-        { status: 400 }
+        { error: "Invalid request", details: result.error.errors },
+        { status: 400 },
       );
     }
 
@@ -97,8 +97,8 @@ export async function PATCH(
 
     if (!existing) {
       return NextResponse.json(
-        { error: 'Snippet not found or not owned by you' },
-        { status: 404 }
+        { error: "Snippet not found or not owned by you" },
+        { status: 404 },
       );
     }
 
@@ -116,7 +116,7 @@ export async function PATCH(
       if (duplicate) {
         return NextResponse.json(
           { error: `Shortcut "${result.data.shortcut}" is already in use` },
-          { status: 409 }
+          { status: 409 },
         );
       }
     }
@@ -135,10 +135,10 @@ export async function PATCH(
       },
     });
   } catch (error) {
-    console.error('[Snippets] Update error:', error);
+    console.error("[Snippets] Update error:", error);
     return NextResponse.json(
-      { error: 'Failed to update snippet' },
-      { status: 500 }
+      { error: "Failed to update snippet" },
+      { status: 500 },
     );
   }
 }
@@ -150,12 +150,12 @@ export async function PATCH(
  */
 export async function DELETE(
   _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { id } = await params;
@@ -170,8 +170,8 @@ export async function DELETE(
 
     if (!snippet) {
       return NextResponse.json(
-        { error: 'Snippet not found or not owned by you' },
-        { status: 404 }
+        { error: "Snippet not found or not owned by you" },
+        { status: 404 },
       );
     }
 
@@ -181,10 +181,10 @@ export async function DELETE(
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('[Snippets] Delete error:', error);
+    console.error("[Snippets] Delete error:", error);
     return NextResponse.json(
-      { error: 'Failed to delete snippet' },
-      { status: 500 }
+      { error: "Failed to delete snippet" },
+      { status: 500 },
     );
   }
 }
@@ -197,12 +197,12 @@ export async function DELETE(
  */
 export async function POST(
   _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { id } = await params;
@@ -216,7 +216,7 @@ export async function POST(
     });
 
     if (!existing) {
-      return NextResponse.json({ error: 'Snippet not found' }, { status: 404 });
+      return NextResponse.json({ error: "Snippet not found" }, { status: 404 });
     }
 
     // Increment usage count
@@ -232,10 +232,10 @@ export async function POST(
       usageCount: snippet.usageCount,
     });
   } catch (error) {
-    console.error('[Snippets] Usage tracking error:', error);
+    console.error("[Snippets] Usage tracking error:", error);
     return NextResponse.json(
-      { error: 'Failed to track usage' },
-      { status: 500 }
+      { error: "Failed to track usage" },
+      { status: 500 },
     );
   }
 }

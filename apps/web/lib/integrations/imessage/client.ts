@@ -3,11 +3,11 @@
  * Note: This only works on macOS with proper permissions
  */
 
-import { exec } from 'child_process';
-import { promisify } from 'util';
-import Database from 'better-sqlite3';
-import { homedir } from 'os';
-import { join } from 'path';
+import { exec } from "child_process";
+import { promisify } from "util";
+import Database from "better-sqlite3";
+import { homedir } from "os";
+import { join } from "path";
 
 const execAsync = promisify(exec);
 
@@ -33,7 +33,7 @@ export class IMessageClient {
   private db?: Database.Database;
 
   constructor() {
-    this.dbPath = join(homedir(), 'Library', 'Messages', 'chat.db');
+    this.dbPath = join(homedir(), "Library", "Messages", "chat.db");
   }
 
   /**
@@ -50,19 +50,21 @@ export class IMessageClient {
 
       return {
         hasFullDiskAccess: true,
-        hasAutomationPermission: await this.checkAutomationPermission()
+        hasAutomationPermission: await this.checkAutomationPermission(),
       };
     } catch (error) {
       return {
         hasFullDiskAccess: false,
-        hasAutomationPermission: false
+        hasAutomationPermission: false,
       };
     }
   }
 
   private async checkAutomationPermission(): Promise<boolean> {
     try {
-      await execAsync(`osascript -e 'tell application "Messages" to get version'`);
+      await execAsync(
+        `osascript -e 'tell application "Messages" to get version'`,
+      );
       return true;
     } catch {
       return false;
@@ -90,12 +92,14 @@ export class IMessageClient {
 
     try {
       const { stdout } = await execAsync(
-        `osascript -e '${script.replace(/'/g, "'\\''")}' '${recipient}' '${message}'`
+        `osascript -e '${script.replace(/'/g, "'\\''")}' '${recipient}' '${message}'`,
       );
-      return stdout.trim() === 'sent';
+      return stdout.trim() === "sent";
     } catch (error) {
-      console.error('Failed to send iMessage:', error);
-      throw new Error(`Failed to send message: ${error instanceof Error ? error.message : String(error)}`);
+      console.error("Failed to send iMessage:", error);
+      throw new Error(
+        `Failed to send message: ${error instanceof Error ? error.message : String(error)}`,
+      );
     }
   }
 
@@ -127,17 +131,19 @@ export class IMessageClient {
     try {
       const rows = this.db.prepare(query).all(limit) as any[];
 
-      return rows.map(row => ({
+      return rows.map((row) => ({
         id: row.id.toString(),
         text: row.text,
         date: new Date(row.unix_date * 1000),
         isFromMe: Boolean(row.is_from_me),
-        sender: row.is_from_me ? 'Me' : (row.sender || 'Unknown'),
-        chatId: row.chat_id || 'unknown'
+        sender: row.is_from_me ? "Me" : row.sender || "Unknown",
+        chatId: row.chat_id || "unknown",
       }));
     } catch (error) {
-      console.error('Failed to fetch messages:', error);
-      throw new Error(`Failed to fetch messages: ${error instanceof Error ? error.message : String(error)}`);
+      console.error("Failed to fetch messages:", error);
+      throw new Error(
+        `Failed to fetch messages: ${error instanceof Error ? error.message : String(error)}`,
+      );
     }
   }
 
@@ -180,17 +186,19 @@ export class IMessageClient {
     try {
       const rows = this.db.prepare(query).all(limit) as any[];
 
-      return rows.map(row => ({
+      return rows.map((row) => ({
         id: row.chat_identifier || row.id.toString(),
-        participants: row.participants ? row.participants.split(',') : [],
+        participants: row.participants ? row.participants.split(",") : [],
         lastMessage: row.last_message,
         lastMessageDate: row.last_message_date
           ? new Date(row.last_message_date * 1000)
-          : undefined
+          : undefined,
       }));
     } catch (error) {
-      console.error('Failed to fetch chats:', error);
-      throw new Error(`Failed to fetch chats: ${error instanceof Error ? error.message : String(error)}`);
+      console.error("Failed to fetch chats:", error);
+      throw new Error(
+        `Failed to fetch chats: ${error instanceof Error ? error.message : String(error)}`,
+      );
     }
   }
 
@@ -200,7 +208,7 @@ export class IMessageClient {
   async watchForNewMessages(callback: (messages: IMessage[]) => void) {
     // This would use chokidar or similar to watch the database file
     // Implementation depends on your specific needs
-    console.warn('Message watching not yet implemented');
+    console.warn("Message watching not yet implemented");
   }
 
   /**
@@ -218,7 +226,7 @@ export class IMessageClient {
  * Helper to check if running on macOS
  */
 export function isMacOS(): boolean {
-  return process.platform === 'darwin';
+  return process.platform === "darwin";
 }
 
 /**
@@ -226,12 +234,12 @@ export function isMacOS(): boolean {
  */
 export function formatPhoneNumber(phone: string): string {
   // Remove all non-numeric characters
-  const cleaned = phone.replace(/\D/g, '');
+  const cleaned = phone.replace(/\D/g, "");
 
   // Add country code if not present
   if (cleaned.length === 10) {
     return `+1${cleaned}`;
-  } else if (cleaned.length === 11 && cleaned.startsWith('1')) {
+  } else if (cleaned.length === 11 && cleaned.startsWith("1")) {
     return `+${cleaned}`;
   }
 

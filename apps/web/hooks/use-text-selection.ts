@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef } from "react";
 
 export interface TextSelectionState {
   text: string;
@@ -33,7 +33,9 @@ export interface UseTextSelectionOptions {
  * Hook to detect and track text selections in the DOM
  * Returns the selected text, its position, and selection state
  */
-export function useTextSelection(options: UseTextSelectionOptions = {}): TextSelectionState {
+export function useTextSelection(
+  options: UseTextSelectionOptions = {},
+): TextSelectionState {
   const {
     containerRef,
     minLength = 3,
@@ -42,7 +44,7 @@ export function useTextSelection(options: UseTextSelectionOptions = {}): TextSel
   } = options;
 
   const [selection, setSelection] = useState<TextSelectionState>({
-    text: '',
+    text: "",
     rect: null,
     isSelecting: false,
   });
@@ -51,25 +53,25 @@ export function useTextSelection(options: UseTextSelectionOptions = {}): TextSel
   const isMouseDownRef = useRef(false);
 
   const getSelectionData = useCallback((): TextSelectionState => {
-    if (typeof window === 'undefined') {
-      return { text: '', rect: null, isSelecting: false };
+    if (typeof window === "undefined") {
+      return { text: "", rect: null, isSelecting: false };
     }
 
     const windowSelection = window.getSelection();
     if (!windowSelection || windowSelection.isCollapsed) {
-      return { text: '', rect: null, isSelecting: false };
+      return { text: "", rect: null, isSelecting: false };
     }
 
     const text = windowSelection.toString().trim();
     if (text.length < minLength) {
-      return { text: '', rect: null, isSelecting: false };
+      return { text: "", rect: null, isSelecting: false };
     }
 
     // Check if selection is within container (if specified)
     if (containerRef?.current) {
       const anchorNode = windowSelection.anchorNode;
       if (anchorNode && !containerRef.current.contains(anchorNode)) {
-        return { text: '', rect: null, isSelecting: false };
+        return { text: "", rect: null, isSelecting: false };
       }
     }
 
@@ -79,7 +81,7 @@ export function useTextSelection(options: UseTextSelectionOptions = {}): TextSel
 
     // Ensure the rect is valid (not zero-sized)
     if (rect.width === 0 && rect.height === 0) {
-      return { text: '', rect: null, isSelecting: false };
+      return { text: "", rect: null, isSelecting: false };
     }
 
     return {
@@ -101,7 +103,7 @@ export function useTextSelection(options: UseTextSelectionOptions = {}): TextSel
     debounceRef.current = setTimeout(() => {
       // Don't update while mouse is still down (user is still selecting)
       if (isMouseDownRef.current) {
-        setSelection(prev => ({ ...prev, isSelecting: true }));
+        setSelection((prev) => ({ ...prev, isSelecting: true }));
         return;
       }
 
@@ -112,7 +114,7 @@ export function useTextSelection(options: UseTextSelectionOptions = {}): TextSel
 
   const handleMouseDown = useCallback(() => {
     isMouseDownRef.current = true;
-    setSelection({ text: '', rect: null, isSelecting: true });
+    setSelection({ text: "", rect: null, isSelecting: true });
   }, []);
 
   const handleMouseUp = useCallback(() => {
@@ -126,31 +128,37 @@ export function useTextSelection(options: UseTextSelectionOptions = {}): TextSel
   }, [getSelectionData]);
 
   useEffect(() => {
-    if (!enabled || typeof window === 'undefined') return;
+    if (!enabled || typeof window === "undefined") return;
 
     const target = containerRef?.current || document;
 
     // Listen for selection changes
-    document.addEventListener('selectionchange', handleSelectionChange);
-    target.addEventListener('mousedown', handleMouseDown);
-    target.addEventListener('mouseup', handleMouseUp);
+    document.addEventListener("selectionchange", handleSelectionChange);
+    target.addEventListener("mousedown", handleMouseDown);
+    target.addEventListener("mouseup", handleMouseUp);
 
     // Also listen for touch events on mobile
-    target.addEventListener('touchstart', handleMouseDown);
-    target.addEventListener('touchend', handleMouseUp);
+    target.addEventListener("touchstart", handleMouseDown);
+    target.addEventListener("touchend", handleMouseUp);
 
     return () => {
-      document.removeEventListener('selectionchange', handleSelectionChange);
-      target.removeEventListener('mousedown', handleMouseDown);
-      target.removeEventListener('mouseup', handleMouseUp);
-      target.removeEventListener('touchstart', handleMouseDown);
-      target.removeEventListener('touchend', handleMouseUp);
+      document.removeEventListener("selectionchange", handleSelectionChange);
+      target.removeEventListener("mousedown", handleMouseDown);
+      target.removeEventListener("mouseup", handleMouseUp);
+      target.removeEventListener("touchstart", handleMouseDown);
+      target.removeEventListener("touchend", handleMouseUp);
 
       if (debounceRef.current) {
         clearTimeout(debounceRef.current);
       }
     };
-  }, [enabled, containerRef, handleSelectionChange, handleMouseDown, handleMouseUp]);
+  }, [
+    enabled,
+    containerRef,
+    handleSelectionChange,
+    handleMouseDown,
+    handleMouseUp,
+  ]);
 
   return selection;
 }
@@ -159,7 +167,7 @@ export function useTextSelection(options: UseTextSelectionOptions = {}): TextSel
  * Clears the current text selection
  */
 export function clearSelection(): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === "undefined") return;
 
   const selection = window.getSelection();
   if (selection) {

@@ -1,38 +1,38 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { Button } from '@/components/ui/button';
+import { useState, useEffect, useCallback, useRef } from "react";
+import { Button } from "@/components/ui/button";
 import {
   CuteLoaderIcon,
   CuteAlertIcon,
   CuteRefreshIcon,
-} from '@/components/icons/cute-icons';
-import { QRCodeSVG } from 'qrcode.react';
-import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix-bridges-provider';
-import { useMatrixCore } from '@/components/providers/matrix';
-import { cn } from '@/lib/utils';
-import { EncryptedMedia } from '@/components/conversation/encrypted-media';
-import { createDebugLogger } from '@/lib/debug';
+} from "@/components/icons/cute-icons";
+import { QRCodeSVG } from "qrcode.react";
+import { useMatrixBridges } from "@/components/providers/matrix/providers/matrix-bridges-provider";
+import { useMatrixCore } from "@/components/providers/matrix";
+import { cn } from "@/lib/utils";
+import { EncryptedMedia } from "@/components/conversation/encrypted-media";
+import { createDebugLogger } from "@/lib/debug";
 
-const log = createDebugLogger('WhatsApp');
+const log = createDebugLogger("WhatsApp");
 
 // Convert mxc:// URL to HTTPS URL using Matrix media endpoint
 function mxcToHttps(mxcUrl: string, homeserverUrl: string): string {
-  if (!mxcUrl.startsWith('mxc://')) return mxcUrl;
+  if (!mxcUrl.startsWith("mxc://")) return mxcUrl;
 
   // mxc://server/mediaId -> https://homeserver/_matrix/media/v3/download/server/mediaId
-  const parts = mxcUrl.replace('mxc://', '').split('/');
+  const parts = mxcUrl.replace("mxc://", "").split("/");
   const server = parts[0];
-  const mediaId = parts.slice(1).join('/');
+  const mediaId = parts.slice(1).join("/");
 
   // Remove trailing slash from homeserver URL
-  const baseUrl = homeserverUrl.replace(/\/$/, '');
+  const baseUrl = homeserverUrl.replace(/\/$/, "");
   return `${baseUrl}/_matrix/media/v3/download/${server}/${mediaId}`;
 }
 
 // Type for encrypted image data returned by bridge command handler
 interface EncryptedImageData {
-  type: 'encrypted_image';
+  type: "encrypted_image";
   mxcUrl: string;
   encryptionInfo: {
     key: {
@@ -55,14 +55,20 @@ interface WhatsAppLoginProps {
   onError: (error: string) => void;
 }
 
-type LoginStatus = 'idle' | 'requesting' | 'showing_qr' | 'waiting' | 'success' | 'error';
-type DeviceType = 'iphone' | 'android';
+type LoginStatus =
+  | "idle"
+  | "requesting"
+  | "showing_qr"
+  | "waiting"
+  | "success"
+  | "error";
+type DeviceType = "iphone" | "android";
 
 // QR data can be raw text data, a plain image URL, or an encrypted image with decryption info
 type QRData =
-  | { type: 'data'; value: string }
-  | { type: 'image'; value: string }
-  | { type: 'encrypted_image'; encryptedImageData: EncryptedImageData };
+  | { type: "data"; value: string }
+  | { type: "image"; value: string }
+  | { type: "encrypted_image"; encryptedImageData: EncryptedImageData };
 
 interface LoginState {
   status: LoginStatus;
@@ -71,19 +77,20 @@ interface LoginState {
 }
 
 export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
-  const { sendBridgeCommand, setBridgeConnected, bridgeStatuses } = useMatrixBridges();
+  const { sendBridgeCommand, setBridgeConnected, bridgeStatuses } =
+    useMatrixBridges();
   const { client } = useMatrixCore();
   const [state, setState] = useState<LoginState>({
-    status: 'idle',
+    status: "idle",
     qrData: null,
     error: null,
   });
-  const [deviceType, setDeviceType] = useState<DeviceType>('iphone');
+  const [deviceType, setDeviceType] = useState<DeviceType>("iphone");
   const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Get homeserver URL for converting mxc:// URLs
-  const homeserverUrl = client?.getHomeserverUrl?.() || 'https://appmeee.local';
+  const homeserverUrl = client?.getHomeserverUrl?.() || "https://appmeee.local";
 
   // Cleanup on unmount
   useEffect(() => {
@@ -101,35 +108,41 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
   // Listen for incoming Matrix messages from WhatsApp bot during login
   // This catches async "Successfully logged in" and "State update...CONNECTED" messages
   useEffect(() => {
-    if (!client || state.status === 'success' || state.status === 'idle') return;
+    if (!client || state.status === "success" || state.status === "idle")
+      return;
     if (successHandledRef.current) return;
 
-    const handleTimelineEvent = (
-      event: { getSender?: () => string; getContent?: () => { body?: string } }
-    ) => {
+    const handleTimelineEvent = (event: {
+      getSender?: () => string;
+      getContent?: () => { body?: string };
+    }) => {
       if (successHandledRef.current) return;
 
-      const sender = event.getSender?.() || '';
-      const body = event.getContent?.()?.body || '';
+      const sender = event.getSender?.() || "";
+      const body = event.getContent?.()?.body || "";
 
       // Only check messages from WhatsApp bot
-      if (!sender.toLowerCase().includes('whatsappbot')) return;
+      if (!sender.toLowerCase().includes("whatsappbot")) return;
 
       const lowerBody = body.toLowerCase();
 
       // Check for login success indicators
       if (
-        lowerBody.includes('successfully logged in') ||
-        lowerBody.includes('logged in as') ||
-        (lowerBody.includes('state update') && lowerBody.includes('connected'))
+        lowerBody.includes("successfully logged in") ||
+        lowerBody.includes("logged in as") ||
+        (lowerBody.includes("state update") && lowerBody.includes("connected"))
       ) {
-        log.log('Detected login success from bot message');
+        log.log("Detected login success from bot message");
         successHandledRef.current = true;
 
         // Extract phone number
         const phoneMatch = body.match(/\+\d[\d\s-]+/);
-        setBridgeConnected('whatsapp', true, phoneMatch?.[0]?.replace(/[\s-]/g, ''));
-        setState({ status: 'success', qrData: null, error: null });
+        setBridgeConnected(
+          "whatsapp",
+          true,
+          phoneMatch?.[0]?.replace(/[\s-]/g, ""),
+        );
+        setState({ status: "success", qrData: null, error: null });
 
         // Clear polling
         if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
@@ -141,11 +154,11 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
 
     // Listen for Room.timeline events
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (client as any).on?.('Room.timeline', handleTimelineEvent);
+    (client as any).on?.("Room.timeline", handleTimelineEvent);
 
     return () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (client as any).removeListener?.('Room.timeline', handleTimelineEvent);
+      (client as any).removeListener?.("Room.timeline", handleTimelineEvent);
     };
   }, [client, state.status, setBridgeConnected, onSuccess]);
 
@@ -154,10 +167,10 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
     if (initializedRef.current) return;
     initializedRef.current = true;
 
-    const whatsappStatus = bridgeStatuses['whatsapp'];
+    const whatsappStatus = bridgeStatuses["whatsapp"];
     if (whatsappStatus?.connected) {
-      log.log(' Already connected, skipping login flow');
-      setState({ status: 'success', qrData: null, error: null });
+      log.log(" Already connected, skipping login flow");
+      setState({ status: "success", qrData: null, error: null });
       onSuccess();
       return;
     }
@@ -170,75 +183,98 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
   const extractQRData = (response: string): QRData | null => {
     // Check if response is encrypted image JSON from the bridge command handler
     // Format: {"type":"encrypted_image","mxcUrl":"mxc://...","encryptionInfo":{...},"mimeType":"..."}
-    if (response.startsWith('{') && response.includes('"type":"encrypted_image"')) {
+    if (
+      response.startsWith("{") &&
+      response.includes('"type":"encrypted_image"')
+    ) {
       try {
         const parsed = JSON.parse(response) as EncryptedImageData;
-        if (parsed.type === 'encrypted_image' && parsed.mxcUrl && parsed.encryptionInfo) {
-          log.log(' Found encrypted QR image:', parsed.mxcUrl);
-          return { type: 'encrypted_image', encryptedImageData: parsed };
+        if (
+          parsed.type === "encrypted_image" &&
+          parsed.mxcUrl &&
+          parsed.encryptionInfo
+        ) {
+          log.log(" Found encrypted QR image:", parsed.mxcUrl);
+          return { type: "encrypted_image", encryptedImageData: parsed };
         }
       } catch (e) {
-        log.warn(' Failed to parse encrypted image JSON:', e);
+        log.warn(" Failed to parse encrypted image JSON:", e);
       }
     }
 
     // Check if response is an mxc image URL from the bridge
-    if (response.startsWith('mxc_image:')) {
-      const mxcUrl = response.replace('mxc_image:', '');
-      log.log(' Found QR image URL:', mxcUrl);
-      return { type: 'image', value: mxcUrl };
+    if (response.startsWith("mxc_image:")) {
+      const mxcUrl = response.replace("mxc_image:", "");
+      log.log(" Found QR image URL:", mxcUrl);
+      return { type: "image", value: mxcUrl };
     }
 
     // mautrix-whatsapp QR format: "2@BASE64,BASE64,BASE64,BASE64"
     // Example: "2@voSdVyE/cnwouFGo4ScZBD..."
     const whatsappQRMatch = response.match(/2@[A-Za-z0-9+/=,]+/);
     if (whatsappQRMatch) {
-      log.log(' Found WhatsApp QR data:', whatsappQRMatch[0].substring(0, 50) + '...');
-      return { type: 'data', value: whatsappQRMatch[0] };
+      log.log(
+        " Found WhatsApp QR data:",
+        whatsappQRMatch[0].substring(0, 50) + "...",
+      );
+      return { type: "data", value: whatsappQRMatch[0] };
     }
 
     // Fallback: long base64-like string (could be QR data)
     const base64Match = response.match(/[A-Za-z0-9+/=]{100,}/);
     if (base64Match) {
-      return { type: 'data', value: base64Match[0] };
+      return { type: "data", value: base64Match[0] };
     }
 
     // Check for URL (some bridges return image URLs)
     const urlMatch = response.match(/https?:\/\/[^\s"<>]+/);
     if (urlMatch) {
-      return { type: 'image', value: urlMatch[0] };
+      return { type: "image", value: urlMatch[0] };
     }
 
     // If response looks like raw data (long string without spaces)
-    if (response.length > 50 && !response.includes(' ')) {
-      return { type: 'data', value: response };
+    if (response.length > 50 && !response.includes(" ")) {
+      return { type: "data", value: response };
     }
 
     return null;
   };
 
   // Check bridge response for success indicators
-  const checkLoginSuccess = useCallback((response: string): boolean => {
-    const lowerResponse = response.toLowerCase();
-    // mautrix-whatsapp success indicators
-    if (lowerResponse.includes('successfully logged in') ||
-        lowerResponse.includes('logged in as') ||
-        lowerResponse.includes('connected to whatsapp') ||
-        (lowerResponse.includes('state update') && lowerResponse.includes('connected')) ||
-        (lowerResponse.includes('logged in') && lowerResponse.includes('+'))) {
-      // Extract phone number from response
-      const phoneMatch = response.match(/\+\d[\d\s-]+/);
-      log.log('Login successful');
-      setBridgeConnected('whatsapp', true, phoneMatch?.[0]?.replace(/[\s-]/g, ''));
-      setState({ status: 'success', qrData: null, error: null });
-      onSuccess();
-      return true;
-    }
-    return false;
-  }, [setBridgeConnected, onSuccess]);
+  const checkLoginSuccess = useCallback(
+    (response: string): boolean => {
+      const lowerResponse = response.toLowerCase();
+      // mautrix-whatsapp success indicators
+      if (
+        lowerResponse.includes("successfully logged in") ||
+        lowerResponse.includes("logged in as") ||
+        lowerResponse.includes("connected to whatsapp") ||
+        (lowerResponse.includes("state update") &&
+          lowerResponse.includes("connected")) ||
+        (lowerResponse.includes("logged in") && lowerResponse.includes("+"))
+      ) {
+        // Extract phone number from response
+        const phoneMatch = response.match(/\+\d[\d\s-]+/);
+        log.log("Login successful");
+        setBridgeConnected(
+          "whatsapp",
+          true,
+          phoneMatch?.[0]?.replace(/[\s-]/g, ""),
+        );
+        setState({ status: "success", qrData: null, error: null });
+        onSuccess();
+        return true;
+      }
+      return false;
+    },
+    [setBridgeConnected, onSuccess],
+  );
 
   // Detect login success by checking for WhatsApp portal rooms
-  const checkForPortalRooms = useCallback((): { found: boolean; phoneNumber?: string } => {
+  const checkForPortalRooms = useCallback((): {
+    found: boolean;
+    phoneNumber?: string;
+  } => {
     if (!client) return { found: false };
 
     try {
@@ -251,13 +287,13 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
           // Match WhatsApp ghost user pattern
           const whatsappMatch = userId.match(/@whatsapp_(\+?\d+):/);
           if (whatsappMatch) {
-            log.log(' Found portal room with WhatsApp user:', userId);
+            log.log(" Found portal room with WhatsApp user:", userId);
             return { found: true, phoneNumber: whatsappMatch[1] };
           }
         }
       }
     } catch (err) {
-      log.warn(' Error checking portal rooms:', err);
+      log.warn(" Error checking portal rooms:", err);
     }
     return { found: false };
   }, [client]);
@@ -282,19 +318,19 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
 
       if (pollCount > maxPolls) {
         if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
-        setState(s => ({
+        setState((s) => ({
           ...s,
-          status: 'error',
-          error: 'Login timed out. Please try again.',
+          status: "error",
+          error: "Login timed out. Please try again.",
         }));
         return;
       }
 
       // Method 1: Check local bridge status (instant, no network)
-      const status = bridgeStatuses['whatsapp'];
+      const status = bridgeStatuses["whatsapp"];
       if (status?.connected) {
         if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
-        setState({ status: 'success', qrData: null, error: null });
+        setState({ status: "success", qrData: null, error: null });
         onSuccess();
         return;
       }
@@ -303,25 +339,28 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
       // WhatsApp bridge creates portal rooms after successful login
       const portalCheck = checkForPortalRooms();
       if (portalCheck.found) {
-        log.log('Detected login via portal room');
+        log.log("Detected login via portal room");
         if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
-        setBridgeConnected('whatsapp', true, portalCheck.phoneNumber);
-        setState({ status: 'success', qrData: null, error: null });
+        setBridgeConnected("whatsapp", true, portalCheck.phoneNumber);
+        setState({ status: "success", qrData: null, error: null });
         onSuccess();
         return;
       }
 
       // Method 3: Check if room count increased significantly (instant, no network)
       const currentRoomCount = client?.getRooms().length ?? 0;
-      if (initialRoomCountRef.current !== null && currentRoomCount > initialRoomCountRef.current + 2) {
-        log.log('Room count increased, checking for portals');
+      if (
+        initialRoomCountRef.current !== null &&
+        currentRoomCount > initialRoomCountRef.current + 2
+      ) {
+        log.log("Room count increased, checking for portals");
         // Rooms increased, likely portal creation - recheck for portal rooms
         const secondCheck = checkForPortalRooms();
         if (secondCheck.found) {
-          log.log('Confirmed login via room increase + portal detection');
+          log.log("Confirmed login via room increase + portal detection");
           if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
-          setBridgeConnected('whatsapp', true, secondCheck.phoneNumber);
-          setState({ status: 'success', qrData: null, error: null });
+          setBridgeConnected("whatsapp", true, secondCheck.phoneNumber);
+          setState({ status: "success", qrData: null, error: null });
           onSuccess();
           return;
         }
@@ -332,8 +371,8 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
       if (pollCount - lastPingPoll >= 5) {
         lastPingPoll = pollCount;
         try {
-          const response = await sendBridgeCommand('whatsapp', 'ping');
-          log.log(' Ping response:', response?.substring(0, 100));
+          const response = await sendBridgeCommand("whatsapp", "ping");
+          log.log(" Ping response:", response?.substring(0, 100));
 
           if (response && checkLoginSuccess(response)) {
             if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
@@ -341,7 +380,7 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
           }
         } catch (err) {
           // Ignore polling errors - bridge might still be processing
-          log.log(' Ping check failed (continuing):', err);
+          log.log(" Ping check failed (continuing):", err);
         }
       }
     };
@@ -351,27 +390,43 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
 
     timeoutRef.current = setTimeout(() => {
       if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
-      setState(s => {
-        if (s.status === 'showing_qr' || s.status === 'waiting') {
-          return { ...s, status: 'error', error: 'QR code expired. Please try again.' };
+      setState((s) => {
+        if (s.status === "showing_qr" || s.status === "waiting") {
+          return {
+            ...s,
+            status: "error",
+            error: "QR code expired. Please try again.",
+          };
         }
         return s;
       });
     }, 180000);
-  }, [bridgeStatuses, onSuccess, sendBridgeCommand, checkLoginSuccess, checkForPortalRooms, client, setBridgeConnected]);
+  }, [
+    bridgeStatuses,
+    onSuccess,
+    sendBridgeCommand,
+    checkLoginSuccess,
+    checkForPortalRooms,
+    client,
+    setBridgeConnected,
+  ]);
 
   // Initiate QR login
   const initiateLogin = useCallback(async () => {
-    setState({ status: 'requesting', qrData: null, error: null });
+    setState({ status: "requesting", qrData: null, error: null });
 
     try {
-      log.log(' Sending login qr command to bridge...');
-      const response = await sendBridgeCommand('whatsapp', 'login qr');
-      log.log(' Bridge response:', response);
+      log.log(" Sending login qr command to bridge...");
+      const response = await sendBridgeCommand("whatsapp", "login qr");
+      log.log(" Bridge response:", response);
 
       if (!response) {
-        setState({ status: 'error', qrData: null, error: 'No response from bridge' });
-        onError('No response from bridge');
+        setState({
+          status: "error",
+          qrData: null,
+          error: "No response from bridge",
+        });
+        onError("No response from bridge");
         return;
       }
 
@@ -381,11 +436,13 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
       }
 
       // Check for "already logged in" variations
-      if (response.toLowerCase().includes('already logged in') ||
-          response.toLowerCase().includes('already connected')) {
-        setState({ status: 'success', qrData: null, error: null });
+      if (
+        response.toLowerCase().includes("already logged in") ||
+        response.toLowerCase().includes("already connected")
+      ) {
+        setState({ status: "success", qrData: null, error: null });
         const usernameMatch = response.match(/logged in (?:as |to )?([^\s]+)/i);
-        setBridgeConnected('whatsapp', true, usernameMatch?.[1]);
+        setBridgeConnected("whatsapp", true, usernameMatch?.[1]);
         onSuccess();
         return;
       }
@@ -393,65 +450,96 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
       const qrData = extractQRData(response);
 
       if (qrData) {
-        setState({ status: 'showing_qr', qrData, error: null });
+        setState({ status: "showing_qr", qrData, error: null });
         startPolling();
-      } else if (response.toLowerCase().includes('error')) {
-        setState({ status: 'error', qrData: null, error: response });
+      } else if (response.toLowerCase().includes("error")) {
+        setState({ status: "error", qrData: null, error: response });
         onError(response);
       } else {
         // Fallback: treat the response as raw QR data
         setState({
-          status: 'showing_qr',
-          qrData: { type: 'data', value: response.trim() },
-          error: null
+          status: "showing_qr",
+          qrData: { type: "data", value: response.trim() },
+          error: null,
         });
         startPolling();
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to connect to bridge';
-      log.error(' Error:', err);
-      setState({ status: 'error', qrData: null, error: message });
+      const message =
+        err instanceof Error ? err.message : "Failed to connect to bridge";
+      log.error(" Error:", err);
+      setState({ status: "error", qrData: null, error: message });
       onError(message);
     }
-  }, [sendBridgeCommand, startPolling, onSuccess, onError, setBridgeConnected, checkLoginSuccess]);
+  }, [
+    sendBridgeCommand,
+    startPolling,
+    onSuccess,
+    onError,
+    setBridgeConnected,
+    checkLoginSuccess,
+  ]);
 
   // Instructions based on device type
-  const instructions = deviceType === 'iphone' ? [
-    'Open WhatsApp on your phone',
-    'Tap "Settings" in the bottom right',
-    'Tap "Linked Devices" → "Link device"',
-    { text: 'Scan the QR code below', subtext: 'Grant WhatsApp camera access if prompted' },
-  ] : [
-    'Open WhatsApp on your phone',
-    'Tap the three dots (⋮) in the top right',
-    'Tap "Linked Devices" → "Link device"',
-    { text: 'Scan the QR code below', subtext: 'Grant WhatsApp camera access if prompted' },
-  ];
+  const instructions =
+    deviceType === "iphone"
+      ? [
+          "Open WhatsApp on your phone",
+          'Tap "Settings" in the bottom right',
+          'Tap "Linked Devices" → "Link device"',
+          {
+            text: "Scan the QR code below",
+            subtext: "Grant WhatsApp camera access if prompted",
+          },
+        ]
+      : [
+          "Open WhatsApp on your phone",
+          "Tap the three dots (⋮) in the top right",
+          'Tap "Linked Devices" → "Link device"',
+          {
+            text: "Scan the QR code below",
+            subtext: "Grant WhatsApp camera access if prompted",
+          },
+        ];
 
   // Render based on status
-  if (state.status === 'requesting') {
+  if (state.status === "requesting") {
     return (
       <div className="flex flex-col items-center justify-center py-8 space-y-3">
         <CuteLoaderIcon className="h-6 w-6 animate-spin text-green-600" />
-        <p className="text-sm text-muted-foreground">Connecting to WhatsApp...</p>
+        <p className="text-sm text-muted-foreground">
+          Connecting to WhatsApp...
+        </p>
       </div>
     );
   }
 
-  if (state.status === 'success') {
+  if (state.status === "success") {
     return (
       <div className="flex flex-col items-center justify-center py-8 space-y-3">
         <div className="w-12 h-12 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-          <svg className="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+          <svg
+            className="h-6 w-6 text-green-600"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M5 13l4 4L19 7"
+            />
           </svg>
         </div>
-        <p className="font-medium text-green-700 dark:text-green-400">Connected successfully!</p>
+        <p className="font-medium text-green-700 dark:text-green-400">
+          Connected successfully!
+        </p>
       </div>
     );
   }
 
-  if (state.status === 'error') {
+  if (state.status === "error") {
     return (
       <div className="space-y-4">
         <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 text-sm">
@@ -477,24 +565,24 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
       <div className="flex rounded-lg border border-border overflow-hidden">
         <button
           type="button"
-          onClick={() => setDeviceType('iphone')}
+          onClick={() => setDeviceType("iphone")}
           className={cn(
             "flex-1 py-1.5 text-sm font-medium transition-colors",
-            deviceType === 'iphone'
+            deviceType === "iphone"
               ? "bg-green-600 text-white"
-              : "bg-transparent text-muted-foreground hover:bg-muted"
+              : "bg-transparent text-muted-foreground hover:bg-muted",
           )}
         >
           iPhone
         </button>
         <button
           type="button"
-          onClick={() => setDeviceType('android')}
+          onClick={() => setDeviceType("android")}
           className={cn(
             "flex-1 py-1.5 text-sm font-medium transition-colors",
-            deviceType === 'android'
+            deviceType === "android"
               ? "bg-green-600 text-white"
-              : "bg-transparent text-muted-foreground hover:bg-muted"
+              : "bg-transparent text-muted-foreground hover:bg-muted",
           )}
         >
           Android
@@ -509,12 +597,14 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
               {index + 1}
             </div>
             <div>
-              {typeof instruction === 'string' ? (
+              {typeof instruction === "string" ? (
                 <p className="text-sm leading-5">{instruction}</p>
               ) : (
                 <>
                   <p className="text-sm leading-5">{instruction.text}</p>
-                  <p className="text-xs text-muted-foreground leading-4">{instruction.subtext}</p>
+                  <p className="text-xs text-muted-foreground leading-4">
+                    {instruction.subtext}
+                  </p>
                 </>
               )}
             </div>
@@ -526,7 +616,7 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
       {state.qrData ? (
         <div className="flex justify-center py-1">
           <div className="p-2 bg-white rounded-lg shadow-sm">
-            {state.qrData.type === 'encrypted_image' ? (
+            {state.qrData.type === "encrypted_image" ? (
               // Display encrypted image using the EncryptedMedia component
               <EncryptedMedia
                 mxcUrl={state.qrData.encryptedImageData.mxcUrl}
@@ -536,7 +626,7 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
                 matrixClient={client}
                 className="w-[140px] h-[140px] rounded"
               />
-            ) : state.qrData.type === 'image' ? (
+            ) : state.qrData.type === "image" ? (
               // Display image from Matrix media server
               <img
                 src={mxcToHttps(state.qrData.value, homeserverUrl)}
@@ -545,9 +635,12 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
                 height={140}
                 className="rounded"
                 onError={(e) => {
-                  log.error(' Failed to load QR image:', state.qrData?.type === 'image' ? state.qrData.value : 'N/A');
+                  log.error(
+                    " Failed to load QR image:",
+                    state.qrData?.type === "image" ? state.qrData.value : "N/A",
+                  );
                   // Try falling back to QRCodeSVG if image fails
-                  (e.target as HTMLImageElement).style.display = 'none';
+                  (e.target as HTMLImageElement).style.display = "none";
                 }}
               />
             ) : (

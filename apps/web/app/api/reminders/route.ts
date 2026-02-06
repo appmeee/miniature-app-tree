@@ -1,13 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/auth';
-import { prisma } from '@/lib/db/prisma';
-import { z } from 'zod';
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { z } from "zod";
 import {
   createAutoReminder,
   getPendingReminders,
   getReminderDateFromPreset,
   REMINDER_PRESETS,
-} from '@/lib/email/auto-reminders';
+} from "@/lib/email/auto-reminders";
 
 const createReminderSchema = z.object({
   conversationId: z.string(),
@@ -18,7 +18,7 @@ const createReminderSchema = z.object({
 const presetSchema = z.object({
   conversationId: z.string(),
   messageId: z.string(),
-  preset: z.enum(['2d', '1w', '2w', '1m'] as const),
+  preset: z.enum(["2d", "1w", "2w", "1m"] as const),
 });
 
 /**
@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const body = await request.json();
@@ -53,8 +53,8 @@ export async function POST(request: NextRequest) {
       const customResult = createReminderSchema.safeParse(body);
       if (!customResult.success) {
         return NextResponse.json(
-          { error: 'Invalid request', details: customResult.error.errors },
-          { status: 400 }
+          { error: "Invalid request", details: customResult.error.errors },
+          { status: 400 },
         );
       }
       conversationId = customResult.data.conversationId;
@@ -65,8 +65,8 @@ export async function POST(request: NextRequest) {
     // Validate reminder time is in the future
     if (remindAt <= new Date()) {
       return NextResponse.json(
-        { error: 'Reminder time must be in the future' },
-        { status: 400 }
+        { error: "Reminder time must be in the future" },
+        { status: 400 },
       );
     }
 
@@ -81,8 +81,8 @@ export async function POST(request: NextRequest) {
 
     if (!conversation) {
       return NextResponse.json(
-        { error: 'Conversation not found' },
-        { status: 404 }
+        { error: "Conversation not found" },
+        { status: 404 },
       );
     }
 
@@ -92,15 +92,15 @@ export async function POST(request: NextRequest) {
         id: messageId,
         conversationId,
         userId: session.user.id,
-        direction: 'OUTBOUND', // Only allow reminders on sent messages
+        direction: "OUTBOUND", // Only allow reminders on sent messages
       },
       select: { id: true },
     });
 
     if (!message) {
       return NextResponse.json(
-        { error: 'Message not found or is not an outbound message' },
-        { status: 404 }
+        { error: "Message not found or is not an outbound message" },
+        { status: 404 },
       );
     }
 
@@ -121,10 +121,10 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('[Reminders] Create error:', error);
+    console.error("[Reminders] Create error:", error);
     return NextResponse.json(
-      { error: 'Failed to create reminder' },
-      { status: 500 }
+      { error: "Failed to create reminder" },
+      { status: 500 },
     );
   }
 }
@@ -140,28 +140,28 @@ export async function GET(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { searchParams } = new URL(request.url);
-    const statusParam = searchParams.get('status');
+    const statusParam = searchParams.get("status");
 
     const validStatuses = [
-      'PENDING',
-      'TRIGGERED',
-      'CANCELLED',
-      'REPLY_RECEIVED',
+      "PENDING",
+      "TRIGGERED",
+      "CANCELLED",
+      "REPLY_RECEIVED",
     ];
     const status =
       statusParam && validStatuses.includes(statusParam)
         ? (statusParam as
-            | 'PENDING'
-            | 'TRIGGERED'
-            | 'CANCELLED'
-            | 'REPLY_RECEIVED')
+            | "PENDING"
+            | "TRIGGERED"
+            | "CANCELLED"
+            | "REPLY_RECEIVED")
         : undefined;
 
-    if (status === 'PENDING' || !status) {
+    if (status === "PENDING" || !status) {
       const reminders = await getPendingReminders(session.user.id);
       return NextResponse.json({
         reminders,
@@ -191,7 +191,7 @@ export async function GET(request: NextRequest) {
         },
       },
       orderBy: {
-        remindAt: 'desc',
+        remindAt: "desc",
       },
     });
 
@@ -200,10 +200,10 @@ export async function GET(request: NextRequest) {
       presets: REMINDER_PRESETS,
     });
   } catch (error) {
-    console.error('[Reminders] List error:', error);
+    console.error("[Reminders] List error:", error);
     return NextResponse.json(
-      { error: 'Failed to list reminders' },
-      { status: 500 }
+      { error: "Failed to list reminders" },
+      { status: 500 },
     );
   }
 }

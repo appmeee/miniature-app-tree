@@ -1,6 +1,6 @@
-'use client'
+"use client";
 
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -8,36 +8,46 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { CuteShieldIcon, CuteKeyIcon, CuteDownloadIcon, CuteCopyIcon, CuteCheckIcon, CuteAlertIcon, CuteLoaderIcon } from '@/components/icons/cute-icons'
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  CuteShieldIcon,
+  CuteKeyIcon,
+  CuteDownloadIcon,
+  CuteCopyIcon,
+  CuteCheckIcon,
+  CuteAlertIcon,
+  CuteLoaderIcon,
+} from "@/components/icons/cute-icons";
 
 export type SecuritySetupPhase =
-  | 'idle'
-  | 'choose_method'      // Choose between passphrase or generate key
-  | 'enter_passphrase'   // Enter a passphrase for new setup
-  | 'confirm_passphrase' // Confirm the passphrase
-  | 'show_recovery_key'  // Show the generated recovery key
-  | 'save_key_passphrase' // Enter passphrase to protect key on server
-  | 'enter_recovery'     // Enter existing recovery key/passphrase
-  | 'restoring'          // Restoring keys from backup
-  | 'complete'           // Setup complete
-  | 'error'              // Error state
+  | "idle"
+  | "choose_method" // Choose between passphrase or generate key
+  | "enter_passphrase" // Enter a passphrase for new setup
+  | "confirm_passphrase" // Confirm the passphrase
+  | "show_recovery_key" // Show the generated recovery key
+  | "save_key_passphrase" // Enter passphrase to protect key on server
+  | "enter_recovery" // Enter existing recovery key/passphrase
+  | "restoring" // Restoring keys from backup
+  | "complete" // Setup complete
+  | "error"; // Error state
 
 interface SecuritySetupDialogProps {
-  open: boolean
-  phase: SecuritySetupPhase
-  onPhaseChange: (phase: SecuritySetupPhase) => void
-  onCreateWithPassphrase: (passphrase: string) => Promise<{ recoveryKey: string } | null>
-  onCreateWithGeneratedKey: () => Promise<{ recoveryKey: string } | null>
-  onRestoreWithRecoveryKey: (recoveryKey: string) => Promise<boolean>
-  onRestoreWithPassphrase: (passphrase: string) => Promise<boolean>
-  onSkip: () => void
-  onComplete: () => void
-  isExistingBackup: boolean // True if there's an existing backup to restore from
-  error?: string | null
+  open: boolean;
+  phase: SecuritySetupPhase;
+  onPhaseChange: (phase: SecuritySetupPhase) => void;
+  onCreateWithPassphrase: (
+    passphrase: string,
+  ) => Promise<{ recoveryKey: string } | null>;
+  onCreateWithGeneratedKey: () => Promise<{ recoveryKey: string } | null>;
+  onRestoreWithRecoveryKey: (recoveryKey: string) => Promise<boolean>;
+  onRestoreWithPassphrase: (passphrase: string) => Promise<boolean>;
+  onSkip: () => void;
+  onComplete: () => void;
+  isExistingBackup: boolean; // True if there's an existing backup to restore from
+  error?: string | null;
 }
 
 export function SecuritySetupDialog({
@@ -53,151 +63,166 @@ export function SecuritySetupDialog({
   isExistingBackup,
   error,
 }: SecuritySetupDialogProps) {
-  const [passphrase, setPassphrase] = useState('')
-  const [passphraseConfirm, setPassphraseConfirm] = useState('')
-  const [recoveryKeyInput, setRecoveryKeyInput] = useState('')
-  const [generatedRecoveryKey, setGeneratedRecoveryKey] = useState<string | null>(null)
-  const [copied, setCopied] = useState(false)
-  const [downloaded, setDownloaded] = useState(false)
-  const [loading, setLoading] = useState(false)
-  const [localError, setLocalError] = useState<string | null>(null)
+  const [passphrase, setPassphrase] = useState("");
+  const [passphraseConfirm, setPassphraseConfirm] = useState("");
+  const [recoveryKeyInput, setRecoveryKeyInput] = useState("");
+  const [generatedRecoveryKey, setGeneratedRecoveryKey] = useState<
+    string | null
+  >(null);
+  const [copied, setCopied] = useState(false);
+  const [downloaded, setDownloaded] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [localError, setLocalError] = useState<string | null>(null);
 
   // Reset state when dialog opens
   useEffect(() => {
     if (open) {
-      setPassphrase('')
-      setPassphraseConfirm('')
-      setRecoveryKeyInput('')
-      setGeneratedRecoveryKey(null)
-      setCopied(false)
-      setDownloaded(false)
-      setLoading(false)
-      setLocalError(null)
+      setPassphrase("");
+      setPassphraseConfirm("");
+      setRecoveryKeyInput("");
+      setGeneratedRecoveryKey(null);
+      setCopied(false);
+      setDownloaded(false);
+      setLoading(false);
+      setLocalError(null);
     }
-  }, [open])
+  }, [open]);
 
   const handleCreateWithPassphrase = useCallback(async () => {
     if (passphrase !== passphraseConfirm) {
-      setLocalError('Passphrases do not match')
-      return
+      setLocalError("Passphrases do not match");
+      return;
     }
     if (passphrase.length < 8) {
-      setLocalError('Passphrase must be at least 8 characters')
-      return
+      setLocalError("Passphrase must be at least 8 characters");
+      return;
     }
 
-    setLoading(true)
-    setLocalError(null)
+    setLoading(true);
+    setLocalError(null);
     try {
-      const result = await onCreateWithPassphrase(passphrase)
+      const result = await onCreateWithPassphrase(passphrase);
       if (result?.recoveryKey) {
-        setGeneratedRecoveryKey(result.recoveryKey)
-        onPhaseChange('show_recovery_key')
+        setGeneratedRecoveryKey(result.recoveryKey);
+        onPhaseChange("show_recovery_key");
       }
     } catch (err) {
-      setLocalError(err instanceof Error ? err.message : 'Failed to create security key')
+      setLocalError(
+        err instanceof Error ? err.message : "Failed to create security key",
+      );
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }, [passphrase, passphraseConfirm, onCreateWithPassphrase, onPhaseChange])
+  }, [passphrase, passphraseConfirm, onCreateWithPassphrase, onPhaseChange]);
 
   const handleCreateWithGeneratedKey = useCallback(async () => {
-    setLoading(true)
-    setLocalError(null)
+    setLoading(true);
+    setLocalError(null);
     try {
-      const result = await onCreateWithGeneratedKey()
+      const result = await onCreateWithGeneratedKey();
       if (result?.recoveryKey) {
-        setGeneratedRecoveryKey(result.recoveryKey)
-        onPhaseChange('show_recovery_key')
+        setGeneratedRecoveryKey(result.recoveryKey);
+        onPhaseChange("show_recovery_key");
       }
     } catch (err) {
-      setLocalError(err instanceof Error ? err.message : 'Failed to generate security key')
+      setLocalError(
+        err instanceof Error ? err.message : "Failed to generate security key",
+      );
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }, [onCreateWithGeneratedKey, onPhaseChange])
+  }, [onCreateWithGeneratedKey, onPhaseChange]);
 
   const handleRestore = useCallback(async () => {
-    const input = recoveryKeyInput.trim()
+    const input = recoveryKeyInput.trim();
     if (!input) {
-      setLocalError('Please enter your recovery key or passphrase')
-      return
+      setLocalError("Please enter your recovery key or passphrase");
+      return;
     }
 
-    setLoading(true)
-    setLocalError(null)
-    onPhaseChange('restoring')
+    setLoading(true);
+    setLocalError(null);
+    onPhaseChange("restoring");
 
     try {
       // Try as recovery key first (they typically start with a specific pattern)
-      const isRecoveryKey = input.startsWith('E') && input.length > 40
+      const isRecoveryKey = input.startsWith("E") && input.length > 40;
 
-      let success = false
+      let success = false;
       if (isRecoveryKey) {
-        success = await onRestoreWithRecoveryKey(input)
+        success = await onRestoreWithRecoveryKey(input);
       } else {
-        success = await onRestoreWithPassphrase(input)
+        success = await onRestoreWithPassphrase(input);
       }
 
       if (success) {
-        onPhaseChange('complete')
+        onPhaseChange("complete");
       } else {
-        setLocalError('Invalid recovery key or passphrase')
-        onPhaseChange('enter_recovery')
+        setLocalError("Invalid recovery key or passphrase");
+        onPhaseChange("enter_recovery");
       }
     } catch (err) {
-      setLocalError(err instanceof Error ? err.message : 'Failed to restore')
-      onPhaseChange('enter_recovery')
+      setLocalError(err instanceof Error ? err.message : "Failed to restore");
+      onPhaseChange("enter_recovery");
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }, [recoveryKeyInput, onRestoreWithRecoveryKey, onRestoreWithPassphrase, onPhaseChange])
+  }, [
+    recoveryKeyInput,
+    onRestoreWithRecoveryKey,
+    onRestoreWithPassphrase,
+    onPhaseChange,
+  ]);
 
   const handleCopyKey = useCallback(() => {
     if (generatedRecoveryKey) {
-      navigator.clipboard.writeText(generatedRecoveryKey)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
+      navigator.clipboard.writeText(generatedRecoveryKey);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     }
-  }, [generatedRecoveryKey])
+  }, [generatedRecoveryKey]);
 
   const handleDownloadKey = useCallback(() => {
     if (generatedRecoveryKey) {
-      const blob = new Blob([generatedRecoveryKey], { type: 'text/plain;charset=utf-8' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = 'appmeee-recovery-key.txt'
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-      URL.revokeObjectURL(url)
-      setDownloaded(true)
+      const blob = new Blob([generatedRecoveryKey], {
+        type: "text/plain;charset=utf-8",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "appmeee-recovery-key.txt";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setDownloaded(true);
     }
-  }, [generatedRecoveryKey])
+  }, [generatedRecoveryKey]);
 
   const handleContinueAfterKey = useCallback(() => {
-    onPhaseChange('complete')
-    onComplete()
-  }, [onPhaseChange, onComplete])
+    onPhaseChange("complete");
+    onComplete();
+  }, [onPhaseChange, onComplete]);
 
-  const displayError = localError || error
+  const displayError = localError || error;
 
   // Render different content based on phase
   const renderContent = () => {
     switch (phase) {
-      case 'choose_method':
+      case "choose_method":
         return (
           <>
             <DialogHeader>
               <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
                 <CuteShieldIcon className="h-6 w-6 text-primary" />
               </div>
-              <DialogTitle className="text-center">Secure Your Messages</DialogTitle>
+              <DialogTitle className="text-center">
+                Secure Your Messages
+              </DialogTitle>
               <DialogDescription className="text-center">
                 {isExistingBackup
-                  ? 'We found an existing message backup. Enter your recovery key or passphrase to restore your message history.'
-                  : 'Set up a recovery key to protect your encrypted messages. You\'ll need this to access your messages on new devices.'}
+                  ? "We found an existing message backup. Enter your recovery key or passphrase to restore your message history."
+                  : "Set up a recovery key to protect your encrypted messages. You'll need this to access your messages on new devices."}
               </DialogDescription>
             </DialogHeader>
 
@@ -214,7 +239,7 @@ export function SecuritySetupDialog({
                   <Button
                     className="w-full justify-start gap-3 h-auto py-4"
                     variant="outline"
-                    onClick={() => onPhaseChange('enter_recovery')}
+                    onClick={() => onPhaseChange("enter_recovery")}
                   >
                     <CuteKeyIcon className="h-5 w-5" />
                     <div className="text-left">
@@ -247,7 +272,9 @@ export function SecuritySetupDialog({
                         Start fresh (old messages won't be recoverable)
                       </div>
                     </div>
-                    {loading && <CuteLoaderIcon className="ml-auto h-4 w-4 animate-spin" />}
+                    {loading && (
+                      <CuteLoaderIcon className="ml-auto h-4 w-4 animate-spin" />
+                    )}
                   </Button>
                 </>
               ) : (
@@ -255,7 +282,7 @@ export function SecuritySetupDialog({
                   <Button
                     className="w-full justify-start gap-3 h-auto py-4"
                     variant="outline"
-                    onClick={() => onPhaseChange('enter_passphrase')}
+                    onClick={() => onPhaseChange("enter_passphrase")}
                     disabled={loading}
                   >
                     <CuteShieldIcon className="h-5 w-5" />
@@ -289,10 +316,13 @@ export function SecuritySetupDialog({
                         Auto-generate a secure key (no passphrase needed)
                       </div>
                     </div>
-                    {loading && <CuteLoaderIcon className="ml-auto h-4 w-4 animate-spin" />}
+                    {loading && (
+                      <CuteLoaderIcon className="ml-auto h-4 w-4 animate-spin" />
+                    )}
                   </Button>
                   <p className="text-xs text-muted-foreground text-center">
-                    Your passphrase encrypts your messages. You'll need it to access your messages on new devices.
+                    Your passphrase encrypts your messages. You'll need it to
+                    access your messages on new devices.
                   </p>
                 </>
               )}
@@ -300,15 +330,16 @@ export function SecuritySetupDialog({
 
             {/* Skip option removed - security setup is required for multi-device sync */}
           </>
-        )
+        );
 
-      case 'enter_passphrase':
+      case "enter_passphrase":
         return (
           <>
             <DialogHeader>
               <DialogTitle>Create a Passphrase</DialogTitle>
               <DialogDescription>
-                Choose a strong passphrase that you'll remember. You'll need it to access your messages on new devices.
+                Choose a strong passphrase that you'll remember. You'll need it
+                to access your messages on new devices.
               </DialogDescription>
             </DialogHeader>
 
@@ -354,27 +385,35 @@ export function SecuritySetupDialog({
             </div>
 
             <DialogFooter>
-              <Button variant="ghost" onClick={() => onPhaseChange('choose_method')}>
+              <Button
+                variant="ghost"
+                onClick={() => onPhaseChange("choose_method")}
+              >
                 Back
               </Button>
               <Button
                 onClick={handleCreateWithPassphrase}
-                disabled={loading || !passphrase || passphrase !== passphraseConfirm}
+                disabled={
+                  loading || !passphrase || passphrase !== passphraseConfirm
+                }
               >
-                {loading ? <CuteLoaderIcon className="mr-2 h-4 w-4 animate-spin" /> : null}
+                {loading ? (
+                  <CuteLoaderIcon className="mr-2 h-4 w-4 animate-spin" />
+                ) : null}
                 Continue
               </Button>
             </DialogFooter>
           </>
-        )
+        );
 
-      case 'enter_recovery':
+      case "enter_recovery":
         return (
           <>
             <DialogHeader>
               <DialogTitle>Enter Recovery Key</DialogTitle>
               <DialogDescription>
-                Enter your recovery key or passphrase to restore access to your encrypted messages.
+                Enter your recovery key or passphrase to restore access to your
+                encrypted messages.
               </DialogDescription>
             </DialogHeader>
 
@@ -404,27 +443,38 @@ export function SecuritySetupDialog({
             </div>
 
             <DialogFooter>
-              <Button variant="ghost" onClick={() => onPhaseChange('choose_method')}>
+              <Button
+                variant="ghost"
+                onClick={() => onPhaseChange("choose_method")}
+              >
                 Back
               </Button>
-              <Button onClick={handleRestore} disabled={loading || !recoveryKeyInput.trim()}>
-                {loading ? <CuteLoaderIcon className="mr-2 h-4 w-4 animate-spin" /> : null}
+              <Button
+                onClick={handleRestore}
+                disabled={loading || !recoveryKeyInput.trim()}
+              >
+                {loading ? (
+                  <CuteLoaderIcon className="mr-2 h-4 w-4 animate-spin" />
+                ) : null}
                 Restore
               </Button>
             </DialogFooter>
           </>
-        )
+        );
 
-      case 'show_recovery_key':
+      case "show_recovery_key":
         return (
           <>
             <DialogHeader>
               <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-green-500/10">
                 <CuteKeyIcon className="h-6 w-6 text-green-500" />
               </div>
-              <DialogTitle className="text-center">Save Your Recovery Key</DialogTitle>
+              <DialogTitle className="text-center">
+                Save Your Recovery Key
+              </DialogTitle>
               <DialogDescription className="text-center">
-                Store this key somewhere safe. You'll need it to recover your encrypted messages if you lose access to this device.
+                Store this key somewhere safe. You'll need it to recover your
+                encrypted messages if you lose access to this device.
               </DialogDescription>
             </DialogHeader>
 
@@ -436,13 +486,29 @@ export function SecuritySetupDialog({
               </div>
 
               <div className="flex gap-2">
-                <Button variant="outline" className="flex-1" onClick={handleCopyKey}>
-                  {copied ? <CuteCheckIcon className="mr-2 h-4 w-4" /> : <CuteCopyIcon className="mr-2 h-4 w-4" />}
-                  {copied ? 'Copied!' : 'Copy'}
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  onClick={handleCopyKey}
+                >
+                  {copied ? (
+                    <CuteCheckIcon className="mr-2 h-4 w-4" />
+                  ) : (
+                    <CuteCopyIcon className="mr-2 h-4 w-4" />
+                  )}
+                  {copied ? "Copied!" : "Copy"}
                 </Button>
-                <Button variant="outline" className="flex-1" onClick={handleDownloadKey}>
-                  {downloaded ? <CuteCheckIcon className="mr-2 h-4 w-4" /> : <CuteDownloadIcon className="mr-2 h-4 w-4" />}
-                  {downloaded ? 'Saved!' : 'Download'}
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  onClick={handleDownloadKey}
+                >
+                  {downloaded ? (
+                    <CuteCheckIcon className="mr-2 h-4 w-4" />
+                  ) : (
+                    <CuteDownloadIcon className="mr-2 h-4 w-4" />
+                  )}
+                  {downloaded ? "Saved!" : "Download"}
                 </Button>
               </div>
             </div>
@@ -457,13 +523,15 @@ export function SecuritySetupDialog({
               </Button>
             </DialogFooter>
           </>
-        )
+        );
 
-      case 'restoring':
+      case "restoring":
         return (
           <>
             <DialogHeader>
-              <DialogTitle className="text-center">Restoring Your Messages</DialogTitle>
+              <DialogTitle className="text-center">
+                Restoring Your Messages
+              </DialogTitle>
               <DialogDescription className="text-center">
                 Please wait while we restore your encrypted message history...
               </DialogDescription>
@@ -472,9 +540,9 @@ export function SecuritySetupDialog({
               <CuteLoaderIcon className="h-8 w-8 animate-spin text-primary" />
             </div>
           </>
-        )
+        );
 
-      case 'complete':
+      case "complete":
         return (
           <>
             <DialogHeader>
@@ -492,41 +560,47 @@ export function SecuritySetupDialog({
               </Button>
             </DialogFooter>
           </>
-        )
+        );
 
-      case 'error':
+      case "error":
         return (
           <>
             <DialogHeader>
               <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
                 <CuteAlertIcon className="h-6 w-6 text-destructive" />
               </div>
-              <DialogTitle className="text-center">Something Went Wrong</DialogTitle>
+              <DialogTitle className="text-center">
+                Something Went Wrong
+              </DialogTitle>
               <DialogDescription className="text-center">
-                {displayError || 'An error occurred while setting up encryption.'}
+                {displayError ||
+                  "An error occurred while setting up encryption."}
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
               <Button variant="ghost" onClick={onSkip}>
                 Skip for now
               </Button>
-              <Button onClick={() => onPhaseChange('choose_method')}>
+              <Button onClick={() => onPhaseChange("choose_method")}>
                 Try Again
               </Button>
             </DialogFooter>
           </>
-        )
+        );
 
       default:
-        return null
+        return null;
     }
-  }
+  };
 
   return (
-    <Dialog open={open && phase !== 'idle'}>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-md mx-4 sm:mx-auto" onPointerDownOutside={(e) => e.preventDefault()}>
+    <Dialog open={open && phase !== "idle"}>
+      <DialogContent
+        className="w-[calc(100%-2rem)] max-w-md mx-4 sm:mx-auto"
+        onPointerDownOutside={(e) => e.preventDefault()}
+      >
         {renderContent()}
       </DialogContent>
     </Dialog>
-  )
+  );
 }

@@ -1,4 +1,4 @@
-"use client"
+"use client";
 
 /**
  * Email List Components
@@ -7,24 +7,24 @@
  * Follows editorial/magazine aesthetic with clean typography.
  */
 
-import { useRef, useEffect, useCallback, memo } from 'react'
-import { motion } from 'framer-motion'
-import { format } from 'date-fns'
-import { cn } from '@/lib/utils'
-import { useTranslation } from '@/lib/i18n/context'
-import { CutePencilIcon } from '@/components/icons/cute-icons-core'
-import { FileText } from 'lucide-react'
-import type { EmailThread } from './types'
-import { stripHtmlForPreview } from './utils'
+import { useRef, useEffect, useCallback, memo } from "react";
+import { motion } from "framer-motion";
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
+import { useTranslation } from "@/lib/i18n/context";
+import { CutePencilIcon } from "@/components/icons/cute-icons-core";
+import { FileText } from "lucide-react";
+import type { EmailThread } from "./types";
+import { stripHtmlForPreview } from "./utils";
 
 interface EmailListProps {
-  emails: EmailThread[]
-  selectedIndex: number
-  onSelect: (index: number) => void
-  onStar: (id: string) => void
-  isCompact: boolean
-  onCompose?: () => void
-  onShowDrafts?: () => void
+  emails: EmailThread[];
+  selectedIndex: number;
+  onSelect: (index: number) => void;
+  onStar: (id: string) => void;
+  isCompact: boolean;
+  onCompose?: () => void;
+  onShowDrafts?: () => void;
 }
 
 export function EmailList({
@@ -36,20 +36,23 @@ export function EmailList({
   onCompose,
   onShowDrafts,
 }: EmailListProps) {
-  const { t } = useTranslation()
-  const listRef = useRef<HTMLDivElement>(null)
+  const { t } = useTranslation();
+  const listRef = useRef<HTMLDivElement>(null);
 
   // Scroll selected email into view when navigating with keyboard
   useEffect(() => {
     if (listRef.current) {
       const selectedElement = listRef.current.querySelector(
-        `[data-email-index="${selectedIndex}"]`
-      ) as HTMLElement
+        `[data-email-index="${selectedIndex}"]`,
+      ) as HTMLElement;
       if (selectedElement) {
-        selectedElement.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+        selectedElement.scrollIntoView({
+          block: "nearest",
+          behavior: "smooth",
+        });
       }
     }
-  }, [selectedIndex])
+  }, [selectedIndex]);
 
   return (
     <div className="h-full flex flex-col bg-gray-50 dark:bg-transparent">
@@ -57,28 +60,38 @@ export function EmailList({
       <div className="px-5 py-4 border-b border-gray-200 dark:border-white/5">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-lg font-semibold text-gray-900 dark:text-white tracking-tight">{t('email.list.inbox')}</h1>
-            <p className="text-xs text-gray-500 dark:text-white/40 mt-1 font-mono">{t('email.list.unread', { count: emails.filter(e => !e.isRead).length })}</p>
+            <h1 className="text-lg font-semibold text-gray-900 dark:text-white tracking-tight">
+              {t("email.list.inbox")}
+            </h1>
+            <p className="text-xs text-gray-500 dark:text-white/40 mt-1 font-mono">
+              {t("email.list.unread", {
+                count: emails.filter((e) => !e.isRead).length,
+              })}
+            </p>
           </div>
           <div className="flex items-center gap-2">
             {onShowDrafts && (
               <button
                 onClick={onShowDrafts}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-white/5 dark:hover:bg-white/10 text-gray-700 dark:text-white/70 text-sm font-medium transition-colors"
-                title={t('email.compose.drafts')}
+                title={t("email.compose.drafts")}
               >
                 <FileText className="w-4 h-4" />
-                <span className="hidden sm:inline">{t('email.compose.drafts')}</span>
+                <span className="hidden sm:inline">
+                  {t("email.compose.drafts")}
+                </span>
               </button>
             )}
             {onCompose && (
               <button
                 onClick={onCompose}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-500 hover:bg-teal-600 text-white text-sm font-medium transition-colors"
-                title={t('email.list.composeNewEmail')}
+                title={t("email.list.composeNewEmail")}
               >
                 <CutePencilIcon className="w-4 h-4" />
-                <span className="hidden sm:inline">{t('email.list.compose')}</span>
+                <span className="hidden sm:inline">
+                  {t("email.list.compose")}
+                </span>
               </button>
             )}
           </div>
@@ -100,16 +113,16 @@ export function EmailList({
         ))}
       </div>
     </div>
-  )
+  );
 }
 
 interface EmailRowProps {
-  email: EmailThread
-  index: number
-  isSelected: boolean
-  isCompact: boolean
-  onSelect: (index: number) => void
-  onStar: (id: string) => void
+  email: EmailThread;
+  index: number;
+  isSelected: boolean;
+  isCompact: boolean;
+  onSelect: (index: number) => void;
+  onStar: (id: string) => void;
 }
 
 const EmailRow = memo(function EmailRow({
@@ -121,15 +134,15 @@ const EmailRow = memo(function EmailRow({
   onStar,
 }: EmailRowProps) {
   const handleClick = useCallback(() => {
-    onSelect(index)
-  }, [onSelect, index])
+    onSelect(index);
+  }, [onSelect, index]);
 
   const handleStar = useCallback(() => {
-    onStar(email.id)
-  }, [onStar, email.id])
+    onStar(email.id);
+  }, [onStar, email.id]);
 
   // handleStar is available for future use (e.g., star button in the row)
-  void handleStar
+  void handleStar;
 
   return (
     <motion.div
@@ -155,32 +168,33 @@ const EmailRow = memo(function EmailRow({
         />
       )}
 
-      <div className={cn(
-        "px-4 py-3",
-        isCompact ? "space-y-1" : "space-y-2"
-      )}>
+      <div className={cn("px-4 py-3", isCompact ? "space-y-1" : "space-y-2")}>
         {/* Top row: sender + time */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
             {/* Avatar */}
-            <div className={cn(
-              "shrink-0 rounded-full flex items-center justify-center font-medium text-xs",
-              isCompact ? "w-6 h-6" : "w-8 h-8",
-              !email.isRead
-                ? "bg-teal-100 text-teal-600 dark:bg-teal-500/20 dark:text-teal-400"
-                : "bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-white/40"
-            )}>
+            <div
+              className={cn(
+                "shrink-0 rounded-full flex items-center justify-center font-medium text-xs",
+                isCompact ? "w-6 h-6" : "w-8 h-8",
+                !email.isRead
+                  ? "bg-teal-100 text-teal-600 dark:bg-teal-500/20 dark:text-teal-400"
+                  : "bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-white/40",
+              )}
+            >
               {email.from.name.charAt(0).toUpperCase()}
             </div>
 
             {/* Sender name */}
-            <span className={cn(
-              "truncate",
-              isCompact ? "text-sm" : "text-[15px]",
-              !email.isRead
-                ? "font-semibold text-gray-900 dark:text-white"
-                : "font-medium text-gray-600 dark:text-white/70"
-            )}>
+            <span
+              className={cn(
+                "truncate",
+                isCompact ? "text-sm" : "text-[15px]",
+                !email.isRead
+                  ? "font-semibold text-gray-900 dark:text-white"
+                  : "font-medium text-gray-600 dark:text-white/70",
+              )}
+            >
               {email.from.name}
             </span>
 
@@ -192,19 +206,21 @@ const EmailRow = memo(function EmailRow({
 
           {/* Timestamp */}
           <span className="text-xs text-gray-400 dark:text-white/30 shrink-0 font-mono tabular-nums">
-            {format(email.timestamp, 'h:mm a')}
+            {format(email.timestamp, "h:mm a")}
           </span>
         </div>
 
         {/* Subject + Labels */}
         <div className="flex items-center gap-2 min-w-0">
-          <p className={cn(
-            "truncate",
-            isCompact ? "text-xs" : "text-sm",
-            !email.isRead
-              ? "text-gray-800 dark:text-white/90"
-              : "text-gray-500 dark:text-white/50"
-          )}>
+          <p
+            className={cn(
+              "truncate",
+              isCompact ? "text-xs" : "text-sm",
+              !email.isRead
+                ? "text-gray-800 dark:text-white/90"
+                : "text-gray-500 dark:text-white/50",
+            )}
+          >
             {email.subject}
           </p>
           {/* Label chips */}
@@ -215,8 +231,10 @@ const EmailRow = memo(function EmailRow({
                   key={label.id}
                   className="px-1.5 py-0.5 rounded text-[9px] font-medium truncate max-w-[60px]"
                   style={{
-                    backgroundColor: label.color ? `${label.color}20` : '#6b728020',
-                    color: label.color || '#6b7280',
+                    backgroundColor: label.color
+                      ? `${label.color}20`
+                      : "#6b728020",
+                    color: label.color || "#6b7280",
                   }}
                   title={label.name}
                 >
@@ -240,19 +258,21 @@ const EmailRow = memo(function EmailRow({
         )}
 
         {/* AI priority indicator */}
-        {email.aiPriority && email.aiPriority !== 'normal' && (
+        {email.aiPriority && email.aiPriority !== "normal" && (
           <div className="flex items-center gap-1.5">
-            <span className={cn(
-              "text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded",
-              email.aiPriority === 'critical' && "bg-red-500/20 text-red-400",
-              email.aiPriority === 'high' && "bg-amber-500/20 text-amber-400",
-              email.aiPriority === 'low' && "bg-white/5 text-white/30",
-            )}>
+            <span
+              className={cn(
+                "text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded",
+                email.aiPriority === "critical" && "bg-red-500/20 text-red-400",
+                email.aiPriority === "high" && "bg-amber-500/20 text-amber-400",
+                email.aiPriority === "low" && "bg-white/5 text-white/30",
+              )}
+            >
               {email.aiPriority}
             </span>
           </div>
         )}
       </div>
     </motion.div>
-  )
-})
+  );
+});

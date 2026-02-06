@@ -1,12 +1,12 @@
-'use client';
+"use client";
 
-import Image from 'next/image';
-import { cn } from '@/lib/utils';
+import Image from "next/image";
+import { cn } from "@/lib/utils";
 
 interface AppLogoProps {
   className?: string;
-  size?: 'sm' | 'md' | 'lg' | 'xl';
-  variant?: 'full' | 'icon';
+  size?: "sm" | "md" | "lg" | "xl";
+  variant?: "full" | "icon";
 }
 
 const sizeMap = {
@@ -21,7 +21,7 @@ const sizeMap = {
  * Three overlapping speech bubbles representing multi-platform messaging
  * Uses the shared icon.svg from public folder
  */
-export function AppLogo({ className, size = 'md' }: AppLogoProps) {
+export function AppLogo({ className, size = "md" }: AppLogoProps) {
   const dimension = sizeMap[size];
 
   return (
@@ -30,7 +30,7 @@ export function AppLogo({ className, size = 'md' }: AppLogoProps) {
       alt="AppMeee"
       width={dimension}
       height={dimension}
-      className={cn('flex-shrink-0 rounded-[22%]', className)}
+      className={cn("flex-shrink-0 rounded-[22%]", className)}
       unoptimized
     />
   );
@@ -39,11 +39,11 @@ export function AppLogo({ className, size = 'md' }: AppLogoProps) {
 /**
  * AppMeee Wordmark Logo with icon
  */
-export function AppLogoFull({ className, size = 'md' }: AppLogoProps) {
+export function AppLogoFull({ className, size = "md" }: AppLogoProps) {
   const dimension = sizeMap[size];
 
   return (
-    <div className={cn('flex items-center gap-2', className)}>
+    <div className={cn("flex items-center gap-2", className)}>
       <AppLogo size={size} />
       <span
         className="font-bold tracking-tight"
@@ -59,7 +59,7 @@ export function AppLogoFull({ className, size = 'md' }: AppLogoProps) {
  * Simplified logo for small sizes (favicon, tiny icons)
  * Also uses the shared icon.svg
  */
-export function AppLogoSimple({ className, size = 'sm' }: AppLogoProps) {
+export function AppLogoSimple({ className, size = "sm" }: AppLogoProps) {
   const dimension = sizeMap[size];
 
   return (
@@ -68,7 +68,7 @@ export function AppLogoSimple({ className, size = 'sm' }: AppLogoProps) {
       alt="AppMeee"
       width={dimension}
       height={dimension}
-      className={cn('flex-shrink-0 rounded-[22%]', className)}
+      className={cn("flex-shrink-0 rounded-[22%]", className)}
       unoptimized
     />
   );

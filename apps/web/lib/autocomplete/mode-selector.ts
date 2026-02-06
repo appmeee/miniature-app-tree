@@ -12,8 +12,8 @@
  * - Downgrades are deterministic and predictable
  */
 
-import type { WorldState } from '../world-model/types';
-import type { ValidationResult, ValidatedCandidate } from './validator';
+import type { WorldState } from "../world-model/types";
+import type { ValidationResult, ValidatedCandidate } from "./validator";
 
 // =============================================================================
 // CONFIGURATION
@@ -69,30 +69,30 @@ export const DEFAULT_MODE_SELECTOR_CONFIG: ModeSelectorConfig = {
 /**
  * Possible UI display modes for completions.
  */
-export type UIModeType = 'ghost_text' | 'dropdown' | 'nudge' | 'none';
+export type UIModeType = "ghost_text" | "dropdown" | "nudge" | "none";
 
 /**
  * Variants for dropdown display.
  */
 export type DropdownVariant =
-  | 'options' // Multiple completion options
-  | 'disambiguation' // Ambiguous reference resolution
-  | 'intent_selection'; // Multiple possible intents
+  | "options" // Multiple completion options
+  | "disambiguation" // Ambiguous reference resolution
+  | "intent_selection"; // Multiple possible intents
 
 /**
  * Variants for nudge display.
  */
 export type NudgeVariant =
-  | 'missing_element' // Required element not present
-  | 'confirm_assumption' // Assumption needs confirmation
-  | 'tone_drift' // Tone doesn't match expectations
-  | 'slot_needed'; // User input needed for slot
+  | "missing_element" // Required element not present
+  | "confirm_assumption" // Assumption needs confirmation
+  | "tone_drift" // Tone doesn't match expectations
+  | "slot_needed"; // User input needed for slot
 
 /**
  * Ghost text UI mode configuration.
  */
 export interface GhostTextMode {
-  mode: 'ghost_text';
+  mode: "ghost_text";
   /** The candidate to display as ghost text */
   candidate: ValidatedCandidate;
   /** Estimated token count for length limiting */
@@ -105,7 +105,7 @@ export interface GhostTextMode {
  * Dropdown UI mode configuration.
  */
 export interface DropdownMode {
-  mode: 'dropdown';
+  mode: "dropdown";
   /** The variant determines dropdown behavior */
   variant: DropdownVariant;
   /** Candidates to show in dropdown */
@@ -120,7 +120,7 @@ export interface DropdownMode {
  * Nudge UI mode configuration.
  */
 export interface NudgeMode {
-  mode: 'nudge';
+  mode: "nudge";
   /** The variant determines nudge content */
   variant: NudgeVariant;
   /** Nudge message to display */
@@ -137,7 +137,7 @@ export interface NudgeMode {
  * No display mode (blocked or insufficient data).
  */
 export interface NoneMode {
-  mode: 'none';
+  mode: "none";
   /** Reason why no suggestion is shown */
   reason: string;
   /** The specific error or condition that caused this */
@@ -156,7 +156,7 @@ export interface NudgeAction {
   /** Label for the button */
   label: string;
   /** Action type for handling */
-  action: 'dismiss' | 'apply_suggestion' | 'show_options' | 'provide_input';
+  action: "dismiss" | "apply_suggestion" | "show_options" | "provide_input";
   /** Optional payload for the action */
   payload?: unknown;
 }
@@ -258,7 +258,9 @@ function getAmbiguousEntities(state: WorldState): AmbiguousEntity[] {
  * Check if there are unknowns that block completion.
  */
 function hasBlockingUnknowns(state: WorldState): boolean {
-  return state.uncertainty.unknowns.some((u) => u.impact === 'blocks_completion');
+  return state.uncertainty.unknowns.some(
+    (u) => u.impact === "blocks_completion",
+  );
 }
 
 /**
@@ -266,7 +268,7 @@ function hasBlockingUnknowns(state: WorldState): boolean {
  */
 function getBlockingUnknownReasons(state: WorldState): string[] {
   return state.uncertainty.unknowns
-    .filter((u) => u.impact === 'blocks_completion')
+    .filter((u) => u.impact === "blocks_completion")
     .map((u) => `${u.field}: ${u.reason}`);
 }
 
@@ -291,7 +293,7 @@ function hasAssumptions(candidate: ValidatedCandidate): boolean {
   // Check if original candidate has assumptions
   const original = candidate.original;
   return (
-    'assumptions' in original &&
+    "assumptions" in original &&
     Array.isArray(original.assumptions) &&
     original.assumptions.length > 0
   );
@@ -301,10 +303,10 @@ function hasAssumptions(candidate: ValidatedCandidate): boolean {
  * Get assumptions from the candidate.
  */
 function getAssumptions(
-  candidate: ValidatedCandidate
+  candidate: ValidatedCandidate,
 ): Array<{ description: string; needsConfirmation: boolean }> {
   const original = candidate.original;
-  if ('assumptions' in original && Array.isArray(original.assumptions)) {
+  if ("assumptions" in original && Array.isArray(original.assumptions)) {
     return original.assumptions;
   }
   return [];
@@ -335,13 +337,17 @@ function getAssumptions(
 export function selectUIMode(
   result: ValidationResult,
   state: WorldState,
-  config: ModeSelectorConfig = DEFAULT_MODE_SELECTOR_CONFIG
+  config: ModeSelectorConfig = DEFAULT_MODE_SELECTOR_CONFIG,
 ): ModeSelectorResult {
   const startTime = performance.now();
   const conditionsChecked: ConditionCheck[] = [];
 
   // Helper to record condition checks
-  const checkCondition = (name: string, passed: boolean, reason: string): boolean => {
+  const checkCondition = (
+    name: string,
+    passed: boolean,
+    reason: string,
+  ): boolean => {
     conditionsChecked.push({ name, passed, reason });
     return passed;
   };
@@ -349,27 +355,30 @@ export function selectUIMode(
   // -------------------------------------------------------------------------
   // 1. Check for blocking errors (top priority)
   // -------------------------------------------------------------------------
-  const hasBlockingErrors = result.status === 'block';
+  const hasBlockingErrors = result.status === "block";
   checkCondition(
-    'no_blocking_errors',
+    "no_blocking_errors",
     !hasBlockingErrors,
     hasBlockingErrors
-      ? `Blocked by: ${result.errors.filter((e) => e.severity === 'block').map((e) => e.code).join(', ')}`
-      : 'No blocking errors'
+      ? `Blocked by: ${result.errors
+          .filter((e) => e.severity === "block")
+          .map((e) => e.code)
+          .join(", ")}`
+      : "No blocking errors",
   );
 
   if (hasBlockingErrors) {
-    const blockingError = result.errors.find((e) => e.severity === 'block');
+    const blockingError = result.errors.find((e) => e.severity === "block");
     return buildResult(
       {
-        mode: 'none',
-        reason: blockingError?.message ?? 'Content blocked by validation',
+        mode: "none",
+        reason: blockingError?.message ?? "Content blocked by validation",
         causeCode: blockingError?.code,
       },
-      'Blocked by validation error',
+      "Blocked by validation error",
       conditionsChecked,
       startTime,
-      config
+      config,
     );
   }
 
@@ -378,20 +387,24 @@ export function selectUIMode(
   // -------------------------------------------------------------------------
   const hasCandidates = result.validatedCandidates.length > 0;
   checkCondition(
-    'has_candidates',
+    "has_candidates",
     hasCandidates,
     hasCandidates
       ? `${result.validatedCandidates.length} candidate(s) available`
-      : 'No candidates from LLM'
+      : "No candidates from LLM",
   );
 
   if (!hasCandidates) {
     return buildResult(
-      { mode: 'none', reason: 'No completion candidates available', causeCode: 'no_candidates' },
-      'No candidates available',
+      {
+        mode: "none",
+        reason: "No completion candidates available",
+        causeCode: "no_candidates",
+      },
+      "No candidates available",
       conditionsChecked,
       startTime,
-      config
+      config,
     );
   }
 
@@ -403,25 +416,30 @@ export function selectUIMode(
   // -------------------------------------------------------------------------
   const hasAmbiguous = hasAmbiguousEntities(state);
   checkCondition(
-    'no_ambiguous_entities',
+    "no_ambiguous_entities",
     !hasAmbiguous,
     hasAmbiguous
-      ? `Ambiguous entities: ${getAmbiguousEntities(state).map((e) => e.surfaceForm).join(', ')}`
-      : 'No ambiguous entities'
+      ? `Ambiguous entities: ${getAmbiguousEntities(state)
+          .map((e) => e.surfaceForm)
+          .join(", ")}`
+      : "No ambiguous entities",
   );
 
   if (hasAmbiguous && config.enableDisambiguation) {
     return buildResult(
       {
-        mode: 'dropdown',
-        variant: 'disambiguation',
-        candidates: result.validatedCandidates.slice(0, config.maxDropdownCandidates),
+        mode: "dropdown",
+        variant: "disambiguation",
+        candidates: result.validatedCandidates.slice(
+          0,
+          config.maxDropdownCandidates,
+        ),
         ambiguousEntities: getAmbiguousEntities(state),
       },
-      'Disambiguation needed for ambiguous entities',
+      "Disambiguation needed for ambiguous entities",
       conditionsChecked,
       startTime,
-      config
+      config,
     );
   }
 
@@ -430,24 +448,24 @@ export function selectUIMode(
   // -------------------------------------------------------------------------
   const hasBlocking = hasBlockingUnknowns(state);
   checkCondition(
-    'no_blocking_unknowns',
+    "no_blocking_unknowns",
     !hasBlocking,
     hasBlocking
-      ? `Blocking unknowns: ${getBlockingUnknownReasons(state).join('; ')}`
-      : 'No blocking unknowns'
+      ? `Blocking unknowns: ${getBlockingUnknownReasons(state).join("; ")}`
+      : "No blocking unknowns",
   );
 
   if (hasBlocking) {
     return buildResult(
       {
-        mode: 'none',
-        reason: 'Cannot complete due to missing information',
-        causeCode: 'blocking_unknowns',
+        mode: "none",
+        reason: "Cannot complete due to missing information",
+        causeCode: "blocking_unknowns",
       },
-      'Blocked by uncertainty state',
+      "Blocked by uncertainty state",
       conditionsChecked,
       startTime,
-      config
+      config,
     );
   }
 
@@ -459,22 +477,22 @@ export function selectUIMode(
     state,
     primaryCandidate,
     config,
-    checkCondition
+    checkCondition,
   );
 
   if (ghostTextEligible) {
     const estimatedTokens = estimateTokens(primaryCandidate.original.text);
     return buildResult(
       {
-        mode: 'ghost_text',
+        mode: "ghost_text",
         candidate: primaryCandidate,
         estimatedTokens,
         isContinuation: primaryCandidate._validated.isContinuation,
       },
-      'All ghost text conditions met',
+      "All ghost text conditions met",
       conditionsChecked,
       startTime,
-      config
+      config,
     );
   }
 
@@ -485,42 +503,44 @@ export function selectUIMode(
   // 6a. Check if user input is needed
   const needsInput = candidateNeedsInput(primaryCandidate);
   checkCondition(
-    'no_input_needed',
+    "no_input_needed",
     !needsInput,
     needsInput
-      ? `Input needed: ${getNeededInputs(primaryCandidate).join(', ')}`
-      : 'No user input required'
+      ? `Input needed: ${getNeededInputs(primaryCandidate).join(", ")}`
+      : "No user input required",
   );
 
   if (needsInput && config.enableMissingElementNudges) {
     const neededInputs = getNeededInputs(primaryCandidate);
     return buildResult(
       {
-        mode: 'nudge',
-        variant: 'slot_needed',
+        mode: "nudge",
+        variant: "slot_needed",
         message: buildSlotNeededMessage(neededInputs),
         relatedField: neededInputs[0],
         candidate: primaryCandidate,
         actions: [
-          { label: 'Provide', action: 'provide_input', payload: neededInputs },
-          { label: 'Dismiss', action: 'dismiss' },
+          { label: "Provide", action: "provide_input", payload: neededInputs },
+          { label: "Dismiss", action: "dismiss" },
         ],
       },
-      'User input needed for completion',
+      "User input needed for completion",
       conditionsChecked,
       startTime,
-      config
+      config,
     );
   }
 
   // 6b. Check for assumptions needing confirmation
   const hasUnconfirmedAssumptions = hasAssumptions(primaryCandidate);
   checkCondition(
-    'no_unconfirmed_assumptions',
+    "no_unconfirmed_assumptions",
     !hasUnconfirmedAssumptions,
     hasUnconfirmedAssumptions
-      ? `Assumptions: ${getAssumptions(primaryCandidate).map((a) => a.description).join('; ')}`
-      : 'No assumptions'
+      ? `Assumptions: ${getAssumptions(primaryCandidate)
+          .map((a) => a.description)
+          .join("; ")}`
+      : "No assumptions",
   );
 
   if (hasUnconfirmedAssumptions && config.enableAssumptionNudges) {
@@ -530,20 +550,20 @@ export function selectUIMode(
     if (needsConfirmation.length > 0) {
       return buildResult(
         {
-          mode: 'nudge',
-          variant: 'confirm_assumption',
+          mode: "nudge",
+          variant: "confirm_assumption",
           message: buildAssumptionMessage(needsConfirmation[0].description),
           candidate: primaryCandidate,
           actions: [
-            { label: 'Correct', action: 'apply_suggestion' },
-            { label: 'Show options', action: 'show_options' },
-            { label: 'Dismiss', action: 'dismiss' },
+            { label: "Correct", action: "apply_suggestion" },
+            { label: "Show options", action: "show_options" },
+            { label: "Dismiss", action: "dismiss" },
           ],
         },
-        'Assumption needs confirmation',
+        "Assumption needs confirmation",
         conditionsChecked,
         startTime,
-        config
+        config,
       );
     }
   }
@@ -551,61 +571,65 @@ export function selectUIMode(
   // 6c. Multiple candidates → dropdown options
   const hasMultipleCandidates = result.validatedCandidates.length > 1;
   checkCondition(
-    'candidate_count',
+    "candidate_count",
     true,
-    `${result.validatedCandidates.length} candidate(s) available`
+    `${result.validatedCandidates.length} candidate(s) available`,
   );
 
   if (hasMultipleCandidates) {
     return buildResult(
       {
-        mode: 'dropdown',
-        variant: 'options',
-        candidates: result.validatedCandidates.slice(0, config.maxDropdownCandidates),
+        mode: "dropdown",
+        variant: "options",
+        candidates: result.validatedCandidates.slice(
+          0,
+          config.maxDropdownCandidates,
+        ),
       },
-      'Multiple candidates available, showing dropdown',
+      "Multiple candidates available, showing dropdown",
       conditionsChecked,
       startTime,
-      config
+      config,
     );
   }
 
   // 6d. Single candidate that didn't qualify for ghost text
   // Check if confidence is high enough for dropdown
   const confidence = primaryCandidate._validated.confidence;
-  const meetsDropdownThreshold = confidence >= config.dropdownConfidenceThreshold;
+  const meetsDropdownThreshold =
+    confidence >= config.dropdownConfidenceThreshold;
 
   checkCondition(
-    'meets_dropdown_threshold',
+    "meets_dropdown_threshold",
     meetsDropdownThreshold,
-    `Confidence ${(confidence * 100).toFixed(1)}% ${meetsDropdownThreshold ? '>=' : '<'} ${config.dropdownConfidenceThreshold * 100}%`
+    `Confidence ${(confidence * 100).toFixed(1)}% ${meetsDropdownThreshold ? ">=" : "<"} ${config.dropdownConfidenceThreshold * 100}%`,
   );
 
   if (meetsDropdownThreshold) {
     return buildResult(
       {
-        mode: 'dropdown',
-        variant: 'options',
+        mode: "dropdown",
+        variant: "options",
         candidates: [primaryCandidate],
       },
-      'Single candidate in dropdown (did not qualify for ghost text)',
+      "Single candidate in dropdown (did not qualify for ghost text)",
       conditionsChecked,
       startTime,
-      config
+      config,
     );
   }
 
   // 6e. Confidence too low for any display
   return buildResult(
     {
-      mode: 'none',
-      reason: 'Confidence too low for suggestions',
-      causeCode: 'low_confidence',
+      mode: "none",
+      reason: "Confidence too low for suggestions",
+      causeCode: "low_confidence",
     },
     `Confidence ${(confidence * 100).toFixed(1)}% below threshold`,
     conditionsChecked,
     startTime,
-    config
+    config,
   );
 }
 
@@ -618,23 +642,25 @@ function checkGhostTextEligibility(
   state: WorldState,
   candidate: ValidatedCandidate,
   config: ModeSelectorConfig,
-  checkCondition: (name: string, passed: boolean, reason: string) => boolean
+  checkCondition: (name: string, passed: boolean, reason: string) => boolean,
 ): boolean {
   // Condition 1: Validation status must be 'valid'
-  const isValid = result.status === 'valid';
+  const isValid = result.status === "valid";
   checkCondition(
-    'ghost_status_valid',
+    "ghost_status_valid",
     isValid,
-    isValid ? 'Validation status is valid' : `Status is ${result.status}`
+    isValid ? "Validation status is valid" : `Status is ${result.status}`,
   );
   if (!isValid) return false;
 
   // Condition 2: Must be a continuation
   const isContinuation = candidate._validated.isContinuation;
   checkCondition(
-    'ghost_is_continuation',
+    "ghost_is_continuation",
     isContinuation,
-    isContinuation ? 'Text continues draft naturally' : 'Not a natural continuation'
+    isContinuation
+      ? "Text continues draft naturally"
+      : "Not a natural continuation",
   );
   if (!isContinuation) return false;
 
@@ -642,40 +668,40 @@ function checkGhostTextEligibility(
   const confidence = candidate._validated.confidence;
   const meetsConfidence = confidence >= config.ghostTextConfidenceThreshold;
   checkCondition(
-    'ghost_confidence',
+    "ghost_confidence",
     meetsConfidence,
-    `Confidence ${(confidence * 100).toFixed(1)}% ${meetsConfidence ? '>=' : '<'} ${config.ghostTextConfidenceThreshold * 100}%`
+    `Confidence ${(confidence * 100).toFixed(1)}% ${meetsConfidence ? ">=" : "<"} ${config.ghostTextConfidenceThreshold * 100}%`,
   );
   if (!meetsConfidence) return false;
 
   // Condition 4: No user input needed
   const noInputNeeded = !candidate._validated.needsUserInput;
   checkCondition(
-    'ghost_no_input_needed',
+    "ghost_no_input_needed",
     noInputNeeded,
-    noInputNeeded ? 'No user input required' : 'User input required'
+    noInputNeeded ? "No user input required" : "User input required",
   );
   if (!noInputNeeded) return false;
 
   // Condition 5: Uncertainty state allows ghost text
   const uncertaintyAllows = state.uncertainty.ghostTextEligible;
   checkCondition(
-    'ghost_uncertainty_eligible',
+    "ghost_uncertainty_eligible",
     uncertaintyAllows,
     uncertaintyAllows
-      ? 'Uncertainty state allows ghost text'
-      : `Blocked by: ${state.uncertainty.ghostTextBlockers.join(', ')}`
+      ? "Uncertainty state allows ghost text"
+      : `Blocked by: ${state.uncertainty.ghostTextBlockers.join(", ")}`,
   );
   if (!uncertaintyAllows) return false;
 
   // Condition 6: Risk state allows ghost text
   const riskAllows = state.risk.allowedSuggestionModes.ghostText;
   checkCondition(
-    'ghost_risk_allowed',
+    "ghost_risk_allowed",
     riskAllows,
     riskAllows
-      ? 'Risk state allows ghost text'
-      : `Blocked by: ${state.risk.ghostTextBlockers.join(', ')}`
+      ? "Risk state allows ghost text"
+      : `Blocked by: ${state.risk.ghostTextBlockers.join(", ")}`,
   );
   if (!riskAllows) return false;
 
@@ -683,9 +709,9 @@ function checkGhostTextEligibility(
   const tokens = estimateTokens(candidate.original.text);
   const withinTokenLimit = tokens <= config.ghostTextMaxTokens;
   checkCondition(
-    'ghost_token_limit',
+    "ghost_token_limit",
     withinTokenLimit,
-    `${tokens} tokens ${withinTokenLimit ? '<=' : '>'} ${config.ghostTextMaxTokens} max`
+    `${tokens} tokens ${withinTokenLimit ? "<=" : ">"} ${config.ghostTextMaxTokens} max`,
   );
   if (!withinTokenLimit) return false;
 
@@ -701,7 +727,7 @@ function buildResult(
   selectionReason: string,
   conditionsChecked: ConditionCheck[],
   startTime: number,
-  config: ModeSelectorConfig
+  config: ModeSelectorConfig,
 ): ModeSelectorResult {
   return {
     mode,
@@ -721,7 +747,7 @@ function buildSlotNeededMessage(neededInputs: string[]): string {
   if (neededInputs.length === 1) {
     return `Please provide: ${formatFieldName(neededInputs[0])}`;
   }
-  return `Please provide: ${neededInputs.map(formatFieldName).join(', ')}`;
+  return `Please provide: ${neededInputs.map(formatFieldName).join(", ")}`;
 }
 
 /**
@@ -737,8 +763,8 @@ function buildAssumptionMessage(assumption: string): string {
 function formatFieldName(field: string): string {
   // Convert camelCase or snake_case to readable format
   return field
-    .replace(/([A-Z])/g, ' $1')
-    .replace(/_/g, ' ')
+    .replace(/([A-Z])/g, " $1")
+    .replace(/_/g, " ")
     .toLowerCase()
     .trim()
     .replace(/^\w/, (c) => c.toUpperCase());
@@ -799,7 +825,9 @@ export const modeSelector = new ModeSelector();
 /**
  * Create a new mode selector with custom configuration.
  */
-export function createModeSelector(config: Partial<ModeSelectorConfig> = {}): ModeSelector {
+export function createModeSelector(
+  config: Partial<ModeSelectorConfig> = {},
+): ModeSelector {
   return new ModeSelector(config);
 }
 
@@ -814,10 +842,10 @@ export function createModeSelector(config: Partial<ModeSelectorConfig> = {}): Mo
 export function shouldShowGhostText(
   result: ValidationResult,
   state: WorldState,
-  config: ModeSelectorConfig = DEFAULT_MODE_SELECTOR_CONFIG
+  config: ModeSelectorConfig = DEFAULT_MODE_SELECTOR_CONFIG,
 ): boolean {
   // Quick rejections
-  if (result.status !== 'valid') return false;
+  if (result.status !== "valid") return false;
   if (result.validatedCandidates.length === 0) return false;
   if (hasAmbiguousEntities(state)) return false;
   if (hasBlockingUnknowns(state)) return false;
@@ -826,7 +854,8 @@ export function shouldShowGhostText(
 
   const candidate = result.validatedCandidates[0];
   if (!candidate._validated.isContinuation) return false;
-  if (candidate._validated.confidence < config.ghostTextConfidenceThreshold) return false;
+  if (candidate._validated.confidence < config.ghostTextConfidenceThreshold)
+    return false;
   if (candidate._validated.needsUserInput) return false;
 
   const tokens = estimateTokens(candidate.original.text);
@@ -842,42 +871,46 @@ export function shouldShowGhostText(
 export function getGhostTextBlockReason(
   result: ValidationResult,
   state: WorldState,
-  config: ModeSelectorConfig = DEFAULT_MODE_SELECTOR_CONFIG
+  config: ModeSelectorConfig = DEFAULT_MODE_SELECTOR_CONFIG,
 ): string | null {
-  if (result.status === 'block') {
-    const error = result.errors.find((e) => e.severity === 'block');
-    return error?.message ?? 'Content blocked by validation';
+  if (result.status === "block") {
+    const error = result.errors.find((e) => e.severity === "block");
+    return error?.message ?? "Content blocked by validation";
   }
 
-  if (result.status === 'downgrade') {
-    return 'Validation resulted in downgrade';
+  if (result.status === "downgrade") {
+    return "Validation resulted in downgrade";
   }
 
   if (result.validatedCandidates.length === 0) {
-    return 'No completion candidates available';
+    return "No completion candidates available";
   }
 
   if (hasAmbiguousEntities(state)) {
     const entities = getAmbiguousEntities(state);
-    return `Ambiguous references: ${entities.map((e) => e.surfaceForm).join(', ')}`;
+    return `Ambiguous references: ${entities.map((e) => e.surfaceForm).join(", ")}`;
   }
 
   if (hasBlockingUnknowns(state)) {
-    return 'Missing required information';
+    return "Missing required information";
   }
 
   if (!state.uncertainty.ghostTextEligible) {
-    return state.uncertainty.ghostTextBlockers[0] ?? 'Uncertainty blocks ghost text';
+    return (
+      state.uncertainty.ghostTextBlockers[0] ?? "Uncertainty blocks ghost text"
+    );
   }
 
   if (!state.risk.allowedSuggestionModes.ghostText) {
-    return state.risk.ghostTextBlockers[0] ?? 'Risk assessment blocks ghost text';
+    return (
+      state.risk.ghostTextBlockers[0] ?? "Risk assessment blocks ghost text"
+    );
   }
 
   const candidate = result.validatedCandidates[0];
 
   if (!candidate._validated.isContinuation) {
-    return 'Completion is not a natural continuation';
+    return "Completion is not a natural continuation";
   }
 
   if (candidate._validated.confidence < config.ghostTextConfidenceThreshold) {
@@ -885,7 +918,7 @@ export function getGhostTextBlockReason(
   }
 
   if (candidate._validated.needsUserInput) {
-    return `User input required: ${candidate._validated.userInputNeeded.join(', ')}`;
+    return `User input required: ${candidate._validated.userInputNeeded.join(", ")}`;
   }
 
   const tokens = estimateTokens(candidate.original.text);
@@ -902,10 +935,10 @@ export function getGhostTextBlockReason(
 export function hasDisplayableResult(
   result: ValidationResult,
   state: WorldState,
-  config: ModeSelectorConfig = DEFAULT_MODE_SELECTOR_CONFIG
+  config: ModeSelectorConfig = DEFAULT_MODE_SELECTOR_CONFIG,
 ): boolean {
   // Blocked results have no display
-  if (result.status === 'block') return false;
+  if (result.status === "block") return false;
 
   // No candidates means nothing to show
   if (result.validatedCandidates.length === 0) return false;
@@ -915,7 +948,7 @@ export function hasDisplayableResult(
 
   // Check if any candidate meets minimum threshold
   const meetsThreshold = result.validatedCandidates.some(
-    (c) => c._validated.confidence >= config.dropdownConfidenceThreshold
+    (c) => c._validated.confidence >= config.dropdownConfidenceThreshold,
   );
 
   return meetsThreshold;
@@ -925,12 +958,14 @@ export function hasDisplayableResult(
  * Get the most appropriate candidate from the validation result.
  * Returns the highest confidence candidate that passes basic checks.
  */
-export function getBestCandidate(result: ValidationResult): ValidatedCandidate | null {
+export function getBestCandidate(
+  result: ValidationResult,
+): ValidatedCandidate | null {
   if (result.validatedCandidates.length === 0) return null;
 
   // Sort by confidence descending
   const sorted = [...result.validatedCandidates].sort(
-    (a, b) => b._validated.confidence - a._validated.confidence
+    (a, b) => b._validated.confidence - a._validated.confidence,
   );
 
   // Return highest confidence that doesn't need input

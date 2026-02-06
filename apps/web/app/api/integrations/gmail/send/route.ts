@@ -1,7 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/auth';
-import { GmailClient } from '@/lib/integrations/gmail/client';
-import { z } from 'zod';
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { GmailClient } from "@/lib/integrations/gmail/client";
+import { applyAutoBccRules } from "@/lib/email/send-helpers";
+import { z } from "zod";
 
 // Schema for new email
 const sendEmailSchema = z.object({
@@ -23,7 +24,7 @@ export async function POST(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const body = await request.json();
@@ -35,49 +36,66 @@ export async function POST(request: NextRequest) {
       const parsed = replyToThreadSchema.safeParse(body);
       if (!parsed.success) {
         return NextResponse.json(
-          { error: 'Invalid request', details: parsed.error.errors },
-          { status: 400 }
+          { error: "Invalid request", details: parsed.error.errors },
+          { status: 400 },
         );
       }
 
       const messageId = await gmailClient.replyToThread(
         parsed.data.threadId,
-        parsed.data.body
+        parsed.data.body,
       );
 
       return NextResponse.json({
         success: true,
         messageId,
-        type: 'reply',
+        type: "reply",
       });
     } else {
       // Send new email
       const parsed = sendEmailSchema.safeParse(body);
       if (!parsed.success) {
         return NextResponse.json(
-          { error: 'Invalid request', details: parsed.error.errors },
-          { status: 400 }
+          { error: "Invalid request", details: parsed.error.errors },
+          { status: 400 },
         );
       }
+
+      // Apply auto-BCC rules before sending
+      const finalBcc = await applyAutoBccRules(
+        session.user.id,
+        {
+          to: [parsed.data.to],
+          cc: parsed.data.cc ? [parsed.data.cc] : [],
+          subject: parsed.data.subject,
+        },
+        parsed.data.bcc ? [parsed.data.bcc] : [],
+      );
 
       const messageId = await gmailClient.sendMessage(
         parsed.data.to,
         parsed.data.subject,
         parsed.data.body,
-        { cc: parsed.data.cc, bcc: parsed.data.bcc, htmlBody: parsed.data.htmlBody }
+        {
+          cc: parsed.data.cc,
+          bcc: finalBcc.length > 0 ? finalBcc.join(", ") : undefined,
+          htmlBody: parsed.data.htmlBody,
+        },
       );
 
       return NextResponse.json({
         success: true,
         messageId,
-        type: 'new',
+        type: "new",
       });
     }
   } catch (error) {
-    console.error('Gmail send error:', error);
+    console.error("Gmail send error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Failed to send email' },
-      { status: 500 }
+      {
+        error: error instanceof Error ? error.message : "Failed to send email",
+      },
+      { status: 500 },
     );
   }
 }

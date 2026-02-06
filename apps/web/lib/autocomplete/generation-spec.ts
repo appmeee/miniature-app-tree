@@ -15,7 +15,7 @@ import type {
   UserPolicy,
   IntentState,
   CompositionContext,
-} from '../world-model/types';
+} from "../world-model/types";
 
 // =============================================================================
 // GENERATION SPEC TYPES
@@ -26,13 +26,19 @@ import type {
  */
 export interface RequiredElement {
   /** Type of required element */
-  type: 'topic' | 'question' | 'commitment' | 'greeting' | 'closing' | 'reference';
+  type:
+    | "topic"
+    | "question"
+    | "commitment"
+    | "greeting"
+    | "closing"
+    | "reference";
   /** Description of the element */
   description: string;
   /** Priority for inclusion (higher = more important) */
   priority: number;
   /** Source that identified this requirement */
-  source: 'intent' | 'obligation' | 'policy' | 'context';
+  source: "intent" | "obligation" | "policy" | "context";
 }
 
 /**
@@ -40,13 +46,13 @@ export interface RequiredElement {
  */
 export interface ForbiddenElement {
   /** Type of forbidden element */
-  type: 'topic' | 'phrase' | 'claim' | 'tone' | 'format';
+  type: "topic" | "phrase" | "claim" | "tone" | "format";
   /** Pattern or description of what to avoid */
   pattern: string;
   /** Why this is forbidden */
   reason: string;
   /** Severity of violation */
-  severity: 'hard' | 'soft';
+  severity: "hard" | "soft";
 }
 
 /**
@@ -64,7 +70,7 @@ export interface GenerationSpec {
   specHash: string;
 
   /** Generation mode determining the type of output */
-  mode: 'continuation' | 'rewrite' | 'options';
+  mode: "continuation" | "rewrite" | "options";
 
   /** Number of candidate completions requested */
   nCandidatesRequested: number;
@@ -98,11 +104,11 @@ export interface GenerationSpec {
   /** Style constraints for generation */
   style: {
     /** Tone of the completion */
-    tone: 'formal' | 'casual' | 'match_recipient';
+    tone: "formal" | "casual" | "match_recipient";
     /** Maximum length in characters */
     maxLength: number;
     /** Allowed formatting styles */
-    formatting: ('bullets' | 'paragraphs' | 'single_line')[];
+    formatting: ("bullets" | "paragraphs" | "single_line")[];
     /** Sign-off to use, null if none */
     signOff: string | null;
     /** Language for the completion */
@@ -116,7 +122,7 @@ export interface GenerationSpec {
     /** Maximum total message length */
     maxTotalLength: number;
     /** Subject line policy */
-    subjectLinePolicy: 'required' | 'optional' | 'forbidden';
+    subjectLinePolicy: "required" | "optional" | "forbidden";
   };
 
   /** Context about recipients for personalization */
@@ -166,16 +172,18 @@ export function generateRequestId(): string {
  * @returns Promise resolving to the hex-encoded SHA-256 hash
  */
 export async function computeSpecHash(
-  spec: Omit<GenerationSpec, 'specHash'>
+  spec: Omit<GenerationSpec, "specHash">,
 ): Promise<string> {
   // Create a deterministic string representation
   const content = JSON.stringify(spec, Object.keys(spec).sort());
   const encoder = new TextEncoder();
   const data = encoder.encode(content);
 
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
   const hashArray = Array.from(new Uint8Array(hashBuffer));
-  const hashHex = hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+  const hashHex = hashArray
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
 
   return hashHex;
 }
@@ -183,7 +191,9 @@ export async function computeSpecHash(
 /**
  * Extracts draft context from the active composition.
  */
-function extractDraftContext(composition: CompositionContext): GenerationSpec['draft'] {
+function extractDraftContext(
+  composition: CompositionContext,
+): GenerationSpec["draft"] {
   const { draftText, cursorPosition } = composition;
 
   return {
@@ -197,18 +207,20 @@ function extractDraftContext(composition: CompositionContext): GenerationSpec['d
 /**
  * Builds target outcome from intent state.
  */
-function buildTargetOutcome(intent: IntentState): GenerationSpec['targetOutcome'] {
-  const goalDescriptions: Record<IntentState['detectedGoal'], string> = {
-    schedule_meeting: 'Schedule a meeting with the recipient(s)',
-    request_action: 'Request the recipient to take a specific action',
-    request_information: 'Ask for information from the recipient',
-    provide_update: 'Provide an update on a topic or situation',
-    follow_up: 'Follow up on a previous conversation or commitment',
-    confirm_receipt: 'Confirm receipt of information or a request',
-    make_introduction: 'Introduce parties to each other',
-    maintain_relationship: 'Maintain or strengthen the relationship',
-    decline_gracefully: 'Politely decline a request or invitation',
-    unknown: 'Complete the message appropriately',
+function buildTargetOutcome(
+  intent: IntentState,
+): GenerationSpec["targetOutcome"] {
+  const goalDescriptions: Record<IntentState["detectedGoal"], string> = {
+    schedule_meeting: "Schedule a meeting with the recipient(s)",
+    request_action: "Request the recipient to take a specific action",
+    request_information: "Ask for information from the recipient",
+    provide_update: "Provide an update on a topic or situation",
+    follow_up: "Follow up on a previous conversation or commitment",
+    confirm_receipt: "Confirm receipt of information or a request",
+    make_introduction: "Introduce parties to each other",
+    maintain_relationship: "Maintain or strengthen the relationship",
+    decline_gracefully: "Politely decline a request or invitation",
+    unknown: "Complete the message appropriately",
   };
 
   const successCriteria: string[] = [];
@@ -220,14 +232,16 @@ function buildTargetOutcome(intent: IntentState): GenerationSpec['targetOutcome'
 
   // Add criteria based on missing slots
   if (intent.missingSlots.length > 0) {
-    successCriteria.push(`Address missing information: ${intent.missingSlots.join(', ')}`);
+    successCriteria.push(
+      `Address missing information: ${intent.missingSlots.join(", ")}`,
+    );
   }
 
   // Add criteria based on goal owner
-  if (intent.goalOwner === 'them') {
-    successCriteria.push('Respond to their request or need');
-  } else if (intent.goalOwner === 'shared') {
-    successCriteria.push('Advance the shared objective');
+  if (intent.goalOwner === "them") {
+    successCriteria.push("Respond to their request or need");
+  } else if (intent.goalOwner === "shared") {
+    successCriteria.push("Advance the shared objective");
   }
 
   return {
@@ -244,60 +258,61 @@ function buildRequiredElements(state: WorldState): RequiredElement[] {
 
   // Add required elements from open loops that are mine to resolve
   for (const loop of state.obligations.openLoops) {
-    if (loop.owner === 'me' && loop.status === 'open') {
+    if (loop.owner === "me" && loop.status === "open") {
       required.push({
-        type: 'topic',
+        type: "topic",
         description: loop.description,
-        priority: loop.urgency === 'high' ? 3 : loop.urgency === 'medium' ? 2 : 1,
-        source: 'obligation',
+        priority:
+          loop.urgency === "high" ? 3 : loop.urgency === "medium" ? 2 : 1,
+        source: "obligation",
       });
     }
   }
 
   // Add required elements from commitments I made
   for (const commitment of state.obligations.commitments) {
-    if (commitment.committedBy === 'me' && commitment.status === 'pending') {
+    if (commitment.committedBy === "me" && commitment.status === "pending") {
       required.push({
-        type: 'commitment',
+        type: "commitment",
         description: commitment.description,
         priority: 2,
-        source: 'obligation',
+        source: "obligation",
       });
     }
   }
 
   // Add required elements from intent
-  if (state.intent.detectedGoal !== 'unknown') {
+  if (state.intent.detectedGoal !== "unknown") {
     for (const slot of state.intent.missingSlots) {
       required.push({
-        type: 'question',
+        type: "question",
         description: `Gather information for: ${slot}`,
         priority: 2,
-        source: 'intent',
+        source: "intent",
       });
     }
   }
 
   // Add greeting if new conversation and formal channel
   if (
-    state.activeComposition.compositionMode === 'new' &&
-    state.channelPolicy.rules.formalityExpectation === 'formal'
+    state.activeComposition.compositionMode === "new" &&
+    state.channelPolicy.rules.formalityExpectation === "formal"
   ) {
     required.push({
-      type: 'greeting',
-      description: 'Include appropriate greeting',
+      type: "greeting",
+      description: "Include appropriate greeting",
       priority: 3,
-      source: 'policy',
+      source: "policy",
     });
   }
 
   // Add closing if signature required
   if (state.channelPolicy.rules.signatureRequired) {
     required.push({
-      type: 'closing',
-      description: 'Include sign-off',
+      type: "closing",
+      description: "Include sign-off",
       priority: 3,
-      source: 'policy',
+      source: "policy",
     });
   }
 
@@ -311,58 +326,58 @@ function buildForbiddenElements(
   risk: RiskState,
   channelPolicy: ChannelPolicy,
   userPolicy: UserPolicy,
-  uncertainty: WorldState['uncertainty']
+  uncertainty: WorldState["uncertainty"],
 ): ForbiddenElement[] {
   const forbidden: ForbiddenElement[] = [];
 
   // Add forbidden claims from risk state
   for (const claim of risk.forbiddenClaims) {
     forbidden.push({
-      type: 'claim',
+      type: "claim",
       pattern: claim,
-      reason: 'Identified as risky or inaccurate claim',
-      severity: 'hard',
+      reason: "Identified as risky or inaccurate claim",
+      severity: "hard",
     });
   }
 
   // Add forbidden phrases from channel policy
   for (const phrase of channelPolicy.forbiddenPhrases) {
     forbidden.push({
-      type: 'phrase',
+      type: "phrase",
       pattern: phrase,
       reason: `Not allowed on ${channelPolicy.channel}`,
-      severity: 'hard',
+      severity: "hard",
     });
   }
 
   // Add never mention items from user policy
   for (const item of userPolicy.hardConstraints.neverMention) {
     forbidden.push({
-      type: 'topic',
+      type: "topic",
       pattern: item,
-      reason: 'User policy: never mention',
-      severity: 'hard',
+      reason: "User policy: never mention",
+      severity: "hard",
     });
   }
 
   // Add tone restrictions based on assertiveness
-  if (userPolicy.rules.maxAssertivenessLevel === 'gentle') {
+  if (userPolicy.rules.maxAssertivenessLevel === "gentle") {
     forbidden.push({
-      type: 'tone',
-      pattern: 'demanding or aggressive language',
-      reason: 'User prefers gentle communication',
-      severity: 'soft',
+      type: "tone",
+      pattern: "demanding or aggressive language",
+      reason: "User prefers gentle communication",
+      severity: "soft",
     });
   }
 
   // Add restrictions from uncertainty that blocks completion
   for (const unknown of uncertainty.unknowns) {
-    if (unknown.impact === 'blocks_completion') {
+    if (unknown.impact === "blocks_completion") {
       forbidden.push({
-        type: 'claim',
+        type: "claim",
         pattern: `Specific claims about: ${unknown.field}`,
         reason: `Information is ${unknown.reason}`,
-        severity: 'hard',
+        severity: "hard",
       });
     }
   }
@@ -370,19 +385,19 @@ function buildForbiddenElements(
   // Add restrictions based on sensitivity flags
   if (risk.sensitivityFlags.containsPII) {
     forbidden.push({
-      type: 'topic',
-      pattern: 'Personal identifying information',
-      reason: 'PII detected in context',
-      severity: 'hard',
+      type: "topic",
+      pattern: "Personal identifying information",
+      reason: "PII detected in context",
+      severity: "hard",
     });
   }
 
   if (risk.sensitivityFlags.containsConfidential) {
     forbidden.push({
-      type: 'topic',
-      pattern: 'Confidential business information',
-      reason: 'Confidential content detected',
-      severity: 'hard',
+      type: "topic",
+      pattern: "Confidential business information",
+      reason: "Confidential content detected",
+      severity: "hard",
     });
   }
 
@@ -395,19 +410,19 @@ function buildForbiddenElements(
 function determineTone(
   composition: CompositionContext,
   channelPolicy: ChannelPolicy,
-  userPolicy: UserPolicy
-): GenerationSpec['style']['tone'] {
+  userPolicy: UserPolicy,
+): GenerationSpec["style"]["tone"] {
   // User override takes precedence
-  if (composition.styleOverride === 'formal') {
-    return 'formal';
+  if (composition.styleOverride === "formal") {
+    return "formal";
   }
-  if (composition.styleOverride === 'casual') {
-    return 'casual';
+  if (composition.styleOverride === "casual") {
+    return "casual";
   }
 
   // Match recipient if user prefers that
   if (userPolicy.softConstraints.matchRecipientTone) {
-    return 'match_recipient';
+    return "match_recipient";
   }
 
   // Otherwise use channel expectation
@@ -417,25 +432,23 @@ function determineTone(
 /**
  * Builds style constraints from policies.
  */
-function buildStyleConstraints(
-  state: WorldState
-): GenerationSpec['style'] {
+function buildStyleConstraints(state: WorldState): GenerationSpec["style"] {
   const { activeComposition, channelPolicy, userPolicy } = state;
 
   // Determine max length
   const maxLength = Math.min(
     channelPolicy.rules.maxCompletionLength,
-    userPolicy.rules.maxSentencesPerCompletion * 100 // Rough estimate: 100 chars per sentence
+    userPolicy.rules.maxSentencesPerCompletion * 100, // Rough estimate: 100 chars per sentence
   );
 
   // Determine allowed formatting
-  const formatting: GenerationSpec['style']['formatting'] = [];
-  if (channelPolicy.rules.formattingAllowed.includes('bullets')) {
-    formatting.push('bullets');
+  const formatting: GenerationSpec["style"]["formatting"] = [];
+  if (channelPolicy.rules.formattingAllowed.includes("bullets")) {
+    formatting.push("bullets");
   }
-  formatting.push('paragraphs');
+  formatting.push("paragraphs");
   if (userPolicy.softConstraints.keepCompletionsShort) {
-    formatting.push('single_line');
+    formatting.push("single_line");
   }
 
   return {
@@ -451,20 +464,22 @@ function buildStyleConstraints(
  * Summarizes recipient context for the spec.
  */
 function summarizeRecipientContext(
-  recipients: Map<ContactId, RecipientState>
-): GenerationSpec['recipientContext'] {
+  recipients: Map<ContactId, RecipientState>,
+): GenerationSpec["recipientContext"] {
   const recipientArray = Array.from(recipients.values());
 
   if (recipientArray.length === 0) {
     return {
-      relationshipSummary: 'No recipients identified',
+      relationshipSummary: "No recipients identified",
       preferenceHints: [],
       recentTopics: [],
     };
   }
 
   // Build relationship summary
-  const familiarityLevels = recipientArray.map((r) => r.relationship.familiarity);
+  const familiarityLevels = recipientArray.map(
+    (r) => r.relationship.familiarity,
+  );
   const dominantFamiliarity = getMostCommon(familiarityLevels);
 
   const relationshipParts: string[] = [];
@@ -473,10 +488,10 @@ function summarizeRecipientContext(
 
   // Check for any conflict history
   const hasConflict = recipientArray.some(
-    (r) => r.relationship.conflictHistory !== 'none'
+    (r) => r.relationship.conflictHistory !== "none",
   );
   if (hasConflict) {
-    relationshipParts.push('some prior tensions');
+    relationshipParts.push("some prior tensions");
   }
 
   // Build preference hints
@@ -484,30 +499,30 @@ function summarizeRecipientContext(
 
   // Brevity preferences
   const brevityPrefs = recipientArray.map((r) => r.preferences.brevity);
-  if (brevityPrefs.every((p) => p === 'concise')) {
-    preferenceHints.push('Recipients prefer concise messages');
-  } else if (brevityPrefs.every((p) => p === 'detailed')) {
-    preferenceHints.push('Recipients prefer detailed messages');
+  if (brevityPrefs.every((p) => p === "concise")) {
+    preferenceHints.push("Recipients prefer concise messages");
+  } else if (brevityPrefs.every((p) => p === "detailed")) {
+    preferenceHints.push("Recipients prefer detailed messages");
   }
 
   // Directness preferences
   const directnessPrefs = recipientArray.map((r) => r.preferences.directness);
-  if (directnessPrefs.every((p) => p === 'direct')) {
-    preferenceHints.push('Recipients prefer direct communication');
-  } else if (directnessPrefs.every((p) => p === 'diplomatic')) {
-    preferenceHints.push('Recipients prefer diplomatic communication');
+  if (directnessPrefs.every((p) => p === "direct")) {
+    preferenceHints.push("Recipients prefer direct communication");
+  } else if (directnessPrefs.every((p) => p === "diplomatic")) {
+    preferenceHints.push("Recipients prefer diplomatic communication");
   }
 
   // Emoji preferences
   const emojiPrefs = recipientArray.map((r) => r.preferences.emojiUsage);
-  if (emojiPrefs.every((p) => p === 'never')) {
-    preferenceHints.push('Avoid emojis');
-  } else if (emojiPrefs.every((p) => p === 'frequent')) {
-    preferenceHints.push('Emojis welcome');
+  if (emojiPrefs.every((p) => p === "never")) {
+    preferenceHints.push("Avoid emojis");
+  } else if (emojiPrefs.every((p) => p === "frequent")) {
+    preferenceHints.push("Emojis welcome");
   }
 
   return {
-    relationshipSummary: relationshipParts.join(', '),
+    relationshipSummary: relationshipParts.join(", "),
     preferenceHints,
     recentTopics: [], // Would be populated from conversation history
   };
@@ -536,10 +551,12 @@ function getMostCommon<T>(arr: T[]): T {
 /**
  * Determines generation mode based on composition state.
  */
-function determineMode(composition: CompositionContext): GenerationSpec['mode'] {
+function determineMode(
+  composition: CompositionContext,
+): GenerationSpec["mode"] {
   // If there's a selection, it's a rewrite
   if (composition.selectionRange !== null) {
-    return 'rewrite';
+    return "rewrite";
   }
 
   // If cursor is at end with some text, it's a continuation
@@ -547,11 +564,11 @@ function determineMode(composition: CompositionContext): GenerationSpec['mode'] 
     composition.draftText.length > 0 &&
     composition.cursorPosition === composition.draftText.length
   ) {
-    return 'continuation';
+    return "continuation";
   }
 
   // Default to options for empty or mid-cursor scenarios
-  return 'options';
+  return "options";
 }
 
 /**
@@ -559,20 +576,20 @@ function determineMode(composition: CompositionContext): GenerationSpec['mode'] 
  */
 function computeConfidenceThreshold(
   risk: RiskState,
-  uncertainty: WorldState['uncertainty']
+  uncertainty: WorldState["uncertainty"],
 ): number {
   let threshold = 0.7; // Base threshold
 
   // Increase threshold for higher risk
-  if (risk.recipientRisk.riskLevel === 'high') {
+  if (risk.recipientRisk.riskLevel === "high") {
     threshold += 0.15;
-  } else if (risk.recipientRisk.riskLevel === 'medium') {
+  } else if (risk.recipientRisk.riskLevel === "medium") {
     threshold += 0.05;
   }
 
   // Increase threshold if there are blocking unknowns
   const blockingUnknowns = uncertainty.unknowns.filter(
-    (u) => u.impact === 'blocks_completion'
+    (u) => u.impact === "blocks_completion",
   );
   if (blockingUnknowns.length > 0) {
     threshold += 0.1;
@@ -613,7 +630,9 @@ function generateStateVersion(): string {
  * @param state - The complete world state
  * @returns Promise resolving to the generation specification
  */
-export async function buildGenerationSpec(state: WorldState): Promise<GenerationSpec> {
+export async function buildGenerationSpec(
+  state: WorldState,
+): Promise<GenerationSpec> {
   const {
     activeComposition,
     recipients,
@@ -625,7 +644,7 @@ export async function buildGenerationSpec(state: WorldState): Promise<Generation
   } = state;
 
   // Build the spec without hash first
-  const specWithoutHash: Omit<GenerationSpec, 'specHash'> = {
+  const specWithoutHash: Omit<GenerationSpec, "specHash"> = {
     requestId: generateRequestId(),
     stateVersion: generateStateVersion(),
 
@@ -636,7 +655,12 @@ export async function buildGenerationSpec(state: WorldState): Promise<Generation
     targetOutcome: buildTargetOutcome(intent),
 
     requiredElements: buildRequiredElements(state),
-    forbiddenElements: buildForbiddenElements(risk, channelPolicy, userPolicy, uncertainty),
+    forbiddenElements: buildForbiddenElements(
+      risk,
+      channelPolicy,
+      userPolicy,
+      uncertainty,
+    ),
 
     style: buildStyleConstraints(state),
 
@@ -674,19 +698,19 @@ function computeOmittedFields(risk: RiskState): string[] {
   const omitted: string[] = [];
 
   if (risk.sensitivityFlags.containsPII) {
-    omitted.push('personalIdentifiers');
+    omitted.push("personalIdentifiers");
   }
   if (risk.sensitivityFlags.containsFinancial) {
-    omitted.push('financialData');
+    omitted.push("financialData");
   }
   if (risk.sensitivityFlags.containsHealth) {
-    omitted.push('healthInformation');
+    omitted.push("healthInformation");
   }
   if (risk.sensitivityFlags.containsLegal) {
-    omitted.push('legalDocuments');
+    omitted.push("legalDocuments");
   }
   if (risk.sensitivityFlags.containsConfidential) {
-    omitted.push('confidentialContent');
+    omitted.push("confidentialContent");
   }
 
   return omitted;
@@ -728,7 +752,12 @@ export function buildGenerationSpecSync(state: WorldState): GenerationSpec {
     targetOutcome: buildTargetOutcome(intent),
 
     requiredElements: buildRequiredElements(state),
-    forbiddenElements: buildForbiddenElements(risk, channelPolicy, userPolicy, uncertainty),
+    forbiddenElements: buildForbiddenElements(
+      risk,
+      channelPolicy,
+      userPolicy,
+      uncertainty,
+    ),
 
     style: buildStyleConstraints(state),
 

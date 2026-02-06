@@ -1,17 +1,22 @@
-import { NextResponse } from 'next/server';
-import { auth } from '@/auth';
-import { prisma } from '@/lib/db/prisma';
-import { Resend } from 'resend';
-import { z } from 'zod';
-import { waitlistInviteEmail } from '@/lib/emails/templates';
+import { NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { Resend } from "resend";
+import { z } from "zod";
+import { waitlistInviteEmail } from "@/lib/emails/templates";
 
-const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
+const resend = process.env.RESEND_API_KEY
+  ? new Resend(process.env.RESEND_API_KEY)
+  : null;
 
 // Admin emails that can send invites (add your email here or use env var)
-const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '').split(',').filter(Boolean);
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "")
+  .split(",")
+  .filter(Boolean);
 
 // Reply-to for onboarding emails - uses SUPPORT_EMAIL or first admin email
-const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || ADMIN_EMAILS[0] || 'support@appmeee.com';
+const SUPPORT_EMAIL =
+  process.env.SUPPORT_EMAIL || ADMIN_EMAILS[0] || "support@appmeee.com";
 
 const inviteSchema = z.object({
   email: z.string().email(),
@@ -22,7 +27,7 @@ export async function POST(request: Request) {
     // Check auth - must be logged in admin
     const session = await auth();
     if (!session?.user?.email || !ADMIN_EMAILS.includes(session.user.email)) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const body = await request.json();
@@ -30,8 +35,8 @@ export async function POST(request: Request) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: result.error.errors[0]?.message || 'Invalid input' },
-        { status: 400 }
+        { error: result.error.errors[0]?.message || "Invalid input" },
+        { status: 400 },
       );
     }
 
@@ -44,15 +49,15 @@ export async function POST(request: Request) {
 
     if (!entry) {
       return NextResponse.json(
-        { error: 'Email not found on waitlist' },
-        { status: 404 }
+        { error: "Email not found on waitlist" },
+        { status: 404 },
       );
     }
 
-    if (entry.status === 'INVITED') {
+    if (entry.status === "INVITED") {
       return NextResponse.json(
-        { error: 'User has already been invited' },
-        { status: 400 }
+        { error: "User has already been invited" },
+        { status: 400 },
       );
     }
 
@@ -60,7 +65,7 @@ export async function POST(request: Request) {
     await prisma.waitlist.update({
       where: { email: email.toLowerCase() },
       data: {
-        status: 'INVITED',
+        status: "INVITED",
         invitedAt: new Date(),
       },
     });
@@ -69,23 +74,26 @@ export async function POST(request: Request) {
     if (resend) {
       try {
         await resend.emails.send({
-          from: 'AppMeee <welcome@mail.appmeee.com>',
+          from: "AppMeee <welcome@mail.appmeee.com>",
           to: email,
           subject: "You're Invited to AppMeee! 🎉",
           replyTo: SUPPORT_EMAIL,
           html: waitlistInviteEmail(entry.name || undefined),
         });
       } catch (emailError) {
-        console.error('Failed to send invite email:', emailError);
+        console.error("Failed to send invite email:", emailError);
         return NextResponse.json(
-          { error: 'Failed to send invite email. Status updated but email not sent.' },
-          { status: 500 }
+          {
+            error:
+              "Failed to send invite email. Status updated but email not sent.",
+          },
+          { status: 500 },
         );
       }
     } else {
       return NextResponse.json(
-        { error: 'Email service not configured (RESEND_API_KEY missing)' },
-        { status: 500 }
+        { error: "Email service not configured (RESEND_API_KEY missing)" },
+        { status: 500 },
       );
     }
 
@@ -94,10 +102,10 @@ export async function POST(request: Request) {
       message: `Invite sent to ${email}`,
     });
   } catch (error) {
-    console.error('Invite error:', error);
+    console.error("Invite error:", error);
     return NextResponse.json(
-      { error: 'Something went wrong' },
-      { status: 500 }
+      { error: "Something went wrong" },
+      { status: 500 },
     );
   }
 }

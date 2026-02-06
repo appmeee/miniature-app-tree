@@ -3,10 +3,10 @@
  * Pure utility functions that don't depend on React hooks
  */
 
-import type { MatrixClient } from '../types';
-import { createDebugLogger } from '@/lib/debug';
+import type { MatrixClient } from "../types";
+import { createDebugLogger } from "@/lib/debug";
 
-const log = createDebugLogger('MatrixCrypto');
+const log = createDebugLogger("MatrixCrypto");
 
 // Track if we're currently in the process of cross-signing to prevent duplicate attempts
 let crossSigningInProgress = false;
@@ -28,7 +28,7 @@ type CryptoApi = any;
 export async function waitForSelfSigningKeyCache(
   crypto: CryptoApi,
   maxAttempts: number = 20,
-  intervalMs: number = 250
+  intervalMs: number = 250,
 ): Promise<boolean> {
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const csStatus = await crypto.getCrossSigningStatus();
@@ -37,7 +37,7 @@ export async function waitForSelfSigningKeyCache(
       return true;
     }
     if (attempt < maxAttempts - 1) {
-      await new Promise(r => setTimeout(r, intervalMs));
+      await new Promise((r) => setTimeout(r, intervalMs));
     }
   }
   log.warn(` Self-signing key not cached after ${maxAttempts} attempts`);
@@ -55,7 +55,7 @@ async function pollForCrossSigningVerification(
   userId: string,
   deviceId: string,
   maxAttempts: number = 20,
-  intervalMs: number = 250
+  intervalMs: number = 250,
 ): Promise<boolean> {
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     // Force refresh from server on each attempt
@@ -68,7 +68,7 @@ async function pollForCrossSigningVerification(
     }
 
     if (attempt < maxAttempts - 1) {
-      await new Promise(r => setTimeout(r, intervalMs));
+      await new Promise((r) => setTimeout(r, intervalMs));
     }
   }
 
@@ -87,42 +87,45 @@ async function pollForCrossSigningVerification(
  */
 export async function verifyAndSignDevice(
   matrixClient: MatrixClient,
-  crypto: CryptoApi
+  crypto: CryptoApi,
 ): Promise<boolean> {
   // Prevent concurrent cross-signing attempts which can cause race conditions
   if (crossSigningInProgress) {
-    log.log(' Cross-signing already in progress, skipping duplicate attempt');
+    log.log(" Cross-signing already in progress, skipping duplicate attempt");
     return false;
   }
 
   crossSigningInProgress = true;
-  console.time('[Matrix PERF] verifyAndSignDevice total');
+  console.time("[Matrix PERF] verifyAndSignDevice total");
 
   try {
     const deviceUserId = matrixClient.getSafeUserId();
     const deviceId = matrixClient.getDeviceId();
 
     if (!deviceId) {
-      log.warn(' Cannot verify device - no device ID');
+      log.warn(" Cannot verify device - no device ID");
       return false;
     }
 
     // Force refresh device info before checking status (SDK caches this)
-    console.time('[Matrix PERF] verifyAndSignDevice: getUserDeviceInfo');
+    console.time("[Matrix PERF] verifyAndSignDevice: getUserDeviceInfo");
     await crypto.getUserDeviceInfo([deviceUserId], true);
-    console.timeEnd('[Matrix PERF] verifyAndSignDevice: getUserDeviceInfo');
+    console.timeEnd("[Matrix PERF] verifyAndSignDevice: getUserDeviceInfo");
 
     // Check if device is already cross-signed
-    const verificationStatus = await crypto.getDeviceVerificationStatus(deviceUserId, deviceId);
+    const verificationStatus = await crypto.getDeviceVerificationStatus(
+      deviceUserId,
+      deviceId,
+    );
 
     if (verificationStatus?.crossSigningVerified) {
-      log.log(' Device is already cross-signed ✓');
-      console.timeEnd('[Matrix PERF] verifyAndSignDevice total');
+      log.log(" Device is already cross-signed ✓");
+      console.timeEnd("[Matrix PERF] verifyAndSignDevice total");
       return true;
     }
 
-    log.log(' Device is NOT cross-signed, attempting to sign...');
-    log.log(' Verification status:', {
+    log.log(" Device is NOT cross-signed, attempting to sign...");
+    log.log(" Verification status:", {
       crossSigningVerified: verificationStatus?.crossSigningVerified,
       signedByOwner: verificationStatus?.signedByOwner,
       locallyVerified: verificationStatus?.locallyVerified,
@@ -131,25 +134,35 @@ export async function verifyAndSignDevice(
     // Check if self-signing key is available (required to sign devices)
     let csStatus = await crypto.getCrossSigningStatus();
     if (!csStatus.privateKeysCachedLocally?.selfSigningKey) {
-      log.warn(' Self-signing key not cached - attempting to load...');
+      log.warn(" Self-signing key not cached - attempting to load...");
 
       // Try to bootstrap cross-signing to load the keys
       try {
-        console.time('[Matrix PERF] verifyAndSignDevice: bootstrapCrossSigning');
+        console.time(
+          "[Matrix PERF] verifyAndSignDevice: bootstrapCrossSigning",
+        );
         await crypto.bootstrapCrossSigning({ setupNewCrossSigning: false });
-        console.timeEnd('[Matrix PERF] verifyAndSignDevice: bootstrapCrossSigning');
+        console.timeEnd(
+          "[Matrix PERF] verifyAndSignDevice: bootstrapCrossSigning",
+        );
 
         // Poll for cache population
-        console.time('[Matrix PERF] verifyAndSignDevice: waitForSelfSigningKeyCache');
+        console.time(
+          "[Matrix PERF] verifyAndSignDevice: waitForSelfSigningKeyCache",
+        );
         const keysCached = await waitForSelfSigningKeyCache(crypto);
-        console.timeEnd('[Matrix PERF] verifyAndSignDevice: waitForSelfSigningKeyCache');
+        console.timeEnd(
+          "[Matrix PERF] verifyAndSignDevice: waitForSelfSigningKeyCache",
+        );
         if (!keysCached) {
-          log.warn(' Cross-signing keys not loaded after bootstrap - secret storage may need unlock');
+          log.warn(
+            " Cross-signing keys not loaded after bootstrap - secret storage may need unlock",
+          );
           return false;
         }
-        log.log(' Cross-signing keys loaded from secret storage ✓');
+        log.log(" Cross-signing keys loaded from secret storage ✓");
       } catch (bootstrapErr) {
-        log.warn(' Failed to load cross-signing keys:', bootstrapErr);
+        log.warn(" Failed to load cross-signing keys:", bootstrapErr);
         return false;
       }
     }
@@ -157,7 +170,7 @@ export async function verifyAndSignDevice(
     // Double-check key availability before signing
     csStatus = await crypto.getCrossSigningStatus();
     if (!csStatus.privateKeysCachedLocally?.selfSigningKey) {
-      log.warn(' Self-signing key still not available after load attempt');
+      log.warn(" Self-signing key still not available after load attempt");
       return false;
     }
 
@@ -165,80 +178,93 @@ export async function verifyAndSignDevice(
     try {
       // If already attempted this session, just poll for propagation
       if (crossSignDeviceAttemptedThisSession) {
-        log.log(' crossSignDevice already attempted this session, polling for propagation...');
-        console.time('[Matrix PERF] verifyAndSignDevice: pollForPropagation');
+        log.log(
+          " crossSignDevice already attempted this session, polling for propagation...",
+        );
+        console.time("[Matrix PERF] verifyAndSignDevice: pollForPropagation");
         const verified = await pollForCrossSigningVerification(
           crypto,
           deviceUserId,
           deviceId,
-          20,  // 20 attempts
-          250  // 250ms between attempts = 5 seconds max
+          20, // 20 attempts
+          250, // 250ms between attempts = 5 seconds max
         );
-        console.timeEnd('[Matrix PERF] verifyAndSignDevice: pollForPropagation');
+        console.timeEnd(
+          "[Matrix PERF] verifyAndSignDevice: pollForPropagation",
+        );
 
         if (verified) {
-          log.log(' Device cross-signing verified (signature propagated) ✓');
-          console.timeEnd('[Matrix PERF] verifyAndSignDevice total');
+          log.log(" Device cross-signing verified (signature propagated) ✓");
+          console.timeEnd("[Matrix PERF] verifyAndSignDevice total");
           return true;
         }
         // If still not verified, fall through to try signing again
-        log.warn(' Signature not propagated, will retry crossSignDevice...');
+        log.warn(" Signature not propagated, will retry crossSignDevice...");
       }
 
-      log.log(' Calling crossSignDevice...');
-      console.time('[Matrix PERF] verifyAndSignDevice: crossSignDevice');
+      log.log(" Calling crossSignDevice...");
+      console.time("[Matrix PERF] verifyAndSignDevice: crossSignDevice");
       await crypto.crossSignDevice(deviceId);
       crossSignDeviceAttemptedThisSession = true; // Mark that we've attempted signing
-      console.timeEnd('[Matrix PERF] verifyAndSignDevice: crossSignDevice');
-      log.log(' crossSignDevice completed');
+      console.timeEnd("[Matrix PERF] verifyAndSignDevice: crossSignDevice");
+      log.log(" crossSignDevice completed");
 
       // Poll with server refresh to confirm persistence
-      console.time('[Matrix PERF] verifyAndSignDevice: pollForCrossSigningVerification');
+      console.time(
+        "[Matrix PERF] verifyAndSignDevice: pollForCrossSigningVerification",
+      );
       const verified = await pollForCrossSigningVerification(
         crypto,
         deviceUserId,
         deviceId,
-        20,  // 20 attempts
-        250  // 250ms between attempts = 5 seconds max
+        20, // 20 attempts
+        250, // 250ms between attempts = 5 seconds max
       );
-      console.timeEnd('[Matrix PERF] verifyAndSignDevice: pollForCrossSigningVerification');
+      console.timeEnd(
+        "[Matrix PERF] verifyAndSignDevice: pollForCrossSigningVerification",
+      );
 
       if (verified) {
-        log.log(' Device cross-signing verified on server ✓');
-        console.timeEnd('[Matrix PERF] verifyAndSignDevice total');
+        log.log(" Device cross-signing verified on server ✓");
+        console.timeEnd("[Matrix PERF] verifyAndSignDevice total");
         return true;
       } else {
         // If polling failed, the signature may still be in transit
         // Give it one more second and do a final check
-        log.warn(' Polling did not confirm cross-signing, waiting 1s for final check...');
-        await new Promise(r => setTimeout(r, 1000));
+        log.warn(
+          " Polling did not confirm cross-signing, waiting 1s for final check...",
+        );
+        await new Promise((r) => setTimeout(r, 1000));
         await crypto.getUserDeviceInfo([deviceUserId], true);
-        const finalStatus = await crypto.getDeviceVerificationStatus(deviceUserId, deviceId);
+        const finalStatus = await crypto.getDeviceVerificationStatus(
+          deviceUserId,
+          deviceId,
+        );
 
         if (finalStatus?.crossSigningVerified) {
-          log.log(' Device cross-signing confirmed on final check ✓');
-          console.timeEnd('[Matrix PERF] verifyAndSignDevice total');
+          log.log(" Device cross-signing confirmed on final check ✓");
+          console.timeEnd("[Matrix PERF] verifyAndSignDevice total");
           return true;
         }
 
-        log.error(' Device signing failed - signature not visible on server');
-        log.log(' This may indicate a UIA auth failure or network issue');
-        console.timeEnd('[Matrix PERF] verifyAndSignDevice total');
+        log.error(" Device signing failed - signature not visible on server");
+        log.log(" This may indicate a UIA auth failure or network issue");
+        console.timeEnd("[Matrix PERF] verifyAndSignDevice total");
         return false;
       }
     } catch (signErr) {
-      log.warn(' Failed to cross-sign device:', signErr);
+      log.warn(" Failed to cross-sign device:", signErr);
       // This can happen if:
       // 1. Self-signing key not available
       // 2. Cross-signing not set up
       // 3. Network error
       // 4. UIA required but not provided
-      console.timeEnd('[Matrix PERF] verifyAndSignDevice total');
+      console.timeEnd("[Matrix PERF] verifyAndSignDevice total");
       return false;
     }
   } catch (err) {
-    log.error(' Error in verifyAndSignDevice:', err);
-    console.timeEnd('[Matrix PERF] verifyAndSignDevice total');
+    log.error(" Error in verifyAndSignDevice:", err);
+    console.timeEnd("[Matrix PERF] verifyAndSignDevice total");
     return false;
   } finally {
     crossSigningInProgress = false;
@@ -261,16 +287,16 @@ export function isAuthError(error: unknown): boolean {
   if (err?.httpStatus === 401) return true;
 
   // Check Matrix error codes
-  if (err?.errcode === 'M_UNKNOWN_TOKEN') return true;
-  if (err?.data?.errcode === 'M_UNKNOWN_TOKEN') return true;
+  if (err?.errcode === "M_UNKNOWN_TOKEN") return true;
+  if (err?.data?.errcode === "M_UNKNOWN_TOKEN") return true;
 
   // Check error message
   const message = err?.message?.toLowerCase() || String(error).toLowerCase();
   if (
-    message.includes('invalid access token') ||
-    message.includes('[401]') ||
-    message.includes('m_unknown_token') ||
-    message.includes('unauthorized')
+    message.includes("invalid access token") ||
+    message.includes("[401]") ||
+    message.includes("m_unknown_token") ||
+    message.includes("unauthorized")
   ) {
     return true;
   }
@@ -283,7 +309,7 @@ export function isAuthError(error: unknown): boolean {
  */
 export function createUiaCallback(
   matrixUserId: string,
-  password: string | null
+  password: string | null,
 ): (makeRequest: (auth: unknown) => Promise<void>) => Promise<void> {
   return async (makeRequest) => {
     try {
@@ -292,18 +318,18 @@ export function createUiaCallback(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const uiaErr = err as any;
       if (uiaErr?.data?.flows && password) {
-        log.log(' UIA required, authenticating with password...');
+        log.log(" UIA required, authenticating with password...");
         const session = uiaErr?.data?.session;
         await makeRequest({
-          type: 'm.login.password',
+          type: "m.login.password",
           identifier: {
-            type: 'm.id.user',
+            type: "m.id.user",
             user: matrixUserId,
           },
           password,
           session,
         });
-        log.log(' UIA completed successfully');
+        log.log(" UIA completed successfully");
         return;
       }
       throw err;
@@ -315,11 +341,13 @@ export function createUiaCallback(
  * Discover bridge bots from rooms the user is in
  * Bridge bots typically follow naming patterns like @discordbot:server or @whatsappbot:server
  */
-export function discoverBridgeBotsFromRooms(matrixClient: MatrixClient): string[] {
+export function discoverBridgeBotsFromRooms(
+  matrixClient: MatrixClient,
+): string[] {
   const bridgeBotPatterns = [
     /^@(whatsapp|discord|slack|signal|telegram|imessage|gmessages|gvoice|linkedin)bot:/i,
-    /^@mautrix-/i,  // Mautrix bridge bots
-    /^@heisenbridge:/i,  // IRC bridge
+    /^@mautrix-/i, // Mautrix bridge bots
+    /^@heisenbridge:/i, // IRC bridge
   ];
 
   const discoveredBots = new Set<string>();
@@ -329,14 +357,14 @@ export function discoverBridgeBotsFromRooms(matrixClient: MatrixClient): string[
     const members = room.getJoinedMembers?.() || [];
     for (const member of members) {
       const userId = member.userId;
-      if (bridgeBotPatterns.some(pattern => pattern.test(userId))) {
+      if (bridgeBotPatterns.some((pattern) => pattern.test(userId))) {
         discoveredBots.add(userId);
       }
     }
   }
 
   if (discoveredBots.size > 0) {
-    log.log(' Discovered bridge bots from rooms:', Array.from(discoveredBots));
+    log.log(" Discovered bridge bots from rooms:", Array.from(discoveredBots));
   }
 
   return Array.from(discoveredBots);
@@ -354,27 +382,27 @@ export function discoverBridgeBotsFromRooms(matrixClient: MatrixClient): string[
 export async function trustBridgeBotDevices(
   matrixClient: MatrixClient,
   crypto: CryptoApi,
-  bridgeBotUserIds: string[]
+  bridgeBotUserIds: string[],
 ): Promise<void> {
   // Also discover bridge bots from rooms (in case some are missing from config)
   const discoveredBots = discoverBridgeBotsFromRooms(matrixClient);
   const allBotIds = [...new Set([...bridgeBotUserIds, ...discoveredBots])];
 
   if (allBotIds.length === 0) {
-    log.log(' No bridge bots to trust');
+    log.log(" No bridge bots to trust");
     return;
   }
 
   log.log(` Trusting bridge bot devices for ${allBotIds.length} bots`);
-  console.time('[Matrix PERF] trustBridgeBots total');
+  console.time("[Matrix PERF] trustBridgeBots total");
 
   let httpCallCount = 0;
 
   try {
-    console.time('[Matrix PERF] getUserDeviceInfo (batched)');
+    console.time("[Matrix PERF] getUserDeviceInfo (batched)");
     httpCallCount++;
     const allDeviceInfo = await crypto.getUserDeviceInfo(allBotIds, true);
-    console.timeEnd('[Matrix PERF] getUserDeviceInfo (batched)');
+    console.timeEnd("[Matrix PERF] getUserDeviceInfo (batched)");
 
     for (const botUserId of allBotIds) {
       const botDevices = allDeviceInfo.get(botUserId);
@@ -384,25 +412,35 @@ export async function trustBridgeBotDevices(
         continue;
       }
 
-      console.log(`[Matrix Crypto] Found ${botDevices.size} device(s) for ${botUserId}`);
+      console.log(
+        `[Matrix Crypto] Found ${botDevices.size} device(s) for ${botUserId}`,
+      );
 
       for (const [deviceId] of botDevices) {
         try {
           // Check current verification status
           // Note: Property is 'localVerified' not 'locallyVerified' in newer SDK
           httpCallCount++;
-          const status = await crypto.getDeviceVerificationStatus(botUserId, deviceId);
+          const status = await crypto.getDeviceVerificationStatus(
+            botUserId,
+            deviceId,
+          );
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const isLocallyVerified = status?.locallyVerified || (status as any)?.localVerified;
+          const isLocallyVerified =
+            status?.locallyVerified || (status as any)?.localVerified;
 
           if (status?.crossSigningVerified || isLocallyVerified) {
-            console.log(`[Matrix Crypto] Device ${deviceId} for ${botUserId} already verified`);
+            console.log(
+              `[Matrix Crypto] Device ${deviceId} for ${botUserId} already verified`,
+            );
             continue;
           }
 
           // Mark the device as locally verified (trusted)
           // This tells the SDK to share encryption keys with this device
-          console.log(`[Matrix Crypto] Marking device ${deviceId} as trusted for ${botUserId}...`);
+          console.log(
+            `[Matrix Crypto] Marking device ${deviceId} as trusted for ${botUserId}...`,
+          );
 
           // Use setDeviceVerified to locally trust the device
           // Note: Newer SDK versions only take 2 arguments
@@ -411,16 +449,28 @@ export async function trustBridgeBotDevices(
 
           // Verify it worked
           httpCallCount++;
-          const newStatus = await crypto.getDeviceVerificationStatus(botUserId, deviceId);
+          const newStatus = await crypto.getDeviceVerificationStatus(
+            botUserId,
+            deviceId,
+          );
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const nowVerified = newStatus?.locallyVerified || (newStatus as any)?.localVerified;
+          const nowVerified =
+            newStatus?.locallyVerified || (newStatus as any)?.localVerified;
           if (nowVerified) {
-            console.log(`[Matrix Crypto] Device ${deviceId} marked as verified ✓`);
+            console.log(
+              `[Matrix Crypto] Device ${deviceId} marked as verified ✓`,
+            );
           } else {
-            console.warn(`[Matrix Crypto] Device ${deviceId} verification may not have worked:`, newStatus);
+            console.warn(
+              `[Matrix Crypto] Device ${deviceId} verification may not have worked:`,
+              newStatus,
+            );
           }
         } catch (deviceErr) {
-          console.warn(`[Matrix Crypto] Failed to verify device ${deviceId}:`, deviceErr);
+          console.warn(
+            `[Matrix Crypto] Failed to verify device ${deviceId}:`,
+            deviceErr,
+          );
         }
       }
     }
@@ -428,6 +478,8 @@ export async function trustBridgeBotDevices(
     console.warn(`[Matrix Crypto] Failed to batch get device info:`, err);
   }
 
-  console.timeEnd('[Matrix PERF] trustBridgeBots total');
-  console.log(`[Matrix PERF] trustBridgeBots made ${httpCallCount} sequential calls`);
+  console.timeEnd("[Matrix PERF] trustBridgeBots total");
+  console.log(
+    `[Matrix PERF] trustBridgeBots made ${httpCallCount} sequential calls`,
+  );
 }

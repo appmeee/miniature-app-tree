@@ -1,16 +1,16 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { Button } from '@/components/ui/button';
+import { useState, useEffect, useCallback, useRef } from "react";
+import { Button } from "@/components/ui/button";
 import {
   CuteLoaderIcon,
   CuteAlertIcon,
   CuteDownloadIcon,
   CuteExternalLinkIcon,
-} from '@/components/icons/cute-icons';
-import { LinkedInIcon } from '@/components/icons/channel-icons';
-import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix-bridges-provider';
-import { useMatrixCore } from '@/components/providers/matrix/core-provider';
+} from "@/components/icons/cute-icons";
+import { LinkedInIcon } from "@/components/icons/channel-icons";
+import { useMatrixBridges } from "@/components/providers/matrix/providers/matrix-bridges-provider";
+import { useMatrixCore } from "@/components/providers/matrix/core-provider";
 
 interface LinkedInLoginProps {
   onSuccess: () => void;
@@ -18,13 +18,15 @@ interface LinkedInLoginProps {
 }
 
 interface LoginState {
-  status: 'idle' | 'connecting' | 'success' | 'error';
+  status: "idle" | "connecting" | "success" | "error";
   error: string | null;
 }
 
 // Check if running in Electron
 function isElectron(): boolean {
-  return typeof window !== 'undefined' && window.electronAPI?.isElectron?.() === true;
+  return (
+    typeof window !== "undefined" && window.electronAPI?.isElectron?.() === true
+  );
 }
 
 // SECURITY: Retrieve credentials via MessageChannel (private point-to-point communication)
@@ -38,7 +40,7 @@ function retrieveCredentialsSecurely(nonce: string): Promise<{
   return new Promise((resolve, reject) => {
     const channel = new MessageChannel();
     const timeout = setTimeout(() => {
-      reject(new Error('Credential retrieval timeout'));
+      reject(new Error("Credential retrieval timeout"));
     }, 5000);
 
     channel.port1.onmessage = (event) => {
@@ -46,16 +48,14 @@ function retrieveCredentialsSecurely(nonce: string): Promise<{
       if (event.data.success) {
         resolve(event.data);
       } else {
-        reject(new Error(event.data.error || 'Failed to retrieve credentials'));
+        reject(new Error(event.data.error || "Failed to retrieve credentials"));
       }
     };
 
     // Send request to content script via postMessage with MessageChannel port
-    window.postMessage(
-      { type: 'APPMEEE_RETRIEVE_CREDENTIALS', nonce },
-      '*',
-      [channel.port2]
-    );
+    window.postMessage({ type: "APPMEEE_RETRIEVE_CREDENTIALS", nonce }, "*", [
+      channel.port2,
+    ]);
   });
 }
 
@@ -64,10 +64,12 @@ export function LinkedInLogin({ onSuccess, onError }: LinkedInLoginProps) {
   const { isConnected: matrixConnected } = useMatrixCore();
 
   const [state, setState] = useState<LoginState>({
-    status: 'idle',
+    status: "idle",
     error: null,
   });
-  const [extensionInstalled, setExtensionInstalled] = useState<boolean | null>(null);
+  const [extensionInstalled, setExtensionInstalled] = useState<boolean | null>(
+    null,
+  );
   // LinkedIn credentials with full headers required by mautrix-linkedin bridge
   const [pendingCredentials, setPendingCredentials] = useState<{
     cookie_header: string;
@@ -93,45 +95,57 @@ export function LinkedInLogin({ onSuccess, onError }: LinkedInLoginProps) {
 
   // Set up Electron event listeners for LinkedIn login
   useEffect(() => {
-    if (!inElectron || typeof window === 'undefined' || !window.electronAPI?.linkedin) return;
+    if (
+      !inElectron ||
+      typeof window === "undefined" ||
+      !window.electronAPI?.linkedin
+    )
+      return;
 
     const cleanups: Array<() => void> = [];
 
     // Handle successful login
-    const successCleanup = window.electronAPI.linkedin.onLoginSuccess((data) => {
-      console.log('[LinkedInLogin] Electron login success');
-      // Validate credentials - need cookie_header at minimum
-      if (data.cookie_header) {
-        setPendingCredentials({
-          cookie_header: data.cookie_header,
-          x_li_track: data.x_li_track || '',
-          x_li_page_instance: data.x_li_page_instance || '',
-        });
-      } else {
-        console.error('[LinkedInLogin] Invalid credentials - missing cookie_header');
-        setState({ status: 'error', error: 'Invalid credentials received from login' });
-        onErrorRef.current('Invalid credentials received from login');
-      }
-    });
+    const successCleanup = window.electronAPI.linkedin.onLoginSuccess(
+      (data) => {
+        console.log("[LinkedInLogin] Electron login success");
+        // Validate credentials - need cookie_header at minimum
+        if (data.cookie_header) {
+          setPendingCredentials({
+            cookie_header: data.cookie_header,
+            x_li_track: data.x_li_track || "",
+            x_li_page_instance: data.x_li_page_instance || "",
+          });
+        } else {
+          console.error(
+            "[LinkedInLogin] Invalid credentials - missing cookie_header",
+          );
+          setState({
+            status: "error",
+            error: "Invalid credentials received from login",
+          });
+          onErrorRef.current("Invalid credentials received from login");
+        }
+      },
+    );
     if (successCleanup) cleanups.push(successCleanup);
 
     // Handle login error
     const errorCleanup = window.electronAPI.linkedin.onLoginError((data) => {
-      console.log('[LinkedInLogin] Electron login error:', data.error);
-      setState({ status: 'error', error: data.error });
+      console.log("[LinkedInLogin] Electron login error:", data.error);
+      setState({ status: "error", error: data.error });
       onErrorRef.current(data.error);
     });
     if (errorCleanup) cleanups.push(errorCleanup);
 
     // Handle login cancelled
     const cancelCleanup = window.electronAPI.linkedin.onLoginCancelled(() => {
-      console.log('[LinkedInLogin] Electron login cancelled');
-      setState({ status: 'idle', error: null });
+      console.log("[LinkedInLogin] Electron login cancelled");
+      setState({ status: "idle", error: null });
     });
     if (cancelCleanup) cleanups.push(cancelCleanup);
 
     return () => {
-      cleanups.forEach(cleanup => cleanup());
+      cleanups.forEach((cleanup) => cleanup());
     };
   }, [inElectron]);
 
@@ -147,102 +161,118 @@ export function LinkedInLogin({ onSuccess, onError }: LinkedInLoginProps) {
     let detected = false;
 
     const handleExtensionResponse = (event: MessageEvent) => {
-      if (event.data?.type === 'APPMEEE_EXTENSION_PONG' && !detected) {
+      if (event.data?.type === "APPMEEE_EXTENSION_PONG" && !detected) {
         detected = true;
-        console.log('[LinkedInLogin] Extension detected via postMessage');
+        console.log("[LinkedInLogin] Extension detected via postMessage");
         setExtensionInstalled(true);
-        window.removeEventListener('message', handleExtensionResponse);
+        window.removeEventListener("message", handleExtensionResponse);
       }
     };
 
-    window.addEventListener('message', handleExtensionResponse);
-    window.postMessage({ type: 'APPMEEE_EXTENSION_PING' }, '*');
+    window.addEventListener("message", handleExtensionResponse);
+    window.postMessage({ type: "APPMEEE_EXTENSION_PING" }, "*");
 
     const timeout = setTimeout(() => {
-      window.removeEventListener('message', handleExtensionResponse);
+      window.removeEventListener("message", handleExtensionResponse);
       if (!detected) {
-        console.log('[LinkedInLogin] No extension detected');
+        console.log("[LinkedInLogin] No extension detected");
         setExtensionInstalled(false);
       }
     }, 500);
 
     return () => {
-      window.removeEventListener('message', handleExtensionResponse);
+      window.removeEventListener("message", handleExtensionResponse);
       clearTimeout(timeout);
     };
   }, [inElectron]);
 
   // Listen for credential-ready signal via postMessage
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === "undefined") return;
 
     const handleCredentialsReady = async (event: MessageEvent) => {
-      if (event.data?.type !== 'APPMEEE_CREDENTIALS_READY') return;
-      if (event.data.platform !== 'linkedin') return;
+      if (event.data?.type !== "APPMEEE_CREDENTIALS_READY") return;
+      if (event.data.platform !== "linkedin") return;
 
-      console.log('[LinkedInLogin] Credentials ready signal received');
+      console.log("[LinkedInLogin] Credentials ready signal received");
 
       const nonce = event.data.nonce;
       if (!nonce) {
-        console.error('[LinkedInLogin] No nonce in credential-ready event');
+        console.error("[LinkedInLogin] No nonce in credential-ready event");
         return;
       }
 
       try {
         const response = await retrieveCredentialsSecurely(nonce);
         if (response.cookie_header) {
-          console.log('[LinkedInLogin] Credentials retrieved successfully');
+          console.log("[LinkedInLogin] Credentials retrieved successfully");
           setPendingCredentials({
             cookie_header: response.cookie_header,
-            x_li_track: response.x_li_track || '',
-            x_li_page_instance: response.x_li_page_instance || '',
+            x_li_track: response.x_li_track || "",
+            x_li_page_instance: response.x_li_page_instance || "",
           });
         } else {
-          console.error('[LinkedInLogin] Invalid credentials - missing cookie_header');
+          console.error(
+            "[LinkedInLogin] Invalid credentials - missing cookie_header",
+          );
         }
       } catch (err) {
-        console.error('[LinkedInLogin] Secure credential retrieval failed:', err);
+        console.error(
+          "[LinkedInLogin] Secure credential retrieval failed:",
+          err,
+        );
       }
     };
 
-    window.addEventListener('message', handleCredentialsReady);
-    return () => window.removeEventListener('message', handleCredentialsReady);
+    window.addEventListener("message", handleCredentialsReady);
+    return () => window.removeEventListener("message", handleCredentialsReady);
   }, []);
 
   // Check for #connect=linkedin on page load (redirect flow)
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === "undefined") return;
 
     const hash = window.location.hash.slice(1);
     if (!hash) return;
 
     const hashParams = new URLSearchParams(hash);
-    if (hashParams.get('connect') !== 'linkedin') return;
+    if (hashParams.get("connect") !== "linkedin") return;
 
-    const nonce = hashParams.get('nonce');
-    window.history.replaceState({}, '', window.location.pathname + window.location.search);
+    const nonce = hashParams.get("nonce");
+    window.history.replaceState(
+      {},
+      "",
+      window.location.pathname + window.location.search,
+    );
 
     if (!nonce) {
-      console.error('[LinkedInLogin] No nonce provided for credential retrieval');
+      console.error(
+        "[LinkedInLogin] No nonce provided for credential retrieval",
+      );
       return;
     }
 
     const doRetrieve = async () => {
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
 
       try {
         const response = await retrieveCredentialsSecurely(nonce);
         if (response.cookie_header) {
           setPendingCredentials({
             cookie_header: response.cookie_header,
-            x_li_track: response.x_li_track || '',
-            x_li_page_instance: response.x_li_page_instance || '',
+            x_li_track: response.x_li_track || "",
+            x_li_page_instance: response.x_li_page_instance || "",
           });
         } else {
-          console.error('[LinkedInLogin] Invalid credentials - missing cookie_header');
+          console.error(
+            "[LinkedInLogin] Invalid credentials - missing cookie_header",
+          );
         }
       } catch (err) {
-        console.error('[LinkedInLogin] Secure credential retrieval failed:', err);
+        console.error(
+          "[LinkedInLogin] Secure credential retrieval failed:",
+          err,
+        );
       }
     };
 
@@ -253,8 +283,8 @@ export function LinkedInLogin({ onSuccess, onError }: LinkedInLoginProps) {
   useEffect(() => {
     if (!pendingCredentials || !matrixConnected) return;
 
-    console.log('[LinkedInLogin] Processing credentials, Matrix is connected');
-    setState(s => ({ ...s, status: 'connecting' }));
+    console.log("[LinkedInLogin] Processing credentials, Matrix is connected");
+    setState((s) => ({ ...s, status: "connecting" }));
     const credentials = pendingCredentials;
     setPendingCredentials(null);
 
@@ -268,12 +298,13 @@ export function LinkedInLogin({ onSuccess, onError }: LinkedInLoginProps) {
 
         // Build JSON with the correct field names for mautrix-bridgev2 login flow
         const loginData = JSON.stringify({
-          'fi.mau.linkedin.login.cookie_header': credentials.cookie_header,
-          'fi.mau.linkedin.login.x_li_track': credentials.x_li_track,
-          'fi.mau.linkedin.login.x_li_page_instance': credentials.x_li_page_instance,
+          "fi.mau.linkedin.login.cookie_header": credentials.cookie_header,
+          "fi.mau.linkedin.login.x_li_track": credentials.x_li_track,
+          "fi.mau.linkedin.login.x_li_page_instance":
+            credentials.x_li_page_instance,
         });
 
-        console.log('[LinkedInLogin] Sending login data with headers:', {
+        console.log("[LinkedInLogin] Sending login data with headers:", {
           hasCookieHeader: !!credentials.cookie_header,
           hasXLiTrack: !!credentials.x_li_track,
           hasXLiPageInstance: !!credentials.x_li_page_instance,
@@ -281,26 +312,29 @@ export function LinkedInLogin({ onSuccess, onError }: LinkedInLoginProps) {
 
         // Send the login data JSON
         const bridgeResponse = await sendBridgeCommandRef.current(
-          'linkedin',
-          loginData
+          "linkedin",
+          loginData,
         );
 
-        console.log('[LinkedInLogin] Bridge response:', bridgeResponse);
+        console.log("[LinkedInLogin] Bridge response:", bridgeResponse);
 
-        if (bridgeResponse && !bridgeResponse.toLowerCase().includes('error')) {
+        if (bridgeResponse && !bridgeResponse.toLowerCase().includes("error")) {
           // Extract username from bridge response
-          const usernameMatch = bridgeResponse.match(/logged in as\s+([^\s]+)/i);
-          setBridgeConnectedRef.current('linkedin', true, usernameMatch?.[1]);
-          setState({ status: 'success', error: null });
+          const usernameMatch = bridgeResponse.match(
+            /logged in as\s+([^\s]+)/i,
+          );
+          setBridgeConnectedRef.current("linkedin", true, usernameMatch?.[1]);
+          setState({ status: "success", error: null });
           onSuccessRef.current();
         } else {
-          const errorMsg = bridgeResponse || 'Bridge login failed';
-          setState({ status: 'error', error: errorMsg });
+          const errorMsg = bridgeResponse || "Bridge login failed";
+          setState({ status: "error", error: errorMsg });
           onErrorRef.current(errorMsg);
         }
       } catch (err) {
-        const message = err instanceof Error ? err.message : 'Failed to connect';
-        setState({ status: 'error', error: message });
+        const message =
+          err instanceof Error ? err.message : "Failed to connect";
+        setState({ status: "error", error: message });
         onErrorRef.current(message);
       }
     })();
@@ -310,46 +344,48 @@ export function LinkedInLogin({ onSuccess, onError }: LinkedInLoginProps) {
   const startElectronLogin = useCallback(async () => {
     if (!window.electronAPI?.linkedin) return;
 
-    setState({ status: 'connecting', error: null });
+    setState({ status: "connecting", error: null });
     try {
       const result = await window.electronAPI.linkedin.startBrowserLogin();
       if (result.success && result.cookie_header) {
         // Credentials returned directly - new format with headers
         setPendingCredentials({
           cookie_header: result.cookie_header,
-          x_li_track: result.x_li_track || '',
-          x_li_page_instance: result.x_li_page_instance || '',
+          x_li_track: result.x_li_track || "",
+          x_li_page_instance: result.x_li_page_instance || "",
         });
       } else if (!result.success && result.error) {
-        setState({ status: 'error', error: result.error });
+        setState({ status: "error", error: result.error });
         onErrorRef.current(result.error);
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to start login';
-      setState({ status: 'error', error: message });
+      const message =
+        err instanceof Error ? err.message : "Failed to start login";
+      setState({ status: "error", error: message });
       onErrorRef.current(message);
     }
   }, []);
 
   // Open LinkedIn for extension flow
   const openLinkedIn = useCallback(() => {
-    window.open('https://www.linkedin.com/messaging/', '_blank');
+    window.open("https://www.linkedin.com/messaging/", "_blank");
   }, []);
 
   // Manual login via bridge command
   const initiateManualLogin = useCallback(async () => {
-    setState({ status: 'connecting', error: null });
+    setState({ status: "connecting", error: null });
 
     try {
       // This sends the 'login' command which prompts the user in Matrix
-      await sendBridgeCommandRef.current('linkedin', 'login');
+      await sendBridgeCommandRef.current("linkedin", "login");
 
       // The bridge will respond with instructions - user needs to provide cookies manually
-      setState({ status: 'idle', error: null });
+      setState({ status: "idle", error: null });
       // Don't call onSuccess here - user needs to complete the manual flow
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to start login';
-      setState({ status: 'error', error: message });
+      const message =
+        err instanceof Error ? err.message : "Failed to start login";
+      setState({ status: "error", error: message });
       onErrorRef.current(message);
     }
   }, []);
@@ -359,21 +395,25 @@ export function LinkedInLogin({ onSuccess, onError }: LinkedInLoginProps) {
     return (
       <div className="flex flex-col items-center justify-center py-8 space-y-4">
         <CuteLoaderIcon className="h-8 w-8 animate-spin text-blue-600" />
-        <p className="text-sm text-muted-foreground">Waiting for Matrix connection...</p>
+        <p className="text-sm text-muted-foreground">
+          Waiting for Matrix connection...
+        </p>
       </div>
     );
   }
 
-  if (state.status === 'connecting') {
+  if (state.status === "connecting") {
     return (
       <div className="flex flex-col items-center justify-center py-8 space-y-4">
         <CuteLoaderIcon className="h-8 w-8 animate-spin text-blue-600" />
-        <p className="text-sm text-muted-foreground">Connecting to LinkedIn...</p>
+        <p className="text-sm text-muted-foreground">
+          Connecting to LinkedIn...
+        </p>
       </div>
     );
   }
 
-  if (state.status === 'error') {
+  if (state.status === "error") {
     return (
       <div className="space-y-4">
         <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 text-red-700 text-sm">
@@ -390,12 +430,22 @@ export function LinkedInLogin({ onSuccess, onError }: LinkedInLoginProps) {
     );
   }
 
-  if (state.status === 'success') {
+  if (state.status === "success") {
     return (
       <div className="flex flex-col items-center justify-center py-8 space-y-4">
         <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center">
-          <svg className="h-8 w-8 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+          <svg
+            className="h-8 w-8 text-green-600"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M5 13l4 4L19 7"
+            />
           </svg>
         </div>
         <p className="font-medium text-green-700">Connected successfully!</p>
@@ -470,10 +520,21 @@ export function LinkedInLogin({ onSuccess, onError }: LinkedInLoginProps) {
           <div className="text-xs text-blue-700 space-y-1">
             <p className="font-medium">To install:</p>
             <ol className="list-decimal list-inside space-y-0.5">
-              <li>Open <code className="bg-blue-100 px-1 rounded">chrome://extensions</code></li>
+              <li>
+                Open{" "}
+                <code className="bg-blue-100 px-1 rounded">
+                  chrome://extensions
+                </code>
+              </li>
               <li>Enable &quot;Developer mode&quot; (top right)</li>
               <li>Click &quot;Load unpacked&quot;</li>
-              <li>Select the <code className="bg-blue-100 px-1 rounded">apps/browser-extension</code> folder</li>
+              <li>
+                Select the{" "}
+                <code className="bg-blue-100 px-1 rounded">
+                  apps/browser-extension
+                </code>{" "}
+                folder
+              </li>
             </ol>
           </div>
           <Button

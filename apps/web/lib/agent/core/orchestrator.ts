@@ -13,32 +13,45 @@
  * Integrates with existing RateLimiter and AuditLogger for consistency.
  */
 
-import type { AgentEvent, AgentContext, AgentDecision, AgentActionPayload, ActionResult } from './types';
-import type { AgentSettingsWithRelations } from '@/types/agent';
-import { contextManager } from '../context/manager';
-import { decisionEngine } from '../decision/engine';
-import { actionExecutor } from '../action/executor';
-import { queueForApproval, approveAction, expirePendingActions } from '../action/confirmation';
-import { capabilityRegistry } from '../capabilities/registry';
-import { safetyGuard } from '../safety/guard';
-import { auditLogger } from '@/lib/monitoring/audit-logger';
-import { matrixAdapter } from '../adapters/matrix-adapter';
-import { prisma } from '@/lib/db/prisma';
-import { dispatchWebhook } from '@/lib/api/webhook-dispatcher';
-import { LRUCache } from 'lru-cache';
+import type {
+  AgentEvent,
+  AgentContext,
+  AgentDecision,
+  AgentActionPayload,
+  ActionResult,
+} from "./types";
+import type { AgentSettingsWithRelations } from "@/types/agent";
+import { contextManager } from "../context/manager";
+import { decisionEngine } from "../decision/engine";
+import { actionExecutor } from "../action/executor";
+import {
+  queueForApproval,
+  approveAction,
+  expirePendingActions,
+} from "../action/confirmation";
+import { capabilityRegistry } from "../capabilities/registry";
+import { safetyGuard } from "../safety/guard";
+import { auditLogger } from "@/lib/monitoring/audit-logger";
+import { matrixAdapter } from "../adapters/matrix-adapter";
+import { prisma } from "@/lib/db/prisma";
+import { dispatchWebhook } from "@/lib/api/webhook-dispatcher";
+import { LRUCache } from "lru-cache";
 
 // Types only - capabilities are loaded dynamically to reduce bundle size
-import type { PrioritizeOutput } from '../capabilities/prioritize';
-import type { SummarizeOutput } from '../capabilities/summarize';
-import { categorizeMessage, type Message as AIMessage } from '@/lib/ai/gemini-service';
+import type { PrioritizeOutput } from "../capabilities/prioritize";
+import type { SummarizeOutput } from "../capabilities/summarize";
+import {
+  categorizeMessage,
+  type Message as AIMessage,
+} from "@/lib/ai/gemini-service";
 
-import { getUserLimits } from '@/lib/billing/subscription';
-import type { PlanLimits } from '@/lib/billing/plans';
+import { getUserLimits } from "@/lib/billing/subscription";
+import type { PlanLimits } from "@/lib/billing/plans";
 import {
   checkQuotaByChannel,
   recordAiUsageByChannel,
   getAiCategory,
-} from '@/lib/billing/usage';
+} from "@/lib/billing/usage";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ANALYSIS THROTTLING & RATE LIMITING
@@ -66,19 +79,28 @@ const conversationAnalysisCache = new LRUCache<string, number>({
 });
 
 // Track per-user analysis counts (resets hourly) - LRU cache
-const userAnalysisCounts = new LRUCache<string, { count: number; resetAt: number; limit: number }>({
+const userAnalysisCounts = new LRUCache<
+  string,
+  { count: number; resetAt: number; limit: number }
+>({
   max: LRU_MAX_SIZE,
   ttl: 60 * 60 * 1000, // 1 hour TTL matches reset period
 });
 
 // Cache user limits to avoid repeated DB calls - LRU cache with TTL
-const userLimitsCache = new LRUCache<string, { limits: PlanLimits; expiresAt: number }>({
+const userLimitsCache = new LRUCache<
+  string,
+  { limits: PlanLimits; expiresAt: number }
+>({
   max: LRU_MAX_SIZE,
   ttl: LIMITS_CACHE_TTL,
 });
 
 // Track background analysis failures for retry logic and metrics
-const analysisFailureTracker = new LRUCache<string, { count: number; lastAttempt: number; lastError: string }>({
+const analysisFailureTracker = new LRUCache<
+  string,
+  { count: number; lastAttempt: number; lastError: string }
+>({
   max: LRU_MAX_SIZE,
   ttl: 30 * 60 * 1000, // 30 minute TTL - failures expire after 30 minutes
 });
@@ -115,7 +137,7 @@ async function getCachedUserLimits(userId: string): Promise<PlanLimits> {
     });
     return limits;
   } catch (error) {
-    console.error('[Orchestrator] Error fetching user limits:', error);
+    console.error("[Orchestrator] Error fetching user limits:", error);
     // Return default free tier limits on error
     return {
       aiAnalysesPerHour: DEFAULT_MAX_ANALYSES_PER_HOUR,
@@ -130,10 +152,20 @@ async function getCachedUserLimits(userId: string): Promise<PlanLimits> {
       messagePrioritizationEnabled: true,
       messageSummarizationEnabled: false,
       accountsPerIntegration: {
-        discord: 1, slack: 1, gmail: 1, outlook: 1, teams: 0,
-        googlemessages: 0, googlevoice: 0, linkedin: 0,
-        whatsapp: 1, imessage: 1, signal: 1, matrix: 1,
-        googlecalendar: 1, calcom: 1,
+        discord: 1,
+        slack: 1,
+        gmail: 1,
+        outlook: 1,
+        teams: 0,
+        googlemessages: 0,
+        googlevoice: 0,
+        linkedin: 0,
+        whatsapp: 1,
+        imessage: 1,
+        signal: 1,
+        matrix: 1,
+        googlecalendar: 1,
+        calcom: 1,
       },
       discordSyncDays: DEFAULT_MAX_MESSAGE_AGE_DAYS,
       discordMessagesPerChannel: 20,
@@ -183,7 +215,12 @@ export interface BackgroundAnalysisMetrics {
   retryRate: number;
   // Failure tracker info
   failureTrackerSize: number;
-  failureTrackerEntries: Array<{ key: string; count: number; lastAttempt: number; lastError: string }>;
+  failureTrackerEntries: Array<{
+    key: string;
+    count: number;
+    lastAttempt: number;
+    lastError: string;
+  }>;
   // Timing
   lastResetAt: number;
   uptimeMs: number;
@@ -204,7 +241,15 @@ interface OrchestratorOptions {
 }
 
 interface OrchestratorEvent {
-  type: 'processing' | 'decision' | 'safety_blocked' | 'queued' | 'executed' | 'error' | 'backgroundAnalysisFailed' | 'stale_actions_cleaned';
+  type:
+    | "processing"
+    | "decision"
+    | "safety_blocked"
+    | "queued"
+    | "executed"
+    | "error"
+    | "backgroundAnalysisFailed"
+    | "stale_actions_cleaned";
   timestamp: Date;
   data: Record<string, unknown>;
 }
@@ -254,7 +299,8 @@ export class AgentOrchestrator {
       enableSafetyChecks: true,
       onEvent: options.onEvent ?? (() => {}),
       enableCleanup: options.enableCleanup ?? false,
-      cleanupIntervalMs: options.cleanupIntervalMs ?? DEFAULT_CLEANUP_INTERVAL_MS,
+      cleanupIntervalMs:
+        options.cleanupIntervalMs ?? DEFAULT_CLEANUP_INTERVAL_MS,
       staleThresholdMs: options.staleThresholdMs ?? DEFAULT_STALE_THRESHOLD_MS,
       ...options,
     };
@@ -280,21 +326,23 @@ export class AgentOrchestrator {
    */
   startCleanupJob(): void {
     if (this.cleanupIntervalId) {
-      console.log('[Orchestrator] Cleanup job already running');
+      console.log("[Orchestrator] Cleanup job already running");
       return;
     }
 
-    console.log(`[Orchestrator] Starting cleanup job (interval: ${this.options.cleanupIntervalMs}ms, threshold: ${this.options.staleThresholdMs}ms)`);
+    console.log(
+      `[Orchestrator] Starting cleanup job (interval: ${this.options.cleanupIntervalMs}ms, threshold: ${this.options.staleThresholdMs}ms)`,
+    );
 
     // Run immediately on start
-    this.runCleanup().catch(err => {
-      console.error('[Orchestrator] Initial cleanup failed:', err);
+    this.runCleanup().catch((err) => {
+      console.error("[Orchestrator] Initial cleanup failed:", err);
     });
 
     // Schedule periodic cleanup
     this.cleanupIntervalId = setInterval(() => {
-      this.runCleanup().catch(err => {
-        console.error('[Orchestrator] Scheduled cleanup failed:', err);
+      this.runCleanup().catch((err) => {
+        console.error("[Orchestrator] Scheduled cleanup failed:", err);
       });
     }, this.options.cleanupIntervalMs);
   }
@@ -306,7 +354,7 @@ export class AgentOrchestrator {
     if (this.cleanupIntervalId) {
       clearInterval(this.cleanupIntervalId);
       this.cleanupIntervalId = null;
-      console.log('[Orchestrator] Cleanup job stopped');
+      console.log("[Orchestrator] Cleanup job stopped");
     }
   }
 
@@ -319,7 +367,7 @@ export class AgentOrchestrator {
    */
   async runCleanup(): Promise<{ expired: number; markedStale: number }> {
     if (this.isCleanupRunning) {
-      console.log('[Orchestrator] Cleanup already in progress, skipping');
+      console.log("[Orchestrator] Cleanup already in progress, skipping");
       return { expired: 0, markedStale: 0 };
     }
 
@@ -342,10 +390,12 @@ export class AgentOrchestrator {
 
       // Step 2: Mark stale actions (pending too long but not yet expired)
       // These are actions that might be stuck due to errors or disconnections
-      const staleThreshold = new Date(Date.now() - this.options.staleThresholdMs);
+      const staleThreshold = new Date(
+        Date.now() - this.options.staleThresholdMs,
+      );
       const staleActions = await prisma.agentPendingAction.findMany({
         where: {
-          status: 'PENDING',
+          status: "PENDING",
           createdAt: { lt: staleThreshold },
           expiresAt: { gt: new Date() }, // Not yet expired
         },
@@ -361,16 +411,18 @@ export class AgentOrchestrator {
 
       if (staleActions.length > 0) {
         // Update stale actions to EXPIRED status
-        const staleIds = staleActions.map(a => a.id);
+        const staleIds = staleActions.map((a) => a.id);
         const result = await prisma.agentPendingAction.updateMany({
           where: { id: { in: staleIds } },
-          data: { status: 'EXPIRED' },
+          data: { status: "EXPIRED" },
         });
 
         markedStale = result.count;
         cleanupMetrics.totalActionsMarkedStale += markedStale;
 
-        console.log(`[Orchestrator] Marked ${markedStale} stale pending actions as expired`);
+        console.log(
+          `[Orchestrator] Marked ${markedStale} stale pending actions as expired`,
+        );
 
         // Log to learning data for affected users
         for (const action of staleActions) {
@@ -379,7 +431,7 @@ export class AgentOrchestrator {
               data: {
                 agentSettingsId: action.id,
                 action: action.action,
-                feedbackType: 'REJECTED',
+                feedbackType: "REJECTED",
                 proposedContent: null,
                 confidence: 0,
               },
@@ -393,7 +445,7 @@ export class AgentOrchestrator {
       // Step 3: Emit cleanup event
       const totalCleaned = expired + markedStale;
       if (totalCleaned > 0) {
-        this.emit('stale_actions_cleaned', {
+        this.emit("stale_actions_cleaned", {
           expired,
           markedStale,
           totalCleaned,
@@ -407,8 +459,9 @@ export class AgentOrchestrator {
       return { expired, markedStale };
     } catch (error) {
       cleanupMetrics.errors++;
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-      console.error('[Orchestrator] Cleanup error:', errorMessage);
+      const errorMessage =
+        error instanceof Error ? error.message : "Unknown error";
+      console.error("[Orchestrator] Cleanup error:", errorMessage);
       throw error;
     } finally {
       this.isCleanupRunning = false;
@@ -449,7 +502,11 @@ export class AgentOrchestrator {
   /**
    * Get instance-specific cleanup status
    */
-  getCleanupStatus(): { isJobActive: boolean; isCurrentlyRunning: boolean; metrics: CleanupMetrics } {
+  getCleanupStatus(): {
+    isJobActive: boolean;
+    isCurrentlyRunning: boolean;
+    metrics: CleanupMetrics;
+  } {
     return {
       isJobActive: this.cleanupIntervalId !== null,
       isCurrentlyRunning: this.isCleanupRunning,
@@ -463,11 +520,9 @@ export class AgentOrchestrator {
   /**
    * Process an incoming event through the full agent pipeline
    */
-  async process(
-    event: AgentEvent
-  ): Promise<{
+  async process(event: AgentEvent): Promise<{
     decision: AgentDecision | null;
-    action: 'executed' | 'queued' | 'skipped' | 'blocked';
+    action: "executed" | "queued" | "skipped" | "blocked";
     result?: ActionResult;
     pendingId?: string;
     error?: string;
@@ -477,54 +532,62 @@ export class AgentOrchestrator {
 
     try {
       // Emit processing event
-      this.emit('processing', { eventId: event.id, eventType: event.type });
-      console.log('[Orchestrator] Processing event:', { id: event.id, type: event.type, userId: event.userId });
+      this.emit("processing", { eventId: event.id, eventType: event.type });
+      console.log("[Orchestrator] Processing event:", {
+        id: event.id,
+        type: event.type,
+        userId: event.userId,
+      });
 
       // Step 1: Get user's agent settings
       const settings = await this.getSettings(event.userId);
       if (!settings) {
-        console.log('[Orchestrator] No settings found for user:', event.userId);
-        return { decision: null, action: 'skipped', error: 'Agent not configured' };
+        console.log("[Orchestrator] No settings found for user:", event.userId);
+        return {
+          decision: null,
+          action: "skipped",
+          error: "Agent not configured",
+        };
       }
-      console.log('[Orchestrator] Settings loaded:', {
+      console.log("[Orchestrator] Settings loaded:", {
         controlMode: settings.controlMode,
         isPaused: settings.isPaused,
         minConfidence: settings.minConfidenceThreshold,
-        autoApproval: settings.autoApprovalThreshold
+        autoApproval: settings.autoApprovalThreshold,
       });
 
       // Step 2: Build context
       const context = await contextManager.buildContext(event, settings);
-      console.log('[Orchestrator] Context built:', {
+      console.log("[Orchestrator] Context built:", {
         controlMode: context.controlMode,
         isWithinOperatingHours: context.time.isWithinOperatingHours,
         hasContact: !!context.contact,
-        recentMessagesCount: context.conversation.recentMessages.length
+        recentMessagesCount: context.conversation.recentMessages.length,
       });
 
       // Step 2.5: Run background analysis for message events (fire-and-forget with retry)
       // This runs prioritize/summarize in parallel with the main decision
-      if (event.type === 'message') {
+      if (event.type === "message") {
         this.runBackgroundAnalysisWithRetry(event, context, settings);
       }
 
       // Step 3: Make decision
-      console.log('[Orchestrator] Making decision...');
+      console.log("[Orchestrator] Making decision...");
       const decision = await decisionEngine.decide(event, context);
 
       if (!decision) {
-        console.log('[Orchestrator] No decision made - skipping');
-        return { decision: null, action: 'skipped' };
+        console.log("[Orchestrator] No decision made - skipping");
+        return { decision: null, action: "skipped" };
       }
-      console.log('[Orchestrator] Decision made:', {
+      console.log("[Orchestrator] Decision made:", {
         action: decision.action,
         confidence: decision.confidence,
         requiresApproval: decision.requiresApproval,
-        reasoning: decision.reasoning
+        reasoning: decision.reasoning,
       });
 
       // Emit decision event
-      this.emit('decision', {
+      this.emit("decision", {
         action: decision.action,
         confidence: decision.confidence,
         requiresApproval: decision.requiresApproval,
@@ -532,10 +595,14 @@ export class AgentOrchestrator {
 
       // Step 4: Run safety checks
       if (this.options.enableSafetyChecks) {
-        const safetyResult = await safetyGuard.validate(decision, context, event);
+        const safetyResult = await safetyGuard.validate(
+          decision,
+          context,
+          event,
+        );
 
         if (!safetyResult.passed) {
-          this.emit('safety_blocked', {
+          this.emit("safety_blocked", {
             blockedBy: safetyResult.blockedBy,
             reason: safetyResult.blockReason,
             action: decision.action,
@@ -544,8 +611,8 @@ export class AgentOrchestrator {
           // Log safety block via existing AuditLogger
           await auditLogger.log({
             userId: context.user.id,
-            action: 'SUSPICIOUS_ACTIVITY',
-            level: 'WARNING',
+            action: "SUSPICIOUS_ACTIVITY",
+            level: "WARNING",
             message: `Agent action blocked: ${safetyResult.blockReason}`,
             metadata: {
               agentAction: decision.action,
@@ -557,7 +624,7 @@ export class AgentOrchestrator {
 
           return {
             decision,
-            action: 'blocked',
+            action: "blocked",
             safetyResult: {
               blockedBy: safetyResult.blockedBy,
               blockReason: safetyResult.blockReason,
@@ -567,7 +634,9 @@ export class AgentOrchestrator {
 
         // Log warnings if any
         if (safetyResult.warnings.length > 0) {
-          decision.safetyChecks.warnings = safetyResult.warnings.map(w => w.message);
+          decision.safetyChecks.warnings = safetyResult.warnings.map(
+            (w) => w.message,
+          );
         }
       }
 
@@ -575,13 +644,13 @@ export class AgentOrchestrator {
       if (decision.requiresApproval) {
         const pendingId = await queueForApproval(decision, context, event);
 
-        this.emit('queued', { pendingId, action: decision.action });
+        this.emit("queued", { pendingId, action: decision.action });
 
         // Log pending action
         await auditLogger.log({
           userId: context.user.id,
-          action: 'SMART_REPLY_GENERATED',
-          level: 'INFO',
+          action: "SMART_REPLY_GENERATED",
+          level: "INFO",
           message: `Agent action queued for approval: ${decision.action}`,
           metadata: {
             pendingId,
@@ -591,7 +660,7 @@ export class AgentOrchestrator {
         });
 
         // Dispatch webhook for pending action (fire-and-forget)
-        dispatchWebhook(event.userId, 'agent.action_pending', {
+        dispatchWebhook(event.userId, "agent.action_pending", {
           pendingId,
           action: decision.action,
           confidence: decision.confidence,
@@ -600,9 +669,11 @@ export class AgentOrchestrator {
           conversationId: event.source.conversationId,
           platform: event.source.platform,
           createdAt: new Date().toISOString(),
-        }).catch(err => console.error('[Orchestrator] Webhook dispatch error:', err));
+        }).catch((err) =>
+          console.error("[Orchestrator] Webhook dispatch error:", err),
+        );
 
-        return { decision, action: 'queued', pendingId };
+        return { decision, action: "queued", pendingId };
       }
 
       // Auto-execute if enabled
@@ -610,7 +681,7 @@ export class AgentOrchestrator {
         const payload = this.buildPayload(decision, event);
         const result = await actionExecutor.execute(payload, context);
 
-        this.emit('executed', {
+        this.emit("executed", {
           success: result.success,
           action: decision.action,
           durationMs: Date.now() - startTime,
@@ -619,8 +690,8 @@ export class AgentOrchestrator {
         // Log execution via existing AuditLogger
         await auditLogger.log({
           userId: context.user.id,
-          action: result.success ? 'MESSAGE_SENT' : 'CHANNEL_ERROR',
-          level: result.success ? 'INFO' : 'ERROR',
+          action: result.success ? "MESSAGE_SENT" : "CHANNEL_ERROR",
+          level: result.success ? "INFO" : "ERROR",
           message: result.success
             ? `Agent executed: ${decision.action}`
             : `Agent action failed: ${result.error}`,
@@ -634,10 +705,10 @@ export class AgentOrchestrator {
 
         // Log learning data for successful auto-executions
         if (result.success) {
-          await this.logLearningData(settings.id, decision, 'USED');
+          await this.logLearningData(settings.id, decision, "USED");
 
           // Dispatch webhook for executed action (fire-and-forget)
-          dispatchWebhook(event.userId, 'agent.action_executed', {
+          dispatchWebhook(event.userId, "agent.action_executed", {
             action: decision.action,
             confidence: decision.confidence,
             content: decision.proposedContent,
@@ -646,27 +717,30 @@ export class AgentOrchestrator {
             platform: event.source.platform,
             executedAt: new Date().toISOString(),
             wasAutoApproved: true,
-          }).catch(err => console.error('[Orchestrator] Webhook dispatch error:', err));
+          }).catch((err) =>
+            console.error("[Orchestrator] Webhook dispatch error:", err),
+          );
         }
 
-        return { decision, action: 'executed', result };
+        return { decision, action: "executed", result };
       }
 
-      return { decision, action: 'skipped' };
+      return { decision, action: "skipped" };
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const errorMessage =
+        error instanceof Error ? error.message : "Unknown error";
 
-      this.emit('error', { error: errorMessage, eventId: event.id });
+      this.emit("error", { error: errorMessage, eventId: event.id });
 
       // Log error via existing AuditLogger
       await auditLogger.logError(
-        'CHANNEL_ERROR',
+        "CHANNEL_ERROR",
         `Agent processing error: ${errorMessage}`,
         error instanceof Error ? error : undefined,
-        { eventId: event.id }
+        { eventId: event.id },
       );
 
-      return { decision: null, action: 'skipped', error: errorMessage };
+      return { decision: null, action: "skipped", error: errorMessage };
     }
   }
 
@@ -676,7 +750,7 @@ export class AgentOrchestrator {
   async executeApproved(
     pendingId: string,
     userId: string,
-    modifiedContent?: string
+    modifiedContent?: string,
   ): Promise<ActionResult | null> {
     // Get the action payload
     const payload = await approveAction(pendingId, userId, modifiedContent);
@@ -716,8 +790,8 @@ export class AgentOrchestrator {
     // Log via AuditLogger
     await auditLogger.log({
       userId,
-      action: result.success ? 'SMART_REPLY_USED' : 'CHANNEL_ERROR',
-      level: result.success ? 'INFO' : 'ERROR',
+      action: result.success ? "SMART_REPLY_USED" : "CHANNEL_ERROR",
+      level: result.success ? "INFO" : "ERROR",
       message: result.success
         ? `Approved action executed: ${payload.action}`
         : `Approved action failed: ${result.error}`,
@@ -737,19 +811,21 @@ export class AgentOrchestrator {
           confidence: payload.confidence,
           proposedContent: payload.content,
         },
-        modifiedContent ? 'EDITED' : 'USED'
+        modifiedContent ? "EDITED" : "USED",
       );
 
       // Dispatch webhooks for approval and execution (fire-and-forget)
-      dispatchWebhook(userId, 'agent.action_approved', {
+      dispatchWebhook(userId, "agent.action_approved", {
         pendingId,
         action: payload.action,
         confidence: payload.confidence,
         wasModified: !!modifiedContent,
         approvedAt: new Date().toISOString(),
-      }).catch(err => console.error('[Orchestrator] Webhook dispatch error:', err));
+      }).catch((err) =>
+        console.error("[Orchestrator] Webhook dispatch error:", err),
+      );
 
-      dispatchWebhook(userId, 'agent.action_executed', {
+      dispatchWebhook(userId, "agent.action_executed", {
         action: payload.action,
         confidence: payload.confidence,
         content: modifiedContent || payload.content,
@@ -758,7 +834,9 @@ export class AgentOrchestrator {
         executedAt: new Date().toISOString(),
         wasAutoApproved: false,
         wasModified: !!modifiedContent,
-      }).catch(err => console.error('[Orchestrator] Webhook dispatch error:', err));
+      }).catch((err) =>
+        console.error("[Orchestrator] Webhook dispatch error:", err),
+      );
     }
 
     return result;
@@ -767,7 +845,9 @@ export class AgentOrchestrator {
   /**
    * Get agent settings for a user
    */
-  private async getSettings(userId: string): Promise<AgentSettingsWithRelations | null> {
+  private async getSettings(
+    userId: string,
+  ): Promise<AgentSettingsWithRelations | null> {
     const settings = await prisma.agentSettings.findUnique({
       where: { userId },
       include: {
@@ -783,7 +863,10 @@ export class AgentOrchestrator {
   /**
    * Build action payload from decision
    */
-  private buildPayload(decision: AgentDecision, event: AgentEvent): AgentActionPayload {
+  private buildPayload(
+    decision: AgentDecision,
+    event: AgentEvent,
+  ): AgentActionPayload {
     return {
       id: `action_${Date.now()}`,
       action: decision.action,
@@ -805,7 +888,7 @@ export class AgentOrchestrator {
   private async logLearningData(
     settingsId: string,
     decision: { action: string; confidence: number; proposedContent?: string },
-    feedbackType: 'USED' | 'EDITED' | 'REJECTED'
+    feedbackType: "USED" | "EDITED" | "REJECTED",
   ): Promise<void> {
     try {
       await prisma.agentLearningData.create({
@@ -818,7 +901,7 @@ export class AgentOrchestrator {
         },
       });
     } catch (error) {
-      console.error('[Orchestrator] Error logging learning data:', error);
+      console.error("[Orchestrator] Error logging learning data:", error);
     }
   }
 
@@ -826,21 +909,24 @@ export class AgentOrchestrator {
    * Check if message is relevant enough to analyze
    * Only analyze: DMs, mentions, replies to user, or high-intent messages
    */
-  private isMessageRelevantForAnalysis(event: AgentEvent, context: AgentContext): boolean {
-    const content = event.payload?.content?.toLowerCase() || '';
-    const userName = context.user?.name?.toLowerCase() || '';
-    const userEmail = context.user?.email?.toLowerCase() || '';
+  private isMessageRelevantForAnalysis(
+    event: AgentEvent,
+    context: AgentContext,
+  ): boolean {
+    const content = event.payload?.content?.toLowerCase() || "";
+    const userName = context.user?.name?.toLowerCase() || "";
+    const userEmail = context.user?.email?.toLowerCase() || "";
 
     // Always analyze direct messages (conversations with few participants)
     const recentMessages = context.conversation?.recentMessages || [];
-    const uniqueSenders = new Set(recentMessages.map(m => m.sender));
+    const uniqueSenders = new Set(recentMessages.map((m) => m.sender));
     if (uniqueSenders.size <= 2) {
       return true; // Likely a DM or small group
     }
 
     // Check for user mentions
     if (userName && content.includes(`@${userName}`)) return true;
-    if (userEmail && content.includes(userEmail.split('@')[0])) return true;
+    if (userEmail && content.includes(userEmail.split("@")[0])) return true;
 
     // Check for high-intent indicators
     const highIntentPatterns = [
@@ -898,7 +984,9 @@ export class AgentOrchestrator {
     }
 
     if (userData.count >= maxPerHour) {
-      console.log(`[Orchestrator] User ${userId} exceeded analysis rate limit (${userData.count}/${maxPerHour}/hr)`);
+      console.log(
+        `[Orchestrator] User ${userId} exceeded analysis rate limit (${userData.count}/${maxPerHour}/hr)`,
+      );
       return false;
     }
 
@@ -909,7 +997,10 @@ export class AgentOrchestrator {
   /**
    * Check if conversation was recently analyzed (throttle - plan-based)
    */
-  private async isConversationThrottled(conversationId: string, userId: string): Promise<boolean> {
+  private async isConversationThrottled(
+    conversationId: string,
+    userId: string,
+  ): Promise<boolean> {
     const lastAnalyzed = conversationAnalysisCache.get(conversationId);
     if (!lastAnalyzed) return false;
 
@@ -919,7 +1010,9 @@ export class AgentOrchestrator {
 
     const elapsed = Date.now() - lastAnalyzed;
     if (elapsed < throttleMs) {
-      console.log(`[Orchestrator] Conversation ${conversationId} throttled (analyzed ${Math.round(elapsed / 1000)}s ago, throttle: ${limits.conversationThrottleMinutes}min)`);
+      console.log(
+        `[Orchestrator] Conversation ${conversationId} throttled (analyzed ${Math.round(elapsed / 1000)}s ago, throttle: ${limits.conversationThrottleMinutes}min)`,
+      );
       return true;
     }
 
@@ -936,7 +1029,9 @@ export class AgentOrchestrator {
 
     // Skip if too many consecutive failures
     if (failures.count >= MAX_CONSECUTIVE_FAILURES) {
-      console.log(`[Orchestrator] Skipping analysis for ${analysisKey} due to ${failures.count} consecutive failures`);
+      console.log(
+        `[Orchestrator] Skipping analysis for ${analysisKey} due to ${failures.count} consecutive failures`,
+      );
       backgroundAnalysisMetrics.skippedDueToFailures++;
       return true;
     }
@@ -951,7 +1046,7 @@ export class AgentOrchestrator {
   private runBackgroundAnalysisWithRetry(
     event: AgentEvent,
     context: AgentContext,
-    settings: AgentSettingsWithRelations
+    settings: AgentSettingsWithRelations,
   ): void {
     const analysisKey = `${event.userId}:${event.source?.conversationId || event.id}`;
 
@@ -970,17 +1065,22 @@ export class AgentOrchestrator {
         // Success - update metrics and clear failure tracker
         backgroundAnalysisMetrics.successCount++;
         analysisFailureTracker.delete(analysisKey);
-
       } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : String(error);
-        const isTransient = errorMessage.toLowerCase().includes('timeout') ||
-                           errorMessage.toLowerCase().includes('rate limit') ||
-                           errorMessage.toLowerCase().includes('network') ||
-                           errorMessage.toLowerCase().includes('503') ||
-                           errorMessage.toLowerCase().includes('429');
+        const errorMessage =
+          error instanceof Error ? error.message : String(error);
+        const isTransient =
+          errorMessage.toLowerCase().includes("timeout") ||
+          errorMessage.toLowerCase().includes("rate limit") ||
+          errorMessage.toLowerCase().includes("network") ||
+          errorMessage.toLowerCase().includes("503") ||
+          errorMessage.toLowerCase().includes("429");
 
         // Track failure with error message
-        const failures = analysisFailureTracker.get(analysisKey) || { count: 0, lastAttempt: 0, lastError: '' };
+        const failures = analysisFailureTracker.get(analysisKey) || {
+          count: 0,
+          lastAttempt: 0,
+          lastError: "",
+        };
         failures.count++;
         failures.lastAttempt = Date.now();
         failures.lastError = errorMessage;
@@ -989,19 +1089,30 @@ export class AgentOrchestrator {
         // Retry if transient error and under retry limit
         if (isTransient && attempt < MAX_BACKGROUND_RETRIES) {
           backgroundAnalysisMetrics.retriedCount++;
-          console.log(`[Orchestrator] Background analysis transient error, retrying (${attempt + 1}/${MAX_BACKGROUND_RETRIES}):`, errorMessage);
+          console.log(
+            `[Orchestrator] Background analysis transient error, retrying (${attempt + 1}/${MAX_BACKGROUND_RETRIES}):`,
+            errorMessage,
+          );
 
           // Exponential backoff
-          await new Promise(resolve => setTimeout(resolve, BACKGROUND_RETRY_DELAY_MS * Math.pow(2, attempt)));
+          await new Promise((resolve) =>
+            setTimeout(
+              resolve,
+              BACKGROUND_RETRY_DELAY_MS * Math.pow(2, attempt),
+            ),
+          );
           return attemptAnalysis(attempt + 1);
         }
 
         // Final failure
         backgroundAnalysisMetrics.failureCount++;
-        console.error(`[Orchestrator] Background analysis failed after ${attempt + 1} attempts:`, errorMessage);
+        console.error(
+          `[Orchestrator] Background analysis failed after ${attempt + 1} attempts:`,
+          errorMessage,
+        );
 
         // Emit failure event for monitoring
-        this.emit('backgroundAnalysisFailed', {
+        this.emit("backgroundAnalysisFailed", {
           eventId: event.id,
           userId: event.userId,
           conversationId: event.source?.conversationId,
@@ -1022,13 +1133,23 @@ export class AgentOrchestrator {
    * Get background analysis metrics (for monitoring endpoints)
    */
   static getMetrics(): BackgroundAnalysisMetrics {
-    const { totalAttempts, successCount, failureCount, retriedCount, skippedDueToFailures, lastResetAt } = backgroundAnalysisMetrics;
+    const {
+      totalAttempts,
+      successCount,
+      failureCount,
+      retriedCount,
+      skippedDueToFailures,
+      lastResetAt,
+    } = backgroundAnalysisMetrics;
 
     // Calculate derived metrics
     const effectiveAttempts = totalAttempts - skippedDueToFailures;
-    const successRate = effectiveAttempts > 0 ? (successCount / effectiveAttempts) * 100 : 0;
-    const failureRate = effectiveAttempts > 0 ? (failureCount / effectiveAttempts) * 100 : 0;
-    const retryRate = effectiveAttempts > 0 ? (retriedCount / effectiveAttempts) * 100 : 0;
+    const successRate =
+      effectiveAttempts > 0 ? (successCount / effectiveAttempts) * 100 : 0;
+    const failureRate =
+      effectiveAttempts > 0 ? (failureCount / effectiveAttempts) * 100 : 0;
+    const retryRate =
+      effectiveAttempts > 0 ? (retriedCount / effectiveAttempts) * 100 : 0;
 
     return {
       // Raw counts
@@ -1054,8 +1175,18 @@ export class AgentOrchestrator {
   /**
    * Get summary of failure tracker entries (for debugging)
    */
-  private static getFailureTrackerSummary(): Array<{ key: string; count: number; lastAttempt: number; lastError: string }> {
-    const entries: Array<{ key: string; count: number; lastAttempt: number; lastError: string }> = [];
+  private static getFailureTrackerSummary(): Array<{
+    key: string;
+    count: number;
+    lastAttempt: number;
+    lastError: string;
+  }> {
+    const entries: Array<{
+      key: string;
+      count: number;
+      lastAttempt: number;
+      lastError: string;
+    }> = [];
 
     // Only include entries with high failure counts
     for (const [key, value] of analysisFailureTracker.entries()) {
@@ -1070,9 +1201,7 @@ export class AgentOrchestrator {
     }
 
     // Sort by failure count descending, limit to top 10
-    return entries
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 10);
+    return entries.sort((a, b) => b.count - a.count).slice(0, 10);
   }
 
   /**
@@ -1109,14 +1238,14 @@ export class AgentOrchestrator {
   async runBackgroundAnalysis(
     event: AgentEvent,
     context: AgentContext,
-    settings: AgentSettingsWithRelations
+    settings: AgentSettingsWithRelations,
   ): Promise<void> {
     // Check if analysis features are enabled
     const prioritizeEnabled = settings.featureSettings?.find(
-      f => f.action === 'AUTO_PRIORITIZE' && f.enabled
+      (f) => f.action === "AUTO_PRIORITIZE" && f.enabled,
     );
     const summarizeEnabled = settings.featureSettings?.find(
-      f => f.action === 'AUTO_SUMMARIZE' && f.enabled
+      (f) => f.action === "AUTO_SUMMARIZE" && f.enabled,
     );
 
     if (!prioritizeEnabled && !summarizeEnabled) {
@@ -1127,7 +1256,10 @@ export class AgentOrchestrator {
     const platform = event.source?.platform;
 
     // OPTIMIZATION 1: Check if conversation was recently analyzed (throttle - plan-based)
-    if (conversationId && await this.isConversationThrottled(conversationId, event.userId)) {
+    if (
+      conversationId &&
+      (await this.isConversationThrottled(conversationId, event.userId))
+    ) {
       return;
     }
 
@@ -1137,21 +1269,25 @@ export class AgentOrchestrator {
       const quotaResult = await checkQuotaByChannel(event.userId, platform);
 
       if (!quotaResult.allowed) {
-        console.log(`[Orchestrator] ${category} quota exceeded for user ${event.userId}: ${quotaResult.reason}`);
+        console.log(
+          `[Orchestrator] ${category} quota exceeded for user ${event.userId}: ${quotaResult.reason}`,
+        );
         return;
       }
 
-      console.log(`[Orchestrator] ${category} quota check passed: ${quotaResult.used}/${quotaResult.limit} used today`);
+      console.log(
+        `[Orchestrator] ${category} quota check passed: ${quotaResult.used}/${quotaResult.limit} used today`,
+      );
     }
 
     // OPTIMIZATION 3: Check legacy user's hourly rate limit (plan-based) - fallback
-    if (!await this.checkUserAnalysisRateLimit(event.userId)) {
+    if (!(await this.checkUserAnalysisRateLimit(event.userId))) {
       return;
     }
 
     // OPTIMIZATION 4: Check if message is relevant enough to analyze
     if (!this.isMessageRelevantForAnalysis(event, context)) {
-      console.log('[Orchestrator] Skipping analysis - message not relevant');
+      console.log("[Orchestrator] Skipping analysis - message not relevant");
       return;
     }
 
@@ -1162,7 +1298,9 @@ export class AgentOrchestrator {
       const messageAge = Date.now() - new Date(messageTimestamp).getTime();
       const maxAge = limits.messageHistoryDays * 24 * 60 * 60 * 1000;
       if (messageAge > maxAge) {
-        console.log(`[Orchestrator] Skipping analysis - message older than ${limits.messageHistoryDays} days`);
+        console.log(
+          `[Orchestrator] Skipping analysis - message older than ${limits.messageHistoryDays} days`,
+        );
         return;
       }
     }
@@ -1172,7 +1310,7 @@ export class AgentOrchestrator {
       conversationAnalysisCache.set(conversationId, Date.now());
     }
 
-    console.log('[Orchestrator] Running background analysis:', {
+    console.log("[Orchestrator] Running background analysis:", {
       prioritize: !!prioritizeEnabled,
       summarize: !!summarizeEnabled,
       conversationId,
@@ -1187,71 +1325,85 @@ export class AgentOrchestrator {
       analyzedAt: new Date().toISOString(),
     };
 
-    const content = event.payload?.content || '';
+    const content = event.payload?.content || "";
     const canPrioritize = prioritizeEnabled && content.trim().length >= 5;
 
     if (canPrioritize) {
       // Run priority analysis and categorization in parallel since they're independent
       const sender = event.payload?.sender;
-      const senderName = typeof sender === 'object' ? sender?.name : String(sender || 'unknown');
+      const senderName =
+        typeof sender === "object" ? sender?.name : String(sender || "unknown");
       const aiMessage: AIMessage = {
         id: event.payload?.messageId || event.id,
         content: content,
         sender: senderName,
         timestamp: new Date(event.payload?.timestamp || Date.now()),
-        channel: event.source?.platform || 'unknown',
+        channel: event.source?.platform || "unknown",
       };
 
       const [priorityResult, categoryResult] = await Promise.allSettled([
         // Priority analysis
         (async () => {
-          const { prioritizeCapability } = await import('../capabilities/prioritize');
+          const { prioritizeCapability } =
+            await import("../capabilities/prioritize");
           const result = await prioritizeCapability.execute({ event }, context);
-          console.log('[Orchestrator] Priority analysis complete:', result?.priority);
+          console.log(
+            "[Orchestrator] Priority analysis complete:",
+            result?.priority,
+          );
           // Record usage for priority analysis (category-specific billing)
           if (platform) {
-            await recordAiUsageByChannel(event.userId, platform, 'prioritize');
+            await recordAiUsageByChannel(event.userId, platform, "prioritize");
           }
           return result;
         })(),
         // Categorization (runs in parallel with priority)
         (async () => {
           const result = await categorizeMessage(aiMessage);
-          console.log('[Orchestrator] Categorization complete:', result);
+          console.log("[Orchestrator] Categorization complete:", result);
           // Record usage for categorization (category-specific billing)
           if (platform) {
-            await recordAiUsageByChannel(event.userId, platform, 'categorize');
+            await recordAiUsageByChannel(event.userId, platform, "categorize");
           }
           return result;
         })(),
       ]);
 
       // Handle priority result
-      if (priorityResult.status === 'fulfilled') {
+      if (priorityResult.status === "fulfilled") {
         analysisResults.priority = priorityResult.value;
       } else {
-        console.error('[Orchestrator] Priority analysis failed:', priorityResult.reason);
+        console.error(
+          "[Orchestrator] Priority analysis failed:",
+          priorityResult.reason,
+        );
       }
 
       // Handle category result
-      if (categoryResult.status === 'fulfilled') {
+      if (categoryResult.status === "fulfilled") {
         analysisResults.category = categoryResult.value;
       } else {
-        console.error('[Orchestrator] Categorization failed:', categoryResult.reason);
+        console.error(
+          "[Orchestrator] Categorization failed:",
+          categoryResult.reason,
+        );
       }
     }
 
     const recentMessages = context.conversation.recentMessages || [];
-    const totalContent = recentMessages.map(m => m.content).join(' ');
-    let shouldSummarize = summarizeEnabled &&
-                          recentMessages.length >= 3 &&
-                          totalContent.length >= 200;
+    const totalContent = recentMessages.map((m) => m.content).join(" ");
+    let shouldSummarize =
+      summarizeEnabled &&
+      recentMessages.length >= 3 &&
+      totalContent.length >= 200;
 
     // Skip summarization for low priority
     if (shouldSummarize && analysisResults.priority) {
       const { priority } = analysisResults.priority;
-      if (priority === 'LOW' || priority === 'DEFER') {
-        console.log(`[Orchestrator] Skipping summarization for ${priority} priority message`);
+      if (priority === "LOW" || priority === "DEFER") {
+        console.log(
+          `[Orchestrator] Skipping summarization for ${priority} priority message`,
+        );
         shouldSummarize = false;
       }
     }
@@ -1266,14 +1418,16 @@ export class AgentOrchestrator {
         });
 
         if (conversation?.lastAiSummaryAt) {
-          const hasNewMessages = recentMessages.some(m => {
+          const hasNewMessages = recentMessages.some((m) => {
             const msgTime = new Date(m.timestamp).getTime();
             const lastSummaryTime = conversation.lastAiSummaryAt!.getTime();
             return msgTime > lastSummaryTime;
           });
 
           if (!hasNewMessages) {
-            console.log('[Orchestrator] No new messages since last summary, skipping');
+            console.log(
+              "[Orchestrator] No new messages since last summary, skipping",
+            );
             shouldSummarize = false;
           }
         }
@@ -1282,16 +1436,20 @@ export class AgentOrchestrator {
 
     if (shouldSummarize) {
       try {
-        const { summarizeCapability } = await import('../capabilities/summarize');
-        analysisResults.summary = await summarizeCapability.execute({ event }, context);
-        console.log('[Orchestrator] Summary analysis complete');
+        const { summarizeCapability } =
+          await import("../capabilities/summarize");
+        analysisResults.summary = await summarizeCapability.execute(
+          { event },
+          context,
+        );
+        console.log("[Orchestrator] Summary analysis complete");
 
         // Record usage for summarization (category-specific billing)
         if (platform) {
-          await recordAiUsageByChannel(event.userId, platform, 'summarize');
+          await recordAiUsageByChannel(event.userId, platform, "summarize");
         }
       } catch (error) {
-        console.error('[Orchestrator] Summary analysis failed:', error);
+        console.error("[Orchestrator] Summary analysis failed:", error);
       }
     }
 
@@ -1314,7 +1472,9 @@ export class AgentOrchestrator {
             };
 
             if (analysisResults.priority) {
-              updateData.aiPriorityResult = JSON.stringify(analysisResults.priority);
+              updateData.aiPriorityResult = JSON.stringify(
+                analysisResults.priority,
+              );
             }
             if (analysisResults.category?.categories?.[0]) {
               updateData.aiCategory = analysisResults.category.categories[0];
@@ -1327,7 +1487,10 @@ export class AgentOrchestrator {
               where: { id: messageId },
               data: updateData,
             });
-            console.log('[Orchestrator] Message marked as AI-processed:', messageId);
+            console.log(
+              "[Orchestrator] Message marked as AI-processed:",
+              messageId,
+            );
           }
 
           // Update conversation metadata with analysis results
@@ -1338,10 +1501,13 @@ export class AgentOrchestrator {
               select: { metadata: true },
             });
 
-            const existingMetadata = (conversation?.metadata as Record<string, unknown>) || {};
+            const existingMetadata =
+              (conversation?.metadata as Record<string, unknown>) || {};
 
             // Serialize to plain JSON to satisfy Prisma's JSON type requirements
-            const serializedResults = JSON.parse(JSON.stringify(analysisResults));
+            const serializedResults = JSON.parse(
+              JSON.stringify(analysisResults),
+            );
 
             // Update metadata with analysis results + summary tracking
             await tx.conversation.update({
@@ -1359,11 +1525,16 @@ export class AgentOrchestrator {
               },
             });
 
-            console.log('[Orchestrator] Analysis results stored in conversation metadata');
+            console.log(
+              "[Orchestrator] Analysis results stored in conversation metadata",
+            );
           }
         });
       } catch (error) {
-        console.error('[Orchestrator] Failed to store analysis results:', error);
+        console.error(
+          "[Orchestrator] Failed to store analysis results:",
+          error,
+        );
       }
     }
   }
@@ -1371,7 +1542,10 @@ export class AgentOrchestrator {
   /**
    * Emit event to callback
    */
-  private emit(type: OrchestratorEvent['type'], data: Record<string, unknown>): void {
+  private emit(
+    type: OrchestratorEvent["type"],
+    data: Record<string, unknown>,
+  ): void {
     this.options.onEvent({
       type,
       timestamp: new Date(),
@@ -1381,7 +1555,9 @@ export class AgentOrchestrator {
 }
 
 // Export factory function
-export function createOrchestrator(options?: OrchestratorOptions): AgentOrchestrator {
+export function createOrchestrator(
+  options?: OrchestratorOptions,
+): AgentOrchestrator {
   return new AgentOrchestrator(options);
 }
 
@@ -1392,7 +1568,9 @@ export const orchestrator = new AgentOrchestrator();
  * Create an orchestrator with cleanup enabled
  * Use this for production environments where cleanup is needed
  */
-export function createOrchestratorWithCleanup(options?: Omit<OrchestratorOptions, 'enableCleanup'>): AgentOrchestrator {
+export function createOrchestratorWithCleanup(
+  options?: Omit<OrchestratorOptions, "enableCleanup">,
+): AgentOrchestrator {
   return new AgentOrchestrator({
     ...options,
     enableCleanup: true,
@@ -1403,12 +1581,18 @@ export function createOrchestratorWithCleanup(options?: Omit<OrchestratorOptions
  * Gracefully shutdown an orchestrator instance
  * Stops cleanup job and waits for any in-progress cleanup to complete
  */
-export async function shutdownOrchestrator(instance: AgentOrchestrator, timeoutMs = 5000): Promise<void> {
+export async function shutdownOrchestrator(
+  instance: AgentOrchestrator,
+  timeoutMs = 5000,
+): Promise<void> {
   instance.stopCleanupJob();
 
   // Wait for any in-progress cleanup to complete
   const startWait = Date.now();
-  while (instance.getCleanupStatus().isCurrentlyRunning && Date.now() - startWait < timeoutMs) {
-    await new Promise(resolve => setTimeout(resolve, 100));
+  while (
+    instance.getCleanupStatus().isCurrentlyRunning &&
+    Date.now() - startWait < timeoutMs
+  ) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
   }
 }

@@ -5,7 +5,7 @@
  * Handles email-specific features like subject lines, cc, bcc, reply chains, and HTML content.
  */
 
-import type { MessageNormalizer, NormalizedMessage } from './index';
+import type { MessageNormalizer, NormalizedMessage } from "./index";
 
 // =============================================================================
 // EMAIL-SPECIFIC TYPES
@@ -115,18 +115,18 @@ export class EmailNormalizer implements MessageNormalizer {
 
     // Split by comma, but not commas inside quotes
     const addresses: EmailAddress[] = [];
-    let current = '';
+    let current = "";
     let inQuotes = false;
 
     for (const char of headerValue) {
       if (char === '"') {
         inQuotes = !inQuotes;
         current += char;
-      } else if (char === ',' && !inQuotes) {
+      } else if (char === "," && !inQuotes) {
         if (current.trim()) {
           addresses.push(this.parseEmailAddress(current.trim()));
         }
-        current = '';
+        current = "";
       } else {
         current += char;
       }
@@ -142,8 +142,12 @@ export class EmailNormalizer implements MessageNormalizer {
   /**
    * Get header value by name from Gmail message payload
    */
-  private getHeader(headers: EmailHeader[] | undefined, name: string): string | undefined {
-    return headers?.find((h) => h.name.toLowerCase() === name.toLowerCase())?.value;
+  private getHeader(
+    headers: EmailHeader[] | undefined,
+    name: string,
+  ): string | undefined {
+    return headers?.find((h) => h.name.toLowerCase() === name.toLowerCase())
+      ?.value;
   }
 
   /**
@@ -151,16 +155,16 @@ export class EmailNormalizer implements MessageNormalizer {
    */
   private decodeBase64(encoded: string): string {
     // Replace base64url chars with standard base64
-    const base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+    const base64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
     try {
       // Node.js environment
-      if (typeof Buffer !== 'undefined') {
-        return Buffer.from(base64, 'base64').toString('utf-8');
+      if (typeof Buffer !== "undefined") {
+        return Buffer.from(base64, "base64").toString("utf-8");
       }
       // Browser environment
       return atob(base64);
     } catch {
-      return '';
+      return "";
     }
   }
 
@@ -170,24 +174,24 @@ export class EmailNormalizer implements MessageNormalizer {
   private extractContent(
     part: EmailPart | undefined,
     result: { text: string; html: string; attachments: EmailAttachment[] } = {
-      text: '',
-      html: '',
+      text: "",
+      html: "",
       attachments: [],
-    }
+    },
   ): { text: string; html: string; attachments: EmailAttachment[] } {
     if (!part) return result;
 
-    const mimeType = part.mimeType?.toLowerCase() || '';
+    const mimeType = part.mimeType?.toLowerCase() || "";
 
-    if (mimeType === 'text/plain' && part.body?.data) {
+    if (mimeType === "text/plain" && part.body?.data) {
       result.text += this.decodeBase64(part.body.data);
-    } else if (mimeType === 'text/html' && part.body?.data) {
+    } else if (mimeType === "text/html" && part.body?.data) {
       result.html += this.decodeBase64(part.body.data);
     } else if (part.filename && part.body?.attachmentId) {
       result.attachments.push({
         id: part.body.attachmentId,
         filename: part.filename,
-        mimeType: part.mimeType || 'application/octet-stream',
+        mimeType: part.mimeType || "application/octet-stream",
         size: part.body.size,
       });
     }
@@ -207,14 +211,14 @@ export class EmailNormalizer implements MessageNormalizer {
    */
   private stripHtml(html: string): string {
     return html
-      .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
-      .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/\s+/g, ' ')
-      .replace(/&nbsp;/g, ' ')
-      .replace(/&amp;/g, '&')
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
+      .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, "")
+      .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, "")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .replace(/&nbsp;/g, " ")
+      .replace(/&amp;/g, "&")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
       .replace(/&quot;/g, '"')
       .trim();
   }
@@ -223,7 +227,7 @@ export class EmailNormalizer implements MessageNormalizer {
    * Check if message is read based on Gmail labels
    */
   private isMessageRead(labelIds: string[] | undefined): boolean {
-    return !labelIds?.includes('UNREAD');
+    return !labelIds?.includes("UNREAD");
   }
 
   /**
@@ -233,29 +237,31 @@ export class EmailNormalizer implements MessageNormalizer {
     const headers = msg.payload?.headers;
 
     // Parse from address
-    const fromHeader = this.getHeader(headers, 'From') || '';
+    const fromHeader = this.getHeader(headers, "From") || "";
     const from = this.parseEmailAddress(fromHeader);
 
     // Parse recipients
-    const to = this.parseEmailAddresses(this.getHeader(headers, 'To') || '');
-    const cc = this.parseEmailAddresses(this.getHeader(headers, 'Cc') || '');
-    const bcc = this.parseEmailAddresses(this.getHeader(headers, 'Bcc') || '');
+    const to = this.parseEmailAddresses(this.getHeader(headers, "To") || "");
+    const cc = this.parseEmailAddresses(this.getHeader(headers, "Cc") || "");
+    const bcc = this.parseEmailAddresses(this.getHeader(headers, "Bcc") || "");
 
     // Parse subject
-    const subject = this.getHeader(headers, 'Subject') || '(No Subject)';
+    const subject = this.getHeader(headers, "Subject") || "(No Subject)";
 
     // Parse date
-    const dateHeader = this.getHeader(headers, 'Date');
-    const internalDate = msg.internalDate ? parseInt(msg.internalDate, 10) : Date.now();
+    const dateHeader = this.getHeader(headers, "Date");
+    const internalDate = msg.internalDate
+      ? parseInt(msg.internalDate, 10)
+      : Date.now();
     const date = dateHeader ? new Date(dateHeader) : new Date(internalDate);
 
     // Extract content
     const content = this.extractContent(msg.payload as EmailPart);
 
     // Parse message threading headers
-    const messageId = this.getHeader(headers, 'Message-ID');
-    const inReplyTo = this.getHeader(headers, 'In-Reply-To');
-    const referencesHeader = this.getHeader(headers, 'References');
+    const messageId = this.getHeader(headers, "Message-ID");
+    const inReplyTo = this.getHeader(headers, "In-Reply-To");
+    const referencesHeader = this.getHeader(headers, "References");
     const references = referencesHeader?.split(/\s+/).filter(Boolean);
 
     return {
@@ -267,12 +273,13 @@ export class EmailNormalizer implements MessageNormalizer {
       bcc: bcc.length > 0 ? bcc : undefined,
       subject,
       date,
-      text: content.text || (content.html ? this.stripHtml(content.html) : ''),
+      text: content.text || (content.html ? this.stripHtml(content.html) : ""),
       html: content.html || undefined,
-      attachments: content.attachments.length > 0 ? content.attachments : undefined,
+      attachments:
+        content.attachments.length > 0 ? content.attachments : undefined,
       labels: msg.labelIds,
       isRead: this.isMessageRead(msg.labelIds),
-      isStarred: msg.labelIds?.includes('STARRED') || false,
+      isStarred: msg.labelIds?.includes("STARRED") || false,
       messageId,
       inReplyTo,
       references,
@@ -289,7 +296,7 @@ export class EmailNormalizer implements MessageNormalizer {
     let parsed: ParsedEmailMessage;
 
     // Check if this is a Gmail API message or already parsed
-    if ('payload' in msg || 'raw' in msg) {
+    if ("payload" in msg || "raw" in msg) {
       parsed = this.parseGmailMessage(msg as GmailMessage);
     } else {
       parsed = msg as ParsedEmailMessage;
@@ -297,7 +304,9 @@ export class EmailNormalizer implements MessageNormalizer {
 
     // Validate required fields
     if (!parsed.id || !parsed.threadId) {
-      throw new Error('Invalid email message: missing required fields (id, threadId)');
+      throw new Error(
+        "Invalid email message: missing required fields (id, threadId)",
+      );
     }
 
     // Build sender information
@@ -308,7 +317,7 @@ export class EmailNormalizer implements MessageNormalizer {
     };
 
     // Build recipient list (combine to, cc, bcc)
-    const to: NormalizedMessage['to'] = [];
+    const to: NormalizedMessage["to"] = [];
 
     for (const recipient of parsed.to) {
       to.push({
@@ -319,7 +328,7 @@ export class EmailNormalizer implements MessageNormalizer {
     }
 
     // Normalize attachments
-    const attachments: NormalizedMessage['attachments'] = [];
+    const attachments: NormalizedMessage["attachments"] = [];
     if (parsed.attachments) {
       for (const att of parsed.attachments) {
         attachments.push({
@@ -352,11 +361,11 @@ export class EmailNormalizer implements MessageNormalizer {
     return {
       id: `email_${parsed.id}`,
       threadId: `email_thread_${parsed.threadId}`,
-      channel: 'email',
+      channel: "email",
       from,
       to,
       content: {
-        text: parsed.text || '',
+        text: parsed.text || "",
         html: parsed.html,
         subject: parsed.subject,
       },
@@ -397,7 +406,7 @@ export class EmailNormalizer implements MessageNormalizer {
       from: normalized.from.name
         ? `"${normalized.from.name}" <${normalized.from.email}>`
         : normalized.from.email,
-      subject: normalized.content.subject || '',
+      subject: normalized.content.subject || "",
       text: normalized.content.text,
       html: normalized.content.html,
     };

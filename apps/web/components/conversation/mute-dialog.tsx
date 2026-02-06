@@ -1,12 +1,16 @@
-'use client';
+"use client";
 
-import * as React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { format, addHours, addDays, addWeeks, addMonths } from 'date-fns';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
-import { useTranslation } from '@/lib/i18n';
+import * as React from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { format, addHours, addDays, addWeeks, addMonths } from "date-fns";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { useTranslation } from "@/lib/i18n";
 import {
   CuteChevronRightIcon,
   CuteBellOffIcon,
@@ -15,7 +19,7 @@ import {
   CuteCalendarIcon,
   CuteInfinityIcon,
   CuteUserXIcon,
-} from '@/components/icons';
+} from "@/components/icons";
 
 // Mute preset option
 interface MutePreset {
@@ -26,20 +30,17 @@ interface MutePreset {
   icon: React.ReactNode;
 }
 
-export type MuteType = 'THREAD' | 'SENDER';
+export type MuteType = "THREAD" | "SENDER";
 
 interface MuteDialogProps {
   conversationId: string;
   conversationTitle?: string;
   senderEmail?: string;
   senderName?: string;
-  onMute: (
-    mutedUntil: Date | null,
-    muteType: MuteType
-  ) => Promise<void>;
+  onMute: (mutedUntil: Date | null, muteType: MuteType) => Promise<void>;
   trigger?: React.ReactNode;
-  side?: 'top' | 'bottom' | 'left' | 'right';
-  align?: 'start' | 'center' | 'end';
+  side?: "top" | "bottom" | "left" | "right";
+  align?: "start" | "center" | "end";
 }
 
 export function MuteDialog({
@@ -49,60 +50,70 @@ export function MuteDialog({
   senderName,
   onMute,
   trigger,
-  side = 'bottom',
-  align = 'end',
+  side = "bottom",
+  align = "end",
 }: MuteDialogProps) {
   const { t } = useTranslation();
   const [open, setOpen] = React.useState(false);
   const [showCustom, setShowCustom] = React.useState(false);
   const [loading, setLoading] = React.useState<string | null>(null);
-  const [customDate, setCustomDate] = React.useState('');
-  const [customTime, setCustomTime] = React.useState('09:00');
-  const [muteType, setMuteType] = React.useState<MuteType>('THREAD');
+  const [customDate, setCustomDate] = React.useState("");
+  const [customTime, setCustomTime] = React.useState("09:00");
+  const [muteType, setMuteType] = React.useState<MuteType>("THREAD");
 
   // Generate mute presets with translations
   const presets = React.useMemo(() => {
     const now = new Date();
     return [
       {
-        id: '1h',
-        label: t('conversation.muteDialog.for1Hour'),
-        sublabel: t('conversation.muteDialog.until1Hour', { time: format(addHours(now, 1), 'h:mm a') }),
+        id: "1h",
+        label: t("conversation.muteDialog.for1Hour"),
+        sublabel: t("conversation.muteDialog.until1Hour", {
+          time: format(addHours(now, 1), "h:mm a"),
+        }),
         getTime: () => addHours(new Date(), 1),
         icon: <CuteClockIcon className="w-4 h-4" />,
       },
       {
-        id: '8h',
-        label: t('conversation.muteDialog.for8Hours'),
-        sublabel: t('conversation.muteDialog.until8Hours', { time: format(addHours(now, 8), 'h:mm a') }),
+        id: "8h",
+        label: t("conversation.muteDialog.for8Hours"),
+        sublabel: t("conversation.muteDialog.until8Hours", {
+          time: format(addHours(now, 8), "h:mm a"),
+        }),
         getTime: () => addHours(new Date(), 8),
         icon: <CuteMoonIcon className="w-4 h-4" />,
       },
       {
-        id: '24h',
-        label: t('conversation.muteDialog.for24Hours'),
-        sublabel: t('conversation.muteDialog.until24Hours', { time: format(addDays(now, 1), 'EEE h:mm a') }),
+        id: "24h",
+        label: t("conversation.muteDialog.for24Hours"),
+        sublabel: t("conversation.muteDialog.until24Hours", {
+          time: format(addDays(now, 1), "EEE h:mm a"),
+        }),
         getTime: () => addDays(new Date(), 1),
         icon: <CuteClockIcon className="w-4 h-4" />,
       },
       {
-        id: '1w',
-        label: t('conversation.muteDialog.for1Week'),
-        sublabel: t('conversation.muteDialog.until1Week', { date: format(addWeeks(now, 1), 'EEE, MMM d') }),
+        id: "1w",
+        label: t("conversation.muteDialog.for1Week"),
+        sublabel: t("conversation.muteDialog.until1Week", {
+          date: format(addWeeks(now, 1), "EEE, MMM d"),
+        }),
         getTime: () => addWeeks(new Date(), 1),
         icon: <CuteCalendarIcon className="w-4 h-4" />,
       },
       {
-        id: '1m',
-        label: t('conversation.muteDialog.for1Month'),
-        sublabel: t('conversation.muteDialog.until1Month', { date: format(addMonths(now, 1), 'MMM d') }),
+        id: "1m",
+        label: t("conversation.muteDialog.for1Month"),
+        sublabel: t("conversation.muteDialog.until1Month", {
+          date: format(addMonths(now, 1), "MMM d"),
+        }),
         getTime: () => addMonths(new Date(), 1),
         icon: <CuteCalendarIcon className="w-4 h-4" />,
       },
       {
-        id: 'forever',
-        label: t('conversation.muteDialog.forever'),
-        sublabel: t('conversation.muteDialog.untilUnmute'),
+        id: "forever",
+        label: t("conversation.muteDialog.forever"),
+        sublabel: t("conversation.muteDialog.untilUnmute"),
         getTime: () => null,
         icon: <CuteInfinityIcon className="w-4 h-4" />,
       },
@@ -115,7 +126,7 @@ export function MuteDialog({
       await onMute(preset.getTime(), muteType);
       setOpen(false);
     } catch (error) {
-      console.error('Mute failed:', error);
+      console.error("Mute failed:", error);
     } finally {
       setLoading(null);
     }
@@ -123,16 +134,16 @@ export function MuteDialog({
 
   const handleCustomMute = async () => {
     if (!customDate || !customTime) return;
-    setLoading('custom');
+    setLoading("custom");
     try {
-      const [hours, minutes] = customTime.split(':').map(Number);
+      const [hours, minutes] = customTime.split(":").map(Number);
       const date = new Date(customDate);
       date.setHours(hours, minutes, 0, 0);
       await onMute(date, muteType);
       setOpen(false);
       setShowCustom(false);
     } catch (error) {
-      console.error('Custom mute failed:', error);
+      console.error("Custom mute failed:", error);
     } finally {
       setLoading(null);
     }
@@ -142,9 +153,9 @@ export function MuteDialog({
   React.useEffect(() => {
     if (!open) {
       setShowCustom(false);
-      setCustomDate('');
-      setCustomTime('09:00');
-      setMuteType('THREAD');
+      setCustomDate("");
+      setCustomTime("09:00");
+      setMuteType("THREAD");
     }
   }, [open]);
 
@@ -154,7 +165,7 @@ export function MuteDialog({
         {trigger || (
           <Button variant="ghost" size="sm" className="gap-2">
             <CuteBellOffIcon className="w-4 h-4" />
-            <span>{t('conversation.muteDialog.mute')}</span>
+            <span>{t("conversation.muteDialog.mute")}</span>
           </Button>
         )}
       </PopoverTrigger>
@@ -163,10 +174,10 @@ export function MuteDialog({
         side={side}
         align={align}
         className={cn(
-          'w-80 p-0 overflow-hidden',
-          'bg-gradient-to-b from-popover to-popover/95',
-          'border-border/50 shadow-xl shadow-black/20',
-          'backdrop-blur-xl'
+          "w-80 p-0 overflow-hidden",
+          "bg-gradient-to-b from-popover to-popover/95",
+          "border-border/50 shadow-xl shadow-black/20",
+          "backdrop-blur-xl",
         )}
       >
         <AnimatePresence mode="wait">
@@ -176,7 +187,7 @@ export function MuteDialog({
               initial={{ opacity: 0, x: -10 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -10 }}
-              transition={{ duration: 0.15, ease: 'easeOut' }}
+              transition={{ duration: 0.15, ease: "easeOut" }}
             >
               {/* Header */}
               <div className="px-4 py-3 border-b border-border/50">
@@ -185,7 +196,9 @@ export function MuteDialog({
                     <CuteBellOffIcon className="w-4 h-4 text-orange-500" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-medium">{t('conversation.muteDialog.mute')}</h4>
+                    <h4 className="text-sm font-medium">
+                      {t("conversation.muteDialog.mute")}
+                    </h4>
                     {conversationTitle && (
                       <p className="text-xs text-muted-foreground truncate max-w-[200px]">
                         {conversationTitle}
@@ -200,35 +213,37 @@ export function MuteDialog({
                 <div className="px-4 py-3 border-b border-border/50">
                   <div className="flex gap-2">
                     <button
-                      onClick={() => setMuteType('THREAD')}
+                      onClick={() => setMuteType("THREAD")}
                       className={cn(
-                        'flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg',
-                        'text-sm font-medium transition-all',
-                        muteType === 'THREAD'
-                          ? 'bg-orange-500/10 text-orange-600 border border-orange-500/30'
-                          : 'bg-muted/50 text-muted-foreground hover:bg-muted'
+                        "flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg",
+                        "text-sm font-medium transition-all",
+                        muteType === "THREAD"
+                          ? "bg-orange-500/10 text-orange-600 border border-orange-500/30"
+                          : "bg-muted/50 text-muted-foreground hover:bg-muted",
                       )}
                     >
                       <CuteBellOffIcon className="w-4 h-4" />
-                      {t('conversation.muteDialog.thread')}
+                      {t("conversation.muteDialog.thread")}
                     </button>
                     <button
-                      onClick={() => setMuteType('SENDER')}
+                      onClick={() => setMuteType("SENDER")}
                       className={cn(
-                        'flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg',
-                        'text-sm font-medium transition-all',
-                        muteType === 'SENDER'
-                          ? 'bg-orange-500/10 text-orange-600 border border-orange-500/30'
-                          : 'bg-muted/50 text-muted-foreground hover:bg-muted'
+                        "flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg",
+                        "text-sm font-medium transition-all",
+                        muteType === "SENDER"
+                          ? "bg-orange-500/10 text-orange-600 border border-orange-500/30"
+                          : "bg-muted/50 text-muted-foreground hover:bg-muted",
                       )}
                     >
                       <CuteUserXIcon className="w-4 h-4" />
-                      {t('conversation.muteDialog.sender')}
+                      {t("conversation.muteDialog.sender")}
                     </button>
                   </div>
-                  {muteType === 'SENDER' && (
+                  {muteType === "SENDER" && (
                     <p className="mt-2 text-xs text-muted-foreground">
-                      {t('conversation.muteDialog.muteAllFrom', { name: senderName || senderEmail || '' })}
+                      {t("conversation.muteDialog.muteAllFrom", {
+                        name: senderName || senderEmail || "",
+                      })}
                     </p>
                   )}
                 </div>
@@ -245,31 +260,37 @@ export function MuteDialog({
                     onClick={() => handleMute(preset)}
                     disabled={loading !== null}
                     className={cn(
-                      'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg',
-                      'text-left transition-all duration-150',
-                      'hover:bg-accent/50 active:scale-[0.98]',
-                      'focus:outline-none focus:ring-2 focus:ring-orange-500/30',
-                      'disabled:opacity-50 disabled:pointer-events-none',
-                      'group'
+                      "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg",
+                      "text-left transition-all duration-150",
+                      "hover:bg-accent/50 active:scale-[0.98]",
+                      "focus:outline-none focus:ring-2 focus:ring-orange-500/30",
+                      "disabled:opacity-50 disabled:pointer-events-none",
+                      "group",
                     )}
                   >
                     <div
                       className={cn(
-                        'p-2 rounded-lg transition-colors',
-                        'bg-muted/50 group-hover:bg-orange-500/10',
-                        'text-muted-foreground group-hover:text-orange-500'
+                        "p-2 rounded-lg transition-colors",
+                        "bg-muted/50 group-hover:bg-orange-500/10",
+                        "text-muted-foreground group-hover:text-orange-500",
                       )}
                     >
                       {preset.icon}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-medium">{preset.label}</div>
-                      <div className="text-xs text-muted-foreground">{preset.sublabel}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {preset.sublabel}
+                      </div>
                     </div>
                     {loading === preset.id && (
                       <motion.div
                         animate={{ rotate: 360 }}
-                        transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+                        transition={{
+                          duration: 1,
+                          repeat: Infinity,
+                          ease: "linear",
+                        }}
                         className="w-4 h-4 border-2 border-orange-500/30 border-t-orange-500 rounded-full"
                       />
                     )}
@@ -286,19 +307,23 @@ export function MuteDialog({
                   transition={{ delay: 0.18, duration: 0.15 }}
                   onClick={() => setShowCustom(true)}
                   className={cn(
-                    'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg',
-                    'text-left transition-all duration-150',
-                    'hover:bg-accent/50 active:scale-[0.98]',
-                    'focus:outline-none focus:ring-2 focus:ring-orange-500/30',
-                    'group'
+                    "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg",
+                    "text-left transition-all duration-150",
+                    "hover:bg-accent/50 active:scale-[0.98]",
+                    "focus:outline-none focus:ring-2 focus:ring-orange-500/30",
+                    "group",
                   )}
                 >
                   <div className="p-2 rounded-lg bg-muted/50 group-hover:bg-accent text-muted-foreground">
                     <CuteCalendarIcon className="w-4 h-4" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium">{t('conversation.muteDialog.pickDateTime')}</div>
-                    <div className="text-xs text-muted-foreground">{t('conversation.muteDialog.chooseCustomTime')}</div>
+                    <div className="text-sm font-medium">
+                      {t("conversation.muteDialog.pickDateTime")}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {t("conversation.muteDialog.chooseCustomTime")}
+                    </div>
                   </div>
                   <CuteChevronRightIcon className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
                 </motion.button>
@@ -310,7 +335,7 @@ export function MuteDialog({
               initial={{ opacity: 0, x: 10 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 10 }}
-              transition={{ duration: 0.15, ease: 'easeOut' }}
+              transition={{ duration: 0.15, ease: "easeOut" }}
             >
               {/* Custom Header */}
               <div className="px-4 py-3 border-b border-border/50">
@@ -321,7 +346,9 @@ export function MuteDialog({
                   >
                     <CuteChevronRightIcon className="w-4 h-4 rotate-180" />
                   </button>
-                  <h4 className="text-sm font-medium">{t('conversation.muteDialog.pickDateTime')}</h4>
+                  <h4 className="text-sm font-medium">
+                    {t("conversation.muteDialog.pickDateTime")}
+                  </h4>
                 </div>
               </div>
 
@@ -329,35 +356,35 @@ export function MuteDialog({
               <div className="p-4 space-y-4">
                 <div>
                   <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    {t('conversation.muteDialog.date')}
+                    {t("conversation.muteDialog.date")}
                   </label>
                   <input
                     type="date"
                     value={customDate}
                     onChange={(e) => setCustomDate(e.target.value)}
-                    min={format(new Date(), 'yyyy-MM-dd')}
+                    min={format(new Date(), "yyyy-MM-dd")}
                     className={cn(
-                      'mt-1.5 w-full px-3 py-2 rounded-lg',
-                      'bg-muted/50 border border-border/50',
-                      'text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/30',
-                      'transition-colors'
+                      "mt-1.5 w-full px-3 py-2 rounded-lg",
+                      "bg-muted/50 border border-border/50",
+                      "text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/30",
+                      "transition-colors",
                     )}
                   />
                 </div>
 
                 <div>
                   <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    {t('conversation.muteDialog.time')}
+                    {t("conversation.muteDialog.time")}
                   </label>
                   <input
                     type="time"
                     value={customTime}
                     onChange={(e) => setCustomTime(e.target.value)}
                     className={cn(
-                      'mt-1.5 w-full px-3 py-2 rounded-lg',
-                      'bg-muted/50 border border-border/50',
-                      'text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/30',
-                      'transition-colors'
+                      "mt-1.5 w-full px-3 py-2 rounded-lg",
+                      "bg-muted/50 border border-border/50",
+                      "text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/30",
+                      "transition-colors",
                     )}
                   />
                 </div>
@@ -366,14 +393,16 @@ export function MuteDialog({
                 {customDate && customTime && (
                   <motion.div
                     initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
+                    animate={{ opacity: 1, height: "auto" }}
                     className="p-3 rounded-lg bg-orange-500/5 border border-orange-500/20"
                   >
-                    <div className="text-xs text-orange-500 font-medium">{t('conversation.muteDialog.muteUntil')}</div>
+                    <div className="text-xs text-orange-500 font-medium">
+                      {t("conversation.muteDialog.muteUntil")}
+                    </div>
                     <div className="text-sm font-medium mt-0.5">
                       {format(
                         new Date(`${customDate}T${customTime}`),
-                        'EEEE, MMMM d · h:mm a'
+                        "EEEE, MMMM d · h:mm a",
                       )}
                     </div>
                   </motion.div>
@@ -381,19 +410,25 @@ export function MuteDialog({
 
                 <Button
                   onClick={handleCustomMute}
-                  disabled={!customDate || !customTime || loading === 'custom'}
+                  disabled={!customDate || !customTime || loading === "custom"}
                   className="w-full bg-orange-500 hover:bg-orange-600"
                 >
-                  {loading === 'custom' ? (
+                  {loading === "custom" ? (
                     <motion.div
                       animate={{ rotate: 360 }}
-                      transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+                      transition={{
+                        duration: 1,
+                        repeat: Infinity,
+                        ease: "linear",
+                      }}
                       className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full"
                     />
                   ) : (
                     <>
                       <CuteBellOffIcon className="w-4 h-4 mr-2" />
-                      {muteType === 'SENDER' ? t('conversation.muteDialog.muteSender') : t('conversation.muteDialog.muteThread')}
+                      {muteType === "SENDER"
+                        ? t("conversation.muteDialog.muteSender")
+                        : t("conversation.muteDialog.muteThread")}
                     </>
                   )}
                 </Button>
@@ -412,40 +447,43 @@ export function useMute() {
     async (
       conversationId: string,
       mutedUntil: Date | null,
-      muteType: MuteType = 'THREAD'
+      muteType: MuteType = "THREAD",
     ) => {
       const body: Record<string, unknown> = { muteType };
 
       if (mutedUntil === null) {
-        body.preset = 'forever';
+        body.preset = "forever";
       } else {
         body.mutedUntil = mutedUntil.toISOString();
       }
 
-      const response = await fetch(`/api/conversations/${conversationId}/mute`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
+      const response = await fetch(
+        `/api/conversations/${conversationId}/mute`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        },
+      );
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.error || 'Failed to mute conversation');
+        throw new Error(error.error || "Failed to mute conversation");
       }
 
       return response.json();
     },
-    []
+    [],
   );
 
   const unmute = React.useCallback(async (conversationId: string) => {
     const response = await fetch(`/api/conversations/${conversationId}/mute`, {
-      method: 'DELETE',
+      method: "DELETE",
     });
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.error || 'Failed to unmute conversation');
+      throw new Error(error.error || "Failed to unmute conversation");
     }
 
     return response.json();
@@ -455,32 +493,32 @@ export function useMute() {
     const response = await fetch(`/api/conversations/${conversationId}/mute`);
 
     if (!response.ok) {
-      throw new Error('Failed to get mute status');
+      throw new Error("Failed to get mute status");
     }
 
     return response.json();
   }, []);
 
   const getMutedConversations = React.useCallback(async () => {
-    const response = await fetch('/api/conversations/muted');
+    const response = await fetch("/api/conversations/muted");
 
     if (!response.ok) {
-      throw new Error('Failed to get muted conversations');
+      throw new Error("Failed to get muted conversations");
     }
 
     return response.json();
   }, []);
 
   const unmuteSender = React.useCallback(async (senderEmail: string) => {
-    const response = await fetch('/api/conversations/muted', {
-      method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
+    const response = await fetch("/api/conversations/muted", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ senderEmail }),
     });
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.error || 'Failed to unmute sender');
+      throw new Error(error.error || "Failed to unmute sender");
     }
 
     return response.json();

@@ -7,35 +7,35 @@
  * - Failure tracking and auto-disable
  */
 
-import { createHmac } from 'crypto';
-import { prisma } from '@/lib/db/prisma';
+import { createHmac } from "crypto";
+import { prisma } from "@/lib/db/prisma";
 
 /**
  * Supported webhook events
  */
 export const WEBHOOK_EVENTS = {
   // Messages
-  'message.received': 'New inbound message received',
-  'message.sent': 'Outbound message delivered',
+  "message.received": "New inbound message received",
+  "message.sent": "Outbound message delivered",
 
   // Agent
-  'agent.action_pending': 'New action awaiting approval',
-  'agent.action_approved': 'Action was approved',
-  'agent.action_rejected': 'Action was rejected',
-  'agent.action_executed': 'Action was executed',
-  'agent.action_expired': 'Action expired without decision',
+  "agent.action_pending": "New action awaiting approval",
+  "agent.action_approved": "Action was approved",
+  "agent.action_rejected": "Action was rejected",
+  "agent.action_executed": "Action was executed",
+  "agent.action_expired": "Action expired without decision",
 
   // Conversations
-  'conversation.created': 'New conversation started',
-  'conversation.updated': 'Conversation updated',
+  "conversation.created": "New conversation started",
+  "conversation.updated": "Conversation updated",
 
   // Contacts
-  'contact.created': 'New contact added',
-  'contact.updated': 'Contact updated',
+  "contact.created": "New contact added",
+  "contact.updated": "Contact updated",
 
   // Sync
-  'sync.completed': 'Platform sync completed',
-  'sync.failed': 'Platform sync failed',
+  "sync.completed": "Platform sync completed",
+  "sync.failed": "Platform sync failed",
 } as const;
 
 export type WebhookEvent = keyof typeof WEBHOOK_EVENTS;
@@ -50,7 +50,7 @@ interface WebhookPayload {
  * Sign a payload with HMAC-SHA256
  */
 function signPayload(payload: string, secret: string): string {
-  return createHmac('sha256', secret).update(payload).digest('hex');
+  return createHmac("sha256", secret).update(payload).digest("hex");
 }
 
 /**
@@ -66,7 +66,7 @@ function sleep(ms: number): Promise<void> {
 export async function dispatchWebhook(
   userId: string,
   event: WebhookEvent,
-  data: Record<string, unknown>
+  data: Record<string, unknown>,
 ): Promise<{ sent: number; failed: number }> {
   // Get active subscriptions for this event
   const subscriptions = await prisma.webhookSubscription.findMany({
@@ -88,10 +88,14 @@ export async function dispatchWebhook(
   };
 
   const results = await Promise.allSettled(
-    subscriptions.map((sub) => sendWebhook(sub.id, sub.url, sub.secret, payload))
+    subscriptions.map((sub) =>
+      sendWebhook(sub.id, sub.url, sub.secret, payload),
+    ),
   );
 
-  const sent = results.filter((r) => r.status === 'fulfilled' && r.value).length;
+  const sent = results.filter(
+    (r) => r.status === "fulfilled" && r.value,
+  ).length;
   const failed = results.length - sent;
 
   return { sent, failed };
@@ -104,7 +108,7 @@ async function sendWebhook(
   subscriptionId: string,
   url: string,
   secret: string,
-  payload: WebhookPayload
+  payload: WebhookPayload,
 ): Promise<boolean> {
   const body = JSON.stringify(payload);
   const signature = signPayload(body, secret);
@@ -113,13 +117,13 @@ async function sendWebhook(
   for (let attempt = 0; attempt < maxRetries; attempt++) {
     try {
       const response = await fetch(url, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
-          'X-Webhook-Event': payload.event,
-          'X-Webhook-Signature': `sha256=${signature}`,
-          'X-Webhook-Timestamp': payload.timestamp,
-          'User-Agent': 'AppMeee-Webhooks/1.0',
+          "Content-Type": "application/json",
+          "X-Webhook-Event": payload.event,
+          "X-Webhook-Signature": `sha256=${signature}`,
+          "X-Webhook-Timestamp": payload.timestamp,
+          "User-Agent": "AppMeee-Webhooks/1.0",
         },
         body,
         signal: AbortSignal.timeout(10000), // 10s timeout
@@ -139,10 +143,13 @@ async function sendWebhook(
       }
 
       // Non-2xx response
-      const errorText = await response.text().catch(() => 'Unknown error');
-      throw new Error(`HTTP ${response.status}: ${errorText.substring(0, 200)}`);
+      const errorText = await response.text().catch(() => "Unknown error");
+      throw new Error(
+        `HTTP ${response.status}: ${errorText.substring(0, 200)}`,
+      );
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const errorMessage =
+        error instanceof Error ? error.message : "Unknown error";
 
       if (attempt < maxRetries - 1) {
         // Exponential backoff: 1s, 2s, 4s
@@ -166,7 +173,9 @@ async function sendWebhook(
           where: { id: subscriptionId },
           data: { isActive: false },
         });
-        console.warn(`[Webhook] Disabled subscription ${subscriptionId} after 10 failures`);
+        console.warn(
+          `[Webhook] Disabled subscription ${subscriptionId} after 10 failures`,
+        );
       }
 
       console.error(`[Webhook] Failed to send to ${url}:`, errorMessage);
@@ -182,14 +191,14 @@ async function sendWebhook(
  */
 export async function sendTestWebhook(
   url: string,
-  secret: string
+  secret: string,
 ): Promise<{ success: boolean; error?: string; statusCode?: number }> {
   const payload: WebhookPayload = {
-    event: 'message.received',
+    event: "message.received",
     timestamp: new Date().toISOString(),
     data: {
       test: true,
-      message: 'This is a test webhook from AppMeee',
+      message: "This is a test webhook from AppMeee",
     },
   };
 
@@ -198,13 +207,13 @@ export async function sendTestWebhook(
 
   try {
     const response = await fetch(url, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
-        'X-Webhook-Event': 'test',
-        'X-Webhook-Signature': `sha256=${signature}`,
-        'X-Webhook-Timestamp': payload.timestamp,
-        'User-Agent': 'AppMeee-Webhooks/1.0',
+        "Content-Type": "application/json",
+        "X-Webhook-Event": "test",
+        "X-Webhook-Signature": `sha256=${signature}`,
+        "X-Webhook-Timestamp": payload.timestamp,
+        "User-Agent": "AppMeee-Webhooks/1.0",
       },
       body,
       signal: AbortSignal.timeout(10000),
@@ -214,7 +223,7 @@ export async function sendTestWebhook(
       return { success: true, statusCode: response.status };
     }
 
-    const errorText = await response.text().catch(() => '');
+    const errorText = await response.text().catch(() => "");
     return {
       success: false,
       statusCode: response.status,
@@ -223,7 +232,7 @@ export async function sendTestWebhook(
   } catch (error) {
     return {
       success: false,
-      error: error instanceof Error ? error.message : 'Unknown error',
+      error: error instanceof Error ? error.message : "Unknown error",
     };
   }
 }
@@ -235,7 +244,7 @@ export async function createWebhookSubscription(
   userId: string,
   name: string,
   url: string,
-  events: WebhookEvent[]
+  events: WebhookEvent[],
 ): Promise<{
   id: string;
   name: string;
@@ -245,8 +254,8 @@ export async function createWebhookSubscription(
   createdAt: Date;
 }> {
   // Generate a random secret
-  const { randomBytes } = await import('crypto');
-  const secret = `whsec_${randomBytes(24).toString('base64url')}`;
+  const { randomBytes } = await import("crypto");
+  const secret = `whsec_${randomBytes(24).toString("base64url")}`;
 
   const subscription = await prisma.webhookSubscription.create({
     data: {
@@ -285,7 +294,7 @@ export async function listWebhookSubscriptions(userId: string) {
       lastTriggeredAt: true,
       createdAt: true,
     },
-    orderBy: { createdAt: 'desc' },
+    orderBy: { createdAt: "desc" },
   });
 }
 
@@ -294,7 +303,7 @@ export async function listWebhookSubscriptions(userId: string) {
  */
 export async function deleteWebhookSubscription(
   subscriptionId: string,
-  userId: string
+  userId: string,
 ): Promise<boolean> {
   const result = await prisma.webhookSubscription.deleteMany({
     where: {
@@ -311,7 +320,7 @@ export async function deleteWebhookSubscription(
 export async function toggleWebhookSubscription(
   subscriptionId: string,
   userId: string,
-  isActive: boolean
+  isActive: boolean,
 ): Promise<boolean> {
   const result = await prisma.webhookSubscription.updateMany({
     where: {

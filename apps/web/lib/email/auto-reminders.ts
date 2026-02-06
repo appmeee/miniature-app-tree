@@ -1,5 +1,5 @@
-import { prisma } from '@/lib/db/prisma';
-import type { AutoReminderStatus } from '@prisma/client';
+import { prisma } from "@/lib/db/prisma";
+import type { AutoReminderStatus } from "@prisma/client";
 
 /**
  * Auto Reminders Business Logic
@@ -11,10 +11,10 @@ import type { AutoReminderStatus } from '@prisma/client';
 
 // Preset reminder durations
 export const REMINDER_PRESETS = {
-  '2d': { label: 'In 2 days', days: 2 },
-  '1w': { label: 'In 1 week', days: 7 },
-  '2w': { label: 'In 2 weeks', days: 14 },
-  '1m': { label: 'In 1 month', days: 30 },
+  "2d": { label: "In 2 days", days: 2 },
+  "1w": { label: "In 1 week", days: 7 },
+  "2w": { label: "In 2 weeks", days: 14 },
+  "1m": { label: "In 1 month", days: 30 },
 } as const;
 
 export type ReminderPreset = keyof typeof REMINDER_PRESETS;
@@ -47,10 +47,10 @@ export async function createAutoReminder(params: {
     where: {
       userId,
       conversationId,
-      status: 'PENDING',
+      status: "PENDING",
     },
     data: {
-      status: 'CANCELLED',
+      status: "CANCELLED",
     },
   });
 
@@ -61,7 +61,7 @@ export async function createAutoReminder(params: {
       conversationId,
       messageId,
       remindAt,
-      status: 'PENDING',
+      status: "PENDING",
     },
     select: {
       id: true,
@@ -69,7 +69,7 @@ export async function createAutoReminder(params: {
     },
   });
 
-  console.log('[AutoReminder] Created:', {
+  console.log("[AutoReminder] Created:", {
     id: reminder.id,
     conversationId,
     messageId,
@@ -84,21 +84,21 @@ export async function createAutoReminder(params: {
  */
 export async function cancelAutoReminder(
   reminderId: string,
-  userId: string
+  userId: string,
 ): Promise<boolean> {
   const result = await prisma.autoReminder.updateMany({
     where: {
       id: reminderId,
       userId,
-      status: 'PENDING',
+      status: "PENDING",
     },
     data: {
-      status: 'CANCELLED',
+      status: "CANCELLED",
     },
   });
 
   if (result.count > 0) {
-    console.log('[AutoReminder] Cancelled:', { reminderId });
+    console.log("[AutoReminder] Cancelled:", { reminderId });
     return true;
   }
 
@@ -111,21 +111,21 @@ export async function cancelAutoReminder(
  */
 export async function cancelConversationReminders(
   conversationId: string,
-  userId: string
+  userId: string,
 ): Promise<number> {
   const result = await prisma.autoReminder.updateMany({
     where: {
       conversationId,
       userId,
-      status: 'PENDING',
+      status: "PENDING",
     },
     data: {
-      status: 'CANCELLED',
+      status: "CANCELLED",
     },
   });
 
   if (result.count > 0) {
-    console.log('[AutoReminder] Cancelled all for conversation:', {
+    console.log("[AutoReminder] Cancelled all for conversation:", {
       conversationId,
       count: result.count,
     });
@@ -140,21 +140,21 @@ export async function cancelConversationReminders(
  */
 export async function markReplyReceived(
   conversationId: string,
-  userId: string
+  userId: string,
 ): Promise<number> {
   const result = await prisma.autoReminder.updateMany({
     where: {
       conversationId,
       userId,
-      status: 'PENDING',
+      status: "PENDING",
     },
     data: {
-      status: 'REPLY_RECEIVED',
+      status: "REPLY_RECEIVED",
     },
   });
 
   if (result.count > 0) {
-    console.log('[AutoReminder] Reply received, cancelled reminders:', {
+    console.log("[AutoReminder] Reply received, cancelled reminders:", {
       conversationId,
       count: result.count,
     });
@@ -170,7 +170,7 @@ export async function getPendingReminders(userId: string) {
   return prisma.autoReminder.findMany({
     where: {
       userId,
-      status: 'PENDING',
+      status: "PENDING",
     },
     include: {
       conversation: {
@@ -188,7 +188,7 @@ export async function getPendingReminders(userId: string) {
       },
     },
     orderBy: {
-      remindAt: 'asc',
+      remindAt: "asc",
     },
   });
 }
@@ -198,13 +198,13 @@ export async function getPendingReminders(userId: string) {
  */
 export async function getConversationReminder(
   conversationId: string,
-  userId: string
+  userId: string,
 ) {
   return prisma.autoReminder.findFirst({
     where: {
       conversationId,
       userId,
-      status: 'PENDING',
+      status: "PENDING",
     },
     select: {
       id: true,
@@ -237,7 +237,7 @@ export async function processDueReminders(): Promise<{
   // Find all due reminders
   const dueReminders = await prisma.autoReminder.findMany({
     where: {
-      status: 'PENDING',
+      status: "PENDING",
       remindAt: {
         lte: now,
       },
@@ -251,10 +251,10 @@ export async function processDueReminders(): Promise<{
           lastMessageAt: true,
           messages: {
             where: {
-              direction: 'INBOUND',
+              direction: "INBOUND",
             },
             orderBy: {
-              sentAt: 'desc',
+              sentAt: "desc",
             },
             take: 1,
             select: {
@@ -283,11 +283,11 @@ export async function processDueReminders(): Promise<{
         // Reply received - mark as such and don't trigger
         await prisma.autoReminder.update({
           where: { id: reminder.id },
-          data: { status: 'REPLY_RECEIVED' },
+          data: { status: "REPLY_RECEIVED" },
         });
         stats.alreadyReplied++;
         console.log(
-          `[AutoReminder] Reply already received for ${reminder.id}, skipping`
+          `[AutoReminder] Reply already received for ${reminder.id}, skipping`,
         );
         continue;
       }
@@ -297,7 +297,7 @@ export async function processDueReminders(): Promise<{
         // Update reminder status
         prisma.autoReminder.update({
           where: { id: reminder.id },
-          data: { status: 'TRIGGERED' },
+          data: { status: "TRIGGERED" },
         }),
         // Resurface the conversation
         prisma.conversation.update({
@@ -310,7 +310,7 @@ export async function processDueReminders(): Promise<{
       ]);
 
       stats.triggered++;
-      console.log('[AutoReminder] Triggered:', {
+      console.log("[AutoReminder] Triggered:", {
         reminderId: reminder.id,
         conversationId: conversation.id,
         title: conversation.title,
@@ -325,9 +325,9 @@ export async function processDueReminders(): Promise<{
       // });
     } catch (error) {
       stats.errors++;
-      console.error('[AutoReminder] Error processing reminder:', {
+      console.error("[AutoReminder] Error processing reminder:", {
         reminderId: reminder.id,
-        error: error instanceof Error ? error.message : 'Unknown error',
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   }
@@ -344,7 +344,7 @@ export async function getReminderHistory(
     status?: AutoReminderStatus;
     limit?: number;
     offset?: number;
-  } = {}
+  } = {},
 ) {
   const { status, limit = 50, offset = 0 } = options;
 
@@ -369,7 +369,7 @@ export async function getReminderHistory(
         },
       },
       orderBy: {
-        createdAt: 'desc',
+        createdAt: "desc",
       },
       take: limit,
       skip: offset,
@@ -391,13 +391,13 @@ export async function getReminderHistory(
 export async function updateReminderTime(
   reminderId: string,
   userId: string,
-  newRemindAt: Date
+  newRemindAt: Date,
 ): Promise<boolean> {
   const result = await prisma.autoReminder.updateMany({
     where: {
       id: reminderId,
       userId,
-      status: 'PENDING',
+      status: "PENDING",
     },
     data: {
       remindAt: newRemindAt,
@@ -405,7 +405,7 @@ export async function updateReminderTime(
   });
 
   if (result.count > 0) {
-    console.log('[AutoReminder] Updated time:', {
+    console.log("[AutoReminder] Updated time:", {
       reminderId,
       newRemindAt: newRemindAt.toISOString(),
     });

@@ -6,9 +6,9 @@
  * Business+ tier feature.
  */
 
-import { BrowserWindow, screen } from 'electron';
-import { join } from 'path';
-import Store from 'electron-store';
+import { BrowserWindow, screen } from "electron";
+import { join } from "path";
+import Store from "electron-store";
 
 export interface ConversationWindow {
   conversationId: string;
@@ -42,14 +42,16 @@ class WindowManager {
   private webAppUrl: string;
 
   private constructor() {
-    this.isDev = process.env.NODE_ENV !== 'production';
+    this.isDev = process.env.NODE_ENV !== "production";
     // Default to hardcoded URLs, but can be overridden with setWebAppUrl()
-    this.webAppUrl = process.env.APP_URL || (this.isDev
-      ? 'https://local.appmeee.com:3000'
-      : 'https://www.appmeee.com');
+    this.webAppUrl =
+      process.env.APP_URL ||
+      (this.isDev
+        ? "https://local.appmeee.com:3000"
+        : "https://www.appmeee.com");
 
     this.store = new Store<WindowManagerStoreSchema>({
-      name: 'window-manager',
+      name: "window-manager",
       defaults: {
         windowStates: {},
       },
@@ -104,7 +106,9 @@ class WindowManager {
     }
 
     // Get saved window state or use defaults
-    const savedState = this.store.get(`windowStates.${conversationId}`) as WindowState | undefined;
+    const savedState = this.store.get(`windowStates.${conversationId}`) as
+      | WindowState
+      | undefined;
 
     // Calculate default position (offset from main window or center of screen)
     let defaultX: number | undefined;
@@ -131,18 +135,19 @@ class WindowManager {
       minHeight: MIN_WINDOW_HEIGHT,
       show: false,
       webPreferences: {
-        preload: join(__dirname, '../preload/index.js'),
+        preload: join(__dirname, "../preload/index.js"),
         contextIsolation: true,
         nodeIntegration: false,
         sandbox: true,
         webSecurity: !this.isDev,
       },
       // macOS specific styling
-      titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
-      trafficLightPosition: process.platform === 'darwin' ? { x: 15, y: 15 } : undefined,
+      titleBarStyle: process.platform === "darwin" ? "hiddenInset" : "default",
+      trafficLightPosition:
+        process.platform === "darwin" ? { x: 15, y: 15 } : undefined,
       movable: true,
-      backgroundColor: '#000000',
-      title: title || 'Conversation',
+      backgroundColor: "#000000",
+      title: title || "Conversation",
       // Don't show in taskbar on macOS when main window is shown
       skipTaskbar: false,
     });
@@ -159,11 +164,11 @@ class WindowManager {
     }
 
     // Show window when ready
-    conversationWindow.once('ready-to-show', () => {
+    conversationWindow.once("ready-to-show", () => {
       conversationWindow.show();
 
       // Inject CSS for window dragging on macOS
-      if (process.platform === 'darwin') {
+      if (process.platform === "darwin") {
         conversationWindow.webContents.insertCSS(`
           /* Draggable title bar region for macOS */
           body::before {
@@ -198,13 +203,15 @@ class WindowManager {
       }
     };
 
-    conversationWindow.on('resize', saveWindowState);
-    conversationWindow.on('move', saveWindowState);
+    conversationWindow.on("resize", saveWindowState);
+    conversationWindow.on("move", saveWindowState);
 
     // Clean up when window is closed
-    conversationWindow.on('closed', () => {
+    conversationWindow.on("closed", () => {
       this.windows.delete(conversationId);
-      console.log(`[WindowManager] Conversation window closed: ${conversationId}`);
+      console.log(
+        `[WindowManager] Conversation window closed: ${conversationId}`,
+      );
     });
 
     // Store the window reference
@@ -215,7 +222,9 @@ class WindowManager {
       createdAt: Date.now(),
     });
 
-    console.log(`[WindowManager] Opened conversation window: ${conversationId}`);
+    console.log(
+      `[WindowManager] Opened conversation window: ${conversationId}`,
+    );
     return conversationWindow;
   }
 
@@ -227,7 +236,9 @@ class WindowManager {
     if (conversationWindow && !conversationWindow.window.isDestroyed()) {
       conversationWindow.window.close();
       this.windows.delete(conversationId);
-      console.log(`[WindowManager] Closed conversation window: ${conversationId}`);
+      console.log(
+        `[WindowManager] Closed conversation window: ${conversationId}`,
+      );
       return true;
     }
     return false;
@@ -250,14 +261,25 @@ class WindowManager {
    */
   isConversationWindowOpen(conversationId: string): boolean {
     const conversationWindow = this.windows.get(conversationId);
-    return conversationWindow !== undefined && !conversationWindow.window.isDestroyed();
+    return (
+      conversationWindow !== undefined &&
+      !conversationWindow.window.isDestroyed()
+    );
   }
 
   /**
    * Get list of all open conversation windows
    */
-  getOpenWindows(): Array<{ conversationId: string; title: string; createdAt: number }> {
-    const result: Array<{ conversationId: string; title: string; createdAt: number }> = [];
+  getOpenWindows(): Array<{
+    conversationId: string;
+    title: string;
+    createdAt: number;
+  }> {
+    const result: Array<{
+      conversationId: string;
+      title: string;
+      createdAt: number;
+    }> = [];
 
     this.windows.forEach((convWindow, conversationId) => {
       if (!convWindow.window.isDestroyed()) {
@@ -286,7 +308,11 @@ class WindowManager {
   /**
    * Forward a notification to the correct window based on conversation ID
    */
-  forwardNotificationToWindow(conversationId: string, event: string, data: unknown): void {
+  forwardNotificationToWindow(
+    conversationId: string,
+    event: string,
+    data: unknown,
+  ): void {
     const conversationWindow = this.windows.get(conversationId);
 
     if (conversationWindow && !conversationWindow.window.isDestroyed()) {
@@ -325,7 +351,7 @@ class WindowManager {
       }
     });
     this.windows.clear();
-    console.log('[WindowManager] Closed all conversation windows');
+    console.log("[WindowManager] Closed all conversation windows");
   }
 
   /**
@@ -339,7 +365,7 @@ class WindowManager {
    * Clear saved window states
    */
   clearWindowStates(): void {
-    this.store.set('windowStates', {});
+    this.store.set("windowStates", {});
   }
 
   /**

@@ -1,13 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/auth';
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
 import {
   executeUnifiedSearch,
   generateDeepLink,
   type SearchOptions,
   type SearchablePlatform,
   SEARCHABLE_PLATFORMS,
-} from '@/lib/agent/capabilities/unified-search';
-import { z } from 'zod';
+} from "@/lib/agent/capabilities/unified-search";
+import { z } from "zod";
 
 const askSchema = z.object({
   query: z.string().min(1).max(500),
@@ -15,7 +15,7 @@ const askSchema = z.object({
   platforms: z
     .array(z.enum(SEARCHABLE_PLATFORMS as unknown as [string, ...string[]]))
     .optional(),
-  dateRange: z.enum(['today', 'week', 'month', 'all']).optional(),
+  dateRange: z.enum(["today", "week", "month", "all"]).optional(),
   maxResults: z.number().min(1).max(50).optional(),
 });
 
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const body = await request.json();
@@ -52,14 +52,14 @@ export async function POST(request: NextRequest) {
 
     if (!validationResult.success) {
       return NextResponse.json(
-        { error: 'Invalid request', details: validationResult.error.errors },
-        { status: 400 }
+        { error: "Invalid request", details: validationResult.error.errors },
+        { status: 400 },
       );
     }
 
     const { query, platforms, dateRange, maxResults } = validationResult.data;
 
-    console.log('[Ask AI] Processing query:', {
+    console.log("[Ask AI] Processing query:", {
       query,
       userId: session.user.id,
       platforms,
@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
     const result = await executeUnifiedSearch(query, session.user.id, options);
 
     // Transform results for API response
-    const transformedResults = result.results.map(r => ({
+    const transformedResults = result.results.map((r) => ({
       id: r.id,
       citation: r.citationNumber,
       sender: r.sender,
@@ -129,18 +129,18 @@ export async function POST(request: NextRequest) {
       query,
     });
   } catch (error) {
-    console.error('[Ask AI] Error:', error);
+    console.error("[Ask AI] Error:", error);
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Invalid request', details: error.errors },
-        { status: 400 }
+        { error: "Invalid request", details: error.errors },
+        { status: 400 },
       );
     }
 
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Search failed' },
-      { status: 500 }
+      { error: error instanceof Error ? error.message : "Search failed" },
+      { status: 500 },
     );
   }
 }
@@ -159,34 +159,41 @@ export async function GET(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { searchParams } = new URL(request.url);
-    const query = searchParams.get('q');
-    const platformsParam = searchParams.get('platforms');
-    const dateRange = searchParams.get('dateRange') as 'today' | 'week' | 'month' | 'all' | null;
+    const query = searchParams.get("q");
+    const platformsParam = searchParams.get("platforms");
+    const dateRange = searchParams.get("dateRange") as
+      | "today"
+      | "week"
+      | "month"
+      | "all"
+      | null;
 
     if (!query || query.length < 1) {
       return NextResponse.json(
         { error: 'Query parameter "q" is required' },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     if (query.length > 500) {
       return NextResponse.json(
-        { error: 'Query too long (max 500 characters)' },
-        { status: 400 }
+        { error: "Query too long (max 500 characters)" },
+        { status: 400 },
       );
     }
 
     // Parse platforms
     let platforms: SearchablePlatform[] | undefined;
     if (platformsParam) {
-      const platformList = platformsParam.split(',').map(p => p.trim().toLowerCase());
-      const validPlatforms = platformList.filter(p =>
-        (SEARCHABLE_PLATFORMS as readonly string[]).includes(p)
+      const platformList = platformsParam
+        .split(",")
+        .map((p) => p.trim().toLowerCase());
+      const validPlatforms = platformList.filter((p) =>
+        (SEARCHABLE_PLATFORMS as readonly string[]).includes(p),
       );
       if (validPlatforms.length > 0) {
         platforms = validPlatforms as SearchablePlatform[];
@@ -203,7 +210,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       answer: result.answer,
-      results: result.results.slice(0, 10).map(r => ({
+      results: result.results.slice(0, 10).map((r) => ({
         id: r.id,
         citation: r.citationNumber,
         sender: r.sender,
@@ -222,7 +229,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('[Ask AI GET] Error:', error);
-    return NextResponse.json({ error: 'Search failed' }, { status: 500 });
+    console.error("[Ask AI GET] Error:", error);
+    return NextResponse.json({ error: "Search failed" }, { status: 500 });
   }
 }

@@ -1,12 +1,12 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { cn } from '@/lib/utils';
-import { toast } from 'sonner';
+import { useState, useEffect, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 import {
   CuteLoaderIcon,
   CuteServerIcon,
@@ -14,7 +14,7 @@ import {
   CuteAlertIcon,
   CuteRefreshIcon,
   CuteCrownIcon,
-} from '@/components/icons/cute-icons';
+} from "@/components/icons/cute-icons";
 
 interface DiscordGuild {
   id: string;
@@ -46,18 +46,20 @@ export function DiscordGuildSelector({
   const [hasChanges, setHasChanges] = useState(false);
 
   // Track original sync states to detect changes
-  const [originalStates, setOriginalStates] = useState<Map<string, boolean>>(new Map());
+  const [originalStates, setOriginalStates] = useState<Map<string, boolean>>(
+    new Map(),
+  );
 
   const fetchGuilds = useCallback(async () => {
     setLoading(true);
     setError(null);
 
     try {
-      const response = await fetch('/api/integrations/discord/guilds');
+      const response = await fetch("/api/integrations/discord/guilds");
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to fetch guilds');
+        throw new Error(data.error || "Failed to fetch guilds");
       }
 
       setGuilds(data.guilds);
@@ -67,7 +69,8 @@ export function DiscordGuildSelector({
       data.guilds.forEach((g: DiscordGuild) => states.set(g.id, g.syncEnabled));
       setOriginalStates(states);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to load servers';
+      const message =
+        err instanceof Error ? err.message : "Failed to load servers";
       setError(message);
     } finally {
       setLoading(false);
@@ -80,72 +83,81 @@ export function DiscordGuildSelector({
 
   // Check for changes
   useEffect(() => {
-    const changed = guilds.some(g => originalStates.get(g.id) !== g.syncEnabled);
+    const changed = guilds.some(
+      (g) => originalStates.get(g.id) !== g.syncEnabled,
+    );
     setHasChanges(changed);
   }, [guilds, originalStates]);
 
   const toggleGuild = (guildId: string) => {
-    setGuilds(prev =>
-      prev.map(g =>
-        g.id === guildId ? { ...g, syncEnabled: !g.syncEnabled } : g
-      )
+    setGuilds((prev) =>
+      prev.map((g) =>
+        g.id === guildId ? { ...g, syncEnabled: !g.syncEnabled } : g,
+      ),
     );
   };
 
   const enableAll = () => {
-    setGuilds(prev => prev.map(g => ({ ...g, syncEnabled: true })));
+    setGuilds((prev) => prev.map((g) => ({ ...g, syncEnabled: true })));
   };
 
   const disableAll = () => {
-    setGuilds(prev => prev.map(g => ({ ...g, syncEnabled: false })));
+    setGuilds((prev) => prev.map((g) => ({ ...g, syncEnabled: false })));
   };
 
   const savePreferences = async () => {
     setSaving(true);
 
     try {
-      const response = await fetch('/api/integrations/discord/guilds', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch("/api/integrations/discord/guilds", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ guilds }),
       });
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.error || 'Failed to save preferences');
+        throw new Error(data.error || "Failed to save preferences");
       }
 
-      toast.success('Server preferences saved');
+      toast.success("Server preferences saved");
 
       // Update original states to current
       const states = new Map<string, boolean>();
-      guilds.forEach(g => states.set(g.id, g.syncEnabled));
+      guilds.forEach((g) => states.set(g.id, g.syncEnabled));
       setOriginalStates(states);
       setHasChanges(false);
 
       onComplete?.();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to save';
+      const message = err instanceof Error ? err.message : "Failed to save";
       toast.error(message);
     } finally {
       setSaving(false);
     }
   };
 
-  const enabledCount = guilds.filter(g => g.syncEnabled).length;
+  const enabledCount = guilds.filter((g) => g.syncEnabled).length;
 
   if (loading) {
     return (
-      <div className={cn('flex flex-col items-center justify-center py-12', className)}>
+      <div
+        className={cn(
+          "flex flex-col items-center justify-center py-12",
+          className,
+        )}
+      >
         <CuteLoaderIcon className="h-8 w-8 animate-spin text-indigo-600 mb-4" />
-        <p className="text-sm text-muted-foreground">Loading your Discord servers...</p>
+        <p className="text-sm text-muted-foreground">
+          Loading your Discord servers...
+        </p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className={cn('space-y-4', className)}>
+      <div className={cn("space-y-4", className)}>
         <div className="flex items-center gap-2 p-4 rounded-lg bg-red-50 text-red-700">
           <CuteAlertIcon className="h-5 w-5 flex-shrink-0" />
           <span className="text-sm">{error}</span>
@@ -160,7 +172,7 @@ export function DiscordGuildSelector({
 
   if (guilds.length === 0) {
     return (
-      <div className={cn('text-center py-12', className)}>
+      <div className={cn("text-center py-12", className)}>
         <CuteServerIcon className="h-12 w-12 text-muted-foreground/50 mx-auto mb-4" />
         <p className="text-sm text-muted-foreground mb-2">
           No Discord servers found
@@ -173,7 +185,7 @@ export function DiscordGuildSelector({
   }
 
   return (
-    <div className={cn('space-y-4', className)}>
+    <div className={cn("space-y-4", className)}>
       {showHeader && (
         <div className="space-y-2">
           <h3 className="font-semibold flex items-center gap-2">
@@ -212,10 +224,10 @@ export function DiscordGuildSelector({
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.02 }}
                 className={cn(
-                  'flex items-center gap-3 p-3 rounded-lg transition-colors',
+                  "flex items-center gap-3 p-3 rounded-lg transition-colors",
                   guild.syncEnabled
-                    ? 'bg-indigo-50/50 hover:bg-indigo-50'
-                    : 'hover:bg-muted/50'
+                    ? "bg-indigo-50/50 hover:bg-indigo-50"
+                    : "hover:bg-muted/50",
                 )}
               >
                 {/* Guild icon */}
@@ -248,7 +260,8 @@ export function DiscordGuildSelector({
                   <p className="font-medium text-sm truncate">{guild.name}</p>
                   {guild.lastSyncAt && (
                     <p className="text-xs text-muted-foreground">
-                      Last synced: {new Date(guild.lastSyncAt).toLocaleDateString()}
+                      Last synced:{" "}
+                      {new Date(guild.lastSyncAt).toLocaleDateString()}
                     </p>
                   )}
                 </div>

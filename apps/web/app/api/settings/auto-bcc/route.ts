@@ -5,31 +5,41 @@
  * POST - Create a new auto-BCC rule
  */
 
-import { auth } from '@/auth';
-import { NextResponse } from 'next/server';
-import { z } from 'zod';
+import { auth } from "@/auth";
+import { NextResponse } from "next/server";
+import { z } from "zod";
 import {
   getAutoBccRules,
   createAutoBccRule,
   type AutoBccCondition,
-} from '@/lib/email/auto-bcc';
+} from "@/lib/email/auto-bcc";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // VALIDATION SCHEMAS
 // ═══════════════════════════════════════════════════════════════════════════
 
 const conditionSchema = z.object({
-  type: z.enum(['domain', 'keyword', 'label']),
-  field: z.enum(['to', 'cc', 'subject', 'from']).optional(),
-  operator: z.enum(['contains', 'equals', 'starts_with', 'ends_with', 'matches', 'not_contains']),
-  value: z.string().min(1, 'Condition value is required'),
+  type: z.enum(["domain", "keyword", "label"]),
+  field: z.enum(["to", "cc", "subject", "from"]).optional(),
+  operator: z.enum([
+    "contains",
+    "equals",
+    "starts_with",
+    "ends_with",
+    "matches",
+    "not_contains",
+  ]),
+  value: z.string().min(1, "Condition value is required"),
 });
 
 const createRuleSchema = z.object({
-  name: z.string().min(1, 'Rule name is required').max(100, 'Rule name too long'),
+  name: z
+    .string()
+    .min(1, "Rule name is required")
+    .max(100, "Rule name too long"),
   bccAddresses: z
-    .array(z.string().email('Invalid email address'))
-    .min(1, 'At least one BCC address is required'),
+    .array(z.string().email("Invalid email address"))
+    .min(1, "At least one BCC address is required"),
   conditions: z.array(conditionSchema).default([]),
   enabled: z.boolean().default(true),
 });
@@ -42,7 +52,7 @@ const createRuleSchema = z.object({
 export async function GET() {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   try {
@@ -53,10 +63,10 @@ export async function GET() {
       count: rules.length,
     });
   } catch (error) {
-    console.error('Failed to get auto-BCC rules:', error);
+    console.error("Failed to get auto-BCC rules:", error);
     return NextResponse.json(
-      { error: 'Failed to retrieve rules' },
-      { status: 500 }
+      { error: "Failed to retrieve rules" },
+      { status: 500 },
     );
   }
 }
@@ -69,7 +79,7 @@ export async function GET() {
 export async function POST(request: Request) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   try {
@@ -78,8 +88,8 @@ export async function POST(request: Request) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: 'Invalid request', details: result.error.format() },
-        { status: 400 }
+        { error: "Invalid request", details: result.error.format() },
+        { status: 400 },
       );
     }
 
@@ -94,13 +104,13 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       rule,
-      message: 'Rule created successfully',
+      message: "Rule created successfully",
     });
   } catch (error) {
-    console.error('Failed to create auto-BCC rule:', error);
+    console.error("Failed to create auto-BCC rule:", error);
     return NextResponse.json(
-      { error: 'Failed to create rule' },
-      { status: 500 }
+      { error: "Failed to create rule" },
+      { status: 500 },
     );
   }
 }

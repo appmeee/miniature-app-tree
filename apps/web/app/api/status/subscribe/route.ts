@@ -1,15 +1,17 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/db/prisma';
-import { z } from 'zod';
-import crypto from 'crypto';
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/db/prisma";
+import { z } from "zod";
+import crypto from "crypto";
 
-const subscribeSchema = z.object({
-  email: z.string().email().optional(),
-  webhook: z.string().url().optional(),
-  services: z.array(z.string()).default([]),
-}).refine(data => data.email || data.webhook, {
-  message: 'Either email or webhook URL is required',
-});
+const subscribeSchema = z
+  .object({
+    email: z.string().email().optional(),
+    webhook: z.string().url().optional(),
+    services: z.array(z.string()).default([]),
+  })
+  .refine((data) => data.email || data.webhook, {
+    message: "Either email or webhook URL is required",
+  });
 
 const verifySchema = z.object({
   token: z.string().min(1),
@@ -22,7 +24,10 @@ export async function POST(request: NextRequest) {
     const result = subscribeSchema.safeParse(body);
 
     if (!result.success) {
-      return NextResponse.json({ error: result.error.message }, { status: 400 });
+      return NextResponse.json(
+        { error: result.error.message },
+        { status: 400 },
+      );
     }
 
     const { email, webhook, services } = result.data;
@@ -41,14 +46,14 @@ export async function POST(request: NextRequest) {
         });
 
         return NextResponse.json({
-          message: 'Subscription updated',
+          message: "Subscription updated",
           verified: existing.verified,
         });
       }
     }
 
     // Generate verification token for email subscriptions
-    const verifyToken = email ? crypto.randomBytes(32).toString('hex') : null;
+    const verifyToken = email ? crypto.randomBytes(32).toString("hex") : null;
 
     // Create new subscription
     const subscription = await prisma.statusSubscription.create({
@@ -65,21 +70,31 @@ export async function POST(request: NextRequest) {
     if (email && verifyToken) {
       // In production, send email with verification link
       // For now, log the token for testing
-      console.log(`Status subscription verification token for ${email}: ${verifyToken}`);
+      console.log(
+        `Status subscription verification token for ${email}: ${verifyToken}`,
+      );
     }
 
-    return NextResponse.json({
-      message: email
-        ? 'Subscription created. Please check your email to verify.'
-        : 'Webhook subscription created.',
-      id: subscription.id,
-      verified: subscription.verified,
-    }, { status: 201 });
-  } catch (error) {
-    console.error('Subscription error:', error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Failed to create subscription' },
-      { status: 500 }
+      {
+        message: email
+          ? "Subscription created. Please check your email to verify."
+          : "Webhook subscription created.",
+        id: subscription.id,
+        verified: subscription.verified,
+      },
+      { status: 201 },
+    );
+  } catch (error) {
+    console.error("Subscription error:", error);
+    return NextResponse.json(
+      {
+        error:
+          error instanceof Error
+            ? error.message
+            : "Failed to create subscription",
+      },
+      { status: 500 },
     );
   }
 }
@@ -88,15 +103,21 @@ export async function POST(request: NextRequest) {
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const token = searchParams.get('token');
+    const token = searchParams.get("token");
 
     if (!token) {
-      return NextResponse.json({ error: 'Verification token required' }, { status: 400 });
+      return NextResponse.json(
+        { error: "Verification token required" },
+        { status: 400 },
+      );
     }
 
     const result = verifySchema.safeParse({ token });
     if (!result.success) {
-      return NextResponse.json({ error: result.error.message }, { status: 400 });
+      return NextResponse.json(
+        { error: result.error.message },
+        { status: 400 },
+      );
     }
 
     const subscription = await prisma.statusSubscription.findFirst({
@@ -104,11 +125,14 @@ export async function GET(request: NextRequest) {
     });
 
     if (!subscription) {
-      return NextResponse.json({ error: 'Invalid or expired verification token' }, { status: 404 });
+      return NextResponse.json(
+        { error: "Invalid or expired verification token" },
+        { status: 404 },
+      );
     }
 
     if (subscription.verified) {
-      return NextResponse.json({ message: 'Email already verified' });
+      return NextResponse.json({ message: "Email already verified" });
     }
 
     await prisma.statusSubscription.update({
@@ -120,13 +144,19 @@ export async function GET(request: NextRequest) {
     });
 
     return NextResponse.json({
-      message: 'Email verified successfully. You will now receive status updates.',
+      message:
+        "Email verified successfully. You will now receive status updates.",
     });
   } catch (error) {
-    console.error('Verification error:', error);
+    console.error("Verification error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Failed to verify subscription' },
-      { status: 500 }
+      {
+        error:
+          error instanceof Error
+            ? error.message
+            : "Failed to verify subscription",
+      },
+      { status: 500 },
     );
   }
 }
@@ -135,30 +165,38 @@ export async function GET(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const email = searchParams.get('email');
-    const id = searchParams.get('id');
+    const email = searchParams.get("email");
+    const id = searchParams.get("id");
 
     if (!email && !id) {
-      return NextResponse.json({ error: 'Email or subscription ID required' }, { status: 400 });
+      return NextResponse.json(
+        { error: "Email or subscription ID required" },
+        { status: 400 },
+      );
     }
 
     const where = id ? { id } : { email: email! };
     const subscription = await prisma.statusSubscription.findFirst({ where });
 
     if (!subscription) {
-      return NextResponse.json({ error: 'Subscription not found' }, { status: 404 });
+      return NextResponse.json(
+        { error: "Subscription not found" },
+        { status: 404 },
+      );
     }
 
     await prisma.statusSubscription.delete({
       where: { id: subscription.id },
     });
 
-    return NextResponse.json({ message: 'Unsubscribed successfully' });
+    return NextResponse.json({ message: "Unsubscribed successfully" });
   } catch (error) {
-    console.error('Unsubscribe error:', error);
+    console.error("Unsubscribe error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Failed to unsubscribe' },
-      { status: 500 }
+      {
+        error: error instanceof Error ? error.message : "Failed to unsubscribe",
+      },
+      { status: 500 },
     );
   }
 }

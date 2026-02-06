@@ -1,12 +1,12 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { cn } from '@/lib/utils';
+import { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
 import {
   CuteRefreshIcon,
   CuteCheckCheckIcon,
@@ -15,11 +15,14 @@ import {
   CuteChevronDownIcon,
   CuteChevronUpIcon,
   CuteLoaderIcon,
-} from '@/components/icons/cute-icons';
-import { usePendingActions, type PendingAction } from '@/hooks/use-pending-actions';
-import { ActionReviewCard } from './action-review-card';
+} from "@/components/icons/cute-icons";
+import {
+  usePendingActions,
+  type PendingAction,
+} from "@/hooks/use-pending-actions";
+import { ActionReviewCard } from "./action-review-card";
 
-type FilterType = 'all' | 'high-confidence' | 'low-confidence';
+type FilterType = "all" | "high-confidence" | "low-confidence";
 
 interface PendingActionsPanelProps {
   className?: string;
@@ -27,28 +30,39 @@ interface PendingActionsPanelProps {
   maxHeight?: string;
   /** When true, disables internal scroll and lets parent handle scrolling */
   embedded?: boolean;
-  onActionProcessed?: (action: PendingAction, status: 'approved' | 'rejected') => void;
+  onActionProcessed?: (
+    action: PendingAction,
+    status: "approved" | "rejected",
+  ) => void;
 }
 
 export function PendingActionsPanel({
   className,
   compact = false,
-  maxHeight = '600px',
+  maxHeight = "600px",
   embedded = false,
   onActionProcessed,
 }: PendingActionsPanelProps) {
-  const { actions, isLoading, error, approve, reject, batchApprove, batchReject, refresh } =
-    usePendingActions();
+  const {
+    actions,
+    isLoading,
+    error,
+    approve,
+    reject,
+    batchApprove,
+    batchReject,
+    refresh,
+  } = usePendingActions();
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [filter, setFilter] = useState<FilterType>('all');
+  const [filter, setFilter] = useState<FilterType>("all");
   const [isExpanded, setIsExpanded] = useState(true);
   const [isBatchProcessing, setIsBatchProcessing] = useState(false);
 
   // Filter actions based on confidence
   const filteredActions = actions.filter((action) => {
-    if (filter === 'high-confidence') return action.confidence >= 0.85;
-    if (filter === 'low-confidence') return action.confidence < 0.85;
+    if (filter === "high-confidence") return action.confidence >= 0.85;
+    if (filter === "low-confidence") return action.confidence < 0.85;
     return true;
   });
 
@@ -78,7 +92,7 @@ export function PendingActionsPanel({
     const success = await approve(id, modifiedContent);
     if (success) {
       const action = actions.find((a) => a.id === id);
-      if (action) onActionProcessed?.(action, 'approved');
+      if (action) onActionProcessed?.(action, "approved");
       selectedIds.delete(id);
       setSelectedIds(new Set(selectedIds));
     }
@@ -89,7 +103,7 @@ export function PendingActionsPanel({
     const success = await reject(id, reason);
     if (success) {
       const action = actions.find((a) => a.id === id);
-      if (action) onActionProcessed?.(action, 'rejected');
+      if (action) onActionProcessed?.(action, "rejected");
       selectedIds.delete(id);
       setSelectedIds(new Set(selectedIds));
     }
@@ -103,7 +117,7 @@ export function PendingActionsPanel({
       const result = await batchApprove(Array.from(selectedIds));
       result.approved.forEach((id) => {
         const action = actions.find((a) => a.id === id);
-        if (action) onActionProcessed?.(action, 'approved');
+        if (action) onActionProcessed?.(action, "approved");
       });
       setSelectedIds(new Set());
     } finally {
@@ -118,7 +132,7 @@ export function PendingActionsPanel({
       const result = await batchReject(Array.from(selectedIds));
       result.rejected.forEach((id) => {
         const action = actions.find((a) => a.id === id);
-        if (action) onActionProcessed?.(action, 'rejected');
+        if (action) onActionProcessed?.(action, "rejected");
       });
       setSelectedIds(new Set());
     } finally {
@@ -127,12 +141,17 @@ export function PendingActionsPanel({
   };
 
   // Count by confidence
-  const highConfidenceCount = actions.filter((a) => a.confidence >= 0.85).length;
+  const highConfidenceCount = actions.filter(
+    (a) => a.confidence >= 0.85,
+  ).length;
   const lowConfidenceCount = actions.filter((a) => a.confidence < 0.85).length;
 
   if (!isExpanded) {
     return (
-      <Card className={cn('cursor-pointer', className)} onClick={() => setIsExpanded(true)}>
+      <Card
+        className={cn("cursor-pointer", className)}
+        onClick={() => setIsExpanded(true)}
+      >
         <div className="flex items-center justify-between p-4">
           <div className="flex items-center gap-3">
             <CuteBotIcon className="h-5 w-5 text-primary" />
@@ -148,7 +167,7 @@ export function PendingActionsPanel({
   }
 
   return (
-    <Card className={cn('flex flex-col', className)}>
+    <Card className={cn("flex flex-col", className)}>
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -166,7 +185,9 @@ export function PendingActionsPanel({
               onClick={() => refresh()}
               disabled={isLoading}
             >
-              <CuteRefreshIcon className={cn('h-4 w-4', isLoading && 'animate-spin')} />
+              <CuteRefreshIcon
+                className={cn("h-4 w-4", isLoading && "animate-spin")}
+              />
             </Button>
             <Button
               variant="ghost"
@@ -180,7 +201,11 @@ export function PendingActionsPanel({
         </div>
 
         {/* Filter tabs */}
-        <Tabs value={filter} onValueChange={(v) => setFilter(v as FilterType)} className="mt-3">
+        <Tabs
+          value={filter}
+          onValueChange={(v) => setFilter(v as FilterType)}
+          className="mt-3"
+        >
           <TabsList className="h-8">
             <TabsTrigger value="all" className="text-xs h-7 px-2">
               All ({actions.length})
@@ -215,7 +240,7 @@ export function PendingActionsPanel({
                 ) : (
                   <CuteXCircleIcon className="h-3 w-3 mr-1" />
                 )}
-                {selectedIds.size === 1 ? 'Reject' : 'Reject All'}
+                {selectedIds.size === 1 ? "Reject" : "Reject All"}
               </Button>
               <Button
                 size="sm"
@@ -228,7 +253,7 @@ export function PendingActionsPanel({
                 ) : (
                   <CuteCheckCheckIcon className="h-3 w-3 mr-1" />
                 )}
-                {selectedIds.size === 1 ? 'Approve' : 'Approve All'}
+                {selectedIds.size === 1 ? "Approve" : "Approve All"}
               </Button>
             </div>
           </div>
@@ -239,7 +264,10 @@ export function PendingActionsPanel({
           <div className="flex items-center gap-2 mb-3">
             <input
               type="checkbox"
-              checked={selectedIds.size === filteredActions.length && filteredActions.length > 0}
+              checked={
+                selectedIds.size === filteredActions.length &&
+                filteredActions.length > 0
+              }
               onChange={handleSelectAll}
               className="h-4 w-4 rounded border-gray-300"
             />
@@ -265,9 +293,9 @@ export function PendingActionsPanel({
               <div className="flex flex-col items-center justify-center py-8 text-center">
                 <CuteBotIcon className="h-10 w-10 text-muted-foreground/50 mb-2" />
                 <p className="text-sm text-muted-foreground">
-                  {filter === 'all'
-                    ? 'No pending actions'
-                    : `No ${filter === 'high-confidence' ? 'high confidence' : 'low confidence'} actions`}
+                  {filter === "all"
+                    ? "No pending actions"
+                    : `No ${filter === "high-confidence" ? "high confidence" : "low confidence"} actions`}
                 </p>
               </div>
             ) : (
@@ -303,9 +331,9 @@ export function PendingActionsPanel({
               <div className="flex flex-col items-center justify-center py-8 text-center">
                 <CuteBotIcon className="h-10 w-10 text-muted-foreground/50 mb-2" />
                 <p className="text-sm text-muted-foreground">
-                  {filter === 'all'
-                    ? 'No pending actions'
-                    : `No ${filter === 'high-confidence' ? 'high confidence' : 'low confidence'} actions`}
+                  {filter === "all"
+                    ? "No pending actions"
+                    : `No ${filter === "high-confidence" ? "high confidence" : "low confidence"} actions`}
                 </p>
               </div>
             ) : (

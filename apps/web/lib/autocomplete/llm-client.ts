@@ -6,7 +6,7 @@
  * streaming, cancellation, and structured response parsing.
  */
 
-import type { GenerationSpec } from './generation-spec';
+import type { GenerationSpec } from "./generation-spec";
 
 // =============================================================================
 // TYPES
@@ -16,9 +16,13 @@ import type { GenerationSpec } from './generation-spec';
  * Risk flags identified by the LLM during generation.
  */
 export interface RiskFlag {
-  type: 'pii_leak' | 'unverified_claim' | 'policy_violation' | 'forbidden_content';
+  type:
+    | "pii_leak"
+    | "unverified_claim"
+    | "policy_violation"
+    | "forbidden_content";
   description: string;
-  severity: 'low' | 'medium' | 'high';
+  severity: "low" | "medium" | "high";
 }
 
 /**
@@ -38,7 +42,7 @@ export interface CompletionCandidate {
   text: string;
 
   /** How to apply this completion to the draft */
-  applyMode: 'insert_at_cursor' | 'replace_selection' | 'append';
+  applyMode: "insert_at_cursor" | "replace_selection" | "append";
 
   /** Range to replace (only for replace_selection mode) */
   range?: { start: number; end: number };
@@ -79,11 +83,11 @@ export interface CompletionCandidate {
  * Types of actions that can be proposed by the LLM.
  */
 export type ActionType =
-  | 'insert_availability'
-  | 'propose_meeting_times'
-  | 'attach_document'
-  | 'add_context_from_thread'
-  | 'insert_signature';
+  | "insert_availability"
+  | "propose_meeting_times"
+  | "attach_document"
+  | "add_context_from_thread"
+  | "insert_signature";
 
 /**
  * An action proposal from the LLM that requires validation.
@@ -143,7 +147,7 @@ export interface PartialResponse {
  */
 export interface LLMClientConfig {
   /** LLM provider to use */
-  provider: 'openai' | 'anthropic' | 'ollama' | 'gemini';
+  provider: "openai" | "anthropic" | "ollama" | "gemini";
   /** API key (not needed for Ollama) */
   apiKey?: string;
   /** Base URL for the API (useful for Ollama or proxies) */
@@ -175,10 +179,10 @@ export interface GenerationOptions {
 // =============================================================================
 
 const PROVIDER_ENDPOINTS: Record<string, string> = {
-  openai: 'https://api.openai.com/v1/chat/completions',
-  anthropic: 'https://api.anthropic.com/v1/messages',
-  ollama: 'http://localhost:11434/v1/chat/completions',
-  gemini: 'https://generativelanguage.googleapis.com/v1beta/models',
+  openai: "https://api.openai.com/v1/chat/completions",
+  anthropic: "https://api.anthropic.com/v1/messages",
+  ollama: "http://localhost:11434/v1/chat/completions",
+  gemini: "https://generativelanguage.googleapis.com/v1beta/models",
 };
 
 // =============================================================================
@@ -230,9 +234,9 @@ You must respond with valid JSON matching this structure:
 
   // Generation mode context
   sections.push(`GENERATION MODE: ${spec.mode}
-${spec.mode === 'continuation' ? 'Continue the text naturally from where it ends.' : ''}
-${spec.mode === 'rewrite' ? 'Rewrite the selected portion to improve it.' : ''}
-${spec.mode === 'options' ? 'Provide multiple distinct completion options.' : ''}`);
+${spec.mode === "continuation" ? "Continue the text naturally from where it ends." : ""}
+${spec.mode === "rewrite" ? "Rewrite the selected portion to improve it." : ""}
+${spec.mode === "options" ? "Provide multiple distinct completion options." : ""}`);
 
   // Draft context
   sections.push(`CURRENT DRAFT:
@@ -244,31 +248,31 @@ Cursor position: ${spec.draft.cursorPosition}`);
   sections.push(`TARGET OUTCOME:
 Goal: ${spec.targetOutcome.goal}
 Success criteria:
-${spec.targetOutcome.successCriteria.map(c => `- ${c}`).join('\n')}`);
+${spec.targetOutcome.successCriteria.map((c) => `- ${c}`).join("\n")}`);
 
   // Required elements
   if (spec.requiredElements.length > 0) {
     sections.push(`REQUIRED ELEMENTS (must include):
 ${spec.requiredElements
   .sort((a, b) => b.priority - a.priority)
-  .map(e => `- [${e.type}] ${e.description} (priority: ${e.priority})`)
-  .join('\n')}`);
+  .map((e) => `- [${e.type}] ${e.description} (priority: ${e.priority})`)
+  .join("\n")}`);
   }
 
   // Forbidden elements
   if (spec.forbiddenElements.length > 0) {
     sections.push(`FORBIDDEN ELEMENTS (must NOT include):
 ${spec.forbiddenElements
-  .map(e => `- [${e.type}] ${e.pattern} - ${e.reason} (${e.severity})`)
-  .join('\n')}`);
+  .map((e) => `- [${e.type}] ${e.pattern} - ${e.reason} (${e.severity})`)
+  .join("\n")}`);
   }
 
   // Style constraints
   sections.push(`STYLE CONSTRAINTS:
 - Tone: ${spec.style.tone}
 - Max length: ${spec.style.maxLength} characters
-- Formatting: ${spec.style.formatting.join(', ')}
-${spec.style.signOff ? `- Sign-off: "${spec.style.signOff}"` : '- No sign-off required'}
+- Formatting: ${spec.style.formatting.join(", ")}
+${spec.style.signOff ? `- Sign-off: "${spec.style.signOff}"` : "- No sign-off required"}
 - Language: ${spec.style.language}`);
 
   // Channel constraints
@@ -279,17 +283,21 @@ ${spec.style.signOff ? `- Sign-off: "${spec.style.signOff}"` : '- No sign-off re
   // Recipient context
   sections.push(`RECIPIENT CONTEXT:
 - Relationship: ${spec.recipientContext.relationshipSummary}
-${spec.recipientContext.preferenceHints.length > 0
-  ? `- Preferences: ${spec.recipientContext.preferenceHints.join(', ')}`
-  : ''}
-${spec.recipientContext.recentTopics.length > 0
-  ? `- Recent topics: ${spec.recipientContext.recentTopics.join(', ')}`
-  : ''}`);
+${
+  spec.recipientContext.preferenceHints.length > 0
+    ? `- Preferences: ${spec.recipientContext.preferenceHints.join(", ")}`
+    : ""
+}
+${
+  spec.recipientContext.recentTopics.length > 0
+    ? `- Recent topics: ${spec.recipientContext.recentTopics.join(", ")}`
+    : ""
+}`);
 
   // Action proposals (if allowed)
   if (spec.allowActionProposals && spec.availableActions.length > 0) {
     sections.push(`AVAILABLE ACTIONS (you may propose if relevant):
-${spec.availableActions.map(a => `- ${a}`).join('\n')}
+${spec.availableActions.map((a) => `- ${a}`).join("\n")}
 
 Include action proposals in the "actionProposals" array if applicable.`);
   }
@@ -298,7 +306,7 @@ Include action proposals in the "actionProposals" array if applicable.`);
   sections.push(`QUALITY THRESHOLD:
 Only return completions with confidence >= ${spec.confidenceThreshold}`);
 
-  return sections.join('\n\n---\n\n');
+  return sections.join("\n\n---\n\n");
 }
 
 // =============================================================================
@@ -324,7 +332,7 @@ export function parseResponse(
   raw: unknown,
   spec: GenerationSpec,
   generationTime: number,
-  modelVersion: string
+  modelVersion: string,
 ): LLMResponse {
   // Default empty response
   const emptyResponse: LLMResponse = {
@@ -339,8 +347,8 @@ export function parseResponse(
     },
   };
 
-  if (!raw || typeof raw !== 'string') {
-    console.warn('[LLMClient] Empty or invalid raw response');
+  if (!raw || typeof raw !== "string") {
+    console.warn("[LLMClient] Empty or invalid raw response");
     return emptyResponse;
   }
 
@@ -349,12 +357,15 @@ export function parseResponse(
     let jsonStr = raw;
 
     // Strip markdown code blocks if present
-    jsonStr = jsonStr.replace(/```json\n?/gi, '').replace(/```\n?/g, '').trim();
+    jsonStr = jsonStr
+      .replace(/```json\n?/gi, "")
+      .replace(/```\n?/g, "")
+      .trim();
 
     // Find JSON object in response
     const jsonMatch = jsonStr.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
-      console.warn('[LLMClient] No JSON object found in response');
+      console.warn("[LLMClient] No JSON object found in response");
       return emptyResponse;
     }
 
@@ -383,7 +394,9 @@ export function parseResponse(
             : [],
           riskFlags: parseRiskFlags(rawCandidate.riskFlags),
         },
-        intentSupported: String(rawCandidate.intentSupported || spec.targetOutcome.goal),
+        intentSupported: String(
+          rawCandidate.intentSupported || spec.targetOutcome.goal,
+        ),
         assumptions: parseAssumptions(rawCandidate.assumptions),
         needsUserInput: Boolean(rawCandidate.needsUserInput),
         userInputNeeded: Array.isArray(rawCandidate.userInputNeeded)
@@ -422,7 +435,7 @@ export function parseResponse(
     const promptTokens = Math.ceil(raw.length / 4);
     const completionTokens = candidates.reduce(
       (sum, c) => sum + Math.ceil(c.text.length / 4),
-      0
+      0,
     );
 
     return {
@@ -437,8 +450,8 @@ export function parseResponse(
       },
     };
   } catch (error) {
-    console.error('[LLMClient] Failed to parse response:', error);
-    console.error('[LLMClient] Raw response:', String(raw).substring(0, 500));
+    console.error("[LLMClient] Failed to parse response:", error);
+    console.error("[LLMClient] Raw response:", String(raw).substring(0, 500));
     return emptyResponse;
   }
 }
@@ -451,44 +464,49 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
-function validateApplyMode(
-  mode: unknown
-): CompletionCandidate['applyMode'] {
-  const validModes = ['insert_at_cursor', 'replace_selection', 'append'];
+function validateApplyMode(mode: unknown): CompletionCandidate["applyMode"] {
+  const validModes = ["insert_at_cursor", "replace_selection", "append"];
   return validModes.includes(String(mode))
-    ? (mode as CompletionCandidate['applyMode'])
-    : 'insert_at_cursor';
+    ? (mode as CompletionCandidate["applyMode"])
+    : "insert_at_cursor";
 }
 
 function validateActionType(type: unknown): ActionType {
   const validTypes: ActionType[] = [
-    'insert_availability',
-    'propose_meeting_times',
-    'attach_document',
-    'add_context_from_thread',
-    'insert_signature',
+    "insert_availability",
+    "propose_meeting_times",
+    "attach_document",
+    "add_context_from_thread",
+    "insert_signature",
   ];
   return validTypes.includes(type as ActionType)
     ? (type as ActionType)
-    : 'insert_signature';
+    : "insert_signature";
 }
 
 function parseRiskFlags(flags: unknown): RiskFlag[] {
   if (!Array.isArray(flags)) return [];
 
-  const validTypes = ['pii_leak', 'unverified_claim', 'policy_violation', 'forbidden_content'];
-  const validSeverities = ['low', 'medium', 'high'];
+  const validTypes = [
+    "pii_leak",
+    "unverified_claim",
+    "policy_violation",
+    "forbidden_content",
+  ];
+  const validSeverities = ["low", "medium", "high"];
 
   return flags
-    .filter((f): f is Record<string, unknown> => f !== null && typeof f === 'object')
+    .filter(
+      (f): f is Record<string, unknown> => f !== null && typeof f === "object",
+    )
     .map((f) => ({
       type: validTypes.includes(String(f.type))
-        ? (f.type as RiskFlag['type'])
-        : 'unverified_claim',
-      description: String(f.description || ''),
+        ? (f.type as RiskFlag["type"])
+        : "unverified_claim",
+      description: String(f.description || ""),
       severity: validSeverities.includes(String(f.severity))
-        ? (f.severity as RiskFlag['severity'])
-        : 'low',
+        ? (f.severity as RiskFlag["severity"])
+        : "low",
     }));
 }
 
@@ -496,10 +514,12 @@ function parseAssumptions(assumptions: unknown): Assumption[] {
   if (!Array.isArray(assumptions)) return [];
 
   return assumptions
-    .filter((a): a is Record<string, unknown> => a !== null && typeof a === 'object')
+    .filter(
+      (a): a is Record<string, unknown> => a !== null && typeof a === "object",
+    )
     .map((a) => ({
-      field: String(a.field || ''),
-      assumption: String(a.assumption || ''),
+      field: String(a.field || ""),
+      assumption: String(a.assumption || ""),
       confidence: clamp(Number(a.confidence) || 0.5, 0, 1),
     }));
 }
@@ -518,8 +538,8 @@ export class LLMClient {
   constructor(config: LLMClientConfig) {
     this.config = {
       provider: config.provider,
-      apiKey: config.apiKey || '',
-      baseUrl: config.baseUrl || PROVIDER_ENDPOINTS[config.provider] || '',
+      apiKey: config.apiKey || "",
+      baseUrl: config.baseUrl || PROVIDER_ENDPOINTS[config.provider] || "",
       model: config.model,
       timeout: config.timeout || 30000,
       maxRetries: config.maxRetries || 2,
@@ -535,7 +555,7 @@ export class LLMClient {
    */
   async generateCompletions(
     spec: GenerationSpec,
-    options: GenerationOptions = {}
+    options: GenerationOptions = {},
   ): Promise<LLMResponse> {
     const startTime = Date.now();
     const prompt = buildPrompt(spec);
@@ -546,7 +566,7 @@ export class LLMClient {
 
     // Link to external signal if provided
     if (options.signal) {
-      options.signal.addEventListener('abort', () => abortController.abort());
+      options.signal.addEventListener("abort", () => abortController.abort());
     }
 
     try {
@@ -573,7 +593,7 @@ export class LLMClient {
    */
   async *generateCompletionsStream(
     spec: GenerationSpec,
-    options: GenerationOptions = {}
+    options: GenerationOptions = {},
   ): AsyncGenerator<PartialResponse> {
     const prompt = buildPrompt(spec);
 
@@ -583,7 +603,7 @@ export class LLMClient {
 
     // Link to external signal if provided
     if (options.signal) {
-      options.signal.addEventListener('abort', () => abortController.abort());
+      options.signal.addEventListener("abort", () => abortController.abort());
     }
 
     try {
@@ -605,10 +625,13 @@ export class LLMClient {
   async isAvailable(): Promise<boolean> {
     try {
       // For Ollama, check the tags endpoint
-      if (this.config.provider === 'ollama') {
-        const url = this.config.baseUrl.replace('/v1/chat/completions', '/api/tags');
+      if (this.config.provider === "ollama") {
+        const url = this.config.baseUrl.replace(
+          "/v1/chat/completions",
+          "/api/tags",
+        );
         const response = await fetch(url, {
-          method: 'GET',
+          method: "GET",
           signal: AbortSignal.timeout(2000),
         });
         return response.ok;
@@ -644,9 +667,10 @@ export class LLMClient {
       maxTokens: number;
       nCandidates: number;
       signal: AbortSignal;
-    }
+    },
   ): Promise<string> {
-    const { provider, apiKey, baseUrl, model, timeout, maxRetries } = this.config;
+    const { provider, apiKey, baseUrl, model, timeout, maxRetries } =
+      this.config;
 
     let lastError: Error | null = null;
 
@@ -659,7 +683,7 @@ export class LLMClient {
           model,
           prompt,
           options,
-          timeout
+          timeout,
         );
 
         return response;
@@ -668,7 +692,7 @@ export class LLMClient {
 
         // Don't retry on abort
         if (options.signal.aborted) {
-          throw new Error('Request cancelled');
+          throw new Error("Request cancelled");
         }
 
         // Don't retry on non-retryable errors
@@ -684,7 +708,7 @@ export class LLMClient {
       }
     }
 
-    throw lastError || new Error('LLM request failed');
+    throw lastError || new Error("LLM request failed");
   }
 
   /**
@@ -702,7 +726,7 @@ export class LLMClient {
       nCandidates: number;
       signal: AbortSignal;
     },
-    timeout: number
+    timeout: number,
   ): Promise<string> {
     // Create timeout abort signal
     const timeoutController = new AbortController();
@@ -711,22 +735,48 @@ export class LLMClient {
     // Combine signals
     const combinedSignal = this.combineAbortSignals(
       options.signal,
-      timeoutController.signal
+      timeoutController.signal,
     );
 
     try {
       switch (provider) {
-        case 'openai':
-          return await this.callOpenAI(apiKey, baseUrl, model, prompt, options, combinedSignal);
+        case "openai":
+          return await this.callOpenAI(
+            apiKey,
+            baseUrl,
+            model,
+            prompt,
+            options,
+            combinedSignal,
+          );
 
-        case 'anthropic':
-          return await this.callAnthropic(apiKey, baseUrl, model, prompt, options, combinedSignal);
+        case "anthropic":
+          return await this.callAnthropic(
+            apiKey,
+            baseUrl,
+            model,
+            prompt,
+            options,
+            combinedSignal,
+          );
 
-        case 'ollama':
-          return await this.callOllama(baseUrl, model, prompt, options, combinedSignal);
+        case "ollama":
+          return await this.callOllama(
+            baseUrl,
+            model,
+            prompt,
+            options,
+            combinedSignal,
+          );
 
-        case 'gemini':
-          return await this.callGemini(apiKey, model, prompt, options, combinedSignal);
+        case "gemini":
+          return await this.callGemini(
+            apiKey,
+            model,
+            prompt,
+            options,
+            combinedSignal,
+          );
 
         default:
           throw new Error(`Unsupported provider: ${provider}`);
@@ -742,31 +792,33 @@ export class LLMClient {
     model: string,
     prompt: string,
     options: { temperature: number; maxTokens: number; nCandidates: number },
-    signal: AbortSignal
+    signal: AbortSignal,
   ): Promise<string> {
     const response = await fetch(baseUrl, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
         model,
-        messages: [{ role: 'user', content: prompt }],
+        messages: [{ role: "user", content: prompt }],
         temperature: options.temperature,
         max_tokens: options.maxTokens,
         n: options.nCandidates,
-        response_format: { type: 'json_object' },
+        response_format: { type: "json_object" },
       }),
       signal,
     });
 
     if (!response.ok) {
-      throw new Error(`OpenAI API error: ${response.status} ${response.statusText}`);
+      throw new Error(
+        `OpenAI API error: ${response.status} ${response.statusText}`,
+      );
     }
 
     const data = await response.json();
-    return data.choices?.[0]?.message?.content || '';
+    return data.choices?.[0]?.message?.content || "";
   }
 
   private async callAnthropic(
@@ -775,29 +827,31 @@ export class LLMClient {
     model: string,
     prompt: string,
     options: { temperature: number; maxTokens: number },
-    signal: AbortSignal
+    signal: AbortSignal,
   ): Promise<string> {
     const response = await fetch(baseUrl, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
+        "Content-Type": "application/json",
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify({
         model,
         max_tokens: options.maxTokens,
-        messages: [{ role: 'user', content: prompt }],
+        messages: [{ role: "user", content: prompt }],
       }),
       signal,
     });
 
     if (!response.ok) {
-      throw new Error(`Anthropic API error: ${response.status} ${response.statusText}`);
+      throw new Error(
+        `Anthropic API error: ${response.status} ${response.statusText}`,
+      );
     }
 
     const data = await response.json();
-    return data.content?.[0]?.text || '';
+    return data.content?.[0]?.text || "";
   }
 
   private async callOllama(
@@ -805,14 +859,14 @@ export class LLMClient {
     model: string,
     prompt: string,
     options: { temperature: number; maxTokens: number },
-    signal: AbortSignal
+    signal: AbortSignal,
   ): Promise<string> {
     // Use the native Ollama API format
-    const ollamaUrl = baseUrl.replace('/v1/chat/completions', '/api/generate');
+    const ollamaUrl = baseUrl.replace("/v1/chat/completions", "/api/generate");
 
     const response = await fetch(ollamaUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         model,
         prompt,
@@ -821,18 +875,20 @@ export class LLMClient {
           temperature: options.temperature,
           num_predict: options.maxTokens,
         },
-        format: 'json',
+        format: "json",
       }),
       signal,
     });
 
     if (!response.ok) {
-      throw new Error(`Ollama API error: ${response.status} ${response.statusText}`);
+      throw new Error(
+        `Ollama API error: ${response.status} ${response.statusText}`,
+      );
     }
 
     const data = await response.json();
     // Handle thinking models that put response in different field
-    return data.response || data.thinking || '';
+    return data.response || data.thinking || "";
   }
 
   private async callGemini(
@@ -840,30 +896,32 @@ export class LLMClient {
     model: string,
     prompt: string,
     options: { temperature: number; maxTokens: number },
-    signal: AbortSignal
+    signal: AbortSignal,
   ): Promise<string> {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
     const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
         generationConfig: {
           temperature: options.temperature,
           maxOutputTokens: options.maxTokens,
-          responseMimeType: 'application/json',
+          responseMimeType: "application/json",
         },
       }),
       signal,
     });
 
     if (!response.ok) {
-      throw new Error(`Gemini API error: ${response.status} ${response.statusText}`);
+      throw new Error(
+        `Gemini API error: ${response.status} ${response.statusText}`,
+      );
     }
 
     const data = await response.json();
-    return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    return data.candidates?.[0]?.content?.parts?.[0]?.text || "";
   }
 
   /**
@@ -875,47 +933,49 @@ export class LLMClient {
       temperature: number;
       maxTokens: number;
       signal: AbortSignal;
-    }
+    },
   ): AsyncGenerator<PartialResponse> {
     const { provider, apiKey, baseUrl, model } = this.config;
 
     // Currently only OpenAI and Ollama support streaming
-    if (provider !== 'openai' && provider !== 'ollama') {
+    if (provider !== "openai" && provider !== "ollama") {
       throw new Error(`Streaming not supported for provider: ${provider}`);
     }
 
-    const url = provider === 'ollama'
-      ? baseUrl.replace('/v1/chat/completions', '/api/generate')
-      : baseUrl;
+    const url =
+      provider === "ollama"
+        ? baseUrl.replace("/v1/chat/completions", "/api/generate")
+        : baseUrl;
 
-    const body = provider === 'ollama'
-      ? JSON.stringify({
-          model,
-          prompt,
-          stream: true,
-          options: {
+    const body =
+      provider === "ollama"
+        ? JSON.stringify({
+            model,
+            prompt,
+            stream: true,
+            options: {
+              temperature: options.temperature,
+              num_predict: options.maxTokens,
+            },
+          })
+        : JSON.stringify({
+            model,
+            messages: [{ role: "user", content: prompt }],
             temperature: options.temperature,
-            num_predict: options.maxTokens,
-          },
-        })
-      : JSON.stringify({
-          model,
-          messages: [{ role: 'user', content: prompt }],
-          temperature: options.temperature,
-          max_tokens: options.maxTokens,
-          stream: true,
-        });
+            max_tokens: options.maxTokens,
+            stream: true,
+          });
 
     const headers: HeadersInit = {
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json",
     };
 
-    if (provider === 'openai') {
-      headers['Authorization'] = `Bearer ${apiKey}`;
+    if (provider === "openai") {
+      headers["Authorization"] = `Bearer ${apiKey}`;
     }
 
     const response = await fetch(url, {
-      method: 'POST',
+      method: "POST",
       headers,
       body,
       signal: options.signal,
@@ -927,7 +987,7 @@ export class LLMClient {
 
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
-    let buffer = '';
+    let buffer = "";
 
     try {
       while (true) {
@@ -935,31 +995,32 @@ export class LLMClient {
         if (done) break;
 
         buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop() || '';
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
 
         for (const line of lines) {
-          if (!line.trim() || line.startsWith(':')) continue;
+          if (!line.trim() || line.startsWith(":")) continue;
 
-          const data = line.replace(/^data: /, '');
-          if (data === '[DONE]') {
-            yield { candidateIndex: 0, textDelta: '', isComplete: true };
+          const data = line.replace(/^data: /, "");
+          if (data === "[DONE]") {
+            yield { candidateIndex: 0, textDelta: "", isComplete: true };
             return;
           }
 
           try {
             const parsed = JSON.parse(data);
-            const textDelta = provider === 'ollama'
-              ? parsed.response || ''
-              : parsed.choices?.[0]?.delta?.content || '';
+            const textDelta =
+              provider === "ollama"
+                ? parsed.response || ""
+                : parsed.choices?.[0]?.delta?.content || "";
 
             if (textDelta) {
               yield { candidateIndex: 0, textDelta, isComplete: false };
             }
 
             // Check for completion
-            if (provider === 'ollama' && parsed.done) {
-              yield { candidateIndex: 0, textDelta: '', isComplete: true };
+            if (provider === "ollama" && parsed.done) {
+              yield { candidateIndex: 0, textDelta: "", isComplete: true };
               return;
             }
           } catch {
@@ -975,15 +1036,15 @@ export class LLMClient {
   private isRetryableError(error: Error): boolean {
     const message = error.message.toLowerCase();
     return (
-      message.includes('rate limit') ||
-      message.includes('429') ||
-      message.includes('network') ||
-      message.includes('timeout') ||
-      message.includes('500') ||
-      message.includes('502') ||
-      message.includes('503') ||
-      message.includes('504') ||
-      message.includes('overloaded')
+      message.includes("rate limit") ||
+      message.includes("429") ||
+      message.includes("network") ||
+      message.includes("timeout") ||
+      message.includes("500") ||
+      message.includes("502") ||
+      message.includes("503") ||
+      message.includes("504") ||
+      message.includes("overloaded")
     );
   }
 
@@ -995,7 +1056,7 @@ export class LLMClient {
         controller.abort();
         return controller.signal;
       }
-      signal.addEventListener('abort', () => controller.abort());
+      signal.addEventListener("abort", () => controller.abort());
     }
 
     return controller.signal;
@@ -1011,15 +1072,17 @@ export class LLMClient {
  */
 function getDefaultConfig(): LLMClientConfig {
   // Determine provider
-  const envProvider = process.env.AI_PROVIDER as LLMClientConfig['provider'] | undefined;
+  const envProvider = process.env.AI_PROVIDER as
+    | LLMClientConfig["provider"]
+    | undefined;
   const hasOllamaUrl = Boolean(process.env.OLLAMA_BASE_URL);
   const hasOpenAI = Boolean(process.env.OPENAI_API_KEY);
   const hasAnthropic = Boolean(process.env.ANTHROPIC_API_KEY);
   const hasGemini = Boolean(
-    process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_AI_API_KEY
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_AI_API_KEY,
   );
 
-  let provider: LLMClientConfig['provider'] = 'ollama';
+  let provider: LLMClientConfig["provider"] = "ollama";
   let apiKey: string | undefined;
   let model: string;
   let baseUrl: string | undefined;
@@ -1027,31 +1090,35 @@ function getDefaultConfig(): LLMClientConfig {
   if (envProvider) {
     provider = envProvider;
   } else if (hasOllamaUrl) {
-    provider = 'ollama';
+    provider = "ollama";
   } else if (hasGemini) {
-    provider = 'gemini';
+    provider = "gemini";
   } else if (hasOpenAI) {
-    provider = 'openai';
+    provider = "openai";
   } else if (hasAnthropic) {
-    provider = 'anthropic';
+    provider = "anthropic";
   }
 
   switch (provider) {
-    case 'openai':
+    case "openai":
       apiKey = process.env.OPENAI_API_KEY;
-      model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
+      model = process.env.OPENAI_MODEL || "gpt-4o-mini";
       break;
-    case 'anthropic':
+    case "anthropic":
       apiKey = process.env.ANTHROPIC_API_KEY;
-      model = process.env.ANTHROPIC_MODEL || 'claude-3-5-sonnet-20241022';
+      model = process.env.ANTHROPIC_MODEL || "claude-3-5-sonnet-20241022";
       break;
-    case 'ollama':
-      baseUrl = process.env.OLLAMA_BASE_URL || 'http://localhost:11434/v1/chat/completions';
-      model = process.env.OLLAMA_MODEL || 'qwen2.5:7b';
+    case "ollama":
+      baseUrl =
+        process.env.OLLAMA_BASE_URL ||
+        "http://localhost:11434/v1/chat/completions";
+      model = process.env.OLLAMA_MODEL || "qwen2.5:7b";
       break;
-    case 'gemini':
-      apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_AI_API_KEY;
-      model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+    case "gemini":
+      apiKey =
+        process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
+        process.env.GOOGLE_AI_API_KEY;
+      model = process.env.GEMINI_MODEL || "gemini-2.0-flash";
       break;
   }
 

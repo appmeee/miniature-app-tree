@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useEffect, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Eye,
   Monitor,
@@ -12,16 +12,16 @@ import {
   RefreshCw,
   Bell,
   BellOff,
-} from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { formatDistanceToNow } from 'date-fns';
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { formatDistanceToNow } from "date-fns";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from '@/components/ui/tooltip';
-import { useTranslation } from '@/lib/i18n';
+} from "@/components/ui/tooltip";
+import { useTranslation } from "@/lib/i18n";
 
 interface EmailOpen {
   id: string;
@@ -69,35 +69,38 @@ export function RecentOpens({
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [newOpenIds, setNewOpenIds] = useState<Set<string>>(new Set());
 
-  const fetchOpens = useCallback(async (showRefreshing = false) => {
-    if (showRefreshing) setIsRefreshing(true);
-    try {
-      const res = await fetch(`/api/tracking?limit=${maxItems}`);
-      if (res.ok) {
-        const data = await res.json();
+  const fetchOpens = useCallback(
+    async (showRefreshing = false) => {
+      if (showRefreshing) setIsRefreshing(true);
+      try {
+        const res = await fetch(`/api/tracking?limit=${maxItems}`);
+        if (res.ok) {
+          const data = await res.json();
 
-        // Track new opens for animation
-        const oldIds = new Set(recentOpens.map((o) => o.id));
-        const newIds = new Set<string>(
-          (data.recentOpens || [])
-            .filter((o: EmailOpen) => !oldIds.has(o.id))
-            .map((o: EmailOpen) => o.id)
-        );
-        setNewOpenIds(newIds);
+          // Track new opens for animation
+          const oldIds = new Set(recentOpens.map((o) => o.id));
+          const newIds = new Set<string>(
+            (data.recentOpens || [])
+              .filter((o: EmailOpen) => !oldIds.has(o.id))
+              .map((o: EmailOpen) => o.id),
+          );
+          setNewOpenIds(newIds);
 
-        // Clear new flags after animation
-        setTimeout(() => setNewOpenIds(new Set()), 3000);
+          // Clear new flags after animation
+          setTimeout(() => setNewOpenIds(new Set()), 3000);
 
-        setTracking(data.tracking || []);
-        setRecentOpens(data.recentOpens || []);
+          setTracking(data.tracking || []);
+          setRecentOpens(data.recentOpens || []);
+        }
+      } catch (error) {
+        console.error("Failed to fetch opens:", error);
+      } finally {
+        setIsLoading(false);
+        setIsRefreshing(false);
       }
-    } catch (error) {
-      console.error('Failed to fetch opens:', error);
-    } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
-    }
-  }, [maxItems, recentOpens]);
+    },
+    [maxItems, recentOpens],
+  );
 
   useEffect(() => {
     fetchOpens();
@@ -112,10 +115,14 @@ export function RecentOpens({
   const getDeviceIcon = (device: string | null) => {
     if (!device) return Monitor;
     const lower = device.toLowerCase();
-    if (lower.includes('mobile') || lower.includes('iphone') || lower.includes('android')) {
+    if (
+      lower.includes("mobile") ||
+      lower.includes("iphone") ||
+      lower.includes("android")
+    ) {
       return Smartphone;
     }
-    if (lower.includes('tablet') || lower.includes('ipad')) {
+    if (lower.includes("tablet") || lower.includes("ipad")) {
       return Tablet;
     }
     return Monitor;
@@ -123,13 +130,13 @@ export function RecentOpens({
 
   if (isLoading) {
     return (
-      <div className={cn('flex flex-col', className)}>
+      <div className={cn("flex flex-col", className)}>
         {showHeader && <RecentOpensHeader t={t} />}
         <div className="flex-1 flex items-center justify-center py-12">
           <motion.div
             className="w-8 h-8 border-2 border-brand-500/30 border-t-brand-500 rounded-full"
             animate={{ rotate: 360 }}
-            transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+            transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
           />
         </div>
       </div>
@@ -138,14 +145,16 @@ export function RecentOpens({
 
   return (
     <TooltipProvider delayDuration={200}>
-      <div className={cn('flex flex-col', className)}>
+      <div className={cn("flex flex-col", className)}>
         {showHeader && (
           <RecentOpensHeader
             t={t}
             onRefresh={() => fetchOpens(true)}
             isRefreshing={isRefreshing}
             notificationsEnabled={notificationsEnabled}
-            onToggleNotifications={() => setNotificationsEnabled(!notificationsEnabled)}
+            onToggleNotifications={() =>
+              setNotificationsEnabled(!notificationsEnabled)
+            }
           />
         )}
 
@@ -160,7 +169,9 @@ export function RecentOpens({
                     key={record.id}
                     record={record}
                     opens={recentOpens.filter((o) =>
-                      tracking.slice(0, index + 1).some((t) => t.id === record.id)
+                      tracking
+                        .slice(0, index + 1)
+                        .some((t) => t.id === record.id),
                     )}
                     isNew={newOpenIds.has(record.id)}
                     onViewConversation={onViewConversation}
@@ -178,7 +189,10 @@ export function RecentOpens({
 }
 
 // Translation function type
-type TranslationFn = (key: string, params?: Record<string, string | number>) => string;
+type TranslationFn = (
+  key: string,
+  params?: Record<string, string | number>,
+) => string;
 
 function RecentOpensHeader({
   t,
@@ -204,7 +218,9 @@ function RecentOpensHeader({
             transition={{ duration: 2, repeat: Infinity }}
           />
         </div>
-        <h3 className="text-sm font-semibold text-zinc-200">{t('inbox.recentOpens.title')}</h3>
+        <h3 className="text-sm font-semibold text-zinc-200">
+          {t("inbox.recentOpens.title")}
+        </h3>
       </div>
 
       <div className="flex items-center gap-1">
@@ -213,12 +229,16 @@ function RecentOpensHeader({
             <TooltipTrigger asChild>
               <button
                 onClick={onToggleNotifications}
-                aria-label={notificationsEnabled ? t('inbox.recentOpens.disableNotifications') : t('inbox.recentOpens.enableNotifications')}
-                className={cn(
-                  'p-1.5 rounded-md transition-colors',
+                aria-label={
                   notificationsEnabled
-                    ? 'text-brand-400 hover:bg-brand-500/10'
-                    : 'text-zinc-500 hover:bg-zinc-800/50'
+                    ? t("inbox.recentOpens.disableNotifications")
+                    : t("inbox.recentOpens.enableNotifications")
+                }
+                className={cn(
+                  "p-1.5 rounded-md transition-colors",
+                  notificationsEnabled
+                    ? "text-brand-400 hover:bg-brand-500/10"
+                    : "text-zinc-500 hover:bg-zinc-800/50",
                 )}
               >
                 {notificationsEnabled ? (
@@ -229,7 +249,9 @@ function RecentOpensHeader({
               </button>
             </TooltipTrigger>
             <TooltipContent>
-              {notificationsEnabled ? t('inbox.recentOpens.disableNotifications') : t('inbox.recentOpens.enableNotifications')}
+              {notificationsEnabled
+                ? t("inbox.recentOpens.disableNotifications")
+                : t("inbox.recentOpens.enableNotifications")}
             </TooltipContent>
           </Tooltip>
         )}
@@ -240,20 +262,20 @@ function RecentOpensHeader({
               <button
                 onClick={onRefresh}
                 disabled={isRefreshing}
-                aria-label={t('inbox.recentOpens.refresh')}
+                aria-label={t("inbox.recentOpens.refresh")}
                 className={cn(
-                  'p-1.5 rounded-md transition-colors',
-                  'text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800/50',
-                  'disabled:opacity-50'
+                  "p-1.5 rounded-md transition-colors",
+                  "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800/50",
+                  "disabled:opacity-50",
                 )}
               >
                 <RefreshCw
-                  className={cn('w-4 h-4', isRefreshing && 'animate-spin')}
+                  className={cn("w-4 h-4", isRefreshing && "animate-spin")}
                   aria-hidden="true"
                 />
               </button>
             </TooltipTrigger>
-            <TooltipContent>{t('inbox.recentOpens.refresh')}</TooltipContent>
+            <TooltipContent>{t("inbox.recentOpens.refresh")}</TooltipContent>
           </Tooltip>
         )}
       </div>
@@ -266,7 +288,9 @@ interface OpenItemProps {
   opens: EmailOpen[];
   isNew: boolean;
   onViewConversation?: (conversationId: string) => void;
-  getDeviceIcon: (device: string | null) => React.ComponentType<{ className?: string }>;
+  getDeviceIcon: (
+    device: string | null,
+  ) => React.ComponentType<{ className?: string }>;
   t: TranslationFn;
 }
 
@@ -286,10 +310,12 @@ function OpenItem({
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: 20 }}
       className={cn(
-        'relative px-4 py-3 hover:bg-zinc-800/30 transition-colors cursor-pointer group',
-        isNew && 'bg-brand-500/5'
+        "relative px-4 py-3 hover:bg-zinc-800/30 transition-colors cursor-pointer group",
+        isNew && "bg-brand-500/5",
       )}
-      onClick={() => record.conversationId && onViewConversation?.(record.conversationId)}
+      onClick={() =>
+        record.conversationId && onViewConversation?.(record.conversationId)
+      }
     >
       {/* New indicator */}
       {isNew && (
@@ -316,9 +342,9 @@ function OpenItem({
         <div className="relative flex-shrink-0">
           <div
             className={cn(
-              'w-10 h-10 rounded-lg flex items-center justify-center',
-              'bg-gradient-to-br from-brand-500/20 to-brand-600/10',
-              'border border-brand-500/20'
+              "w-10 h-10 rounded-lg flex items-center justify-center",
+              "bg-gradient-to-br from-brand-500/20 to-brand-600/10",
+              "border border-brand-500/20",
             )}
           >
             <span className="text-sm font-bold text-brand-400">
@@ -337,7 +363,7 @@ function OpenItem({
         {/* Content */}
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium text-zinc-200 truncate">
-            {record.subject || t('inbox.recentOpens.noSubject')}
+            {record.subject || t("inbox.recentOpens.noSubject")}
           </p>
           <p className="text-xs text-zinc-500 truncate mt-0.5">
             {record.preview}
@@ -349,8 +375,10 @@ function OpenItem({
               <Clock className="w-3 h-3" aria-hidden="true" />
               <span>
                 {record.lastOpenAt
-                  ? formatDistanceToNow(new Date(record.lastOpenAt), { addSuffix: true })
-                  : t('inbox.recentOpens.never')}
+                  ? formatDistanceToNow(new Date(record.lastOpenAt), {
+                      addSuffix: true,
+                    })
+                  : t("inbox.recentOpens.never")}
               </span>
             </div>
 
@@ -366,17 +394,19 @@ function OpenItem({
           <Tooltip>
             <TooltipTrigger asChild>
               <button
-                aria-label={t('inbox.recentOpens.viewConversation')}
+                aria-label={t("inbox.recentOpens.viewConversation")}
                 className={cn(
-                  'opacity-0 group-hover:opacity-100 p-1.5 rounded-md',
-                  'text-zinc-500 hover:text-zinc-300 hover:bg-zinc-700/50',
-                  'transition-all'
+                  "opacity-0 group-hover:opacity-100 p-1.5 rounded-md",
+                  "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-700/50",
+                  "transition-all",
                 )}
               >
                 <ExternalLink className="w-4 h-4" aria-hidden="true" />
               </button>
             </TooltipTrigger>
-            <TooltipContent>{t('inbox.recentOpens.viewConversation')}</TooltipContent>
+            <TooltipContent>
+              {t("inbox.recentOpens.viewConversation")}
+            </TooltipContent>
           </Tooltip>
         )}
       </div>
@@ -389,17 +419,17 @@ function EmptyState({ t }: { t: TranslationFn }) {
     <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
       <div
         className={cn(
-          'w-16 h-16 rounded-2xl flex items-center justify-center mb-4',
-          'bg-zinc-800/50 border border-zinc-700/50'
+          "w-16 h-16 rounded-2xl flex items-center justify-center mb-4",
+          "bg-zinc-800/50 border border-zinc-700/50",
         )}
       >
         <Eye className="w-7 h-7 text-zinc-600" aria-hidden="true" />
       </div>
       <h4 className="text-sm font-medium text-zinc-400 mb-1">
-        {t('inbox.recentOpens.emptyTitle')}
+        {t("inbox.recentOpens.emptyTitle")}
       </h4>
       <p className="text-xs text-zinc-600 max-w-[200px]">
-        {t('inbox.recentOpens.emptyDescription')}
+        {t("inbox.recentOpens.emptyDescription")}
       </p>
     </div>
   );
@@ -416,19 +446,19 @@ export function useRecentOpens(options?: {
 
   const fetchOpens = useCallback(async () => {
     try {
-      const res = await fetch('/api/tracking?limit=10');
+      const res = await fetch("/api/tracking?limit=10");
       if (res.ok) {
         const data = await res.json();
         const newOpens = (data.recentOpens || []).filter(
           (o: EmailOpen) =>
             new Date(o.openedAt) > lastFetch &&
-            !latestOpens.some((lo) => lo.id === o.id)
+            !latestOpens.some((lo) => lo.id === o.id),
         );
 
         if (newOpens.length > 0 && options?.onNewOpen) {
           newOpens.forEach((open: EmailOpen) => {
             const record = (data.tracking || []).find(
-              (t: TrackingRecord) => t.messageId === open.trackingId
+              (t: TrackingRecord) => t.messageId === open.trackingId,
             );
             if (record) {
               options.onNewOpen?.(open, record);
@@ -441,7 +471,7 @@ export function useRecentOpens(options?: {
         setLastFetch(new Date());
       }
     } catch (error) {
-      console.error('Failed to fetch opens:', error);
+      console.error("Failed to fetch opens:", error);
     }
   }, [lastFetch, latestOpens, options]);
 

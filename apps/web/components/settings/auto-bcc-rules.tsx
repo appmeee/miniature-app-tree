@@ -1,21 +1,27 @@
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { toast } from 'sonner';
-import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Switch } from '@/components/ui/switch';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useState, useEffect, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
+} from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -23,7 +29,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
+} from "@/components/ui/dialog";
 import {
   CuteMailIcon,
   CutePlusIcon,
@@ -32,15 +38,21 @@ import {
   CuteLoaderIcon,
   CuteXIcon,
   CuteCheckIcon,
-} from '@/components/icons/cute-icons';
+} from "@/components/icons/cute-icons";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
 // ═══════════════════════════════════════════════════════════════════════════
 
-type ConditionType = 'domain' | 'keyword' | 'label';
-type ConditionField = 'to' | 'cc' | 'subject' | 'from';
-type ConditionOperator = 'contains' | 'equals' | 'starts_with' | 'ends_with' | 'matches' | 'not_contains';
+type ConditionType = "domain" | "keyword" | "label";
+type ConditionField = "to" | "cc" | "subject" | "from";
+type ConditionOperator =
+  | "contains"
+  | "equals"
+  | "starts_with"
+  | "ends_with"
+  | "matches"
+  | "not_contains";
 
 interface AutoBccCondition {
   type: ConditionType;
@@ -70,37 +82,53 @@ interface RuleFormData {
 // CONSTANTS
 // ═══════════════════════════════════════════════════════════════════════════
 
-const CONDITION_TYPES: { value: ConditionType; label: string; description: string }[] = [
-  { value: 'domain', label: 'Domain Match', description: 'Match recipient email domain' },
-  { value: 'keyword', label: 'Keyword', description: 'Match text in subject or addresses' },
-  { value: 'label', label: 'Contact Label', description: 'Match contacts with specific label' },
+const CONDITION_TYPES: {
+  value: ConditionType;
+  label: string;
+  description: string;
+}[] = [
+  {
+    value: "domain",
+    label: "Domain Match",
+    description: "Match recipient email domain",
+  },
+  {
+    value: "keyword",
+    label: "Keyword",
+    description: "Match text in subject or addresses",
+  },
+  {
+    value: "label",
+    label: "Contact Label",
+    description: "Match contacts with specific label",
+  },
 ];
 
 const CONDITION_FIELDS: { value: ConditionField; label: string }[] = [
-  { value: 'to', label: 'To' },
-  { value: 'cc', label: 'CC' },
-  { value: 'subject', label: 'Subject' },
-  { value: 'from', label: 'From' },
+  { value: "to", label: "To" },
+  { value: "cc", label: "CC" },
+  { value: "subject", label: "Subject" },
+  { value: "from", label: "From" },
 ];
 
 const CONDITION_OPERATORS: { value: ConditionOperator; label: string }[] = [
-  { value: 'contains', label: 'Contains' },
-  { value: 'equals', label: 'Equals' },
-  { value: 'starts_with', label: 'Starts with' },
-  { value: 'ends_with', label: 'Ends with' },
-  { value: 'matches', label: 'Matches (regex)' },
-  { value: 'not_contains', label: 'Does not contain' },
+  { value: "contains", label: "Contains" },
+  { value: "equals", label: "Equals" },
+  { value: "starts_with", label: "Starts with" },
+  { value: "ends_with", label: "Ends with" },
+  { value: "matches", label: "Matches (regex)" },
+  { value: "not_contains", label: "Does not contain" },
 ];
 
 const EMPTY_CONDITION: AutoBccCondition = {
-  type: 'domain',
-  operator: 'contains',
-  value: '',
+  type: "domain",
+  operator: "contains",
+  value: "",
 };
 
 const EMPTY_FORM: RuleFormData = {
-  name: '',
-  bccAddresses: [''],
+  name: "",
+  bccAddresses: [""],
   conditions: [],
   enabled: true,
 };
@@ -148,9 +176,9 @@ function ConditionBuilder({
         </Select>
 
         {/* Field (only for keyword type) */}
-        {condition.type === 'keyword' && (
+        {condition.type === "keyword" && (
           <Select
-            value={condition.field || 'subject'}
+            value={condition.field || "subject"}
             onValueChange={(value: ConditionField) =>
               onChange(index, { ...condition, field: value })
             }
@@ -188,17 +216,23 @@ function ConditionBuilder({
         </Select>
 
         {/* Value */}
-        <div className={cn(condition.type === 'keyword' ? 'sm:col-span-3' : 'sm:col-span-2')}>
+        <div
+          className={cn(
+            condition.type === "keyword" ? "sm:col-span-3" : "sm:col-span-2",
+          )}
+        >
           <Input
             placeholder={
-              condition.type === 'domain'
-                ? 'e.g., example.com'
-                : condition.type === 'keyword'
-                  ? 'e.g., proposal, contract'
-                  : 'e.g., VIP, Client'
+              condition.type === "domain"
+                ? "e.g., example.com"
+                : condition.type === "keyword"
+                  ? "e.g., proposal, contract"
+                  : "e.g., VIP, Client"
             }
             value={condition.value}
-            onChange={(e) => onChange(index, { ...condition, value: e.target.value })}
+            onChange={(e) =>
+              onChange(index, { ...condition, value: e.target.value })
+            }
             className="bg-background"
           />
         </div>
@@ -235,37 +269,38 @@ function RuleFormDialog({
   isSaving: boolean;
 }) {
   const [formData, setFormData] = useState<RuleFormData>(EMPTY_FORM);
-  const [newBccEmail, setNewBccEmail] = useState('');
+  const [newBccEmail, setNewBccEmail] = useState("");
 
   useEffect(() => {
     if (editingRule) {
       setFormData({
         name: editingRule.name,
-        bccAddresses: editingRule.bccAddresses.length > 0 ? editingRule.bccAddresses : [''],
+        bccAddresses:
+          editingRule.bccAddresses.length > 0 ? editingRule.bccAddresses : [""],
         conditions: editingRule.conditions,
         enabled: editingRule.enabled,
       });
     } else {
       setFormData(EMPTY_FORM);
     }
-    setNewBccEmail('');
+    setNewBccEmail("");
   }, [editingRule, open]);
 
   const handleAddBccEmail = () => {
     const email = newBccEmail.trim().toLowerCase();
-    if (!email || !email.includes('@')) {
-      toast.error('Please enter a valid email address');
+    if (!email || !email.includes("@")) {
+      toast.error("Please enter a valid email address");
       return;
     }
     if (formData.bccAddresses.includes(email)) {
-      toast.error('Email already added');
+      toast.error("Email already added");
       return;
     }
     setFormData({
       ...formData,
-      bccAddresses: [...formData.bccAddresses.filter(e => e), email],
+      bccAddresses: [...formData.bccAddresses.filter((e) => e), email],
     });
-    setNewBccEmail('');
+    setNewBccEmail("");
   };
 
   const handleRemoveBccEmail = (email: string) => {
@@ -282,7 +317,10 @@ function RuleFormDialog({
     });
   };
 
-  const handleUpdateCondition = (index: number, condition: AutoBccCondition) => {
+  const handleUpdateCondition = (
+    index: number,
+    condition: AutoBccCondition,
+  ) => {
     const newConditions = [...formData.conditions];
     newConditions[index] = condition;
     setFormData({ ...formData, conditions: newConditions });
@@ -297,20 +335,22 @@ function RuleFormDialog({
 
   const handleSubmit = async () => {
     if (!formData.name.trim()) {
-      toast.error('Please enter a rule name');
+      toast.error("Please enter a rule name");
       return;
     }
 
-    const validEmails = formData.bccAddresses.filter((e) => e && e.includes('@'));
+    const validEmails = formData.bccAddresses.filter(
+      (e) => e && e.includes("@"),
+    );
     if (validEmails.length === 0) {
-      toast.error('Please add at least one BCC email address');
+      toast.error("Please add at least one BCC email address");
       return;
     }
 
     // Validate conditions
     for (const condition of formData.conditions) {
       if (!condition.value.trim()) {
-        toast.error('Please fill in all condition values');
+        toast.error("Please fill in all condition values");
         return;
       }
     }
@@ -325,11 +365,13 @@ function RuleFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[600px] max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{editingRule ? 'Edit Rule' : 'Create Auto-BCC Rule'}</DialogTitle>
+          <DialogTitle>
+            {editingRule ? "Edit Rule" : "Create Auto-BCC Rule"}
+          </DialogTitle>
           <DialogDescription>
             {editingRule
-              ? 'Update the rule settings below.'
-              : 'Create a rule to automatically BCC emails based on conditions.'}
+              ? "Update the rule settings below."
+              : "Create a rule to automatically BCC emails based on conditions."}
           </DialogDescription>
         </DialogHeader>
 
@@ -340,7 +382,9 @@ function RuleFormDialog({
             <Input
               placeholder="e.g., CRM Integration"
               value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, name: e.target.value })
+              }
             />
           </div>
 
@@ -353,26 +397,34 @@ function RuleFormDialog({
                 placeholder="email@example.com"
                 value={newBccEmail}
                 onChange={(e) => setNewBccEmail(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddBccEmail())}
+                onKeyDown={(e) =>
+                  e.key === "Enter" && (e.preventDefault(), handleAddBccEmail())
+                }
               />
-              <Button type="button" variant="secondary" onClick={handleAddBccEmail}>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={handleAddBccEmail}
+              >
                 <CutePlusIcon className="h-4 w-4" />
               </Button>
             </div>
-            {formData.bccAddresses.filter(e => e).length > 0 && (
+            {formData.bccAddresses.filter((e) => e).length > 0 && (
               <div className="flex flex-wrap gap-2 mt-2">
-                {formData.bccAddresses.filter(e => e).map((email) => (
-                  <Badge key={email} variant="secondary" className="gap-1">
-                    {email}
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveBccEmail(email)}
-                      className="ml-1 hover:text-destructive"
-                    >
-                      <CuteXIcon className="h-3 w-3" />
-                    </button>
-                  </Badge>
-                ))}
+                {formData.bccAddresses
+                  .filter((e) => e)
+                  .map((email) => (
+                    <Badge key={email} variant="secondary" className="gap-1">
+                      {email}
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveBccEmail(email)}
+                        className="ml-1 hover:text-destructive"
+                      >
+                        <CuteXIcon className="h-3 w-3" />
+                      </button>
+                    </Badge>
+                  ))}
               </div>
             )}
           </div>
@@ -380,7 +432,9 @@ function RuleFormDialog({
           {/* Conditions */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <label className="text-sm font-medium">Conditions (Optional)</label>
+              <label className="text-sm font-medium">
+                Conditions (Optional)
+              </label>
               <Button
                 type="button"
                 variant="ghost"
@@ -430,13 +484,19 @@ function RuleFormDialog({
             </div>
             <Switch
               checked={formData.enabled}
-              onCheckedChange={(enabled) => setFormData({ ...formData, enabled })}
+              onCheckedChange={(enabled) =>
+                setFormData({ ...formData, enabled })
+              }
             />
           </div>
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>
+          <Button
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={isSaving}
+          >
             Cancel
           </Button>
           <Button onClick={handleSubmit} disabled={isSaving}>
@@ -448,7 +508,7 @@ function RuleFormDialog({
             ) : (
               <>
                 <CuteCheckIcon className="h-4 w-4 mr-2" />
-                {editingRule ? 'Update Rule' : 'Create Rule'}
+                {editingRule ? "Update Rule" : "Create Rule"}
               </>
             )}
           </Button>
@@ -476,9 +536,15 @@ function RuleCard({
   isUpdating: boolean;
 }) {
   const formatCondition = (condition: AutoBccCondition): string => {
-    const type = CONDITION_TYPES.find(t => t.value === condition.type)?.label || condition.type;
-    const operator = CONDITION_OPERATORS.find(o => o.value === condition.operator)?.label || condition.operator;
-    const field = condition.field ? ` (${CONDITION_FIELDS.find(f => f.value === condition.field)?.label})` : '';
+    const type =
+      CONDITION_TYPES.find((t) => t.value === condition.type)?.label ||
+      condition.type;
+    const operator =
+      CONDITION_OPERATORS.find((o) => o.value === condition.operator)?.label ||
+      condition.operator;
+    const field = condition.field
+      ? ` (${CONDITION_FIELDS.find((f) => f.value === condition.field)?.label})`
+      : "";
     return `${type}${field} ${operator.toLowerCase()} "${condition.value}"`;
   };
 
@@ -492,7 +558,7 @@ function RuleCard({
               {rule.name}
             </CardTitle>
             <CardDescription className="text-xs">
-              BCC to: {rule.bccAddresses.join(', ')}
+              BCC to: {rule.bccAddresses.join(", ")}
             </CardDescription>
           </div>
           <Switch
@@ -506,7 +572,9 @@ function RuleCard({
         {/* Conditions */}
         {rule.conditions.length > 0 ? (
           <div className="space-y-1 mb-3">
-            <p className="text-xs text-muted-foreground font-medium">Conditions:</p>
+            <p className="text-xs text-muted-foreground font-medium">
+              Conditions:
+            </p>
             <div className="flex flex-wrap gap-1">
               {rule.conditions.map((condition, index) => (
                 <Badge key={index} variant="outline" className="text-xs">
@@ -563,13 +631,13 @@ export function AutoBccRules() {
   // Fetch rules
   const fetchRules = useCallback(async () => {
     try {
-      const response = await fetch('/api/settings/auto-bcc');
-      if (!response.ok) throw new Error('Failed to fetch rules');
+      const response = await fetch("/api/settings/auto-bcc");
+      if (!response.ok) throw new Error("Failed to fetch rules");
       const data = await response.json();
       setRules(data.rules || []);
     } catch (error) {
-      console.error('Failed to fetch auto-BCC rules:', error);
-      toast.error('Failed to load rules');
+      console.error("Failed to fetch auto-BCC rules:", error);
+      toast.error("Failed to load rules");
     } finally {
       setIsLoading(false);
     }
@@ -585,26 +653,28 @@ export function AutoBccRules() {
     try {
       const url = editingRule
         ? `/api/settings/auto-bcc/${editingRule.id}`
-        : '/api/settings/auto-bcc';
+        : "/api/settings/auto-bcc";
 
       const response = await fetch(url, {
-        method: editingRule ? 'PATCH' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: editingRule ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.error || 'Failed to save rule');
+        throw new Error(error.error || "Failed to save rule");
       }
 
-      toast.success(editingRule ? 'Rule updated' : 'Rule created');
+      toast.success(editingRule ? "Rule updated" : "Rule created");
       setDialogOpen(false);
       setEditingRule(null);
       fetchRules();
     } catch (error) {
-      console.error('Failed to save rule:', error);
-      toast.error(error instanceof Error ? error.message : 'Failed to save rule');
+      console.error("Failed to save rule:", error);
+      toast.error(
+        error instanceof Error ? error.message : "Failed to save rule",
+      );
     } finally {
       setIsSaving(false);
     }
@@ -615,18 +685,18 @@ export function AutoBccRules() {
     setIsUpdating(true);
     try {
       const response = await fetch(`/api/settings/auto-bcc/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ enabled }),
       });
 
-      if (!response.ok) throw new Error('Failed to update rule');
+      if (!response.ok) throw new Error("Failed to update rule");
 
       setRules(rules.map((r) => (r.id === id ? { ...r, enabled } : r)));
-      toast.success(enabled ? 'Rule enabled' : 'Rule disabled');
+      toast.success(enabled ? "Rule enabled" : "Rule disabled");
     } catch (error) {
-      console.error('Failed to toggle rule:', error);
-      toast.error('Failed to update rule');
+      console.error("Failed to toggle rule:", error);
+      toast.error("Failed to update rule");
     } finally {
       setIsUpdating(false);
     }
@@ -637,16 +707,16 @@ export function AutoBccRules() {
     setIsUpdating(true);
     try {
       const response = await fetch(`/api/settings/auto-bcc/${id}`, {
-        method: 'DELETE',
+        method: "DELETE",
       });
 
-      if (!response.ok) throw new Error('Failed to delete rule');
+      if (!response.ok) throw new Error("Failed to delete rule");
 
       setRules(rules.filter((r) => r.id !== id));
-      toast.success('Rule deleted');
+      toast.success("Rule deleted");
     } catch (error) {
-      console.error('Failed to delete rule:', error);
-      toast.error('Failed to delete rule');
+      console.error("Failed to delete rule:", error);
+      toast.error("Failed to delete rule");
     } finally {
       setIsUpdating(false);
       setDeleteConfirmId(null);
@@ -680,7 +750,8 @@ export function AutoBccRules() {
         <div>
           <h3 className="text-lg font-medium">Auto-BCC Rules</h3>
           <p className="text-sm text-muted-foreground">
-            Automatically BCC outgoing emails to CRM, compliance, or team members
+            Automatically BCC outgoing emails to CRM, compliance, or team
+            members
           </p>
         </div>
         <Button onClick={handleCreateRule}>
@@ -696,8 +767,8 @@ export function AutoBccRules() {
             <CuteMailIcon className="h-12 w-12 text-muted-foreground/50 mb-4" />
             <h4 className="text-lg font-medium mb-2">No Auto-BCC Rules</h4>
             <p className="text-sm text-muted-foreground mb-4 max-w-md">
-              Create rules to automatically BCC outgoing emails based on recipient domain,
-              subject keywords, or contact labels.
+              Create rules to automatically BCC outgoing emails based on
+              recipient domain, subject keywords, or contact labels.
             </p>
             <Button onClick={handleCreateRule}>
               <CutePlusIcon className="h-4 w-4 mr-2" />
@@ -730,12 +801,16 @@ export function AutoBccRules() {
       />
 
       {/* Delete Confirmation Dialog */}
-      <Dialog open={!!deleteConfirmId} onOpenChange={() => setDeleteConfirmId(null)}>
+      <Dialog
+        open={!!deleteConfirmId}
+        onOpenChange={() => setDeleteConfirmId(null)}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Delete Rule</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete this rule? This action cannot be undone.
+              Are you sure you want to delete this rule? This action cannot be
+              undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -744,7 +819,9 @@ export function AutoBccRules() {
             </Button>
             <Button
               variant="destructive"
-              onClick={() => deleteConfirmId && handleDeleteRule(deleteConfirmId)}
+              onClick={() =>
+                deleteConfirmId && handleDeleteRule(deleteConfirmId)
+              }
               disabled={isUpdating}
             >
               {isUpdating ? (
@@ -753,7 +830,7 @@ export function AutoBccRules() {
                   Deleting...
                 </>
               ) : (
-                'Delete'
+                "Delete"
               )}
             </Button>
           </DialogFooter>

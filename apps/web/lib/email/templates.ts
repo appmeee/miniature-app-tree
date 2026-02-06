@@ -4,8 +4,8 @@
 // This file contains server-only database operations.
 // For client-safe utilities, import from './templates.shared'
 
-import { prisma } from '@/lib/db/prisma';
-import { z } from 'zod';
+import { prisma } from "@/lib/db/prisma";
+import { z } from "zod";
 
 // Re-export all client-safe types and functions
 export {
@@ -21,7 +21,7 @@ export {
   applyTemplate,
   getMissingVariables,
   DEFAULT_TEMPLATES,
-} from './templates.shared';
+} from "./templates.shared";
 
 // Import for local use
 import {
@@ -31,7 +31,7 @@ import {
   listTemplatesSchema,
   extractAllVariables,
   DEFAULT_TEMPLATES,
-} from './templates.shared';
+} from "./templates.shared";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // CRUD OPERATIONS (SERVER-ONLY)
@@ -42,7 +42,7 @@ import {
  */
 export async function createTemplate(
   userId: string,
-  data: z.infer<typeof createTemplateSchema>
+  data: z.infer<typeof createTemplateSchema>,
 ): Promise<EmailTemplate> {
   const variables = extractAllVariables(data.subject, data.body);
 
@@ -65,7 +65,7 @@ export async function createTemplate(
  */
 export async function getTemplate(
   userId: string,
-  templateId: string
+  templateId: string,
 ): Promise<EmailTemplate | null> {
   const template = await prisma.emailTemplate.findFirst({
     where: {
@@ -82,8 +82,12 @@ export async function getTemplate(
  */
 export async function listTemplates(
   userId: string,
-  options: Partial<z.infer<typeof listTemplatesSchema>> = {}
-): Promise<{ templates: EmailTemplate[]; total: number; categories: string[] }> {
+  options: Partial<z.infer<typeof listTemplatesSchema>> = {},
+): Promise<{
+  templates: EmailTemplate[];
+  total: number;
+  categories: string[];
+}> {
   const { search, category, limit = 50, offset = 0 } = options;
 
   // Build where clause
@@ -95,9 +99,9 @@ export async function listTemplates(
 
   if (search) {
     where.OR = [
-      { name: { contains: search, mode: 'insensitive' } },
-      { subject: { contains: search, mode: 'insensitive' } },
-      { body: { contains: search, mode: 'insensitive' } },
+      { name: { contains: search, mode: "insensitive" } },
+      { subject: { contains: search, mode: "insensitive" } },
+      { body: { contains: search, mode: "insensitive" } },
     ];
   }
 
@@ -105,7 +109,7 @@ export async function listTemplates(
   const [templates, total, allTemplates] = await Promise.all([
     prisma.emailTemplate.findMany({
       where,
-      orderBy: [{ updatedAt: 'desc' }],
+      orderBy: [{ updatedAt: "desc" }],
       skip: offset,
       take: limit,
     }),
@@ -114,7 +118,7 @@ export async function listTemplates(
     prisma.emailTemplate.findMany({
       where: { userId },
       select: { category: true },
-      distinct: ['category'],
+      distinct: ["category"],
     }),
   ]);
 
@@ -132,7 +136,7 @@ export async function listTemplates(
 export async function updateTemplate(
   userId: string,
   templateId: string,
-  data: z.infer<typeof updateTemplateSchema>
+  data: z.infer<typeof updateTemplateSchema>,
 ): Promise<EmailTemplate | null> {
   // First verify ownership
   const existing = await prisma.emailTemplate.findFirst({
@@ -164,7 +168,7 @@ export async function updateTemplate(
  */
 export async function deleteTemplate(
   userId: string,
-  templateId: string
+  templateId: string,
 ): Promise<boolean> {
   // Verify ownership first
   const existing = await prisma.emailTemplate.findFirst({
@@ -187,7 +191,7 @@ export async function deleteTemplate(
  */
 export async function duplicateTemplate(
   userId: string,
-  templateId: string
+  templateId: string,
 ): Promise<EmailTemplate | null> {
   const original = await getTemplate(userId, templateId);
 
@@ -206,7 +210,9 @@ export async function duplicateTemplate(
 /**
  * Initialize default templates for a new user
  */
-export async function initializeDefaultTemplates(userId: string): Promise<void> {
+export async function initializeDefaultTemplates(
+  userId: string,
+): Promise<void> {
   const existing = await prisma.emailTemplate.count({ where: { userId } });
 
   if (existing > 0) {

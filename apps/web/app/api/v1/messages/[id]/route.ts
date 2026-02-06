@@ -6,8 +6,8 @@
  * Authentication: API Key (X-API-Key header)
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/db/prisma';
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/db/prisma";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -19,32 +19,32 @@ interface RouteContext {
  */
 export async function GET(
   request: NextRequest,
-  routeContext: RouteContext
+  routeContext: RouteContext,
 ): Promise<NextResponse> {
   // Manually apply withApiKey logic since we need route params
-  const apiKey = request.headers.get('x-api-key');
+  const apiKey = request.headers.get("x-api-key");
 
   if (!apiKey) {
     return NextResponse.json(
-      { error: 'Missing API key. Include X-API-Key header.' },
-      { status: 401 }
+      { error: "Missing API key. Include X-API-Key header." },
+      { status: 401 },
     );
   }
 
-  const { validateApiKey, hasScopes } = await import('@/lib/api/api-keys');
+  const { validateApiKey, hasScopes } = await import("@/lib/api/api-keys");
   const keyData = await validateApiKey(apiKey);
 
   if (!keyData) {
     return NextResponse.json(
-      { error: 'Invalid or expired API key' },
-      { status: 401 }
+      { error: "Invalid or expired API key" },
+      { status: 401 },
     );
   }
 
-  if (!hasScopes(keyData.scopes, ['messages:read'])) {
+  if (!hasScopes(keyData.scopes, ["messages:read"])) {
     return NextResponse.json(
-      { error: 'Insufficient permissions. Missing scope: messages:read' },
-      { status: 403 }
+      { error: "Insufficient permissions. Missing scope: messages:read" },
+      { status: 403 },
     );
   }
 
@@ -80,18 +80,15 @@ export async function GET(
     });
 
     if (!message) {
-      return NextResponse.json(
-        { error: 'Message not found' },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "Message not found" }, { status: 404 });
     }
 
     return NextResponse.json({ data: message });
   } catch (error) {
-    console.error('[API v1] Get message error:', error);
+    console.error("[API v1] Get message error:", error);
     return NextResponse.json(
-      { error: 'Failed to fetch message' },
-      { status: 500 }
+      { error: "Failed to fetch message" },
+      { status: 500 },
     );
   }
 }

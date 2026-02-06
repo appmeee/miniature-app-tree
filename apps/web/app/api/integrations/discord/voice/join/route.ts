@@ -1,8 +1,8 @@
-import { NextResponse } from 'next/server';
-import { auth } from '@/auth';
-import { prisma } from '@/lib/db/prisma';
-import { ChannelType } from '@prisma/client';
-import { z } from 'zod';
+import { NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { ChannelType } from "@prisma/client";
+import { z } from "zod";
 
 const joinSchema = z.object({
   guildId: z.string().min(1),
@@ -36,7 +36,10 @@ export async function POST(request: Request) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401 },
+      );
     }
 
     // Parse and validate request body
@@ -45,8 +48,11 @@ export async function POST(request: Request) {
 
     if (!result.success) {
       return NextResponse.json(
-        { success: false, error: 'Invalid request: guildId and channelId required' },
-        { status: 400 }
+        {
+          success: false,
+          error: "Invalid request: guildId and channelId required",
+        },
+        { status: 400 },
       );
     }
 
@@ -55,10 +61,10 @@ export async function POST(request: Request) {
     // Get voice server URL from environment
     const voiceServerUrl = process.env.VOICE_SERVER_URL;
     if (!voiceServerUrl) {
-      console.error('[Voice Join] VOICE_SERVER_URL not configured');
+      console.error("[Voice Join] VOICE_SERVER_URL not configured");
       return NextResponse.json(
-        { success: false, error: 'Voice server not configured' },
-        { status: 503 }
+        { success: false, error: "Voice server not configured" },
+        { status: 503 },
       );
     }
 
@@ -77,9 +83,9 @@ export async function POST(request: Request) {
 
     // Forward request to voice server with Matrix MXID for token lookup
     const voiceResponse = await fetch(`${voiceServerUrl}/api/voice/join`, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
       },
       body: JSON.stringify({
         userId: session.user.id,
@@ -94,8 +100,11 @@ export async function POST(request: Request) {
 
     if (!voiceResponse.ok || !voiceData.success) {
       return NextResponse.json(
-        { success: false, error: voiceData.error || 'Failed to join voice channel' },
-        { status: voiceResponse.status || 500 }
+        {
+          success: false,
+          error: voiceData.error || "Failed to join voice channel",
+        },
+        { status: voiceResponse.status || 500 },
       );
     }
 
@@ -104,13 +113,13 @@ export async function POST(request: Request) {
       success: true,
       sessionId: voiceData.sessionId,
       livekit: voiceData.livekit,
-      connectionType: voiceData.connectionType || 'bot',
+      connectionType: voiceData.connectionType || "bot",
     });
   } catch (error) {
-    console.error('[Voice Join] Error:', error);
+    console.error("[Voice Join] Error:", error);
     return NextResponse.json(
-      { success: false, error: 'Failed to join voice channel' },
-      { status: 500 }
+      { success: false, error: "Failed to join voice channel" },
+      { status: 500 },
     );
   }
 }

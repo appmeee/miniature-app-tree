@@ -1,11 +1,11 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import Link from 'next/link';
-import { motion } from 'framer-motion';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { useState } from "react";
+import Link from "next/link";
+import { motion } from "framer-motion";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   CuteCrownIcon,
   CuteBuilding2Icon,
@@ -15,32 +15,32 @@ import {
   CuteLoaderIcon,
   CuteMailIcon,
   CuteMessageSquareIcon,
-} from '@/components/icons/cute-icons';
-import { AppLogo } from '@/components/icons/app-logo';
+} from "@/components/icons/cute-icons";
+import { AppLogo } from "@/components/icons/app-logo";
 
 const teamSizes = [
-  { value: '1-10', label: '1-10' },
-  { value: '11-50', label: '11-50' },
-  { value: '51-200', label: '51-200' },
-  { value: '201-500', label: '201-500' },
-  { value: '500+', label: '500+' },
+  { value: "1-10", label: "1-10" },
+  { value: "11-50", label: "11-50" },
+  { value: "51-200", label: "51-200" },
+  { value: "201-500", label: "201-500" },
+  { value: "500+", label: "500+" },
 ];
 
 const interests = [
-  { value: 'enterprise', label: 'Enterprise Plan', icon: CuteCrownIcon },
-  { value: 'business', label: 'Business Plan', icon: CuteBuilding2Icon },
-  { value: 'demo', label: 'Request a Demo', icon: CuteMessageSquareIcon },
-  { value: 'partnership', label: 'Partnership', icon: CuteUsersIcon },
+  { value: "enterprise", label: "Enterprise Plan", icon: CuteCrownIcon },
+  { value: "business", label: "Business Plan", icon: CuteBuilding2Icon },
+  { value: "demo", label: "Request a Demo", icon: CuteMessageSquareIcon },
+  { value: "partnership", label: "Partnership", icon: CuteUsersIcon },
 ];
 
 export default function ContactPage() {
   const [formState, setFormState] = useState({
-    name: '',
-    email: '',
-    company: '',
-    teamSize: '',
-    interest: 'enterprise',
-    message: '',
+    name: "",
+    email: "",
+    company: "",
+    teamSize: "",
+    interest: "enterprise",
+    message: "",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -52,21 +52,21 @@ export default function ContactPage() {
     setError(null);
 
     try {
-      const response = await fetch('/api/contact-sales', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch("/api/contact-sales", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formState),
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || 'Something went wrong');
+        throw new Error(data.error || "Something went wrong");
       }
 
       setIsSubmitted(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
+      setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
       setIsSubmitting(false);
     }
@@ -85,7 +85,10 @@ export default function ContactPage() {
               </span>
             </Link>
             <Link href="/pricing">
-              <Button variant="ghost" className="text-slate-600 dark:text-slate-300">
+              <Button
+                variant="ghost"
+                className="text-slate-600 dark:text-slate-300"
+              >
                 <CuteArrowLeftIcon className="w-4 h-4 mr-2" />
                 Back to Pricing
               </Button>
@@ -107,14 +110,12 @@ export default function ContactPage() {
               </div>
               <h1 className="text-3xl font-bold mb-4">Message Sent!</h1>
               <p className="text-slate-600 dark:text-slate-400 mb-8 max-w-md mx-auto">
-                Thanks for reaching out. Our sales team will get back to you within 1 business day.
-                We've sent a confirmation to your email.
+                Thanks for reaching out. Our sales team will get back to you
+                within 1 business day. We've sent a confirmation to your email.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <Link href="/pricing">
-                  <Button variant="outline">
-                    View Pricing
-                  </Button>
+                  <Button variant="outline">View Pricing</Button>
                 </Link>
                 <Link href="/auth/signup">
                   <Button className="bg-teal-600 hover:bg-teal-500 text-white">
@@ -138,7 +139,8 @@ export default function ContactPage() {
                 </div>
                 <h1 className="text-4xl font-bold mb-4">Let's talk</h1>
                 <p className="text-lg text-slate-600 dark:text-slate-400">
-                  Tell us about your needs and we'll find the right solution for your team.
+                  Tell us about your needs and we'll find the right solution for
+                  your team.
                 </p>
               </motion.div>
 
@@ -159,23 +161,29 @@ export default function ContactPage() {
                       <button
                         key={item.value}
                         type="button"
-                        onClick={() => setFormState({ ...formState, interest: item.value })}
+                        onClick={() =>
+                          setFormState({ ...formState, interest: item.value })
+                        }
                         className={`p-4 rounded-xl border text-left transition-all ${
                           formState.interest === item.value
-                            ? 'border-teal-500 bg-teal-500/10 dark:bg-teal-500/20'
-                            : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
+                            ? "border-teal-500 bg-teal-500/10 dark:bg-teal-500/20"
+                            : "border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600"
                         }`}
                       >
-                        <item.icon className={`w-5 h-5 mb-2 ${
-                          formState.interest === item.value
-                            ? 'text-teal-600 dark:text-teal-400'
-                            : 'text-slate-400'
-                        }`} />
-                        <div className={`text-sm font-medium ${
-                          formState.interest === item.value
-                            ? 'text-teal-700 dark:text-teal-300'
-                            : 'text-slate-700 dark:text-slate-300'
-                        }`}>
+                        <item.icon
+                          className={`w-5 h-5 mb-2 ${
+                            formState.interest === item.value
+                              ? "text-teal-600 dark:text-teal-400"
+                              : "text-slate-400"
+                          }`}
+                        />
+                        <div
+                          className={`text-sm font-medium ${
+                            formState.interest === item.value
+                              ? "text-teal-700 dark:text-teal-300"
+                              : "text-slate-700 dark:text-slate-300"
+                          }`}
+                        >
                           {item.label}
                         </div>
                       </button>
@@ -190,7 +198,9 @@ export default function ContactPage() {
                     <Input
                       id="name"
                       value={formState.name}
-                      onChange={(e) => setFormState({ ...formState, name: e.target.value })}
+                      onChange={(e) =>
+                        setFormState({ ...formState, name: e.target.value })
+                      }
                       placeholder="John Doe"
                       required
                       className="bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700"
@@ -202,7 +212,9 @@ export default function ContactPage() {
                       id="email"
                       type="email"
                       value={formState.email}
-                      onChange={(e) => setFormState({ ...formState, email: e.target.value })}
+                      onChange={(e) =>
+                        setFormState({ ...formState, email: e.target.value })
+                      }
                       placeholder="john@company.com"
                       required
                       className="bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700"
@@ -217,7 +229,9 @@ export default function ContactPage() {
                     <Input
                       id="company"
                       value={formState.company}
-                      onChange={(e) => setFormState({ ...formState, company: e.target.value })}
+                      onChange={(e) =>
+                        setFormState({ ...formState, company: e.target.value })
+                      }
                       placeholder="Acme Inc."
                       className="bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700"
                     />
@@ -229,11 +243,13 @@ export default function ContactPage() {
                         <button
                           key={size.value}
                           type="button"
-                          onClick={() => setFormState({ ...formState, teamSize: size.value })}
+                          onClick={() =>
+                            setFormState({ ...formState, teamSize: size.value })
+                          }
                           className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
                             formState.teamSize === size.value
-                              ? 'bg-teal-500 text-white'
-                              : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                              ? "bg-teal-500 text-white"
+                              : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 hover:border-slate-300"
                           }`}
                         >
                           {size.label}
@@ -249,7 +265,9 @@ export default function ContactPage() {
                   <textarea
                     id="message"
                     value={formState.message}
-                    onChange={(e) => setFormState({ ...formState, message: e.target.value })}
+                    onChange={(e) =>
+                      setFormState({ ...formState, message: e.target.value })
+                    }
                     placeholder="Tell us about your messaging needs, team size, or any questions you have..."
                     rows={4}
                     className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent resize-none"
@@ -301,13 +319,22 @@ export default function ContactPage() {
             </span>
           </div>
           <div className="flex gap-6 text-sm text-slate-500">
-            <Link href="/privacy" className="hover:text-slate-900 dark:hover:text-white transition-colors">
+            <Link
+              href="/privacy"
+              className="hover:text-slate-900 dark:hover:text-white transition-colors"
+            >
               Privacy
             </Link>
-            <Link href="/terms" className="hover:text-slate-900 dark:hover:text-white transition-colors">
+            <Link
+              href="/terms"
+              className="hover:text-slate-900 dark:hover:text-white transition-colors"
+            >
               Terms
             </Link>
-            <Link href="/" className="hover:text-slate-900 dark:hover:text-white transition-colors">
+            <Link
+              href="/"
+              className="hover:text-slate-900 dark:hover:text-white transition-colors"
+            >
               Home
             </Link>
           </div>

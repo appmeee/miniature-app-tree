@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/auth';
-import { prisma } from '@/lib/db/prisma';
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
 
 /**
  * GET /api/shared/[shareUrl]
@@ -10,12 +10,12 @@ import { prisma } from '@/lib/db/prisma';
  */
 export async function GET(
   _request: NextRequest,
-  { params }: { params: Promise<{ shareUrl: string }> }
+  { params }: { params: Promise<{ shareUrl: string }> },
 ) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { shareUrl } = await params;
@@ -50,29 +50,29 @@ export async function GET(
                   },
                 },
               },
-              orderBy: { createdAt: 'asc' },
+              orderBy: { createdAt: "asc" },
             },
           },
           where: {
             parentId: null, // Only top-level comments
           },
-          orderBy: { createdAt: 'desc' },
+          orderBy: { createdAt: "desc" },
         },
       },
     });
 
     if (!share) {
       return NextResponse.json(
-        { error: 'Shared conversation not found' },
-        { status: 404 }
+        { error: "Shared conversation not found" },
+        { status: 404 },
       );
     }
 
     // Check if expired
     if (share.expiresAt && share.expiresAt < new Date()) {
       return NextResponse.json(
-        { error: 'This share link has expired' },
-        { status: 410 }
+        { error: "This share link has expired" },
+        { status: 410 },
       );
     }
 
@@ -93,7 +93,7 @@ export async function GET(
           },
         },
         messages: {
-          orderBy: { sentAt: 'asc' },
+          orderBy: { sentAt: "asc" },
           select: {
             id: true,
             content: true,
@@ -108,8 +108,8 @@ export async function GET(
 
     if (!conversation) {
       return NextResponse.json(
-        { error: 'Original conversation no longer exists' },
-        { status: 404 }
+        { error: "Original conversation no longer exists" },
+        { status: 404 },
       );
     }
 
@@ -134,7 +134,9 @@ export async function GET(
           from: m.from,
           sentAt: m.sentAt?.toISOString() || null,
           direction: m.direction,
-          hasAttachments: (m.metadata as { hasAttachments?: boolean })?.hasAttachments || false,
+          hasAttachments:
+            (m.metadata as { hasAttachments?: boolean })?.hasAttachments ||
+            false,
         })),
       },
       comments: share.comments.map((c) => ({
@@ -156,10 +158,10 @@ export async function GET(
       currentUserId: session.user.id,
     });
   } catch (error) {
-    console.error('[SharedConversation] View error:', error);
+    console.error("[SharedConversation] View error:", error);
     return NextResponse.json(
-      { error: 'Failed to load shared conversation' },
-      { status: 500 }
+      { error: "Failed to load shared conversation" },
+      { status: 500 },
     );
   }
 }

@@ -1,14 +1,14 @@
-'use client';
+"use client";
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect } from "react";
 import type {
   AgentSettingsWithRelations,
   AgentStatus,
   UpdateAgentSettingsRequest,
   UpdateFeatureSettingsRequest,
-} from '@/types/agent';
-import { ControlMode } from '@prisma/client';
-import { HOOK_ERROR_CODES } from './error-codes';
+} from "@/types/agent";
+import { ControlMode } from "@prisma/client";
+import { HOOK_ERROR_CODES } from "./error-codes";
 
 interface UseAgentSettingsReturn {
   settings: AgentSettingsWithRelations | null;
@@ -28,7 +28,7 @@ interface UseAgentSettingsReturn {
 
 export function useAgentSettings(): UseAgentSettingsReturn {
   const [settings, setSettings] = useState<AgentSettingsWithRelations | null>(
-    null
+    null,
   );
   const [status, setStatus] = useState<AgentStatus | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -39,7 +39,7 @@ export function useAgentSettings(): UseAgentSettingsReturn {
       setIsLoading(true);
       setError(null);
 
-      const response = await fetch('/api/agent');
+      const response = await fetch("/api/agent");
       if (!response.ok) {
         throw new Error(HOOK_ERROR_CODES.AGENT.FETCH_SETTINGS_FAILED);
       }
@@ -62,15 +62,17 @@ export function useAgentSettings(): UseAgentSettingsReturn {
     async (data: UpdateAgentSettingsRequest) => {
       try {
         setError(null);
-        const response = await fetch('/api/agent', {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
+        const response = await fetch("/api/agent", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify(data),
         });
 
         if (!response.ok) {
           const errorData = await response.json();
-          throw new Error(errorData.error || HOOK_ERROR_CODES.AGENT.UPDATE_SETTINGS_FAILED);
+          throw new Error(
+            errorData.error || HOOK_ERROR_CODES.AGENT.UPDATE_SETTINGS_FAILED,
+          );
         }
 
         const result = await response.json();
@@ -80,22 +82,24 @@ export function useAgentSettings(): UseAgentSettingsReturn {
         throw err;
       }
     },
-    []
+    [],
   );
 
   const updateFeature = useCallback(
     async (data: UpdateFeatureSettingsRequest) => {
       try {
         setError(null);
-        const response = await fetch('/api/agent/features', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+        const response = await fetch("/api/agent/features", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify(data),
         });
 
         if (!response.ok) {
           const errorData = await response.json();
-          throw new Error(errorData.error || HOOK_ERROR_CODES.AGENT.UPDATE_FEATURE_FAILED);
+          throw new Error(
+            errorData.error || HOOK_ERROR_CODES.AGENT.UPDATE_FEATURE_FAILED,
+          );
         }
 
         // Refresh full settings to get updated feature settings
@@ -105,7 +109,7 @@ export function useAgentSettings(): UseAgentSettingsReturn {
         throw err;
       }
     },
-    [fetchSettings]
+    [fetchSettings],
   );
 
   const setControlMode = useCallback(
@@ -114,22 +118,24 @@ export function useAgentSettings(): UseAgentSettingsReturn {
       // Refresh to get updated status
       await fetchSettings();
     },
-    [updateSettings, fetchSettings]
+    [updateSettings, fetchSettings],
   );
 
   const pauseAgent = useCallback(
     async (reason?: string) => {
       try {
         setError(null);
-        const response = await fetch('/api/agent/pause', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+        const response = await fetch("/api/agent/pause", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ reason }),
         });
 
         if (!response.ok) {
           const errorData = await response.json();
-          throw new Error(errorData.error || HOOK_ERROR_CODES.AGENT.PAUSE_FAILED);
+          throw new Error(
+            errorData.error || HOOK_ERROR_CODES.AGENT.PAUSE_FAILED,
+          );
         }
 
         await fetchSettings();
@@ -138,19 +144,21 @@ export function useAgentSettings(): UseAgentSettingsReturn {
         throw err;
       }
     },
-    [fetchSettings]
+    [fetchSettings],
   );
 
   const resumeAgent = useCallback(async () => {
     try {
       setError(null);
-      const response = await fetch('/api/agent/pause', {
-        method: 'DELETE',
+      const response = await fetch("/api/agent/pause", {
+        method: "DELETE",
       });
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || HOOK_ERROR_CODES.AGENT.RESUME_FAILED);
+        throw new Error(
+          errorData.error || HOOK_ERROR_CODES.AGENT.RESUME_FAILED,
+        );
       }
 
       await fetchSettings();
@@ -165,15 +173,17 @@ export function useAgentSettings(): UseAgentSettingsReturn {
       setError(null);
       setIsLoading(true);
 
-      const response = await fetch('/api/agent', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch("/api/agent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({}),
       });
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || HOOK_ERROR_CODES.AGENT.INITIALIZE_FAILED);
+        throw new Error(
+          errorData.error || HOOK_ERROR_CODES.AGENT.INITIALIZE_FAILED,
+        );
       }
 
       const result = await response.json();

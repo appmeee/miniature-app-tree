@@ -3,20 +3,17 @@
  * Monitors connection health, token expiration, and provides status indicators.
  */
 
-import type { ChannelType, Channel } from '@prisma/client';
-import { prisma } from '@/lib/db/prisma';
-import { decryptCredentials } from '@/lib/security/encryption';
+import type { ChannelType, Channel } from "@prisma/client";
+import { prisma } from "@/lib/db/prisma";
+import { decryptCredentials } from "@/lib/security/encryption";
 import type {
   IntegrationStatus,
   ConnectionState,
   TokenStatus,
   RateLimitState,
-} from './types';
-import {
-  getStatusIndicator,
-  DEFAULT_TOKEN_REFRESH_STRATEGY,
-} from './types';
-import { getAdapterRegistry } from './registry';
+} from "./types";
+import { getStatusIndicator, DEFAULT_TOKEN_REFRESH_STRATEGY } from "./types";
+import { getAdapterRegistry } from "./registry";
 
 export interface HealthCheckResult {
   channelId: string;
@@ -44,8 +41,12 @@ export class IntegrationHealthService {
   private options: Required<HealthServiceOptions>;
   private monitors = new Map<string, NodeJS.Timeout>();
   private statusCache = new Map<string, IntegrationStatus>();
-  private statusChangeListeners: Array<(channelId: string, status: IntegrationStatus) => void> = [];
-  private tokenExpiringListeners: Array<(channelId: string, expiresAt: Date) => void> = [];
+  private statusChangeListeners: Array<
+    (channelId: string, status: IntegrationStatus) => void
+  > = [];
+  private tokenExpiringListeners: Array<
+    (channelId: string, expiresAt: Date) => void
+  > = [];
 
   constructor(options: HealthServiceOptions = {}) {
     this.options = { ...DEFAULT_OPTIONS, ...options };
@@ -67,7 +68,7 @@ export class IntegrationHealthService {
     this.statusCache.set(channelId, status);
 
     // Check for token expiring soon
-    if (status.tokenStatus === 'expiring_soon' && status.tokenExpiresAt) {
+    if (status.tokenStatus === "expiring_soon" && status.tokenExpiresAt) {
       this.notifyTokenExpiring(channelId, status.tokenExpiresAt);
 
       // Auto-refresh if enabled
@@ -87,7 +88,9 @@ export class IntegrationHealthService {
   /**
    * Check health for all channels belonging to a user.
    */
-  async checkAllChannels(userId: string): Promise<Map<string, HealthCheckResult>> {
+  async checkAllChannels(
+    userId: string,
+  ): Promise<Map<string, HealthCheckResult>> {
     const channels = await prisma.channel.findMany({
       where: { userId, isActive: true },
     });
@@ -100,17 +103,20 @@ export class IntegrationHealthService {
           const result = await this.checkHealth(channel.id);
           results.set(channel.id, result);
         } catch (error) {
-          console.error(`Health check failed for channel ${channel.id}:`, error);
+          console.error(
+            `Health check failed for channel ${channel.id}:`,
+            error,
+          );
           // Create error status
           const errorStatus: IntegrationStatus = {
-            state: 'error',
+            state: "error",
             lastCheckedAt: new Date(),
-            tokenStatus: 'unknown',
+            tokenStatus: "unknown",
             rateLimits: null,
             consecutiveFailures: 1,
             lastError: {
-              code: 'UNKNOWN',
-              message: error instanceof Error ? error.message : 'Unknown error',
+              code: "UNKNOWN",
+              message: error instanceof Error ? error.message : "Unknown error",
               retryable: true,
             },
           };
@@ -121,7 +127,7 @@ export class IntegrationHealthService {
             indicator: getStatusIndicator(errorStatus),
           });
         }
-      })
+      }),
     );
 
     return results;
@@ -180,7 +186,7 @@ export class IntegrationHealthService {
    * Subscribe to status change events.
    */
   onStatusChange(
-    callback: (channelId: string, status: IntegrationStatus) => void
+    callback: (channelId: string, status: IntegrationStatus) => void,
   ): () => void {
     this.statusChangeListeners.push(callback);
     return () => {
@@ -195,7 +201,7 @@ export class IntegrationHealthService {
    * Subscribe to token expiring events.
    */
   onTokenExpiring(
-    callback: (channelId: string, expiresAt: Date) => void
+    callback: (channelId: string, expiresAt: Date) => void,
   ): () => void {
     this.tokenExpiringListeners.push(callback);
     return () => {
@@ -217,25 +223,25 @@ export class IntegrationHealthService {
 
   private async getChannelStatus(channel: Channel): Promise<IntegrationStatus> {
     const baseStatus: IntegrationStatus = {
-      state: 'disconnected',
+      state: "disconnected",
       lastCheckedAt: new Date(),
-      tokenStatus: 'unknown',
+      tokenStatus: "unknown",
       rateLimits: null,
       consecutiveFailures: 0,
     };
 
     if (!channel.isActive) {
-      return { ...baseStatus, state: 'disconnected' };
+      return { ...baseStatus, state: "disconnected" };
     }
 
     if (!channel.credentials) {
       return {
         ...baseStatus,
-        state: 'error',
-        tokenStatus: 'unknown',
+        state: "error",
+        tokenStatus: "unknown",
         lastError: {
-          code: 'AUTH_EXPIRED',
-          message: 'No credentials stored',
+          code: "AUTH_EXPIRED",
+          message: "No credentials stored",
           retryable: false,
         },
       };
@@ -243,24 +249,26 @@ export class IntegrationHealthService {
 
     try {
       // Decrypt and check credentials
-      const credentials = await decryptCredentials(channel.credentials as string);
+      const credentials = await decryptCredentials(
+        channel.credentials as string,
+      );
       const tokenStatus = this.checkTokenStatus(credentials);
 
       // Try to use adapter for connection test if available
       const registry = getAdapterRegistry();
-      let connectionState: ConnectionState = 'connected';
+      let connectionState: ConnectionState = "connected";
       let rateLimits: RateLimitState | null = null;
 
       if (registry.has(channel.type)) {
         try {
           const adapter = registry.create(channel.type, channel.id, {
             data: channel.credentials as string,
-            algorithm: 'aes-256-gcm',
+            algorithm: "aes-256-gcm",
           });
 
           const testResult = await adapter.testConnection();
           if (!testResult.success) {
-            connectionState = 'error';
+            connectionState = "error";
           }
 
           rateLimits = adapter.getRateLimits();
@@ -271,8 +279,8 @@ export class IntegrationHealthService {
       }
 
       // Determine final state based on token status
-      if (tokenStatus === 'expired' || tokenStatus === 'revoked') {
-        connectionState = 'token_expired';
+      if (tokenStatus === "expired" || tokenStatus === "revoked") {
+        connectionState = "token_expired";
       }
 
       return {
@@ -288,10 +296,10 @@ export class IntegrationHealthService {
     } catch (error) {
       return {
         ...baseStatus,
-        state: 'error',
+        state: "error",
         lastError: {
-          code: 'UNKNOWN',
-          message: error instanceof Error ? error.message : 'Unknown error',
+          code: "UNKNOWN",
+          message: error instanceof Error ? error.message : "Unknown error",
           retryable: true,
         },
       };
@@ -302,22 +310,22 @@ export class IntegrationHealthService {
     const expiryDate = credentials.expiry_date as number | undefined;
 
     if (!expiryDate) {
-      return 'unknown';
+      return "unknown";
     }
 
     const now = Date.now();
     const timeUntilExpiry = expiryDate - now;
 
     if (timeUntilExpiry <= 0) {
-      return 'expired';
+      return "expired";
     }
 
     // Check if expiring soon (within threshold)
     if (timeUntilExpiry <= DEFAULT_TOKEN_REFRESH_STRATEGY.refreshThresholdMs) {
-      return 'expiring_soon';
+      return "expiring_soon";
     }
 
-    return 'valid';
+    return "valid";
   }
 
   private async tryRefreshToken(channel: Channel): Promise<boolean> {
@@ -330,7 +338,7 @@ export class IntegrationHealthService {
     try {
       const adapter = registry.create(channel.type, channel.id, {
         data: channel.credentials as string,
-        algorithm: 'aes-256-gcm',
+        algorithm: "aes-256-gcm",
       });
 
       const result = await adapter.refreshTokenIfNeeded();
@@ -343,12 +351,15 @@ export class IntegrationHealthService {
     }
   }
 
-  private notifyStatusChange(channelId: string, status: IntegrationStatus): void {
+  private notifyStatusChange(
+    channelId: string,
+    status: IntegrationStatus,
+  ): void {
     for (const listener of this.statusChangeListeners) {
       try {
         listener(channelId, status);
       } catch (error) {
-        console.error('Status change listener error:', error);
+        console.error("Status change listener error:", error);
       }
     }
   }
@@ -358,7 +369,7 @@ export class IntegrationHealthService {
       try {
         listener(channelId, expiresAt);
       } catch (error) {
-        console.error('Token expiring listener error:', error);
+        console.error("Token expiring listener error:", error);
       }
     }
   }
@@ -381,7 +392,7 @@ export function getHealthService(): IntegrationHealthService {
  * Create a new health service with custom options.
  */
 export function createHealthService(
-  options?: HealthServiceOptions
+  options?: HealthServiceOptions,
 ): IntegrationHealthService {
   return new IntegrationHealthService(options);
 }

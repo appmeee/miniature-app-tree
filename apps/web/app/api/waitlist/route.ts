@@ -1,17 +1,23 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/db/prisma';
-import { Resend } from 'resend';
-import { z } from 'zod';
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/db/prisma";
+import { Resend } from "resend";
+import { z } from "zod";
 import {
   waitlistConfirmationEmail,
   adminWaitlistNotificationEmail,
-} from '@/lib/emails/templates';
-import { rateLimiters, getClientIP, rateLimitResponse } from '@/lib/security/rate-limit';
+} from "@/lib/emails/templates";
+import {
+  rateLimiters,
+  getClientIP,
+  rateLimitResponse,
+} from "@/lib/security/rate-limit";
 
-const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
+const resend = process.env.RESEND_API_KEY
+  ? new Resend(process.env.RESEND_API_KEY)
+  : null;
 
 const waitlistSchema = z.object({
-  email: z.string().email('Please enter a valid email address'),
+  email: z.string().email("Please enter a valid email address"),
   name: z.string().min(1).max(100).optional(),
   source: z.string().max(50).optional(),
 });
@@ -30,8 +36,8 @@ export async function POST(request: NextRequest) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: result.error.errors[0]?.message || 'Invalid input' },
-        { status: 400 }
+        { error: result.error.errors[0]?.message || "Invalid input" },
+        { status: 400 },
       );
     }
 
@@ -45,7 +51,7 @@ export async function POST(request: NextRequest) {
     if (existing) {
       return NextResponse.json(
         { message: "You're already on the waitlist! We'll be in touch soon." },
-        { status: 200 }
+        { status: 200 },
       );
     }
 
@@ -54,7 +60,7 @@ export async function POST(request: NextRequest) {
       data: {
         email: email.toLowerCase(),
         name: name || null,
-        source: source || 'download_page',
+        source: source || "download_page",
       },
     });
 
@@ -69,29 +75,39 @@ export async function POST(request: NextRequest) {
     if (resend) {
       try {
         await resend.emails.send({
-          from: 'AppMeee <welcome@mail.appmeee.com>',
+          from: "AppMeee <welcome@mail.appmeee.com>",
           to: email,
-          subject: position === 1 ? "🏆 You're #1 on the list!" : `You're #${position} on the list!`,
+          subject:
+            position === 1
+              ? "🏆 You're #1 on the list!"
+              : `You're #${position} on the list!`,
           html: waitlistConfirmationEmail(position),
         });
       } catch (emailError) {
-        console.error('Failed to send waitlist confirmation email:', emailError);
+        console.error(
+          "Failed to send waitlist confirmation email:",
+          emailError,
+        );
       }
     }
 
     // Send notification email to admin
-    const adminEmail = process.env.WAITLIST_NOTIFICATION_EMAIL || process.env.ADMIN_EMAIL;
+    const adminEmail =
+      process.env.WAITLIST_NOTIFICATION_EMAIL || process.env.ADMIN_EMAIL;
 
     if (resend && adminEmail) {
       try {
         await resend.emails.send({
-          from: 'AppMeee <welcome@mail.appmeee.com>',
+          from: "AppMeee <welcome@mail.appmeee.com>",
           to: adminEmail,
           subject: `New Waitlist Signup (#${position}): ${email}`,
           html: adminWaitlistNotificationEmail(email, name, source),
         });
       } catch (emailError) {
-        console.error('Failed to send waitlist notification email:', emailError);
+        console.error(
+          "Failed to send waitlist notification email:",
+          emailError,
+        );
       }
     }
 
@@ -100,10 +116,10 @@ export async function POST(request: NextRequest) {
       position,
     });
   } catch (error) {
-    console.error('Waitlist signup error:', error);
+    console.error("Waitlist signup error:", error);
     return NextResponse.json(
-      { error: 'Something went wrong. Please try again.' },
-      { status: 500 }
+      { error: "Something went wrong. Please try again." },
+      { status: 500 },
     );
   }
 }
@@ -111,10 +127,10 @@ export async function POST(request: NextRequest) {
 // GET endpoint to check waitlist status
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const email = searchParams.get('email');
+  const email = searchParams.get("email");
 
   if (!email) {
-    return NextResponse.json({ error: 'Email required' }, { status: 400 });
+    return NextResponse.json({ error: "Email required" }, { status: 400 });
   }
 
   const entry = await prisma.waitlist.findUnique({

@@ -1,62 +1,73 @@
-"use client"
+"use client";
 
-import React from 'react'
-import { cn } from '@/lib/utils'
-import { NavRail } from './nav-rail'
-import { MobileNav } from './mobile-nav'
-import { Header } from './header'
-import { AgentBar, type PendingAction } from './agent-bar'
-import { useElectron } from '@/hooks/use-electron'
-import { KeyboardShortcutsDialog } from '@/components/ui/keyboard-shortcuts-dialog'
+import React from "react";
+import { cn } from "@/lib/utils";
+import { NavRail } from "./nav-rail";
+import { MobileNav } from "./mobile-nav";
+import { Header } from "./header";
+import { AgentBar, type PendingAction } from "./agent-bar";
+import { useElectron } from "@/hooks/use-electron";
+import { KeyboardShortcutsDialog } from "@/components/ui/keyboard-shortcuts-dialog";
 
-type MobileTab = 'inbox' | 'channels' | 'agent' | 'settings'
+type MobileTab = "inbox" | "channels" | "agent" | "settings";
 
 interface AppShellProps {
-  children: React.ReactNode
-  className?: string
+  children: React.ReactNode;
+  className?: string;
 
   // Navigation state
-  selectedChannel?: string
-  channelCounts?: Record<string, number>
-  channelConnected?: Record<string, boolean>
-  mobileTab?: MobileTab
+  selectedChannel?: string;
+  channelCounts?: Record<string, number>;
+  channelConnected?: Record<string, boolean>;
+  mobileTab?: MobileTab;
 
   // Header state
-  headerTitle?: string
-  headerSubtitle?: string
+  headerTitle?: string;
+  headerSubtitle?: string;
 
   // Agent state
-  agentActive?: boolean
-  agentProcessing?: boolean
-  pendingActions?: PendingAction[]
+  agentActive?: boolean;
+  agentProcessing?: boolean;
+  pendingActions?: PendingAction[];
 
   // Callbacks
-  onChannelSelect?: (channelId: string) => void
-  onMobileTabChange?: (tab: MobileTab) => void
-  onSearchClick?: () => void
-  onCommandPaletteClick?: () => void
-  onSettingsClick?: () => void
-  onAddChannelClick?: () => void
-  onAgentClick?: () => void
-  onAgentReview?: () => void
-  onAgentApproveAll?: () => void
-  onAgentDismiss?: () => void
-  onNotificationsClick?: () => void
-  onOpenNotificationSettings?: () => void
-  onSelectNotification?: (notification: { id: string; conversationId?: string }) => void
+  onChannelSelect?: (channelId: string) => void;
+  onMobileTabChange?: (tab: MobileTab) => void;
+  onSearchClick?: () => void;
+  onCommandPaletteClick?: () => void;
+  onSettingsClick?: () => void;
+  onAddChannelClick?: () => void;
+  onAgentClick?: () => void;
+  onAgentReview?: () => void;
+  onAgentApproveAll?: () => void;
+  onAgentDismiss?: () => void;
+  onNotificationsClick?: () => void;
+  onOpenNotificationSettings?: () => void;
+  onSelectNotification?: (notification: {
+    id: string;
+    conversationId?: string;
+  }) => void;
   // Full panel openers (optional - for "View All" in peek cards)
-  onOpenFullCalendar?: () => void
-  onOpenFullContacts?: () => void
-  onSelectContact?: (contact: { id: string; name: string | null; email: string | null; avatarUrl: string | null; metadata: { platforms?: string[]; phone?: string } | null; conversationCount: number; updatedAt: string }) => void
+  onOpenFullCalendar?: () => void;
+  onOpenFullContacts?: () => void;
+  onSelectContact?: (contact: {
+    id: string;
+    name: string | null;
+    email: string | null;
+    avatarUrl: string | null;
+    metadata: { platforms?: string[]; phone?: string } | null;
+    conversationCount: number;
+    updatedAt: string;
+  }) => void;
 }
 
 export function AppShell({
   children,
   className,
-  selectedChannel = 'all',
+  selectedChannel = "all",
   channelCounts = {},
   channelConnected = {},
-  mobileTab = 'inbox',
+  mobileTab = "inbox",
   headerTitle,
   headerSubtitle,
   agentActive = false,
@@ -79,15 +90,17 @@ export function AppShell({
   onOpenFullContacts,
   onSelectContact,
 }: AppShellProps) {
-  const { isElectron, platform } = useElectron()
-  const isMacElectron = isElectron && platform === 'darwin'
+  const { isElectron, platform } = useElectron();
+  const isMacElectron = isElectron && platform === "darwin";
 
   return (
-    <div className={cn(
-      "flex flex-col h-screen w-full overflow-hidden",
-      "bg-slate-50 dark:bg-gray-950",
-      className
-    )}>
+    <div
+      className={cn(
+        "flex flex-col h-screen w-full overflow-hidden",
+        "bg-slate-50 dark:bg-gray-950",
+        className,
+      )}
+    >
       {/* Full-width Header spanning entire top */}
       <Header
         className={cn(isMacElectron && "pt-7")}
@@ -122,11 +135,13 @@ export function AppShell({
         />
 
         {/* Main Content Area */}
-        <main className={cn(
-          "flex-1 overflow-hidden relative",
-          // Add bottom padding on mobile for nav bar
-          "pb-16 lg:pb-0"
-        )}>
+        <main
+          className={cn(
+            "flex-1 overflow-hidden relative",
+            // Add bottom padding on mobile for nav bar
+            "pb-16 lg:pb-0",
+          )}
+        >
           {children}
         </main>
       </div>
@@ -153,12 +168,12 @@ export function AppShell({
       {/* Keyboard Shortcuts Dialog - opens with ? key */}
       <KeyboardShortcutsDialog />
     </div>
-  )
+  );
 }
 
 // Re-export child components for convenience
-export { NavRail } from './nav-rail'
-export { MobileNav } from './mobile-nav'
-export { Header } from './header'
-export { AgentBar, type PendingAction } from './agent-bar'
-export { SlideOver, BottomSheet } from './slide-over'
+export { NavRail } from "./nav-rail";
+export { MobileNav } from "./mobile-nav";
+export { Header } from "./header";
+export { AgentBar, type PendingAction } from "./agent-bar";
+export { SlideOver, BottomSheet } from "./slide-over";

@@ -8,7 +8,7 @@
  * - AppearanceSection: Complete appearance settings UI
  */
 
-export { ThemeSelector } from './theme-selector';
-export { AccentColorPicker } from './accent-color-picker';
-export { AmbientModeSelector } from './ambient-mode-selector';
-export { AppearanceSection } from './appearance-section';
+export { ThemeSelector } from "./theme-selector";
+export { AccentColorPicker } from "./accent-color-picker";
+export { AmbientModeSelector } from "./ambient-mode-selector";
+export { AppearanceSection } from "./appearance-section";

@@ -32,7 +32,7 @@ import {
   Unknown,
   ClarifyingQuestion,
   Timestamp,
-} from './types';
+} from "./types";
 
 // =============================================================================
 // RESULT AND EFFECT TYPES
@@ -43,7 +43,7 @@ import {
  * These are returned alongside the new state but not executed by the state machine.
  */
 export interface StateEffect {
-  type: 'log' | 'notify' | 'invalidate_inference' | 'trigger_recompute';
+  type: "log" | "notify" | "invalidate_inference" | "trigger_recompute";
   payload: unknown;
 }
 
@@ -73,15 +73,15 @@ type EventHandler = (state: WorldState, event: WorldEvent) => TransitionResult;
  * Registry mapping event types to their handlers.
  */
 const handlerRegistry = new Map<string, EventHandler>([
-  ['MESSAGE_RECEIVED', handleMessageReceived],
-  ['MESSAGE_SENT', handleMessageSent],
-  ['USER_TYPING', handleUserTyping],
-  ['CALENDAR_SYNC', handleCalendarSync],
-  ['ENTITY_EXTRACTED', handleEntityExtracted],
-  ['OBLIGATION_DETECTED', handleObligationDetected],
-  ['INTENT_CLASSIFIED', handleIntentClassified],
-  ['REFERENCE_RESOLVED', handleReferenceResolved],
-  ['COMPLETION_ACCEPTED', handleCompletionAccepted],
+  ["MESSAGE_RECEIVED", handleMessageReceived],
+  ["MESSAGE_SENT", handleMessageSent],
+  ["USER_TYPING", handleUserTyping],
+  ["CALENDAR_SYNC", handleCalendarSync],
+  ["ENTITY_EXTRACTED", handleEntityExtracted],
+  ["OBLIGATION_DETECTED", handleObligationDetected],
+  ["INTENT_CLASSIFIED", handleIntentClassified],
+  ["REFERENCE_RESOLVED", handleReferenceResolved],
+  ["COMPLETION_ACCEPTED", handleCompletionAccepted],
 ]);
 
 /**
@@ -103,7 +103,10 @@ function getHandler(eventType: string): EventHandler | undefined {
  * @param event - Event to apply
  * @returns New state and any side effects to execute
  */
-export function applyEvent(state: WorldState, event: WorldEvent): TransitionResult {
+export function applyEvent(
+  state: WorldState,
+  event: WorldEvent,
+): TransitionResult {
   const handler = getHandler(event.eventType);
 
   if (!handler) {
@@ -112,9 +115,9 @@ export function applyEvent(state: WorldState, event: WorldEvent): TransitionResu
       state,
       effects: [
         {
-          type: 'log',
+          type: "log",
           payload: {
-            level: 'warn',
+            level: "warn",
             message: `Unknown event type: ${event.eventType}`,
             eventId: event.id,
           },
@@ -152,7 +155,7 @@ export function applyEvent(state: WorldState, event: WorldEvent): TransitionResu
  */
 export function applyEvents(
   state: WorldState,
-  events: WorldEvent[]
+  events: WorldEvent[],
 ): TransitionResult {
   let currentState = state;
   const allEffects: StateEffect[] = [];
@@ -179,39 +182,39 @@ export function applyEvents(
  */
 export function createInitialState(
   userId: string,
-  threadId: string | null
+  threadId: string | null,
 ): WorldState {
   const now = Date.now();
 
   const activeComposition: CompositionContext = {
-    channel: 'email',
+    channel: "email",
     threadId,
-    compositionMode: threadId ? 'reply' : 'new',
-    draftText: '',
+    compositionMode: threadId ? "reply" : "new",
+    draftText: "",
     cursorPosition: 0,
     selectionRange: null,
     recipientSet: [],
     isGroupThread: false,
     recentMessageIds: [],
-    language: 'en',
+    language: "en",
     styleOverride: null,
     referenceTime: now,
     timeParsingAssumptions: {
-      locale: 'en-US',
+      locale: "en-US",
       businessHoursStart: 9,
       businessHoursEnd: 17,
-      weekStartsOn: 'monday',
+      weekStartsOn: "monday",
     },
   };
 
   const intent: IntentState = {
-    detectedGoal: 'unknown',
+    detectedGoal: "unknown",
     confidence: 0,
     requiredSlots: [],
     filledSlots: new Map(),
     missingSlots: [],
-    goalOwner: 'me',
-    successCriteria: '',
+    goalOwner: "me",
+    successCriteria: "",
     supportedActions: [],
   };
 
@@ -226,28 +229,28 @@ export function createInitialState(
   };
 
   const channelPolicy: ChannelPolicy = {
-    channel: 'email',
+    channel: "email",
     rules: {
       maxCompletionLength: 500,
       maxTotalLength: 10000,
-      formattingAllowed: ['bullets', 'headers', 'links'],
-      subjectLinePolicy: 'required',
+      formattingAllowed: ["bullets", "headers", "links"],
+      subjectLinePolicy: "required",
       subjectLineMaxLength: 100,
       signatureRequired: true,
-      formalityExpectation: 'match_recipient',
+      formalityExpectation: "match_recipient",
     },
     forbiddenPhrases: [],
   };
 
   const userPolicy: UserPolicy = {
     rules: {
-      defaultSignOff: 'Best regards',
-      preferredMeetingWindows: [{ start: '09:00', end: '17:00' }],
-      maxAssertivenessLevel: 'direct',
+      defaultSignOff: "Best regards",
+      preferredMeetingWindows: [{ start: "09:00", end: "17:00" }],
+      maxAssertivenessLevel: "direct",
       maxSentencesPerCompletion: 3,
     },
     hardConstraints: {
-      noMeetingsOn: ['saturday', 'sunday'],
+      noMeetingsOn: ["saturday", "sunday"],
       noMessagesAfter: null,
       neverMention: [],
       requireApprovalFor: [],
@@ -272,7 +275,7 @@ export function createInitialState(
       isExternalDomain: false,
       isUnknownContact: false,
       isLargeGroup: false,
-      riskLevel: 'low',
+      riskLevel: "low",
     },
     allowedSuggestionModes: {
       ghostText: true,
@@ -286,25 +289,25 @@ export function createInitialState(
   const uncertainty: UncertaintyState = {
     unknowns: [
       {
-        field: 'intent',
-        reason: 'missing_data',
-        impact: 'reduces_quality',
+        field: "intent",
+        reason: "missing_data",
+        impact: "reduces_quality",
       },
       {
-        field: 'recipients',
-        reason: 'missing_data',
-        impact: 'reduces_quality',
+        field: "recipients",
+        reason: "missing_data",
+        impact: "reduces_quality",
       },
     ],
     questionsToResolve: [],
     confidenceByField: new Map([
-      ['intent', 0],
-      ['recipients', 0],
-      ['obligations', 0.5],
-      ['grounding', 0.5],
+      ["intent", 0],
+      ["recipients", 0],
+      ["obligations", 0.5],
+      ["grounding", 0.5],
     ]),
     ghostTextEligible: false,
-    ghostTextBlockers: ['No draft text', 'Intent unknown'],
+    ghostTextBlockers: ["No draft text", "Intent unknown"],
   };
 
   const outcomeModel: OutcomeModel = {
@@ -324,7 +327,7 @@ export function createInitialState(
       confidence: 0,
     },
     timeToResponse: {
-      bucket: 'unknown',
+      bucket: "unknown",
       confidence: 0,
     },
     recommendedStrategy: null,
@@ -354,7 +357,7 @@ export function createInitialState(
  */
 function handleMessageReceived(
   state: WorldState,
-  event: WorldEvent
+  event: WorldEvent,
 ): TransitionResult {
   const payload = event.payload as IncomingMessage;
   const effects: StateEffect[] = [];
@@ -376,7 +379,7 @@ function handleMessageReceived(
     ...state.activeComposition,
     threadId: payload.threadId ?? state.activeComposition.threadId,
     channel: payload.channel,
-    compositionMode: 'reply',
+    compositionMode: "reply",
     recentMessageIds: [
       payload.messageId,
       ...state.activeComposition.recentMessageIds.slice(0, 9),
@@ -399,11 +402,15 @@ function handleMessageReceived(
 
   // Add effect to trigger inference for the new message
   effects.push({
-    type: 'trigger_recompute',
+    type: "trigger_recompute",
     payload: {
-      reason: 'new_message_received',
+      reason: "new_message_received",
       messageId: payload.messageId,
-      triggeredInferences: ['entity_extraction', 'obligation_detection', 'intent_classification'],
+      triggeredInferences: [
+        "entity_extraction",
+        "obligation_detection",
+        "intent_classification",
+      ],
     },
   });
 
@@ -424,7 +431,7 @@ function handleMessageReceived(
  */
 function handleMessageSent(
   state: WorldState,
-  event: WorldEvent
+  event: WorldEvent,
 ): TransitionResult {
   const payload = event.payload as OutgoingMessage;
   const effects: StateEffect[] = [];
@@ -445,7 +452,7 @@ function handleMessageSent(
   const updatedComposition: CompositionContext = {
     ...state.activeComposition,
     threadId: payload.threadId ?? state.activeComposition.threadId,
-    draftText: '', // Clear draft after sending
+    draftText: "", // Clear draft after sending
     cursorPosition: 0,
     selectionRange: null,
     recentMessageIds: [
@@ -458,18 +465,18 @@ function handleMessageSent(
   const updatedOutcomeModel: OutcomeModel = {
     ...state.outcomeModel,
     timeToResponse: {
-      bucket: 'unknown',
+      bucket: "unknown",
       confidence: 0.3,
     },
   };
 
   // Add effect to trigger commitment extraction
   effects.push({
-    type: 'trigger_recompute',
+    type: "trigger_recompute",
     payload: {
-      reason: 'message_sent',
+      reason: "message_sent",
       messageId: payload.messageId,
-      triggeredInferences: ['commitment_extraction'],
+      triggeredInferences: ["commitment_extraction"],
     },
   });
 
@@ -490,7 +497,7 @@ function handleMessageSent(
  */
 function handleUserTyping(
   state: WorldState,
-  event: WorldEvent
+  event: WorldEvent,
 ): TransitionResult {
   const payload = event.payload as PartialComposition;
   const effects: StateEffect[] = [];
@@ -507,23 +514,26 @@ function handleUserTyping(
 
   // Attempt lightweight intent detection based on draft
   const detectedIntent = detectIntentFromDraft(payload.draftText);
-  const updatedIntent: IntentState = detectedIntent.confidence > state.intent.confidence
-    ? {
-        ...state.intent,
-        detectedGoal: detectedIntent.goal,
-        confidence: detectedIntent.confidence,
-      }
-    : state.intent;
+  const updatedIntent: IntentState =
+    detectedIntent.confidence > state.intent.confidence
+      ? {
+          ...state.intent,
+          detectedGoal: detectedIntent.goal,
+          confidence: detectedIntent.confidence,
+        }
+      : state.intent;
 
   // Only trigger recompute if draft changed significantly
   if (
-    Math.abs(payload.draftText.length - state.activeComposition.draftText.length) > 10 ||
+    Math.abs(
+      payload.draftText.length - state.activeComposition.draftText.length,
+    ) > 10 ||
     payload.draftText.length === 0
   ) {
     effects.push({
-      type: 'trigger_recompute',
+      type: "trigger_recompute",
       payload: {
-        reason: 'significant_draft_change',
+        reason: "significant_draft_change",
         draftLength: payload.draftText.length,
       },
     });
@@ -545,7 +555,7 @@ function handleUserTyping(
  */
 function handleCalendarSync(
   state: WorldState,
-  event: WorldEvent
+  event: WorldEvent,
 ): TransitionResult {
   const payload = event.payload as CalendarUpdate;
   const effects: StateEffect[] = [];
@@ -559,15 +569,18 @@ function handleCalendarSync(
     ...state.userPolicy,
     rules: {
       ...state.userPolicy.rules,
-      preferredMeetingWindows: meetingWindows.length > 0
-        ? meetingWindows
-        : state.userPolicy.rules.preferredMeetingWindows,
+      preferredMeetingWindows:
+        meetingWindows.length > 0
+          ? meetingWindows
+          : state.userPolicy.rules.preferredMeetingWindows,
     },
   };
 
   // Update outcome model with scheduling context
   const hasUpcomingMeetings = payload.events.some(
-    (e) => e.startTime > event.timestamp && e.startTime < event.timestamp + 24 * 60 * 60 * 1000
+    (e) =>
+      e.startTime > event.timestamp &&
+      e.startTime < event.timestamp + 24 * 60 * 60 * 1000,
   );
 
   const updatedOutcomeModel: OutcomeModel = {
@@ -579,10 +592,10 @@ function handleCalendarSync(
   };
 
   effects.push({
-    type: 'log',
+    type: "log",
     payload: {
-      level: 'info',
-      message: 'Calendar synced',
+      level: "info",
+      message: "Calendar synced",
       eventCount: payload.events.length,
       busyDays: busyDays.length,
     },
@@ -604,14 +617,16 @@ function handleCalendarSync(
  */
 function handleEntityExtracted(
   state: WorldState,
-  event: WorldEvent
+  event: WorldEvent,
 ): TransitionResult {
   const payload = event.payload as EntityMention;
   const effects: StateEffect[] = [];
 
   // Add or update entity in grounding state
   const existingEntityIndex = state.grounding.entities.findIndex(
-    (e) => e.surfaceForm === payload.surfaceForm && e.entityType === payload.entityType
+    (e) =>
+      e.surfaceForm === payload.surfaceForm &&
+      e.entityType === payload.entityType,
   );
 
   let updatedEntities: EntityMention[];
@@ -621,14 +636,16 @@ function handleEntityExtracted(
       ...state.grounding.entities.slice(0, existingEntityIndex),
       {
         ...state.grounding.entities[existingEntityIndex],
-        resolvedTo: payload.resolvedTo ?? state.grounding.entities[existingEntityIndex].resolvedTo,
+        resolvedTo:
+          payload.resolvedTo ??
+          state.grounding.entities[existingEntityIndex].resolvedTo,
         candidates:
           payload.candidates.length > 0
             ? payload.candidates
             : state.grounding.entities[existingEntityIndex].candidates,
         confidence: Math.max(
           payload.confidence,
-          state.grounding.entities[existingEntityIndex].confidence
+          state.grounding.entities[existingEntityIndex].confidence,
         ),
         isAmbiguous: payload.isAmbiguous,
       },
@@ -647,9 +664,9 @@ function handleEntityExtracted(
   // Add notification if entity is ambiguous
   if (payload.isAmbiguous && payload.candidates.length > 1) {
     effects.push({
-      type: 'notify',
+      type: "notify",
       payload: {
-        type: 'disambiguation_needed',
+        type: "disambiguation_needed",
         entityType: payload.entityType,
         surfaceForm: payload.surfaceForm,
         candidates: payload.candidates,
@@ -672,7 +689,7 @@ function handleEntityExtracted(
  */
 function handleObligationDetected(
   state: WorldState,
-  event: WorldEvent
+  event: WorldEvent,
 ): TransitionResult {
   const payload = event.payload as OpenLoop | Commitment;
   const effects: StateEffect[] = [];
@@ -680,11 +697,11 @@ function handleObligationDetected(
   let updatedObligations: ObligationLedger;
 
   // Determine if this is an open loop or commitment based on payload shape
-  if ('owner' in payload && 'blockingDependencies' in payload) {
+  if ("owner" in payload && "blockingDependencies" in payload) {
     // It's an OpenLoop
     const openLoop = payload as OpenLoop;
     const existingIndex = state.obligations.openLoops.findIndex(
-      (ol) => ol.id === openLoop.id
+      (ol) => ol.id === openLoop.id,
     );
 
     const updatedOpenLoops =
@@ -701,11 +718,11 @@ function handleObligationDetected(
       openLoops: updatedOpenLoops,
     };
 
-    if (openLoop.urgency === 'high') {
+    if (openLoop.urgency === "high") {
       effects.push({
-        type: 'notify',
+        type: "notify",
         payload: {
-          type: 'high_urgency_obligation',
+          type: "high_urgency_obligation",
           description: openLoop.description,
           dueDate: openLoop.dueDate,
         },
@@ -715,7 +732,7 @@ function handleObligationDetected(
     // It's a Commitment
     const commitment = payload as Commitment;
     const existingIndex = state.obligations.commitments.findIndex(
-      (c) => c.id === commitment.id
+      (c) => c.id === commitment.id,
     );
 
     const updatedCommitments =
@@ -748,15 +765,16 @@ function handleObligationDetected(
  */
 function handleIntentClassified(
   state: WorldState,
-  event: WorldEvent
+  event: WorldEvent,
 ): TransitionResult {
   const payload = event.payload as Partial<IntentState>;
   const effects: StateEffect[] = [];
 
   // Only update if new classification has higher confidence or is observation-based
   const shouldUpdate =
-    event.kind === 'observation' ||
-    (payload.confidence !== undefined && payload.confidence > state.intent.confidence);
+    event.kind === "observation" ||
+    (payload.confidence !== undefined &&
+      payload.confidence > state.intent.confidence);
 
   if (!shouldUpdate) {
     return { state, effects };
@@ -777,9 +795,9 @@ function handleIntentClassified(
   // Add effect if intent requires user attention
   if (updatedIntent.missingSlots.length > 0 && updatedIntent.confidence > 0.7) {
     effects.push({
-      type: 'notify',
+      type: "notify",
       payload: {
-        type: 'missing_slots',
+        type: "missing_slots",
         intent: updatedIntent.detectedGoal,
         missingSlots: updatedIntent.missingSlots,
       },
@@ -801,7 +819,7 @@ function handleIntentClassified(
  */
 function handleReferenceResolved(
   state: WorldState,
-  event: WorldEvent
+  event: WorldEvent,
 ): TransitionResult {
   const payload = event.payload as {
     surfaceForm: string;
@@ -822,9 +840,9 @@ function handleReferenceResolved(
 
     if (payload.resolvedReference.needsConfirmation) {
       effects.push({
-        type: 'notify',
+        type: "notify",
         payload: {
-          type: 'reference_confirmation_needed',
+          type: "reference_confirmation_needed",
           surfaceForm: payload.surfaceForm,
           proposedReferent: payload.resolvedReference.referent,
         },
@@ -852,7 +870,7 @@ function handleReferenceResolved(
  */
 function handleCompletionAccepted(
   state: WorldState,
-  event: WorldEvent
+  event: WorldEvent,
 ): TransitionResult {
   const payload = event.payload as AcceptedCompletion;
   const effects: StateEffect[] = [];
@@ -868,10 +886,10 @@ function handleCompletionAccepted(
 
   // Log learning data for model improvement
   effects.push({
-    type: 'log',
+    type: "log",
     payload: {
-      level: 'info',
-      type: 'completion_learning_data',
+      level: "info",
+      type: "completion_learning_data",
       completionId: payload.completionId,
       wasModified: payload.modifiedBeforeAccepting,
       originalLength: payload.completionText.length,
@@ -902,7 +920,7 @@ function handleCompletionAccepted(
  */
 export function updateComposition(
   state: WorldState,
-  updates: Partial<CompositionContext>
+  updates: Partial<CompositionContext>,
 ): WorldState {
   return {
     ...state,
@@ -919,7 +937,7 @@ export function updateComposition(
 export function updateRecipient(
   state: WorldState,
   contactId: ContactId,
-  updates: Partial<RecipientState>
+  updates: Partial<RecipientState>,
 ): WorldState {
   const existingRecipient = state.recipients.get(contactId);
   if (!existingRecipient) {
@@ -956,7 +974,7 @@ export function addOpenLoop(state: WorldState, loop: OpenLoop): WorldState {
  */
 export function resolveOpenLoop(state: WorldState, loopId: string): WorldState {
   const loopIndex = state.obligations.openLoops.findIndex(
-    (ol) => ol.id === loopId
+    (ol) => ol.id === loopId,
   );
 
   if (loopIndex < 0) {
@@ -967,7 +985,7 @@ export function resolveOpenLoop(state: WorldState, loopId: string): WorldState {
     ...state.obligations.openLoops.slice(0, loopIndex),
     {
       ...state.obligations.openLoops[loopIndex],
-      status: 'resolved' as const,
+      status: "resolved" as const,
     },
     ...state.obligations.openLoops.slice(loopIndex + 1),
   ];
@@ -986,7 +1004,7 @@ export function resolveOpenLoop(state: WorldState, loopId: string): WorldState {
  */
 export function addCommitment(
   state: WorldState,
-  commitment: Commitment
+  commitment: Commitment,
 ): WorldState {
   return {
     ...state,
@@ -1002,7 +1020,7 @@ export function addCommitment(
  */
 export function addEntity(
   state: WorldState,
-  entity: EntityMention
+  entity: EntityMention,
 ): WorldState {
   return {
     ...state,
@@ -1027,12 +1045,13 @@ export function recomputeUncertainty(state: WorldState): UncertaintyState {
   const confidenceByField = new Map<string, number>();
 
   // Evaluate intent uncertainty
-  confidenceByField.set('intent', state.intent.confidence);
+  confidenceByField.set("intent", state.intent.confidence);
   if (state.intent.confidence < 0.5) {
     unknowns.push({
-      field: 'intent',
-      reason: state.intent.detectedGoal === 'unknown' ? 'missing_data' : 'ambiguous',
-      impact: 'reduces_quality',
+      field: "intent",
+      reason:
+        state.intent.detectedGoal === "unknown" ? "missing_data" : "ambiguous",
+      impact: "reduces_quality",
     });
   }
 
@@ -1041,63 +1060,73 @@ export function recomputeUncertainty(state: WorldState): UncertaintyState {
     state.recipients.size > 0
       ? Array.from(state.recipients.values()).reduce(
           (sum, r) => sum + r.relationship.confidence,
-          0
+          0,
         ) / state.recipients.size
       : 0;
-  confidenceByField.set('recipients', recipientConfidence);
+  confidenceByField.set("recipients", recipientConfidence);
 
   if (state.recipients.size === 0) {
     unknowns.push({
-      field: 'recipients',
-      reason: 'missing_data',
-      impact: 'blocks_completion',
+      field: "recipients",
+      reason: "missing_data",
+      impact: "blocks_completion",
     });
     questionsToResolve.push({
-      id: 'recipient_selection',
-      question: 'Who would you like to send this message to?',
+      id: "recipient_selection",
+      question: "Who would you like to send this message to?",
       options: [],
-      priority: 'high',
+      priority: "high",
     });
   }
 
   // Evaluate grounding uncertainty
-  const ambiguousEntities = state.grounding.entities.filter((e) => e.isAmbiguous);
+  const ambiguousEntities = state.grounding.entities.filter(
+    (e) => e.isAmbiguous,
+  );
   const groundingConfidence =
     state.grounding.entities.length > 0
       ? state.grounding.entities.reduce((sum, e) => sum + e.confidence, 0) /
         state.grounding.entities.length
       : 1;
-  confidenceByField.set('grounding', groundingConfidence);
+  confidenceByField.set("grounding", groundingConfidence);
 
   for (const entity of ambiguousEntities) {
     unknowns.push({
       field: `entity:${entity.surfaceForm}`,
-      reason: 'ambiguous',
-      impact: 'reduces_quality',
+      reason: "ambiguous",
+      impact: "reduces_quality",
     });
     questionsToResolve.push({
       id: `disambiguate_${entity.surfaceForm}`,
       question: `Which "${entity.entityType}" did you mean by "${entity.surfaceForm}"?`,
       options: entity.candidates.map((c) => c.label),
-      priority: entity.candidates.length > 2 ? 'high' : 'medium',
+      priority: entity.candidates.length > 2 ? "high" : "medium",
     });
   }
 
   // Evaluate obligation uncertainty
   const obligationConfidence =
-    state.obligations.openLoops.length + state.obligations.commitments.length > 0
-      ? (state.obligations.openLoops.reduce((sum, ol) => sum + ol.confidence, 0) +
-          state.obligations.commitments.reduce((sum, c) => sum + c.confidence, 0)) /
-        (state.obligations.openLoops.length + state.obligations.commitments.length)
+    state.obligations.openLoops.length + state.obligations.commitments.length >
+    0
+      ? (state.obligations.openLoops.reduce(
+          (sum, ol) => sum + ol.confidence,
+          0,
+        ) +
+          state.obligations.commitments.reduce(
+            (sum, c) => sum + c.confidence,
+            0,
+          )) /
+        (state.obligations.openLoops.length +
+          state.obligations.commitments.length)
       : 0.5;
-  confidenceByField.set('obligations', obligationConfidence);
+  confidenceByField.set("obligations", obligationConfidence);
 
   // Check missing slots for intent
   for (const slot of state.intent.missingSlots) {
     unknowns.push({
       field: `slot:${slot}`,
-      reason: 'missing_data',
-      impact: 'reduces_quality',
+      reason: "missing_data",
+      impact: "reduces_quality",
     });
   }
 
@@ -1105,24 +1134,29 @@ export function recomputeUncertainty(state: WorldState): UncertaintyState {
   const ghostTextBlockers: string[] = [];
 
   if (state.activeComposition.draftText.length === 0) {
-    ghostTextBlockers.push('No draft text');
+    ghostTextBlockers.push("No draft text");
   }
 
-  if (state.intent.detectedGoal === 'unknown') {
-    ghostTextBlockers.push('Intent unknown');
+  if (state.intent.detectedGoal === "unknown") {
+    ghostTextBlockers.push("Intent unknown");
   }
 
-  if (state.recipients.size === 0 && state.activeComposition.compositionMode === 'new') {
-    ghostTextBlockers.push('No recipients selected');
+  if (
+    state.recipients.size === 0 &&
+    state.activeComposition.compositionMode === "new"
+  ) {
+    ghostTextBlockers.push("No recipients selected");
   }
 
   if (ambiguousEntities.length > 0) {
-    ghostTextBlockers.push('Ambiguous entities need resolution');
+    ghostTextBlockers.push("Ambiguous entities need resolution");
   }
 
-  const hasBlockingUnknowns = unknowns.some((u) => u.impact === 'blocks_completion');
+  const hasBlockingUnknowns = unknowns.some(
+    (u) => u.impact === "blocks_completion",
+  );
   if (hasBlockingUnknowns) {
-    ghostTextBlockers.push('Critical information missing');
+    ghostTextBlockers.push("Critical information missing");
   }
 
   const ghostTextEligible =
@@ -1156,32 +1190,36 @@ export function recomputeRisk(state: WorldState): RiskState {
   // Evaluate recipient risk
   const recipientCount = state.recipients.size;
   const unknownRecipients = Array.from(state.recipients.values()).filter(
-    (r) => r.relationship.familiarity === 'new'
+    (r) => r.relationship.familiarity === "new",
   ).length;
 
   const recipientRisk = {
     isExternalDomain: false, // Would require domain extraction
     isUnknownContact: unknownRecipients > 0,
     isLargeGroup: recipientCount > 10,
-    riskLevel: calculateRiskLevel(recipientCount, unknownRecipients, sensitivityFlags),
+    riskLevel: calculateRiskLevel(
+      recipientCount,
+      unknownRecipients,
+      sensitivityFlags,
+    ),
   };
 
   // Determine allowed suggestion modes
   const hasSensitiveContent = Object.values(sensitivityFlags).some(Boolean);
-  const isHighRisk = recipientRisk.riskLevel === 'high';
+  const isHighRisk = recipientRisk.riskLevel === "high";
 
   const ghostTextBlockers: string[] = [];
 
   if (hasSensitiveContent) {
-    ghostTextBlockers.push('Sensitive content detected');
+    ghostTextBlockers.push("Sensitive content detected");
   }
 
   if (isHighRisk) {
-    ghostTextBlockers.push('High recipient risk');
+    ghostTextBlockers.push("High recipient risk");
   }
 
   if (recipientRisk.isLargeGroup) {
-    ghostTextBlockers.push('Large group message');
+    ghostTextBlockers.push("Large group message");
   }
 
   const allowedSuggestionModes = {
@@ -1194,16 +1232,16 @@ export function recomputeRisk(state: WorldState): RiskState {
   // Collect forbidden claims based on context
   const forbiddenClaims: string[] = [];
   if (sensitivityFlags.containsLegal) {
-    forbiddenClaims.push('legal advice');
-    forbiddenClaims.push('legal guarantees');
+    forbiddenClaims.push("legal advice");
+    forbiddenClaims.push("legal guarantees");
   }
   if (sensitivityFlags.containsFinancial) {
-    forbiddenClaims.push('investment advice');
-    forbiddenClaims.push('financial guarantees');
+    forbiddenClaims.push("investment advice");
+    forbiddenClaims.push("financial guarantees");
   }
   if (sensitivityFlags.containsHealth) {
-    forbiddenClaims.push('medical diagnosis');
-    forbiddenClaims.push('treatment recommendations');
+    forbiddenClaims.push("medical diagnosis");
+    forbiddenClaims.push("treatment recommendations");
   }
 
   return {
@@ -1224,22 +1262,22 @@ export function recomputeRisk(state: WorldState): RiskState {
  */
 function createDefaultRecipientState(
   contactId: ContactId,
-  timestamp: Timestamp
+  timestamp: Timestamp,
 ): RecipientState {
   return {
     contactId,
     relationship: {
-      responsiveness: 'unknown',
-      reciprocity: 'balanced',
-      familiarity: 'new',
-      conflictHistory: 'none',
+      responsiveness: "unknown",
+      reciprocity: "balanced",
+      familiarity: "new",
+      conflictHistory: "none",
       confidence: 0,
     },
     preferences: {
-      brevity: 'unknown',
-      directness: 'unknown',
-      emojiUsage: 'unknown',
-      schedulingStyle: 'unknown',
+      brevity: "unknown",
+      directness: "unknown",
+      emojiUsage: "unknown",
+      schedulingStyle: "unknown",
       confidence: 0,
     },
     avgResponseTime: null,
@@ -1252,56 +1290,86 @@ function createDefaultRecipientState(
 /**
  * Simple intent detection from draft text patterns.
  */
-function detectIntentFromDraft(
-  draftText: string
-): { goal: IntentState['detectedGoal']; confidence: number } {
+function detectIntentFromDraft(draftText: string): {
+  goal: IntentState["detectedGoal"];
+  confidence: number;
+} {
   const text = draftText.toLowerCase();
 
-  if (text.includes('meet') || text.includes('schedule') || text.includes('calendar')) {
-    return { goal: 'schedule_meeting', confidence: 0.6 };
+  if (
+    text.includes("meet") ||
+    text.includes("schedule") ||
+    text.includes("calendar")
+  ) {
+    return { goal: "schedule_meeting", confidence: 0.6 };
   }
 
-  if (text.includes('please') && (text.includes('send') || text.includes('provide'))) {
-    return { goal: 'request_action', confidence: 0.5 };
+  if (
+    text.includes("please") &&
+    (text.includes("send") || text.includes("provide"))
+  ) {
+    return { goal: "request_action", confidence: 0.5 };
   }
 
-  if (text.includes('?') || text.includes('what') || text.includes('how') || text.includes('when')) {
-    return { goal: 'request_information', confidence: 0.4 };
+  if (
+    text.includes("?") ||
+    text.includes("what") ||
+    text.includes("how") ||
+    text.includes("when")
+  ) {
+    return { goal: "request_information", confidence: 0.4 };
   }
 
-  if (text.includes('update') || text.includes('status') || text.includes('progress')) {
-    return { goal: 'provide_update', confidence: 0.5 };
+  if (
+    text.includes("update") ||
+    text.includes("status") ||
+    text.includes("progress")
+  ) {
+    return { goal: "provide_update", confidence: 0.5 };
   }
 
-  if (text.includes('follow up') || text.includes('following up') || text.includes('checking in')) {
-    return { goal: 'follow_up', confidence: 0.6 };
+  if (
+    text.includes("follow up") ||
+    text.includes("following up") ||
+    text.includes("checking in")
+  ) {
+    return { goal: "follow_up", confidence: 0.6 };
   }
 
-  if (text.includes('received') || text.includes('got your') || text.includes('thanks for sending')) {
-    return { goal: 'confirm_receipt', confidence: 0.6 };
+  if (
+    text.includes("received") ||
+    text.includes("got your") ||
+    text.includes("thanks for sending")
+  ) {
+    return { goal: "confirm_receipt", confidence: 0.6 };
   }
 
-  if (text.includes('introduce') || text.includes('meet')) {
-    return { goal: 'make_introduction', confidence: 0.4 };
+  if (text.includes("introduce") || text.includes("meet")) {
+    return { goal: "make_introduction", confidence: 0.4 };
   }
 
-  if (text.includes('unfortunately') || text.includes('cannot') || text.includes("can't") || text.includes('decline')) {
-    return { goal: 'decline_gracefully', confidence: 0.5 };
+  if (
+    text.includes("unfortunately") ||
+    text.includes("cannot") ||
+    text.includes("can't") ||
+    text.includes("decline")
+  ) {
+    return { goal: "decline_gracefully", confidence: 0.5 };
   }
 
-  return { goal: 'unknown', confidence: 0 };
+  return { goal: "unknown", confidence: 0 };
 }
 
 /**
  * Extract busy days from calendar events.
  */
-function extractBusyDays(events: CalendarUpdate['events']): string[] {
+function extractBusyDays(events: CalendarUpdate["events"]): string[] {
   const busyDays: Set<string> = new Set();
 
   for (const event of events) {
     if (event.isAllDay) {
       const date = new Date(event.startTime);
-      busyDays.add(date.toISOString().split('T')[0]);
+      busyDays.add(date.toISOString().split("T")[0]);
     }
   }
 
@@ -1312,18 +1380,18 @@ function extractBusyDays(events: CalendarUpdate['events']): string[] {
  * Extract available meeting windows from calendar events.
  */
 function extractAvailableWindows(
-  events: CalendarUpdate['events']
+  events: CalendarUpdate["events"],
 ): { start: string; end: string }[] {
   // Default windows if no calendar data
   if (events.length === 0) {
-    return [{ start: '09:00', end: '17:00' }];
+    return [{ start: "09:00", end: "17:00" }];
   }
 
   // Simple implementation - return gaps between events
   // A full implementation would analyze patterns and find free slots
   return [
-    { start: '09:00', end: '12:00' },
-    { start: '13:00', end: '17:00' },
+    { start: "09:00", end: "12:00" },
+    { start: "13:00", end: "17:00" },
   ];
 }
 
@@ -1346,16 +1414,16 @@ function detectPII(text: string): boolean {
  */
 function detectFinancialContent(text: string): boolean {
   const financialKeywords = [
-    'invoice',
-    'payment',
-    'transfer',
-    'bank account',
-    'routing number',
-    'wire',
-    'ach',
-    'salary',
-    'compensation',
-    'stock options',
+    "invoice",
+    "payment",
+    "transfer",
+    "bank account",
+    "routing number",
+    "wire",
+    "ach",
+    "salary",
+    "compensation",
+    "stock options",
   ];
 
   return financialKeywords.some((keyword) => text.includes(keyword));
@@ -1366,16 +1434,16 @@ function detectFinancialContent(text: string): boolean {
  */
 function detectLegalContent(text: string): boolean {
   const legalKeywords = [
-    'contract',
-    'agreement',
-    'lawsuit',
-    'litigation',
-    'attorney',
-    'lawyer',
-    'legal',
-    'liability',
-    'indemnify',
-    'terminate',
+    "contract",
+    "agreement",
+    "lawsuit",
+    "litigation",
+    "attorney",
+    "lawyer",
+    "legal",
+    "liability",
+    "indemnify",
+    "terminate",
   ];
 
   return legalKeywords.some((keyword) => text.includes(keyword));
@@ -1386,16 +1454,16 @@ function detectLegalContent(text: string): boolean {
  */
 function detectHealthContent(text: string): boolean {
   const healthKeywords = [
-    'diagnosis',
-    'prescription',
-    'treatment',
-    'medical',
-    'doctor',
-    'hospital',
-    'symptoms',
-    'condition',
-    'medication',
-    'therapy',
+    "diagnosis",
+    "prescription",
+    "treatment",
+    "medical",
+    "doctor",
+    "hospital",
+    "symptoms",
+    "condition",
+    "medication",
+    "therapy",
   ];
 
   return healthKeywords.some((keyword) => text.includes(keyword));
@@ -1406,15 +1474,15 @@ function detectHealthContent(text: string): boolean {
  */
 function detectConfidentialContent(text: string): boolean {
   const confidentialKeywords = [
-    'confidential',
-    'proprietary',
-    'secret',
-    'classified',
-    'restricted',
-    'internal only',
-    'do not share',
-    'nda',
-    'trade secret',
+    "confidential",
+    "proprietary",
+    "secret",
+    "classified",
+    "restricted",
+    "internal only",
+    "do not share",
+    "nda",
+    "trade secret",
   ];
 
   return confidentialKeywords.some((keyword) => text.includes(keyword));
@@ -1426,8 +1494,8 @@ function detectConfidentialContent(text: string): boolean {
 function calculateRiskLevel(
   recipientCount: number,
   unknownRecipients: number,
-  sensitivityFlags: RiskState['sensitivityFlags']
-): 'low' | 'medium' | 'high' {
+  sensitivityFlags: RiskState["sensitivityFlags"],
+): "low" | "medium" | "high" {
   let riskScore = 0;
 
   // Recipient factors
@@ -1444,7 +1512,7 @@ function calculateRiskLevel(
   if (sensitivityFlags.containsHealth) riskScore += 2;
   if (sensitivityFlags.containsConfidential) riskScore += 3;
 
-  if (riskScore >= 5) return 'high';
-  if (riskScore >= 2) return 'medium';
-  return 'low';
+  if (riskScore >= 5) return "high";
+  if (riskScore >= 2) return "medium";
+  return "low";
 }

@@ -10,15 +10,15 @@
  * - Message urgency and categorization
  */
 
-import { prisma } from '@/lib/db/prisma';
-import { detectUrgency, categorizeMessage } from '@/lib/ai/gemini-service';
+import { prisma } from "@/lib/db/prisma";
+import { detectUrgency, categorizeMessage } from "@/lib/ai/gemini-service";
 import type {
   AgentContext,
   AgentEvent,
   ConversationMessage,
-} from '../core/types';
-import type { AgentSettingsWithRelations } from '@/types/agent';
-import { buildCrossPlatformContext as buildCrossPlatform } from './cross-platform';
+} from "../core/types";
+import type { AgentSettingsWithRelations } from "@/types/agent";
+import { buildCrossPlatformContext as buildCrossPlatform } from "./cross-platform";
 
 interface ContextManagerOptions {
   // Max messages to include in context window
@@ -72,7 +72,7 @@ export class ContextManager {
    */
   async buildContext(
     event: AgentEvent,
-    settings: AgentSettingsWithRelations
+    settings: AgentSettingsWithRelations,
   ): Promise<AgentContext> {
     // Check cache
     const cacheKey = this.getCacheKey(event);
@@ -116,14 +116,14 @@ export class ContextManager {
    * Build conversation context with message history
    */
   private async buildConversationContext(
-    event: AgentEvent
-  ): Promise<AgentContext['conversation']> {
+    event: AgentEvent,
+  ): Promise<AgentContext["conversation"]> {
     const { conversationId, platform } = event.source;
 
     // Fetch recent messages
     const messages = await prisma.message.findMany({
       where: { conversationId },
-      orderBy: { sentAt: 'desc' },
+      orderBy: { sentAt: "desc" },
       take: this.options.messageWindowSize,
       select: {
         id: true,
@@ -141,7 +141,7 @@ export class ContextManager {
         id: msg.id,
         content: msg.content,
         sender: msg.from,
-        isFromUser: msg.direction === 'OUTBOUND',
+        isFromUser: msg.direction === "OUTBOUND",
         timestamp: msg.sentAt,
       }));
 
@@ -167,8 +167,8 @@ export class ContextManager {
    */
   private async buildContactContext(
     event: AgentEvent,
-    settings: AgentSettingsWithRelations
-  ): Promise<AgentContext['contact'] | undefined> {
+    settings: AgentSettingsWithRelations,
+  ): Promise<AgentContext["contact"] | undefined> {
     const { sender } = event.payload;
 
     // Find contact by email
@@ -187,7 +187,7 @@ export class ContextManager {
 
     // Check for contact rules
     const contactRule = settings.contactRules.find(
-      (rule) => rule.contactId === contact.id
+      (rule) => rule.contactId === contact.id,
     );
 
     // Get message count for this contact
@@ -204,7 +204,7 @@ export class ContextManager {
         userId: event.userId,
         from: contact.email ?? contact.name ?? undefined,
       },
-      orderBy: { sentAt: 'desc' },
+      orderBy: { sentAt: "desc" },
       select: { sentAt: true },
     });
 
@@ -225,8 +225,8 @@ export class ContextManager {
    * Build user context
    */
   private async buildUserContext(
-    userId: string
-  ): Promise<AgentContext['user']> {
+    userId: string,
+  ): Promise<AgentContext["user"]> {
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: {
@@ -248,26 +248,24 @@ export class ContextManager {
    * Build time context for operating hours awareness
    */
   private buildTimeContext(
-    settings: AgentSettingsWithRelations
-  ): AgentContext['time'] {
+    settings: AgentSettingsWithRelations,
+  ): AgentContext["time"] {
     const now = new Date();
-    const timezone = settings.operatingTimezone ?? 'UTC';
+    const timezone = settings.operatingTimezone ?? "UTC";
 
     // Calculate user's local time
     let userLocalTime: Date;
     try {
-      const formatter = new Intl.DateTimeFormat('en-US', {
+      const formatter = new Intl.DateTimeFormat("en-US", {
         timeZone: timezone,
-        hour: 'numeric',
-        minute: 'numeric',
+        hour: "numeric",
+        minute: "numeric",
         hour12: false,
       });
       const parts = formatter.formatToParts(now);
-      const hour = parseInt(
-        parts.find((p) => p.type === 'hour')?.value ?? '0'
-      );
+      const hour = parseInt(parts.find((p) => p.type === "hour")?.value ?? "0");
       const minute = parseInt(
-        parts.find((p) => p.type === 'minute')?.value ?? '0'
+        parts.find((p) => p.type === "minute")?.value ?? "0",
       );
 
       userLocalTime = new Date(now);
@@ -279,7 +277,7 @@ export class ContextManager {
     // Check operating hours
     const isWithinOperatingHours = this.checkOperatingHours(
       settings,
-      userLocalTime
+      userLocalTime,
     );
 
     return {
@@ -294,7 +292,7 @@ export class ContextManager {
    */
   private checkOperatingHours(
     settings: AgentSettingsWithRelations,
-    localTime: Date
+    localTime: Date,
   ): boolean {
     // If no operating hours set, always active
     if (
@@ -377,15 +375,17 @@ export class ContextManager {
    * This dramatically reduces API calls
    */
   private async buildSignals(
-    event: AgentEvent
-  ): Promise<AgentContext['signals']> {
+    event: AgentEvent,
+  ): Promise<AgentContext["signals"]> {
     try {
-      const content = event.payload?.content || '';
+      const content = event.payload?.content || "";
       const conversationId = event.source?.conversationId;
 
       // OPTIMIZATION 1: Check if message is important enough for AI analysis
       if (!this.isMessageImportant(content)) {
-        console.log('[ContextManager] Skipping signal analysis - message not important');
+        console.log(
+          "[ContextManager] Skipping signal analysis - message not important",
+        );
         return {};
       }
 
@@ -395,14 +395,16 @@ export class ContextManager {
         if (lastAnalyzed) {
           const elapsed = Date.now() - lastAnalyzed;
           if (elapsed < SIGNAL_ANALYSIS_THROTTLE_MS) {
-            console.log(`[ContextManager] Signal analysis throttled (analyzed ${Math.round(elapsed / 1000)}s ago)`);
+            console.log(
+              `[ContextManager] Signal analysis throttled (analyzed ${Math.round(elapsed / 1000)}s ago)`,
+            );
             return {};
           }
         }
         signalAnalysisCache.set(conversationId, Date.now());
       }
 
-      console.log('[ContextManager] Running AI signal analysis');
+      console.log("[ContextManager] Running AI signal analysis");
 
       // Run urgency detection and categorization in parallel
       const [urgencyResult, categoryResult] = await Promise.all([
@@ -433,7 +435,7 @@ export class ContextManager {
         tags: categoryResult.tags,
       };
     } catch (error) {
-      console.error('[ContextManager] Error building signals:', error);
+      console.error("[ContextManager] Error building signals:", error);
       return {};
     }
   }
@@ -445,8 +447,8 @@ export class ContextManager {
    * context from each, giving the AI a complete picture of the relationship.
    */
   private async buildCrossPlatformContext(
-    event: AgentEvent
-  ): Promise<AgentContext['crossPlatform']> {
+    event: AgentEvent,
+  ): Promise<AgentContext["crossPlatform"]> {
     try {
       const { sender } = event.payload;
       const conversationId = event.source.conversationId;
@@ -458,7 +460,10 @@ export class ContextManager {
         currentConversationId: conversationId,
       });
     } catch (error) {
-      console.error('[ContextManager] Error building cross-platform context:', error);
+      console.error(
+        "[ContextManager] Error building cross-platform context:",
+        error,
+      );
       return undefined;
     }
   }

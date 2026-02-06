@@ -12,16 +12,16 @@ import {
   Guild,
   VoiceState,
   ChannelType as DiscordChannelType,
-} from 'discord.js';
+} from "discord.js";
 import type {
   VoiceChannel,
   VoiceParticipant,
   GuildVoiceState,
   VoiceStateUpdateEvent,
   VoiceStateUpdateHandler,
-} from './voice';
-import { getVoiceStateChangeType } from './voice';
-import { DiscordClient } from './client';
+} from "./voice";
+import { getVoiceStateChangeType } from "./voice";
+import { DiscordClient } from "./client";
 
 /**
  * Service for Discord voice channel state management.
@@ -106,7 +106,7 @@ export class DiscordVoiceService {
    */
   private getParticipants(
     channel: DiscordVoiceChannel | StageChannel,
-    _guild: Guild
+    _guild: Guild,
   ): VoiceParticipant[] {
     const participants: VoiceParticipant[] = [];
 
@@ -162,8 +162,11 @@ export class DiscordVoiceService {
   setupEventHandlers(onVoiceStateUpdate: VoiceStateUpdateHandler): void {
     const client = this.getClient();
 
-    client.on('voiceStateUpdate', (oldState, newState) => {
-      const type = getVoiceStateChangeType(oldState.channelId, newState.channelId);
+    client.on("voiceStateUpdate", (oldState, newState) => {
+      const type = getVoiceStateChangeType(
+        oldState.channelId,
+        newState.channelId,
+      );
       const participant = this.convertVoiceState(newState);
 
       if (!participant) return;
@@ -265,6 +268,8 @@ export class DiscordVoiceService {
 /**
  * Create a DiscordVoiceService from a DiscordClient
  */
-export function createVoiceService(discordClient: DiscordClient): DiscordVoiceService {
+export function createVoiceService(
+  discordClient: DiscordClient,
+): DiscordVoiceService {
   return new DiscordVoiceService(discordClient);
 }

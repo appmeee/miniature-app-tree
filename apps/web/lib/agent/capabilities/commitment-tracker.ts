@@ -11,26 +11,29 @@
  * - Deadlines and due dates
  */
 
-import type { ConversationMessage } from '../core/types';
+import type { ConversationMessage } from "../core/types";
 
 // Lazy-loaded AI - only initialized when needed
-let modelInstance: import('@google/generative-ai').GenerativeModel | null = null;
+let modelInstance: import("@google/generative-ai").GenerativeModel | null =
+  null;
 
-async function getModel(): Promise<import('@google/generative-ai').GenerativeModel> {
+async function getModel(): Promise<
+  import("@google/generative-ai").GenerativeModel
+> {
   if (modelInstance) return modelInstance;
 
-  const { GoogleGenerativeAI } = await import('@google/generative-ai');
+  const { GoogleGenerativeAI } = await import("@google/generative-ai");
   const apiKey =
     process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
     process.env.GOOGLE_AI_API_KEY ||
-    '';
+    "";
 
   if (!apiKey) {
-    throw new Error('Google AI API key not configured');
+    throw new Error("Google AI API key not configured");
   }
 
   const genAI = new GoogleGenerativeAI(apiKey);
-  modelInstance = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
+  modelInstance = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
   return modelInstance;
 }
 
@@ -52,17 +55,21 @@ export interface CommitmentExtraction {
  * @returns Extracted commitments categorized by type
  */
 export async function extractCommitments(
-  messages: Array<{ content: string; sender: string }>
+  messages: Array<{ content: string; sender: string }>,
 ): Promise<CommitmentExtraction> {
   if (messages.length === 0) {
     return { meetings: [], promises: [], actionItems: [], deadlines: [] };
   }
 
   // Quick pre-check: if messages are too short or don't contain commitment signals, skip AI
-  const combinedContent = messages.map((m) => m.content).join(' ').toLowerCase();
-  const hasCommitmentSignals = /\b(meeting|call|schedule|tomorrow|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday|week|month|deadline|by|due|will|going to|promise|send|deliver|complete|finish)\b/i.test(
-    combinedContent
-  );
+  const combinedContent = messages
+    .map((m) => m.content)
+    .join(" ")
+    .toLowerCase();
+  const hasCommitmentSignals =
+    /\b(meeting|call|schedule|tomorrow|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday|week|month|deadline|by|due|will|going to|promise|send|deliver|complete|finish)\b/i.test(
+      combinedContent,
+    );
 
   if (!hasCommitmentSignals) {
     return { meetings: [], promises: [], actionItems: [], deadlines: [] };
@@ -73,7 +80,7 @@ export async function extractCommitments(
 
     const messagesText = messages
       .map((m) => `${m.sender}: ${m.content}`)
-      .join('\n');
+      .join("\n");
 
     const prompt = `Extract commitments and scheduled items from this conversation.
 
@@ -104,11 +111,11 @@ Example output:
 }`;
 
     const result = await model.generateContent({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
       generationConfig: {
         temperature: 0.1,
         maxOutputTokens: 512,
-        responseMimeType: 'application/json',
+        responseMimeType: "application/json",
       },
     });
 
@@ -123,7 +130,7 @@ Example output:
       deadlines: Array.isArray(parsed.deadlines) ? parsed.deadlines : [],
     };
   } catch (error) {
-    console.error('[CommitmentTracker] Extraction failed:', error);
+    console.error("[CommitmentTracker] Extraction failed:", error);
     return { meetings: [], promises: [], actionItems: [], deadlines: [] };
   }
 }
@@ -133,13 +140,13 @@ Example output:
  * Convenience wrapper that handles the type conversion
  */
 export async function extractCommitmentsFromMessages(
-  messages: ConversationMessage[]
+  messages: ConversationMessage[],
 ): Promise<CommitmentExtraction> {
   return extractCommitments(
     messages.map((m) => ({
       content: m.content,
       sender: m.sender,
-    }))
+    })),
   );
 }
 
@@ -148,7 +155,7 @@ export async function extractCommitmentsFromMessages(
  * Useful when combining results from multiple conversations
  */
 export function mergeCommitments(
-  extractions: CommitmentExtraction[]
+  extractions: CommitmentExtraction[],
 ): CommitmentExtraction {
   const merged: CommitmentExtraction = {
     meetings: [],
@@ -192,33 +199,33 @@ export function hasCommitments(extraction: CommitmentExtraction): boolean {
  * Format commitments as human-readable summary
  */
 export function formatCommitmentsSummary(
-  extraction: CommitmentExtraction
+  extraction: CommitmentExtraction,
 ): string {
   if (!hasCommitments(extraction)) {
-    return '';
+    return "";
   }
 
   const lines: string[] = [];
 
   if (extraction.meetings.length > 0) {
-    lines.push('**Scheduled:**');
+    lines.push("**Scheduled:**");
     extraction.meetings.forEach((m) => lines.push(`  - ${m}`));
   }
 
   if (extraction.promises.length > 0) {
-    lines.push('**Commitments:**');
+    lines.push("**Commitments:**");
     extraction.promises.forEach((p) => lines.push(`  - ${p}`));
   }
 
   if (extraction.actionItems.length > 0) {
-    lines.push('**Action Items:**');
+    lines.push("**Action Items:**");
     extraction.actionItems.forEach((a) => lines.push(`  - ${a}`));
   }
 
   if (extraction.deadlines.length > 0) {
-    lines.push('**Deadlines:**');
+    lines.push("**Deadlines:**");
     extraction.deadlines.forEach((d) => lines.push(`  - ${d}`));
   }
 
-  return lines.join('\n');
+  return lines.join("\n");
 }

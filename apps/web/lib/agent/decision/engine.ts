@@ -8,20 +8,20 @@
  * 4. What content should it propose?
  */
 
-import type { AgentAction } from '@prisma/client';
+import type { AgentAction } from "@prisma/client";
 import type {
   AgentContext,
   AgentEvent,
   AgentDecision,
   AgentCapability,
   CrossPlatformContext,
-} from '../core/types';
+} from "../core/types";
 import {
   evaluateModeRules,
   evaluateContactRules,
   evaluatePlatformRules,
   getConfidenceThresholds,
-} from './rules';
+} from "./rules";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // CROSS-PLATFORM CONTEXT FORMATTING
@@ -33,58 +33,61 @@ import {
  * This gives the AI visibility into conversations on other platforms
  */
 function formatCrossPlatformContext(
-  crossPlatform?: CrossPlatformContext
+  crossPlatform?: CrossPlatformContext,
 ): string {
   if (!crossPlatform || crossPlatform.relatedConversations.length === 0) {
-    return '';
+    return "";
   }
 
   const lines: string[] = [
-    '',
-    '## Cross-Platform Relationship Context',
-    `Contact: ${crossPlatform.contact.name} (${crossPlatform.contact.platforms.join(', ')})`,
+    "",
+    "## Cross-Platform Relationship Context",
+    `Contact: ${crossPlatform.contact.name} (${crossPlatform.contact.platforms.join(", ")})`,
     `Total interactions: ${crossPlatform.relationshipSignals.totalInteractions}`,
   ];
 
   if (crossPlatform.relationshipSignals.primaryPlatform) {
     lines.push(
-      `Primary platform: ${crossPlatform.relationshipSignals.primaryPlatform}`
+      `Primary platform: ${crossPlatform.relationshipSignals.primaryPlatform}`,
     );
   }
 
   if (crossPlatform.relationshipSignals.lastInteraction) {
-    const lastDate = new Date(crossPlatform.relationshipSignals.lastInteraction);
+    const lastDate = new Date(
+      crossPlatform.relationshipSignals.lastInteraction,
+    );
     lines.push(`Last interaction: ${lastDate.toLocaleDateString()}`);
   }
 
   if (crossPlatform.relatedConversations.length > 0) {
-    lines.push('');
-    lines.push('### Recent conversations on other platforms:');
+    lines.push("");
+    lines.push("### Recent conversations on other platforms:");
 
     for (const conv of crossPlatform.relatedConversations) {
       lines.push(
-        `**${conv.platform}** - ${conv.title || 'Untitled'} (${conv.messageCount} messages)`
+        `**${conv.platform}** - ${conv.title || "Untitled"} (${conv.messageCount} messages)`,
       );
 
       for (const msg of conv.recentMessages) {
-        const sender = msg.isFromUser ? 'You' : msg.sender;
+        const sender = msg.isFromUser ? "You" : msg.sender;
         const preview =
           msg.content.substring(0, 100) +
-          (msg.content.length > 100 ? '...' : '');
+          (msg.content.length > 100 ? "..." : "");
         lines.push(`  - ${sender}: ${preview}`);
       }
     }
   }
 
   if (crossPlatform.relationshipSignals.pendingCommitments?.length) {
-    lines.push('');
-    lines.push('### Pending commitments:');
-    for (const commitment of crossPlatform.relationshipSignals.pendingCommitments) {
+    lines.push("");
+    lines.push("### Pending commitments:");
+    for (const commitment of crossPlatform.relationshipSignals
+      .pendingCommitments) {
       lines.push(`  - ${commitment}`);
     }
   }
 
-  return lines.join('\n');
+  return lines.join("\n");
 }
 
 interface DecisionEngineOptions {
@@ -106,12 +109,15 @@ const DEFAULT_OPTIONS: Required<DecisionEngineOptions> = {
  * Check if a message is important enough to warrant auto-reply
  * Uses cheap heuristics to filter out low-value messages
  */
-function isMessageImportantForReply(event: AgentEvent, context: AgentContext): { important: boolean; reason: string } {
-  const content = event.payload?.content?.trim() || '';
+function isMessageImportantForReply(
+  event: AgentEvent,
+  context: AgentContext,
+): { important: boolean; reason: string } {
+  const content = event.payload?.content?.trim() || "";
 
   // Skip very short messages
   if (content.length < 15) {
-    return { important: false, reason: 'Message too short' };
+    return { important: false, reason: "Message too short" };
   }
 
   const lowercaseContent = content.toLowerCase();
@@ -127,13 +133,13 @@ function isMessageImportantForReply(event: AgentEvent, context: AgentContext): {
 
   for (const pattern of casualPatterns) {
     if (pattern.test(content)) {
-      return { important: false, reason: 'Casual/acknowledgment message' };
+      return { important: false, reason: "Casual/acknowledgment message" };
     }
   }
 
   // Direct messages (small conversations) are more likely important
   const recentMessages = context.conversation?.recentMessages || [];
-  const uniqueSenders = new Set(recentMessages.map(m => m.sender));
+  const uniqueSenders = new Set(recentMessages.map((m) => m.sender));
   const isDM = uniqueSenders.size <= 2;
 
   // Check if message requires a response (questions, requests)
@@ -157,40 +163,44 @@ function isMessageImportantForReply(event: AgentEvent, context: AgentContext): {
   if (isDM) {
     // DMs with requests or questions are important
     if (requiresResponse) {
-      return { important: true, reason: 'DM with question/request' };
+      return { important: true, reason: "DM with question/request" };
     }
     // DMs that are reasonably long might need a response
     if (content.length > 100) {
-      return { important: true, reason: 'Long DM message' };
+      return { important: true, reason: "Long DM message" };
     }
   }
 
   // For group chats, only respond to messages that clearly require response
   if (!isDM) {
     // Check if user is mentioned
-    const userName = context.user?.name?.toLowerCase() || '';
-    const userEmail = context.user?.email?.toLowerCase() || '';
+    const userName = context.user?.name?.toLowerCase() || "";
+    const userEmail = context.user?.email?.toLowerCase() || "";
 
-    const userMentioned = (userName && lowercaseContent.includes(`@${userName}`)) ||
-                          (userEmail && lowercaseContent.includes(userEmail.split('@')[0]));
+    const userMentioned =
+      (userName && lowercaseContent.includes(`@${userName}`)) ||
+      (userEmail && lowercaseContent.includes(userEmail.split("@")[0]));
 
     if (userMentioned && requiresResponse) {
-      return { important: true, reason: 'User mentioned with question/request' };
+      return {
+        important: true,
+        reason: "User mentioned with question/request",
+      };
     }
 
     // Busy channels (5+ participants) - only respond if directly asked
     if (uniqueSenders.size > 5) {
-      return { important: false, reason: 'Busy channel - not directly asked' };
+      return { important: false, reason: "Busy channel - not directly asked" };
     }
 
     // For smaller groups, respond if it requires response
     if (requiresResponse) {
-      return { important: true, reason: 'Group message requiring response' };
+      return { important: true, reason: "Group message requiring response" };
     }
   }
 
   // Default: not important enough for auto-reply
-  return { important: false, reason: 'No clear response needed' };
+  return { important: false, reason: "No clear response needed" };
 }
 
 export class DecisionEngine {
@@ -221,27 +231,36 @@ export class DecisionEngine {
    */
   async decide(
     event: AgentEvent,
-    context: AgentContext
+    context: AgentContext,
   ): Promise<AgentDecision | null> {
-    console.log('[DecisionEngine] Starting decision for event:', event.id);
+    console.log("[DecisionEngine] Starting decision for event:", event.id);
 
     // Step 1: Pre-flight checks
     const preflightResult = this.runPreflightChecks(context, event);
     if (!preflightResult.canProceed) {
-      console.log('[DecisionEngine] Pre-flight failed:', preflightResult.warnings);
+      console.log(
+        "[DecisionEngine] Pre-flight failed:",
+        preflightResult.warnings,
+      );
       return null;
     }
-    console.log('[DecisionEngine] Pre-flight passed, warnings:', preflightResult.warnings);
+    console.log(
+      "[DecisionEngine] Pre-flight passed, warnings:",
+      preflightResult.warnings,
+    );
 
     // Step 2: Find applicable capabilities
     const applicableCapabilities = this.findApplicableCapabilities(
       context,
-      event
+      event,
     );
-    console.log('[DecisionEngine] Found capabilities:', applicableCapabilities.map(c => c.name));
+    console.log(
+      "[DecisionEngine] Found capabilities:",
+      applicableCapabilities.map((c) => c.name),
+    );
 
     if (applicableCapabilities.length === 0) {
-      console.log('[DecisionEngine] No applicable capabilities found');
+      console.log("[DecisionEngine] No applicable capabilities found");
       return null;
     }
 
@@ -249,42 +268,61 @@ export class DecisionEngine {
     const scoredCapabilities = await this.scoreCapabilities(
       applicableCapabilities,
       context,
-      event
+      event,
     );
-    console.log('[DecisionEngine] Scored capabilities:', scoredCapabilities.map(s => ({
-      name: s.capability.name,
-      confidence: s.confidence
-    })));
+    console.log(
+      "[DecisionEngine] Scored capabilities:",
+      scoredCapabilities.map((s) => ({
+        name: s.capability.name,
+        confidence: s.confidence,
+      })),
+    );
 
     // Step 4: Select best capability
     const bestCapability = this.selectBestCapability(scoredCapabilities);
     if (!bestCapability) {
-      console.log('[DecisionEngine] No best capability selected (confidence too low?)');
+      console.log(
+        "[DecisionEngine] No best capability selected (confidence too low?)",
+      );
       return null;
     }
-    console.log('[DecisionEngine] Best capability:', bestCapability.capability.name, 'confidence:', bestCapability.confidence);
+    console.log(
+      "[DecisionEngine] Best capability:",
+      bestCapability.capability.name,
+      "confidence:",
+      bestCapability.confidence,
+    );
 
     // Step 5: Evaluate rules for the selected action
     const actionRules = this.evaluateActionRules(
       bestCapability.capability.action,
       context,
-      event
+      event,
     );
-    console.log('[DecisionEngine] Action rules result:', actionRules);
+    console.log("[DecisionEngine] Action rules result:", actionRules);
 
     if (!actionRules.allowed) {
-      console.log('[DecisionEngine] Action not allowed by rules');
+      console.log("[DecisionEngine] Action not allowed by rules");
       return null;
     }
 
     // Step 6: Build the decision
     const { minConfidence, autoApprovalThreshold } =
       getConfidenceThresholds(context);
-    console.log('[DecisionEngine] Thresholds:', { minConfidence, autoApprovalThreshold, capabilityConfidence: bestCapability.confidence });
+    console.log("[DecisionEngine] Thresholds:", {
+      minConfidence,
+      autoApprovalThreshold,
+      capabilityConfidence: bestCapability.confidence,
+    });
 
     // Check if confidence is too low
     if (bestCapability.confidence < minConfidence) {
-      console.log('[DecisionEngine] Confidence too low:', bestCapability.confidence, '<', minConfidence);
+      console.log(
+        "[DecisionEngine] Confidence too low:",
+        bestCapability.confidence,
+        "<",
+        minConfidence,
+      );
       return null;
     }
 
@@ -293,22 +331,26 @@ export class DecisionEngine {
     let proposedMetadata: Record<string, unknown> | undefined;
 
     try {
-      console.log('[DecisionEngine] Executing capability to generate content...');
+      console.log(
+        "[DecisionEngine] Executing capability to generate content...",
+      );
       const capabilityResult = await bestCapability.capability.execute(
         { event },
-        context
+        context,
       );
 
       // Extract content based on action type
-      if (bestCapability.capability.action === 'AUTO_REPLY') {
+      if (bestCapability.capability.action === "AUTO_REPLY") {
         // GeneratedReply uses 'suggestion' not 'content'
         const replyResult = capabilityResult as {
           selectedReply?: { suggestion: string; confidence: number };
-          replies?: Array<{ suggestion: string; confidence: number }>
+          replies?: Array<{ suggestion: string; confidence: number }>;
         };
-        proposedContent = replyResult.selectedReply?.suggestion || replyResult.replies?.[0]?.suggestion;
+        proposedContent =
+          replyResult.selectedReply?.suggestion ||
+          replyResult.replies?.[0]?.suggestion;
         proposedMetadata = { allReplies: replyResult.replies };
-      } else if (bestCapability.capability.action === 'AUTO_SUMMARIZE') {
+      } else if (bestCapability.capability.action === "AUTO_SUMMARIZE") {
         // SummarizeOutput uses 'summary' field
         const summaryResult = capabilityResult as {
           summary: string;
@@ -317,7 +359,7 @@ export class DecisionEngine {
         };
         proposedContent = summaryResult.summary;
         proposedMetadata = capabilityResult as Record<string, unknown>;
-      } else if (bestCapability.capability.action === 'AUTO_PRIORITIZE') {
+      } else if (bestCapability.capability.action === "AUTO_PRIORITIZE") {
         // PrioritizeOutput uses 'reasoning' for display
         const priorityResult = capabilityResult as {
           priority: string;
@@ -332,9 +374,12 @@ export class DecisionEngine {
         proposedMetadata = capabilityResult as Record<string, unknown>;
       }
 
-      console.log('[DecisionEngine] Generated content:', proposedContent?.substring(0, 100));
+      console.log(
+        "[DecisionEngine] Generated content:",
+        proposedContent?.substring(0, 100),
+      );
     } catch (error) {
-      console.error('[DecisionEngine] Failed to execute capability:', error);
+      console.error("[DecisionEngine] Failed to execute capability:", error);
       // Continue with decision but without content - will need manual input
     }
 
@@ -343,7 +388,7 @@ export class DecisionEngine {
       bestCapability.confidence,
       autoApprovalThreshold,
       actionRules.requiresApproval,
-      context
+      context,
     );
 
     const decision: AgentDecision = {
@@ -356,7 +401,7 @@ export class DecisionEngine {
         bestCapability.capability,
         context,
         event,
-        actionRules
+        actionRules,
       ),
       safetyChecks: {
         passed: true,
@@ -373,43 +418,49 @@ export class DecisionEngine {
    */
   private runPreflightChecks(
     context: AgentContext,
-    event: AgentEvent
+    event: AgentEvent,
   ): { canProceed: boolean; warnings: string[] } {
     const warnings: string[] = [];
 
     // Check if agent is paused
     if (context.settings.isPaused) {
-      return { canProceed: false, warnings: ['Agent is paused'] };
+      return { canProceed: false, warnings: ["Agent is paused"] };
     }
 
     // Check if in manual mode
-    if (context.controlMode === 'MANUAL') {
-      return { canProceed: false, warnings: ['Manual mode active'] };
+    if (context.controlMode === "MANUAL") {
+      return { canProceed: false, warnings: ["Manual mode active"] };
     }
 
     // OPTIMIZATION: Check if message is important enough for auto-reply
     // This saves AI API calls by filtering out low-value messages early
-    if (event.type === 'message') {
+    if (event.type === "message") {
       const importanceCheck = isMessageImportantForReply(event, context);
       if (!importanceCheck.important) {
-        console.log('[DecisionEngine] Skipping - message not important:', importanceCheck.reason);
+        console.log(
+          "[DecisionEngine] Skipping - message not important:",
+          importanceCheck.reason,
+        );
         return { canProceed: false, warnings: [importanceCheck.reason] };
       }
-      console.log('[DecisionEngine] Message is important:', importanceCheck.reason);
+      console.log(
+        "[DecisionEngine] Message is important:",
+        importanceCheck.reason,
+      );
     }
 
     // Check operating hours
     if (!context.time.isWithinOperatingHours) {
-      warnings.push('Outside operating hours');
+      warnings.push("Outside operating hours");
       // In Full Auto, we might still allow based on urgency
-      if (context.controlMode !== 'FULL_AUTO') {
+      if (context.controlMode !== "FULL_AUTO") {
         return { canProceed: false, warnings };
       }
       // Check if urgent
       if ((context.signals.urgencyScore ?? 0) < 0.8) {
         return { canProceed: false, warnings };
       }
-      warnings.push('Proceeding due to high urgency despite outside hours');
+      warnings.push("Proceeding due to high urgency despite outside hours");
     }
 
     // Check platform rules
@@ -436,7 +487,7 @@ export class DecisionEngine {
    */
   private findApplicableCapabilities(
     context: AgentContext,
-    event: AgentEvent
+    event: AgentEvent,
   ): AgentCapability[] {
     const applicable: AgentCapability[] = [];
 
@@ -455,7 +506,7 @@ export class DecisionEngine {
   private async scoreCapabilities(
     capabilities: AgentCapability[],
     context: AgentContext,
-    event: AgentEvent
+    event: AgentEvent,
   ): Promise<Array<{ capability: AgentCapability; confidence: number }>> {
     const scored = await Promise.all(
       capabilities.map(async (capability) => {
@@ -467,13 +518,13 @@ export class DecisionEngine {
           } catch (error) {
             console.error(
               `[DecisionEngine] Error estimating confidence for ${capability.name}:`,
-              error
+              error,
             );
           }
         }
 
         return { capability, confidence };
-      })
+      }),
     );
 
     // Sort by confidence descending
@@ -484,7 +535,7 @@ export class DecisionEngine {
    * Select the best capability based on scoring
    */
   private selectBestCapability(
-    scored: Array<{ capability: AgentCapability; confidence: number }>
+    scored: Array<{ capability: AgentCapability; confidence: number }>,
   ): { capability: AgentCapability; confidence: number } | null {
     if (scored.length === 0) {
       return null;
@@ -509,7 +560,7 @@ export class DecisionEngine {
   private evaluateActionRules(
     action: AgentAction,
     context: AgentContext,
-    event: AgentEvent
+    event: AgentEvent,
   ): { allowed: boolean; requiresApproval: boolean; reasons: string[] } {
     // Run all rule evaluations in parallel - they are independent of each other
     // This improves performance when rule evaluators become async in the future
@@ -555,7 +606,7 @@ export class DecisionEngine {
     confidence: number,
     autoApprovalThreshold: number,
     rulesRequireApproval: boolean,
-    context: AgentContext
+    context: AgentContext,
   ): boolean {
     // If rules require approval, always require it
     if (rulesRequireApproval) {
@@ -568,7 +619,7 @@ export class DecisionEngine {
     }
 
     // In Semi-Auto mode, default to requiring approval
-    if (context.controlMode === 'SEMI_AUTO') {
+    if (context.controlMode === "SEMI_AUTO") {
       return true;
     }
 
@@ -583,7 +634,7 @@ export class DecisionEngine {
     capability: AgentCapability,
     context: AgentContext,
     event: AgentEvent,
-    actionRules: { reasons: string[] }
+    actionRules: { reasons: string[] },
   ): string {
     const parts: string[] = [];
 
@@ -596,25 +647,25 @@ export class DecisionEngine {
 
     if (context.signals.urgencyScore) {
       parts.push(
-        `Urgency: ${(context.signals.urgencyScore * 100).toFixed(0)}%`
+        `Urgency: ${(context.signals.urgencyScore * 100).toFixed(0)}%`,
       );
     }
 
     if (context.signals.categories?.length) {
-      parts.push(`Categories: ${context.signals.categories.join(', ')}`);
+      parts.push(`Categories: ${context.signals.categories.join(", ")}`);
     }
 
     // Add cross-platform context summary if available
     if (context.crossPlatform?.relatedConversations.length) {
       const cp = context.crossPlatform;
       parts.push(
-        `Cross-platform: ${cp.relatedConversations.length} related conversations on ${cp.contact.platforms.join(', ')}`
+        `Cross-platform: ${cp.relatedConversations.length} related conversations on ${cp.contact.platforms.join(", ")}`,
       );
     }
 
     parts.push(...actionRules.reasons);
 
-    return parts.join(' | ');
+    return parts.join(" | ");
   }
 
   /**

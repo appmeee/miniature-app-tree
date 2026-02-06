@@ -1,9 +1,21 @@
-import { GmailClient, GmailMessage } from './client';
-import { prisma } from '@/lib/db/prisma';
-import { MessageDirection, ChannelType } from '@prisma/client';
-import { auditLogger } from '@/lib/monitoring/audit-logger';
-import { classifyEmail, isConfidentClassification, type EmailCategory } from '@/lib/ai/email-classifier';
-import { addLabelToConversation, getUserLabels, createLabel } from '@/lib/labels';
+import { GmailClient, GmailMessage } from "./client";
+import { prisma } from "@/lib/db/prisma";
+import { MessageDirection, ChannelType } from "@prisma/client";
+import { auditLogger } from "@/lib/monitoring/audit-logger";
+import {
+  classifyEmail,
+  isConfidentClassification,
+  type EmailCategory,
+} from "@/lib/ai/email-classifier";
+import {
+  classifyWithCustomLabels,
+  type CustomLabel,
+} from "@/lib/ai/custom-classifier";
+import {
+  addLabelToConversation,
+  getUserLabels,
+  createLabel,
+} from "@/lib/labels";
 
 interface SyncResult {
   synced: number;
@@ -35,13 +47,13 @@ export class GmailSyncService {
       });
 
       if (!channel) {
-        throw new Error('Gmail channel not found');
+        throw new Error("Gmail channel not found");
       }
 
       // Build query to include both inbox AND sent messages
-      let query = 'in:inbox OR in:sent';
+      let query = "in:inbox OR in:sent";
       if (since) {
-        const dateString = since.toISOString().split('T')[0];
+        const dateString = since.toISOString().split("T")[0];
         query = `(in:inbox OR in:sent) after:${dateString}`;
       }
 
@@ -56,17 +68,19 @@ export class GmailSyncService {
       const existingMessages = await prisma.message.findMany({
         where: {
           channelId: channel.id,
-          externalId: { in: messageIds.map(m => m.id) },
+          externalId: { in: messageIds.map((m) => m.id) },
         },
         select: { externalId: true },
       });
 
-      const existingIds = new Set(existingMessages.map(m => m.externalId));
+      const existingIds = new Set(existingMessages.map((m) => m.externalId));
 
       // Step 3: Only fetch full content for NEW messages
-      const newMessageIds = messageIds.filter(m => !existingIds.has(m.id));
+      const newMessageIds = messageIds.filter((m) => !existingIds.has(m.id));
 
-      console.log(`[Gmail] Found ${messageIds.length} messages, ${newMessageIds.length} are new`);
+      console.log(
+        `[Gmail] Found ${messageIds.length} messages, ${newMessageIds.length} are new`,
+      );
 
       if (newMessageIds.length === 0) {
         return result;
@@ -74,12 +88,12 @@ export class GmailSyncService {
 
       // Step 4: Fetch new messages in parallel batches (limited concurrency)
       const newMessages = await this.client.getMessagesBatch(
-        newMessageIds.map(m => m.id),
-        10 // Fetch 10 at a time
+        newMessageIds.map((m) => m.id),
+        10, // Fetch 10 at a time
       );
 
       // Step 5: Pre-fetch all conversations we might need (bulk query)
-      const threadIds = [...new Set(newMessages.map(m => m.threadId))];
+      const threadIds = [...new Set(newMessages.map((m) => m.threadId))];
       const existingConversations = await prisma.conversation.findMany({
         where: {
           channelId: channel.id,
@@ -87,11 +101,11 @@ export class GmailSyncService {
         },
       });
       const conversationMap = new Map(
-        existingConversations.map(c => [c.externalId, c])
+        existingConversations.map((c) => [c.externalId, c]),
       );
 
       // Get user's email from channel for direction detection
-      const userEmail = channel.accountId?.toLowerCase() || '';
+      const userEmail = channel.accountId?.toLowerCase() || "";
 
       // Step 6: Save each new message with retry logic for transient DB errors
       for (const gmailMessage of newMessages) {
@@ -100,22 +114,33 @@ export class GmailSyncService {
 
         while (retries > 0 && !saved) {
           try {
-            await this.saveMessage(gmailMessage, channel, conversationMap, userEmail);
+            await this.saveMessage(
+              gmailMessage,
+              channel,
+              conversationMap,
+              userEmail,
+            );
             result.synced++;
             saved = true;
 
             // Apply AI auto-labeling if enabled
-            await this.applyAutoLabels(gmailMessage, channel, this.userId).catch(err => {
-              console.error('[Gmail] Auto-labeling failed:', err);
+            await this.applyAutoLabels(
+              gmailMessage,
+              channel,
+              this.userId,
+            ).catch((err) => {
+              console.error("[Gmail] Auto-labeling failed:", err);
             });
           } catch (error) {
-            const isTimeout = error instanceof Error &&
-              (error.message.includes('timeout') || error.message.includes('connect'));
+            const isTimeout =
+              error instanceof Error &&
+              (error.message.includes("timeout") ||
+                error.message.includes("connect"));
 
             if (isTimeout && retries > 1) {
               retries--;
               console.log(`[Gmail] DB timeout, retrying... (${retries} left)`);
-              await new Promise(r => setTimeout(r, 1000 * (3 - retries))); // Exponential backoff
+              await new Promise((r) => setTimeout(r, 1000 * (3 - retries))); // Exponential backoff
             } else {
               console.error(`Error processing Gmail message:`, error);
               result.errors++;
@@ -134,25 +159,24 @@ export class GmailSyncService {
       // Log successful sync
       await auditLogger.log({
         userId: this.userId,
-        action: 'CHANNEL_CONNECTED',
-        level: 'INFO',
+        action: "CHANNEL_CONNECTED",
+        level: "INFO",
         message: `Gmail sync completed: ${result.synced} messages synced, ${result.errors} errors`,
         metadata: {
-          channelType: 'GMAIL',
+          channelType: "GMAIL",
           synced: result.synced,
           errors: result.errors,
         },
       });
-
     } catch (error) {
-      console.error('Gmail sync error:', error);
+      console.error("Gmail sync error:", error);
 
       // Log sync error
       await auditLogger.logError(
-        'CHANNEL_ERROR',
-        `Gmail sync failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        "CHANNEL_ERROR",
+        `Gmail sync failed: ${error instanceof Error ? error.message : "Unknown error"}`,
         error instanceof Error ? error : undefined,
-        { channelType: 'GMAIL' }
+        { channelType: "GMAIL" },
       );
 
       throw error;
@@ -165,7 +189,7 @@ export class GmailSyncService {
     gmailMessage: GmailMessage,
     channel: { id: string },
     conversationMap: Map<string, { id: string; externalId: string | null }>,
-    userEmail: string
+    userEmail: string,
   ): Promise<void> {
     // Get or create conversation (use pre-fetched map to avoid per-message queries)
     let conversation = conversationMap.get(gmailMessage.threadId);
@@ -185,13 +209,15 @@ export class GmailSyncService {
       conversationMap.set(gmailMessage.threadId, newConversation);
     }
 
-    const gmailIsRead = !gmailMessage.labels.includes('UNREAD');
+    const gmailIsRead = !gmailMessage.labels.includes("UNREAD");
 
     // Determine direction: OUTBOUND if the message is from the user, INBOUND otherwise
     // Check if the 'from' field contains the user's email address
     const fromLower = gmailMessage.from.toLowerCase();
     const isOutbound = userEmail && fromLower.includes(userEmail);
-    const direction = isOutbound ? MessageDirection.OUTBOUND : MessageDirection.INBOUND;
+    const direction = isOutbound
+      ? MessageDirection.OUTBOUND
+      : MessageDirection.INBOUND;
 
     // Create message and update conversation in a single transaction
     // (we know message doesn't exist - already filtered in sync)
@@ -234,7 +260,7 @@ export class GmailSyncService {
   private async applyAutoLabels(
     gmailMessage: GmailMessage,
     channel: { id: string },
-    userId: string
+    userId: string,
   ): Promise<void> {
     // Check user preferences for auto-labeling
     const preferences = await prisma.userPreferences.findUnique({
@@ -246,6 +272,10 @@ export class GmailSyncService {
       return;
     }
 
+    // Process custom labels independently of built-in labels
+    const customLabels =
+      (preferences.customLabels as unknown as CustomLabel[] | null) ?? [];
+
     // Get enabled categories from preferences
     const enabledCategories: Record<EmailCategory, boolean> = {
       Marketing: preferences.autoLabelMarketing,
@@ -254,50 +284,15 @@ export class GmailSyncService {
       Social: preferences.autoLabelSocial,
     };
 
-    // Skip if no categories are enabled
-    if (!Object.values(enabledCategories).some(Boolean)) {
+    const hasBuiltInEnabled = Object.values(enabledCategories).some(Boolean);
+    const hasCustomLabels = customLabels.length > 0;
+
+    // Skip if nothing to do
+    if (!hasBuiltInEnabled && !hasCustomLabels) {
       return;
     }
 
-    // Classify the email using AI
-    const classification = await classifyEmail({
-      subject: gmailMessage.subject,
-      body: gmailMessage.body || gmailMessage.snippet,
-      sender: gmailMessage.from,
-    });
-
-    // Skip if not a confident classification or category is null
-    if (!isConfidentClassification(classification) || !classification.category) {
-      return;
-    }
-
-    // Skip if this category is not enabled
-    if (!enabledCategories[classification.category]) {
-      return;
-    }
-
-    // Find or create the label for this category
-    const labelName = classification.category;
-    const labelColors: Record<EmailCategory, string> = {
-      Marketing: '#f59e0b', // amber
-      News: '#3b82f6', // blue
-      Pitch: '#8b5cf6', // violet
-      Social: '#10b981', // emerald
-    };
-
-    let label = (await getUserLabels(userId)).find(
-      l => l.name.toLowerCase() === labelName.toLowerCase()
-    );
-
-    if (!label) {
-      // Create the label if it doesn't exist
-      label = await createLabel(userId, {
-        name: labelName,
-        color: labelColors[classification.category],
-      });
-    }
-
-    // Find the conversation for this message
+    // Find the conversation for this message (needed for both built-in and custom labels)
     const conversation = await prisma.conversation.findFirst({
       where: {
         channelId: channel.id,
@@ -307,29 +302,118 @@ export class GmailSyncService {
     });
 
     if (!conversation) {
-      console.warn('[Gmail] Conversation not found for auto-labeling:', gmailMessage.threadId);
+      console.warn(
+        "[Gmail] Conversation not found for auto-labeling:",
+        gmailMessage.threadId,
+      );
       return;
     }
 
-    // Apply the label to the conversation
-    await addLabelToConversation(conversation.id, label.id, userId);
+    // Built-in category classification
+    if (hasBuiltInEnabled) {
+      const classification = await classifyEmail({
+        subject: gmailMessage.subject,
+        body: gmailMessage.body || gmailMessage.snippet,
+        sender: gmailMessage.from,
+      });
 
-    // Update the message with AI processing metadata
-    await prisma.message.updateMany({
-      where: {
-        channelId: channel.id,
-        externalId: gmailMessage.id,
-      },
-      data: {
-        aiProcessedAt: new Date(),
-        aiCategory: classification.category,
-      },
-    });
+      if (
+        isConfidentClassification(classification) &&
+        classification.category &&
+        enabledCategories[classification.category]
+      ) {
+        const labelName = classification.category;
+        const labelColors: Record<EmailCategory, string> = {
+          Marketing: "#f59e0b",
+          News: "#3b82f6",
+          Pitch: "#8b5cf6",
+          Social: "#10b981",
+        };
 
-    console.log(
-      `[Gmail] Auto-labeled message "${gmailMessage.subject}" as ${classification.category} ` +
-      `(confidence: ${(classification.confidence * 100).toFixed(0)}%)`
-    );
+        let label = (await getUserLabels(userId)).find(
+          (l) => l.name.toLowerCase() === labelName.toLowerCase(),
+        );
+
+        if (!label) {
+          label = await createLabel(userId, {
+            name: labelName,
+            color: labelColors[classification.category],
+          });
+        }
+
+        await addLabelToConversation(conversation.id, label.id, userId);
+
+        await prisma.message.updateMany({
+          where: {
+            channelId: channel.id,
+            externalId: gmailMessage.id,
+          },
+          data: {
+            aiProcessedAt: new Date(),
+            aiCategory: classification.category,
+          },
+        });
+
+        console.log(
+          `[Gmail] Auto-labeled message "${gmailMessage.subject}" as ${classification.category} ` +
+            `(confidence: ${(classification.confidence * 100).toFixed(0)}%)`,
+        );
+      }
+    }
+
+    // Custom label classification (runs independently of built-in labels)
+    if (hasCustomLabels) {
+      await this.applyCustomLabels(
+        gmailMessage,
+        customLabels,
+        conversation.id,
+        userId,
+      );
+    }
+  }
+
+  private async applyCustomLabels(
+    gmailMessage: GmailMessage,
+    customLabels: CustomLabel[],
+    conversationId: string,
+    userId: string,
+  ): Promise<void> {
+    try {
+      const matches = await classifyWithCustomLabels(
+        {
+          subject: gmailMessage.subject,
+          body: gmailMessage.body || gmailMessage.snippet,
+          sender: gmailMessage.from,
+        },
+        customLabels,
+      );
+
+      if (matches.length === 0) return;
+
+      const existingLabels = await getUserLabels(userId);
+
+      for (const match of matches) {
+        let label = existingLabels.find(
+          (l) => l.name.toLowerCase() === match.name.toLowerCase(),
+        );
+
+        if (!label) {
+          const customDef = customLabels.find((cl) => cl.name === match.name);
+          label = await createLabel(userId, {
+            name: match.name,
+            color: customDef?.color || "#6b7280",
+          });
+        }
+
+        await addLabelToConversation(conversationId, label.id, userId);
+      }
+
+      console.log(
+        `[Gmail] Custom labels applied to "${gmailMessage.subject}": ${matches.map((m) => m.name).join(", ")}`,
+      );
+    } catch (error) {
+      console.error("[Gmail] Error applying custom labels:", error);
+    }
   }
 
   /**
@@ -338,7 +422,9 @@ export class GmailSyncService {
    * For production real-time, use Gmail Push Notifications (Pub/Sub)
    */
   async startRealtimeSync(): Promise<void> {
-    console.warn('[Gmail] startRealtimeSync is deprecated - use frontend polling instead');
+    console.warn(
+      "[Gmail] startRealtimeSync is deprecated - use frontend polling instead",
+    );
     // Removed: setInterval loops that caused excessive API usage
     // Background sync is now handled by:
     // 1. Frontend: useBackgroundSync hook (every 5 minutes)
@@ -361,7 +447,7 @@ export class GmailSyncService {
     });
 
     if (!message) {
-      throw new Error('Message not found');
+      throw new Error("Message not found");
     }
 
     // Mark as read in Gmail
@@ -404,18 +490,18 @@ export class GmailSyncService {
     });
 
     if (!originalMessage || !originalMessage.metadata) {
-      throw new Error('Original message not found');
+      throw new Error("Original message not found");
     }
 
     const metadata = originalMessage.metadata as any;
-    const subject = metadata.subject || 'No Subject';
+    const subject = metadata.subject || "No Subject";
     const to = metadata.to || originalMessage.from;
 
     // Send reply via Gmail
     const sentMessageId = await this.client.sendMessage(
       originalMessage.from,
       `Re: ${subject}`,
-      replyContent
+      replyContent,
     );
 
     // Save sent message to database

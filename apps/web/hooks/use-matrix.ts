@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { useEffect, useState, useCallback, useRef } from 'react';
-import * as sdk from 'matrix-js-sdk';
-import { useSession } from 'next-auth/react';
+import { useEffect, useState, useCallback, useRef } from "react";
+import * as sdk from "matrix-js-sdk";
+import { useSession } from "next-auth/react";
 
 export interface MatrixMessage {
   id: string;
@@ -40,7 +40,7 @@ export function useMatrix(options: UseMatrixOptions = {}) {
   const { data: session } = useSession();
   const [client, setClient] = useState<sdk.MatrixClient | null>(null);
   const [isConnected, setIsConnected] = useState(false);
-  const [syncState, setSyncState] = useState<string>('STOPPED');
+  const [syncState, setSyncState] = useState<string>("STOPPED");
   const [rooms, setRooms] = useState<MatrixRoom[]>([]);
   const [error, setError] = useState<Error | null>(null);
   const clientRef = useRef<sdk.MatrixClient | null>(null);
@@ -78,13 +78,13 @@ export function useMatrix(options: UseMatrixOptions = {}) {
     // Set up event handlers
     matrixClient.on(sdk.ClientEvent.Sync, (state) => {
       setSyncState(state);
-      setIsConnected(state === 'PREPARED' || state === 'SYNCING');
+      setIsConnected(state === "PREPARED" || state === "SYNCING");
 
-      if (state === 'PREPARED') {
+      if (state === "PREPARED") {
         // Update room list
-        const matrixRooms = matrixClient.getRooms().map((room) =>
-          convertRoom(room, matrixClient.getUserId()!)
-        );
+        const matrixRooms = matrixClient
+          .getRooms()
+          .map((room) => convertRoom(room, matrixClient.getUserId()!));
         setRooms(matrixRooms);
       }
     });
@@ -93,11 +93,11 @@ export function useMatrix(options: UseMatrixOptions = {}) {
       if (!room) return;
 
       // Emit custom event for real-time updates
-      if (typeof window !== 'undefined') {
+      if (typeof window !== "undefined") {
         window.dispatchEvent(
-          new CustomEvent('matrix-message', {
+          new CustomEvent("matrix-message", {
             detail: { event, room },
-          })
+          }),
         );
       }
 
@@ -105,7 +105,11 @@ export function useMatrix(options: UseMatrixOptions = {}) {
       setRooms((prev) => {
         // Use the ref-based map for O(1) index lookup
         const index = roomIndexMapRef.current.get(room.roomId);
-        if (index !== undefined && index < prev.length && prev[index].roomId === room.roomId) {
+        if (
+          index !== undefined &&
+          index < prev.length &&
+          prev[index].roomId === room.roomId
+        ) {
           // Fast path: index from map is valid
           const updated = [...prev];
           updated[index] = convertRoom(room, matrixClient.getUserId()!);
@@ -118,7 +122,10 @@ export function useMatrix(options: UseMatrixOptions = {}) {
     });
 
     matrixClient.on(sdk.RoomMemberEvent.Membership, (event, member) => {
-      if (member.membership === 'invite' && member.userId === matrixClient.getUserId()) {
+      if (
+        member.membership === "invite" &&
+        member.userId === matrixClient.getUserId()
+      ) {
         // Auto-accept invites
         matrixClient.joinRoom(member.roomId).catch(console.error);
       }
@@ -135,7 +142,7 @@ export function useMatrix(options: UseMatrixOptions = {}) {
           pendingEventOrdering: sdk.PendingEventOrdering.Detached,
         })
         .catch((err) => {
-          console.error('Failed to start Matrix client:', err);
+          console.error("Failed to start Matrix client:", err);
           setError(err);
         });
     }
@@ -146,47 +153,52 @@ export function useMatrix(options: UseMatrixOptions = {}) {
       matrixClient.removeAllListeners();
       clientRef.current = null;
     };
-  }, [options.homeserverUrl, options.accessToken, session?.user?.id, options.autoConnect]);
+  }, [
+    options.homeserverUrl,
+    options.accessToken,
+    session?.user?.id,
+    options.autoConnect,
+  ]);
 
   const sendMessage = useCallback(
     async (roomId: string, message: string, htmlMessage?: string) => {
-      if (!client) throw new Error('Matrix client not initialized');
+      if (!client) throw new Error("Matrix client not initialized");
 
       const content = {
-        msgtype: 'm.text' as const,
+        msgtype: "m.text" as const,
         body: message,
-        format: htmlMessage ? 'org.matrix.custom.html' : undefined,
+        format: htmlMessage ? "org.matrix.custom.html" : undefined,
         formatted_body: htmlMessage,
       };
 
       // Use sendEvent for more control over the message type
-      return client.sendEvent(roomId, 'm.room.message' as any, content);
+      return client.sendEvent(roomId, "m.room.message" as any, content);
     },
-    [client]
+    [client],
   );
 
   const createRoom = useCallback(
     async (options: sdk.ICreateRoomOpts) => {
-      if (!client) throw new Error('Matrix client not initialized');
+      if (!client) throw new Error("Matrix client not initialized");
       return client.createRoom(options);
     },
-    [client]
+    [client],
   );
 
   const joinRoom = useCallback(
     async (roomIdOrAlias: string) => {
-      if (!client) throw new Error('Matrix client not initialized');
+      if (!client) throw new Error("Matrix client not initialized");
       return client.joinRoom(roomIdOrAlias);
     },
-    [client]
+    [client],
   );
 
   const leaveRoom = useCallback(
     async (roomId: string) => {
-      if (!client) throw new Error('Matrix client not initialized');
+      if (!client) throw new Error("Matrix client not initialized");
       return client.leave(roomId);
     },
-    [client]
+    [client],
   );
 
   return {
@@ -222,7 +234,7 @@ export function useMatrixMessages(roomId?: string) {
         const timeline = room.getLiveTimeline();
         const events = timeline
           .getEvents()
-          .filter((e) => e.getType() === 'm.room.message')
+          .filter((e) => e.getType() === "m.room.message")
           .map((event) => convertMessage(event, room, client.getUserId()!))
           .reverse(); // Newest first
 
@@ -241,16 +253,16 @@ export function useMatrixMessages(roomId?: string) {
         const newMessage = convertMessage(
           customEvent.detail.event,
           customEvent.detail.room,
-          client.getUserId()!
+          client.getUserId()!,
         );
         setMessages((prev) => [newMessage, ...prev]);
       }
     };
 
-    window.addEventListener('matrix-message', handleMatrixMessage);
+    window.addEventListener("matrix-message", handleMatrixMessage);
 
     return () => {
-      window.removeEventListener('matrix-message', handleMatrixMessage);
+      window.removeEventListener("matrix-message", handleMatrixMessage);
     };
   }, [client, roomId, isConnected]);
 
@@ -275,7 +287,7 @@ export function useMatrixPresence(userId: string) {
       const user = client.getUser(userId);
       if (user) {
         setPresence({
-          presence: user.presence || 'offline',
+          presence: user.presence || "offline",
           lastActiveAgo: user.lastActiveAgo,
           statusMsg: user.presenceStatusMsg,
         });
@@ -286,7 +298,10 @@ export function useMatrixPresence(userId: string) {
     updatePresence();
 
     // Listen for updates
-    const handlePresence = (event: sdk.MatrixEvent | undefined, user: sdk.User) => {
+    const handlePresence = (
+      event: sdk.MatrixEvent | undefined,
+      user: sdk.User,
+    ) => {
       if (user.userId === userId) {
         updatePresence();
       }
@@ -321,26 +336,26 @@ function convertRoom(room: sdk.Room, currentUserId: string): MatrixRoom {
 
   return {
     roomId: room.roomId,
-    name: name || 'Unnamed Room',
-    topic: (room.currentState.getStateEvents('m.room.topic', '') as sdk.MatrixEvent[] | null)?.[0]?.getContent()?.topic,
+    name: name || "Unnamed Room",
+    topic: (
+      room.currentState.getStateEvents("m.room.topic", "") as
+        | sdk.MatrixEvent[]
+        | null
+    )?.[0]?.getContent()?.topic,
     isDirect,
     memberCount: room.getJoinedMemberCount(),
     unreadCount: room.getUnreadNotificationCount() || 0,
     lastMessageAt: lastEvent ? new Date(lastEvent.getTs()) : undefined,
-    avatarUrl: room.getAvatarUrl(
-      room.client.baseUrl,
-      50,
-      50,
-      'scale',
-      false
-    ) || undefined,
+    avatarUrl:
+      room.getAvatarUrl(room.client.baseUrl, 50, 50, "scale", false) ||
+      undefined,
   };
 }
 
 function convertMessage(
   event: sdk.MatrixEvent,
   room: sdk.Room,
-  currentUserId: string
+  currentUserId: string,
 ): MatrixMessage {
   const content = event.getContent();
   const sender = event.getSender()!;
@@ -351,10 +366,10 @@ function convertMessage(
     roomId: room.roomId,
     sender,
     senderName: member?.name || sender,
-    content: content.body || '',
+    content: content.body || "",
     htmlContent: content.formatted_body,
     timestamp: new Date(event.getTs()),
     isFromMe: sender === currentUserId,
-    type: content.msgtype || 'm.text',
+    type: content.msgtype || "m.text",
   };
 }

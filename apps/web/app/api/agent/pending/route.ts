@@ -1,9 +1,9 @@
-import { auth } from '@/auth';
-import { prisma } from '@/lib/db/prisma';
-import { NextResponse } from 'next/server';
-import { z } from 'zod';
-import { ApprovalStatus } from '@prisma/client';
-import { orchestrator } from '@/lib/agent/core/orchestrator';
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { ApprovalStatus } from "@prisma/client";
+import { orchestrator } from "@/lib/agent/core/orchestrator";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // VALIDATION SCHEMAS
@@ -17,13 +17,13 @@ const querySchema = z.object({
 
 const processActionSchema = z.object({
   id: z.string(),
-  status: z.enum(['APPROVED', 'REJECTED']),
+  status: z.enum(["APPROVED", "REJECTED"]),
   editedContent: z.string().optional(),
 });
 
 const batchProcessSchema = z.object({
   ids: z.array(z.string()).min(1).max(50),
-  status: z.enum(['APPROVED', 'REJECTED']),
+  status: z.enum(["APPROVED", "REJECTED"]),
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -33,15 +33,15 @@ const batchProcessSchema = z.object({
 export async function GET(request: Request) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   try {
     const { searchParams } = new URL(request.url);
     const query = querySchema.parse({
-      status: searchParams.get('status') || undefined,
-      limit: searchParams.get('limit') || 20,
-      cursor: searchParams.get('cursor') || undefined,
+      status: searchParams.get("status") || undefined,
+      limit: searchParams.get("limit") || 20,
+      cursor: searchParams.get("cursor") || undefined,
     });
 
     const settings = await prisma.agentSettings.findUnique({
@@ -61,18 +61,18 @@ export async function GET(request: Request) {
       where.status = query.status;
     } else {
       // Default to showing only pending
-      where.status = 'PENDING';
+      where.status = "PENDING";
     }
 
     // Expire old pending actions
     await prisma.agentPendingAction.updateMany({
       where: {
         agentSettingsId: settings.id,
-        status: 'PENDING',
+        status: "PENDING",
         expiresAt: { lt: new Date() },
       },
       data: {
-        status: 'EXPIRED',
+        status: "EXPIRED",
         processedAt: new Date(),
       },
     });
@@ -81,7 +81,7 @@ export async function GET(request: Request) {
       where,
       take: query.limit + 1,
       cursor: query.cursor ? { id: query.cursor } : undefined,
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: "desc" },
     });
 
     let nextCursor: string | null = null;
@@ -101,14 +101,14 @@ export async function GET(request: Request) {
       .filter((id): id is string => !!id);
 
     // Batch fetch all messages (by id OR externalId)
-    const messagesMap = new Map<string, { id: string; content: string; from: string; sentAt: Date }>();
+    const messagesMap = new Map<
+      string,
+      { id: string; content: string; from: string; sentAt: Date }
+    >();
     if (messageIds.length > 0) {
       const messages = await prisma.message.findMany({
         where: {
-          OR: [
-            { id: { in: messageIds } },
-            { externalId: { in: messageIds } },
-          ],
+          OR: [{ id: { in: messageIds } }, { externalId: { in: messageIds } }],
         },
         select: {
           id: true,
@@ -127,7 +127,10 @@ export async function GET(request: Request) {
     }
 
     // Batch fetch all conversations
-    const conversationsMap = new Map<string, { id: string; title: string | null }>();
+    const conversationsMap = new Map<
+      string,
+      { id: string; title: string | null }
+    >();
     if (conversationIds.length > 0) {
       const conversations = await prisma.conversation.findMany({
         where: { id: { in: conversationIds } },
@@ -144,7 +147,7 @@ export async function GET(request: Request) {
     // Map in memory (O(1) lookups)
     const enrichedActions = actions.map((action) => {
       const triggerMessage = action.messageId
-        ? messagesMap.get(action.messageId) ?? null
+        ? (messagesMap.get(action.messageId) ?? null)
         : null;
       const conv = action.conversationId
         ? conversationsMap.get(action.conversationId)
@@ -160,10 +163,10 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ actions: enrichedActions, nextCursor });
   } catch (error) {
-    console.error('Failed to get pending actions:', error);
+    console.error("Failed to get pending actions:", error);
     return NextResponse.json(
-      { error: 'Failed to get pending actions' },
-      { status: 500 }
+      { error: "Failed to get pending actions" },
+      { status: 500 },
     );
   }
 }
@@ -175,7 +178,7 @@ export async function GET(request: Request) {
 export async function PUT(request: Request) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   try {
@@ -184,8 +187,8 @@ export async function PUT(request: Request) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: 'Invalid input', details: result.error.flatten() },
-        { status: 400 }
+        { error: "Invalid input", details: result.error.flatten() },
+        { status: 400 },
       );
     }
 
@@ -196,14 +199,14 @@ export async function PUT(request: Request) {
       where: {
         id,
         agentSettings: { userId: session.user.id },
-        status: 'PENDING',
+        status: "PENDING",
       },
     });
 
     if (!pendingAction) {
       return NextResponse.json(
-        { error: 'Pending action not found or already processed' },
-        { status: 404 }
+        { error: "Pending action not found or already processed" },
+        { status: 404 },
       );
     }
 
@@ -224,26 +227,28 @@ export async function PUT(request: Request) {
         status,
         proposedContent: pendingAction.proposedContent,
         executedContent:
-          status === 'APPROVED'
+          status === "APPROVED"
             ? editedContent || pendingAction.proposedContent
             : null,
         reasoning: pendingAction.reasoning,
         confidence: pendingAction.confidence,
-        wasModified: editedContent !== undefined && editedContent !== pendingAction.proposedContent,
+        wasModified:
+          editedContent !== undefined &&
+          editedContent !== pendingAction.proposedContent,
         messageId: pendingAction.messageId,
         conversationId: pendingAction.conversationId,
         channelId: pendingAction.channelId,
         platform: pendingAction.platform,
-        executedAt: status === 'APPROVED' ? new Date() : null,
+        executedAt: status === "APPROVED" ? new Date() : null,
       },
     });
 
     return NextResponse.json({ action: updated });
   } catch (error) {
-    console.error('Failed to process pending action:', error);
+    console.error("Failed to process pending action:", error);
     return NextResponse.json(
-      { error: 'Failed to process pending action' },
-      { status: 500 }
+      { error: "Failed to process pending action" },
+      { status: 500 },
     );
   }
 }
@@ -255,7 +260,7 @@ export async function PUT(request: Request) {
 export async function PATCH(request: Request) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   try {
@@ -264,8 +269,8 @@ export async function PATCH(request: Request) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: 'Invalid input', details: result.error.flatten() },
-        { status: 400 }
+        { error: "Invalid input", details: result.error.flatten() },
+        { status: 400 },
       );
     }
 
@@ -276,29 +281,34 @@ export async function PATCH(request: Request) {
       where: {
         id: { in: ids },
         agentSettings: { userId: session.user.id },
-        status: 'PENDING',
+        status: "PENDING",
       },
     });
 
     if (pendingActions.length === 0) {
       return NextResponse.json(
-        { error: 'No valid pending actions found' },
-        { status: 404 }
+        { error: "No valid pending actions found" },
+        { status: 404 },
       );
     }
 
     const validIds = pendingActions.map((a) => a.id);
-    const executionResults: Array<{ id: string; success: boolean; messageId?: string; error?: string }> = [];
+    const executionResults: Array<{
+      id: string;
+      success: boolean;
+      messageId?: string;
+      error?: string;
+    }> = [];
 
-    if (status === 'APPROVED') {
+    if (status === "APPROVED") {
       // Execute each approved action through the orchestrator
-      console.log('[Agent API] Batch executing approved actions:', validIds);
+      console.log("[Agent API] Batch executing approved actions:", validIds);
 
       for (const action of pendingActions) {
         try {
           const executeResult = await orchestrator.executeApproved(
             action.id,
-            session.user.id
+            session.user.id,
           );
 
           if (executeResult) {
@@ -312,14 +322,14 @@ export async function PATCH(request: Request) {
             executionResults.push({
               id: action.id,
               success: false,
-              error: 'Action expired or not found',
+              error: "Action expired or not found",
             });
           }
         } catch (error) {
           executionResults.push({
             id: action.id,
             success: false,
-            error: error instanceof Error ? error.message : 'Unknown error',
+            error: error instanceof Error ? error.message : "Unknown error",
           });
         }
       }
@@ -329,7 +339,7 @@ export async function PATCH(request: Request) {
         prisma.agentPendingAction.updateMany({
           where: { id: { in: validIds } },
           data: {
-            status: 'REJECTED',
+            status: "REJECTED",
             processedAt: new Date(),
           },
         }),
@@ -338,7 +348,7 @@ export async function PATCH(request: Request) {
             data: {
               agentSettingsId: action.agentSettingsId,
               action: action.action,
-              status: 'REJECTED',
+              status: "REJECTED",
               proposedContent: action.proposedContent,
               executedContent: null,
               reasoning: action.reasoning,
@@ -350,30 +360,33 @@ export async function PATCH(request: Request) {
               platform: action.platform,
               executedAt: null,
             },
-          })
+          }),
         ),
       ]);
     }
 
-    const successCount = executionResults.filter(r => r.success).length;
-    const failedCount = executionResults.filter(r => !r.success).length;
+    const successCount = executionResults.filter((r) => r.success).length;
+    const failedCount = executionResults.filter((r) => !r.success).length;
 
     return NextResponse.json({
       processed: validIds.length,
-      approved: status === 'APPROVED' ? validIds : [],
-      rejected: status === 'REJECTED' ? validIds : [],
+      approved: status === "APPROVED" ? validIds : [],
+      rejected: status === "REJECTED" ? validIds : [],
       status,
-      execution: status === 'APPROVED' ? {
-        succeeded: successCount,
-        failed: failedCount,
-        results: executionResults,
-      } : undefined,
+      execution:
+        status === "APPROVED"
+          ? {
+              succeeded: successCount,
+              failed: failedCount,
+              results: executionResults,
+            }
+          : undefined,
     });
   } catch (error) {
-    console.error('Failed to batch process pending actions:', error);
+    console.error("Failed to batch process pending actions:", error);
     return NextResponse.json(
-      { error: 'Failed to batch process pending actions' },
-      { status: 500 }
+      { error: "Failed to batch process pending actions" },
+      { status: 500 },
     );
   }
 }

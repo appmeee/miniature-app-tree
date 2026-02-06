@@ -1,4 +1,4 @@
-"use client"
+"use client";
 
 /**
  * Email Reader Action Buttons
@@ -6,21 +6,26 @@
  * Reusable button components for email actions with keyboard shortcut hints.
  */
 
-import { cn } from '@/lib/utils'
+import { cn } from "@/lib/utils";
 
 interface ActionButtonProps {
-  icon: React.ReactNode
-  label: string
-  shortcut?: string
-  onClick?: () => void
+  icon: React.ReactNode;
+  label: string;
+  shortcut?: string;
+  onClick?: () => void;
 }
 
-export function ActionButton({ icon, label, shortcut, onClick }: ActionButtonProps) {
+export function ActionButton({
+  icon,
+  label,
+  shortcut,
+  onClick,
+}: ActionButtonProps) {
   return (
     <button
       onClick={onClick}
       className="group relative p-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 transition-colors text-gray-500 dark:text-white/40 hover:text-gray-700 dark:hover:text-white/70"
-      title={`${label}${shortcut ? ` (${shortcut})` : ''}`}
+      title={`${label}${shortcut ? ` (${shortcut})` : ""}`}
     >
       {icon}
       {shortcut && (
@@ -29,18 +34,24 @@ export function ActionButton({ icon, label, shortcut, onClick }: ActionButtonPro
         </span>
       )}
     </button>
-  )
+  );
 }
 
 interface ReplyModeButtonProps {
-  icon: React.ReactNode
-  label: string
-  shortcut: string
-  isActive: boolean
-  onClick: () => void
+  icon: React.ReactNode;
+  label: string;
+  shortcut: string;
+  isActive: boolean;
+  onClick: () => void;
 }
 
-export function ReplyModeButton({ icon, label, shortcut, isActive, onClick }: ReplyModeButtonProps) {
+export function ReplyModeButton({
+  icon,
+  label,
+  shortcut,
+  isActive,
+  onClick,
+}: ReplyModeButtonProps) {
   return (
     <button
       onClick={onClick}
@@ -48,7 +59,7 @@ export function ReplyModeButton({ icon, label, shortcut, isActive, onClick }: Re
         "flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-all duration-150",
         isActive
           ? "bg-teal-500/15 text-teal-600 dark:text-teal-400 border border-teal-500/30"
-          : "text-gray-700 dark:text-white/50 hover:text-gray-900 dark:hover:text-white/70 hover:bg-gray-100 dark:hover:bg-white/5 border border-gray-200 dark:border-transparent"
+          : "text-gray-700 dark:text-white/50 hover:text-gray-900 dark:hover:text-white/70 hover:bg-gray-100 dark:hover:bg-white/5 border border-gray-200 dark:border-transparent",
       )}
     >
       {icon}
@@ -57,5 +68,5 @@ export function ReplyModeButton({ icon, label, shortcut, isActive, onClick }: Re
         {shortcut}
       </kbd>
     </button>
-  )
+  );
 }

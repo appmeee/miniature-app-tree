@@ -1,32 +1,39 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/db/prisma';
-import { ServiceStatusType } from '@prisma/client';
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/db/prisma";
+import { ServiceStatusType } from "@prisma/client";
 
 // This endpoint is called by a cron job to record service status
 // It should be protected by a secret key in production
 
-async function checkApiHealth(): Promise<{ status: ServiceStatusType; responseTime: number; dbStatus: ServiceStatusType }> {
+async function checkApiHealth(): Promise<{
+  status: ServiceStatusType;
+  responseTime: number;
+  dbStatus: ServiceStatusType;
+}> {
   const start = Date.now();
   try {
     // Check database directly since we're on the server
     await prisma.$queryRaw`SELECT 1`;
     const responseTime = Date.now() - start;
     return {
-      status: 'OPERATIONAL',
+      status: "OPERATIONAL",
       responseTime,
-      dbStatus: 'OPERATIONAL',
+      dbStatus: "OPERATIONAL",
     };
   } catch (error) {
-    console.error('API health check failed:', error);
+    console.error("API health check failed:", error);
     return {
-      status: 'OUTAGE',
+      status: "OUTAGE",
       responseTime: Date.now() - start,
-      dbStatus: 'OUTAGE',
+      dbStatus: "OUTAGE",
     };
   }
 }
 
-async function checkMatrixHealth(): Promise<{ status: ServiceStatusType; responseTime: number }> {
+async function checkMatrixHealth(): Promise<{
+  status: ServiceStatusType;
+  responseTime: number;
+}> {
   const start = Date.now();
   try {
     // In production, this would check the actual Matrix homeserver
@@ -34,33 +41,36 @@ async function checkMatrixHealth(): Promise<{ status: ServiceStatusType; respons
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 5000);
 
-    const response = await fetch('http://localhost:8008/_matrix/client/versions', {
-      signal: controller.signal,
-    }).catch(() => null);
+    const response = await fetch(
+      "http://localhost:8008/_matrix/client/versions",
+      {
+        signal: controller.signal,
+      },
+    ).catch(() => null);
 
     clearTimeout(timeout);
     const responseTime = Date.now() - start;
 
     if (response?.ok) {
-      return { status: 'OPERATIONAL', responseTime };
+      return { status: "OPERATIONAL", responseTime };
     }
 
     // If we can't reach it, mark as outage
-    return { status: 'OUTAGE', responseTime };
+    return { status: "OUTAGE", responseTime };
   } catch {
-    return { status: 'OUTAGE', responseTime: Date.now() - start };
+    return { status: "OUTAGE", responseTime: Date.now() - start };
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
     // Verify the request is from an authorized source
-    const authHeader = request.headers.get('authorization');
+    const authHeader = request.headers.get("authorization");
     const cronSecret = process.env.CRON_SECRET;
 
     // In production, validate the cron secret
     if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     // Check services
@@ -68,28 +78,73 @@ export async function POST(request: NextRequest) {
     const matrixHealth = await checkMatrixHealth();
 
     // Determine bridge status based on Matrix status
-    const bridgeStatus: ServiceStatusType = matrixHealth.status === 'OPERATIONAL' ? 'OPERATIONAL' : 'OUTAGE';
+    const bridgeStatus: ServiceStatusType =
+      matrixHealth.status === "OPERATIONAL" ? "OPERATIONAL" : "OUTAGE";
 
     // Build status records
     const records = [
-      { serviceName: 'API Server', status: apiHealth.status, responseTime: apiHealth.responseTime },
-      { serviceName: 'Database', status: apiHealth.dbStatus, responseTime: null },
-      { serviceName: 'Authentication', status: apiHealth.status, responseTime: null },
-      { serviceName: 'Matrix Homeserver', status: matrixHealth.status, responseTime: matrixHealth.responseTime },
+      {
+        serviceName: "API Server",
+        status: apiHealth.status,
+        responseTime: apiHealth.responseTime,
+      },
+      {
+        serviceName: "Database",
+        status: apiHealth.dbStatus,
+        responseTime: null,
+      },
+      {
+        serviceName: "Authentication",
+        status: apiHealth.status,
+        responseTime: null,
+      },
+      {
+        serviceName: "Matrix Homeserver",
+        status: matrixHealth.status,
+        responseTime: matrixHealth.responseTime,
+      },
       // Bridges inherit Matrix status
-      { serviceName: 'WhatsApp Bridge', status: bridgeStatus, responseTime: null },
-      { serviceName: 'Discord Bridge', status: bridgeStatus, responseTime: null },
-      { serviceName: 'Slack Bridge', status: bridgeStatus, responseTime: null },
-      { serviceName: 'Signal Bridge', status: bridgeStatus, responseTime: null },
-      { serviceName: 'iMessage Bridge', status: bridgeStatus, responseTime: null },
-      { serviceName: 'Google Messages Bridge', status: bridgeStatus, responseTime: null },
-      { serviceName: 'Google Voice Bridge', status: bridgeStatus, responseTime: null },
-      { serviceName: 'LinkedIn Bridge', status: bridgeStatus, responseTime: null },
+      {
+        serviceName: "WhatsApp Bridge",
+        status: bridgeStatus,
+        responseTime: null,
+      },
+      {
+        serviceName: "Discord Bridge",
+        status: bridgeStatus,
+        responseTime: null,
+      },
+      { serviceName: "Slack Bridge", status: bridgeStatus, responseTime: null },
+      {
+        serviceName: "Signal Bridge",
+        status: bridgeStatus,
+        responseTime: null,
+      },
+      {
+        serviceName: "iMessage Bridge",
+        status: bridgeStatus,
+        responseTime: null,
+      },
+      {
+        serviceName: "Google Messages Bridge",
+        status: bridgeStatus,
+        responseTime: null,
+      },
+      {
+        serviceName: "Google Voice Bridge",
+        status: bridgeStatus,
+        responseTime: null,
+      },
+      {
+        serviceName: "LinkedIn Bridge",
+        status: bridgeStatus,
+        responseTime: null,
+      },
     ];
 
     // Insert status records
     await prisma.serviceStatusHistory.createMany({
-      data: records.map(r => ({
+      data: records.map((r) => ({
         serviceName: r.serviceName,
         status: r.status,
         responseTime: r.responseTime,
@@ -119,10 +174,13 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Status recording error:', error);
+    console.error("Status recording error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Failed to record status' },
-      { status: 500 }
+      {
+        error:
+          error instanceof Error ? error.message : "Failed to record status",
+      },
+      { status: 500 },
     );
   }
 }
@@ -130,12 +188,12 @@ export async function POST(request: NextRequest) {
 // Also support GET for manual triggering with query param
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  const secret = searchParams.get('secret');
+  const secret = searchParams.get("secret");
   const cronSecret = process.env.CRON_SECRET;
 
   // Allow manual triggering with secret
   if (cronSecret && secret !== cronSecret) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   // Delegate to POST handler

@@ -1,7 +1,7 @@
-import { NextResponse } from 'next/server';
-import { auth } from '@/auth';
-import { prisma } from '@/lib/db/prisma';
-import { z } from 'zod';
+import { NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { z } from "zod";
 
 /**
  * User Preferences API
@@ -27,7 +27,7 @@ export async function GET() {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const preferences = await prisma.userPreferences.findUnique({
@@ -46,10 +46,10 @@ export async function GET() {
       focusModeEnabled: preferences?.focusModeEnabled ?? false,
     });
   } catch (error) {
-    console.error('[Preferences API] GET error:', error);
+    console.error("[Preferences API] GET error:", error);
     return NextResponse.json(
-      { error: 'Failed to fetch preferences' },
-      { status: 500 }
+      { error: "Failed to fetch preferences" },
+      { status: 500 },
     );
   }
 }
@@ -64,7 +64,7 @@ export async function PATCH(request: Request) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const body = await request.json();
@@ -72,15 +72,19 @@ export async function PATCH(request: Request) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: 'Invalid request', details: result.error.format() },
-        { status: 400 }
+        { error: "Invalid request", details: result.error.format() },
+        { status: 400 },
       );
     }
 
     const { premiumTheme, accentColor, focusModeEnabled } = result.data;
 
     // Build update data only with provided fields
-    const updateData: { premiumTheme?: string | null; accentColor?: string | null; focusModeEnabled?: boolean } = {};
+    const updateData: {
+      premiumTheme?: string | null;
+      accentColor?: string | null;
+      focusModeEnabled?: boolean;
+    } = {};
     if (premiumTheme !== undefined) {
       updateData.premiumTheme = premiumTheme;
     }
@@ -112,10 +116,10 @@ export async function PATCH(request: Request) {
       focusModeEnabled: preferences.focusModeEnabled,
     });
   } catch (error) {
-    console.error('[Preferences API] PATCH error:', error);
+    console.error("[Preferences API] PATCH error:", error);
     return NextResponse.json(
-      { error: 'Failed to update preferences' },
-      { status: 500 }
+      { error: "Failed to update preferences" },
+      { status: 500 },
     );
   }
 }

@@ -1,11 +1,11 @@
-import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import { auth } from '@/auth';
-import { prisma } from '@/lib/db/prisma';
+import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
 import {
   generatePasskeyRegistrationOptions,
   parseTransports,
-} from '@/lib/auth/webauthn';
+} from "@/lib/auth/webauthn";
 
 /**
  * POST /api/auth/webauthn/register/options
@@ -18,10 +18,7 @@ export async function POST() {
     // 1. Require authentication
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const userId = session.user.id;
@@ -38,8 +35,8 @@ export async function POST() {
 
     if (!user || !user.email) {
       return NextResponse.json(
-        { error: 'User not found or missing email' },
-        { status: 400 }
+        { error: "User not found or missing email" },
+        { status: 400 },
       );
     }
 
@@ -65,26 +62,28 @@ export async function POST() {
         email: user.email,
         name: user.name,
       },
-      authenticatorsForOptions
+      authenticatorsForOptions,
     );
 
     // 5. Store challenge in a short-lived, httpOnly cookie for verification
     const cookieStore = await cookies();
-    cookieStore.set('webauthn-challenge', options.challenge, {
+    cookieStore.set("webauthn-challenge", options.challenge, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production' || process.env.NEXTAUTH_URL?.startsWith('https://'),
-      sameSite: 'strict',
+      secure:
+        process.env.NODE_ENV === "production" ||
+        process.env.NEXTAUTH_URL?.startsWith("https://"),
+      sameSite: "strict",
       maxAge: 5 * 60, // 5 minutes
-      path: '/',
+      path: "/",
     });
 
     // 6. Return the options for the browser
     return NextResponse.json(options);
   } catch (error) {
-    console.error('WebAuthn registration options error:', error);
+    console.error("WebAuthn registration options error:", error);
     return NextResponse.json(
-      { error: 'Failed to generate registration options' },
-      { status: 500 }
+      { error: "Failed to generate registration options" },
+      { status: 500 },
     );
   }
 }

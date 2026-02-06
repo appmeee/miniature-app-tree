@@ -8,12 +8,12 @@
  * which reduces memory usage during build and improves cold start times.
  */
 
-import type { AgentAction } from '@prisma/client';
-import type { AgentCapability } from '../core/types';
+import type { AgentAction } from "@prisma/client";
+import type { AgentCapability } from "../core/types";
 
 // Only import the lightweight respond capability statically
 // Heavy AI capabilities (prioritize, summarize) are loaded dynamically
-import { respondCapability } from './respond';
+import { respondCapability } from "./respond";
 
 /**
  * Registry for all agent capabilities
@@ -41,14 +41,15 @@ class CapabilityRegistry {
 
     // Dynamically import heavy AI capabilities to reduce bundle size
     try {
-      const [{ prioritizeCapability }, { summarizeCapability }] = await Promise.all([
-        import('./prioritize'),
-        import('./summarize'),
-      ]);
+      const [{ prioritizeCapability }, { summarizeCapability }] =
+        await Promise.all([import("./prioritize"), import("./summarize")]);
       this.register(prioritizeCapability);
       this.register(summarizeCapability);
     } catch (error) {
-      console.error('[CapabilityRegistry] Failed to load AI capabilities:', error);
+      console.error(
+        "[CapabilityRegistry] Failed to load AI capabilities:",
+        error,
+      );
     }
 
     // Future capabilities:
@@ -74,7 +75,7 @@ class CapabilityRegistry {
   register(capability: AgentCapability): void {
     if (this.capabilities.has(capability.action)) {
       console.warn(
-        `[CapabilityRegistry] Overwriting capability for action: ${capability.action}`
+        `[CapabilityRegistry] Overwriting capability for action: ${capability.action}`,
       );
     }
     this.capabilities.set(capability.action, capability);

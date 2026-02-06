@@ -1,7 +1,8 @@
 // Matrix homeserver configuration
 export const MATRIX_CONFIG = {
-  homeserverUrl: process.env.NEXT_PUBLIC_MATRIX_HOMESERVER_URL || 'http://localhost:8008',
-  serverName: process.env.NEXT_PUBLIC_MATRIX_SERVER_NAME || 'appmeee.local',
+  homeserverUrl:
+    process.env.NEXT_PUBLIC_MATRIX_HOMESERVER_URL || "http://localhost:8008",
+  serverName: process.env.NEXT_PUBLIC_MATRIX_SERVER_NAME || "appmeee.local",
 };
 
 // Cloudflare Access headers for Matrix API (bypasses bot protection)
@@ -11,8 +12,8 @@ export function getCfAccessHeaders(): Record<string, string> {
 
   if (clientId && clientSecret) {
     return {
-      'CF-Access-Client-Id': clientId,
-      'CF-Access-Client-Secret': clientSecret,
+      "CF-Access-Client-Id": clientId,
+      "CF-Access-Client-Secret": clientSecret,
     };
   }
   return {};
@@ -33,7 +34,7 @@ export const BRIDGE_BOTS = {
 export type BridgeType = keyof typeof BRIDGE_BOTS;
 
 // Import decryptCredentials lazily to avoid circular dependencies
-import type { ClientType } from '@prisma/client';
+import type { ClientType } from "@prisma/client";
 
 // Credentials structure (matches matrix account route)
 interface DeviceInfo {
@@ -55,19 +56,21 @@ interface StoredCredentials {
  * when the client-side token isn't available.
  */
 export async function getMatrixAccessTokenFromCredentials(
-  credentials: string | null
+  credentials: string | null,
 ): Promise<string | null> {
   if (!credentials) return null;
 
   try {
     // Dynamic import to avoid circular dependencies
-    const { decryptCredentials } = await import('@/lib/security/encryption');
-    const storedCreds = await decryptCredentials(credentials) as StoredCredentials;
+    const { decryptCredentials } = await import("@/lib/security/encryption");
+    const storedCreds = (await decryptCredentials(
+      credentials,
+    )) as StoredCredentials;
 
     // Try to get token from any available device (prefer WEB)
     if (storedCreds.devices) {
       // Try WEB first, then any other device
-      const webDevice = storedCreds.devices['WEB' as ClientType];
+      const webDevice = storedCreds.devices["WEB" as ClientType];
       if (webDevice?.accessToken) {
         return webDevice.accessToken;
       }
@@ -82,7 +85,10 @@ export async function getMatrixAccessTokenFromCredentials(
 
     return null;
   } catch (error) {
-    console.error('[Matrix] Failed to extract access token from credentials:', error);
+    console.error(
+      "[Matrix] Failed to extract access token from credentials:",
+      error,
+    );
     return null;
   }
 }
@@ -109,28 +115,31 @@ export function clearDMCache(clientUserId: string): void {
 // Login to Matrix homeserver
 export async function matrixLogin(
   username: string,
-  password: string
+  password: string,
 ): Promise<{ accessToken: string; userId: string; deviceId: string }> {
-  const response = await fetch(`${MATRIX_CONFIG.homeserverUrl}/_matrix/client/v3/login`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...getCfAccessHeaders(),
-    },
-    body: JSON.stringify({
-      type: 'm.login.password',
-      identifier: {
-        type: 'm.id.user',
-        user: username,
+  const response = await fetch(
+    `${MATRIX_CONFIG.homeserverUrl}/_matrix/client/v3/login`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...getCfAccessHeaders(),
       },
-      password,
-      initial_device_display_name: 'AppMeee Web',
-    }),
-  });
+      body: JSON.stringify({
+        type: "m.login.password",
+        identifier: {
+          type: "m.id.user",
+          user: username,
+        },
+        password,
+        initial_device_display_name: "AppMeee Web",
+      }),
+    },
+  );
 
   if (!response.ok) {
     const error = await response.json();
-    throw new Error(error.error || 'Login failed');
+    throw new Error(error.error || "Login failed");
   }
 
   const data = await response.json();
@@ -144,27 +153,30 @@ export async function matrixLogin(
 // Register new Matrix account
 export async function matrixRegister(
   username: string,
-  password: string
+  password: string,
 ): Promise<{ accessToken: string; userId: string; deviceId: string }> {
-  const response = await fetch(`${MATRIX_CONFIG.homeserverUrl}/_matrix/client/v3/register`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...getCfAccessHeaders(),
-    },
-    body: JSON.stringify({
-      username,
-      password,
-      initial_device_display_name: 'AppMeee Web',
-      auth: {
-        type: 'm.login.dummy',
+  const response = await fetch(
+    `${MATRIX_CONFIG.homeserverUrl}/_matrix/client/v3/register`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...getCfAccessHeaders(),
       },
-    }),
-  });
+      body: JSON.stringify({
+        username,
+        password,
+        initial_device_display_name: "AppMeee Web",
+        auth: {
+          type: "m.login.dummy",
+        },
+      }),
+    },
+  );
 
   if (!response.ok) {
     const error = await response.json();
-    throw new Error(error.error || 'Registration failed');
+    throw new Error(error.error || "Registration failed");
   }
 
   const data = await response.json();
@@ -178,7 +190,7 @@ export async function matrixRegister(
 // Get or create a DM room with a target user
 export async function getOrCreateDMRoom(
   client: any, // MatrixClient
-  targetUserId: string
+  targetUserId: string,
 ): Promise<string> {
   const clientUserId = client.getUserId();
   const cache = getDMCacheForClient(clientUserId);
@@ -211,7 +223,7 @@ export async function getOrCreateDMRoom(
     }
 
     // Also index rooms with invited members (not yet joined)
-    const invited = room.getMembersWithMembership('invite');
+    const invited = room.getMembersWithMembership("invite");
     for (const invitedMember of invited) {
       if (invitedMember.userId !== clientUserId) {
         // Only cache if not already present (prefer joined rooms)
@@ -232,13 +244,13 @@ export async function getOrCreateDMRoom(
   const result = await client.createRoom({
     is_direct: true,
     invite: [targetUserId],
-    preset: 'trusted_private_chat',
+    preset: "trusted_private_chat",
     initial_state: [
       {
-        type: 'm.room.encryption',
-        state_key: '',
+        type: "m.room.encryption",
+        state_key: "",
         content: {
-          algorithm: 'm.megolm.v1.aes-sha2',
+          algorithm: "m.megolm.v1.aes-sha2",
         },
       },
     ],
@@ -247,6 +259,8 @@ export async function getOrCreateDMRoom(
   // Cache the newly created room
   cache.set(targetUserId, result.room_id);
 
-  console.log(`[Matrix] Created encrypted DM room ${result.room_id} with ${targetUserId}`);
+  console.log(
+    `[Matrix] Created encrypted DM room ${result.room_id} with ${targetUserId}`,
+  );
   return result.room_id;
 }

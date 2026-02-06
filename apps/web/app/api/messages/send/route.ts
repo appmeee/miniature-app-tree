@@ -1,7 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/auth';
-import { prisma } from '@/lib/db/prisma';
-import { z } from 'zod';
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { applyAutoBccRules } from "@/lib/email/send-helpers";
+import { z } from "zod";
 
 const sendMessageSchema = z.object({
   channelId: z.string(),
@@ -29,7 +30,7 @@ export async function POST(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const body = await request.json();
@@ -37,26 +38,42 @@ export async function POST(request: NextRequest) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: 'Invalid request', details: result.error.errors },
-        { status: 400 }
+        { error: "Invalid request", details: result.error.errors },
+        { status: 400 },
       );
     }
 
-    const { channelId, to, cc, bcc, subject, body: messageBody, htmlBody, undoDelay } = result.data;
+    const {
+      channelId,
+      to,
+      cc,
+      bcc: userBcc,
+      subject,
+      body: messageBody,
+      htmlBody,
+      undoDelay,
+    } = result.data;
+
+    // Apply auto-BCC rules
+    const bcc = await applyAutoBccRules(
+      session.user.id,
+      { to, cc, subject: subject ?? undefined },
+      userBcc,
+    );
 
     // Verify channel ownership
     const channel = await prisma.channel.findFirst({
       where: {
         id: channelId,
         userId: session.user.id,
-        type: { in: ['GMAIL', 'OUTLOOK'] },
+        type: { in: ["GMAIL", "OUTLOOK"] },
       },
     });
 
     if (!channel) {
       return NextResponse.json(
-        { error: 'Channel not found or not an email channel' },
-        { status: 404 }
+        { error: "Channel not found or not an email channel" },
+        { status: 404 },
       );
     }
 
@@ -75,14 +92,14 @@ export async function POST(request: NextRequest) {
           body: messageBody,
           htmlBody,
           scheduledAt: new Date(),
-          status: 'PENDING',
+          status: "PENDING",
           // Mark for immediate processing
         },
       });
 
       return NextResponse.json({
         messageId: message.id,
-        status: 'sending',
+        status: "sending",
         undoAvailable: false,
       });
     }
@@ -101,11 +118,11 @@ export async function POST(request: NextRequest) {
         body: messageBody,
         htmlBody,
         scheduledAt,
-        status: 'PENDING',
+        status: "PENDING",
       },
     });
 
-    console.log('[UndoSend] Message queued:', {
+    console.log("[UndoSend] Message queued:", {
       id: message.id,
       undoDelay,
       scheduledAt,
@@ -113,16 +130,16 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       messageId: message.id,
-      status: 'pending',
+      status: "pending",
       undoAvailable: true,
       undoExpiresAt: scheduledAt.toISOString(),
       undoSecondsRemaining: undoDelay,
     });
   } catch (error) {
-    console.error('[Send] Error:', error);
+    console.error("[Send] Error:", error);
     return NextResponse.json(
-      { error: 'Failed to send message' },
-      { status: 500 }
+      { error: "Failed to send message" },
+      { status: 500 },
     );
   }
 }

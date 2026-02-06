@@ -3,10 +3,10 @@
  * Used for the account deletion button to make it more user-friendly
  */
 
-import { cn } from '@/lib/utils'
+import { cn } from "@/lib/utils";
 
 interface SadWaveIconProps {
-  className?: string
+  className?: string;
 }
 
 export function SadWaveIcon({ className }: SadWaveIconProps) {
@@ -15,15 +15,32 @@ export function SadWaveIcon({ className }: SadWaveIconProps) {
       viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={cn('w-4 h-4', className)}
+      className={cn("w-4 h-4", className)}
     >
       {/* Chibi face circle */}
       <circle cx="12" cy="12" r="9" fill="currentColor" opacity="0.15" />
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.5" fill="none" />
+      <circle
+        cx="12"
+        cy="12"
+        r="9"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        fill="none"
+      />
 
       {/* Sad eyebrows - angled down */}
-      <path d="M7 9L9 8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-      <path d="M17 9L15 8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+      <path
+        d="M7 9L9 8"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M17 9L15 8"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
 
       {/* Sad eyes with tear drops */}
       <circle cx="9" cy="11" r="1" fill="currentColor" />
@@ -53,5 +70,5 @@ export function SadWaveIcon({ className }: SadWaveIconProps) {
       />
       <circle cx="20.5" cy="6" r="0.8" fill="currentColor" opacity="0.3" />
     </svg>
-  )
+  );
 }

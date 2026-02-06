@@ -10,9 +10,15 @@
  * - Warnings are collected but don't block
  */
 
-import { prisma } from '@/lib/db/prisma';
-import { auditLogger } from '@/lib/monitoring/audit-logger';
-import type { AgentDecision, AgentContext, AgentEvent, SafetyValidator, SafetyValidationResult } from '../core/types';
+import { prisma } from "@/lib/db/prisma";
+import { auditLogger } from "@/lib/monitoring/audit-logger";
+import type {
+  AgentDecision,
+  AgentContext,
+  AgentEvent,
+  SafetyValidator,
+  SafetyValidationResult,
+} from "../core/types";
 
 /**
  * Combined result from all safety checks
@@ -45,9 +51,9 @@ export class SafetyGuard {
   async validate(
     decision: AgentDecision,
     context: AgentContext,
-    event: AgentEvent
+    event: AgentEvent,
   ): Promise<SafetyCheckResult> {
-    const warnings: SafetyCheckResult['warnings'] = [];
+    const warnings: SafetyCheckResult["warnings"] = [];
     const checksRun: string[] = [];
 
     for (const validator of this.validators) {
@@ -56,12 +62,12 @@ export class SafetyGuard {
       try {
         const result = await validator.validate(decision, context, event);
 
-        if (result.severity === 'block' && !result.passed) {
+        if (result.severity === "block" && !result.passed) {
           // Log the block
           await auditLogger.log({
             userId: context.user.id,
-            action: 'SUSPICIOUS_ACTIVITY',
-            level: 'SECURITY',
+            action: "SUSPICIOUS_ACTIVITY",
+            level: "SECURITY",
             message: `Agent action blocked by ${validator.name}`,
             metadata: {
               validator: validator.name,
@@ -70,7 +76,7 @@ export class SafetyGuard {
               confidence: decision.confidence,
             },
             riskScore: 40,
-            riskFactors: ['agent_action_blocked'],
+            riskFactors: ["agent_action_blocked"],
           });
 
           return {
@@ -82,18 +88,21 @@ export class SafetyGuard {
           };
         }
 
-        if (result.severity === 'warn' && !result.passed) {
+        if (result.severity === "warn" && !result.passed) {
           warnings.push({
             validator: validator.name,
-            message: result.reason ?? 'Unknown warning',
+            message: result.reason ?? "Unknown warning",
           });
         }
       } catch (error) {
         // Validator error - treat as warning, don't block
-        console.error(`[SafetyGuard] Validator ${validator.name} failed:`, error);
+        console.error(
+          `[SafetyGuard] Validator ${validator.name} failed:`,
+          error,
+        );
         warnings.push({
           validator: validator.name,
-          message: 'Validator threw an error',
+          message: "Validator threw an error",
         });
       }
     }
@@ -122,13 +131,13 @@ export class SafetyGuard {
  * Blocks actions below minimum confidence
  */
 export class ConfidenceValidator implements SafetyValidator {
-  readonly name = 'ConfidenceThreshold';
+  readonly name = "ConfidenceThreshold";
   readonly priority = 10; // Run early
 
   async validate(
     decision: AgentDecision,
     context: AgentContext,
-    _event: AgentEvent
+    _event: AgentEvent,
   ): Promise<SafetyValidationResult> {
     const minConfidence = context.settings.minConfidenceThreshold;
 
@@ -136,11 +145,11 @@ export class ConfidenceValidator implements SafetyValidator {
       return {
         passed: false,
         reason: `Confidence ${(decision.confidence * 100).toFixed(0)}% below threshold ${(minConfidence * 100).toFixed(0)}%`,
-        severity: 'block',
+        severity: "block",
       };
     }
 
-    return { passed: true, severity: 'info' };
+    return { passed: true, severity: "info" };
   }
 }
 
@@ -149,13 +158,13 @@ export class ConfidenceValidator implements SafetyValidator {
  * Uses database counts to respect user-configured limits
  */
 export class RateLimitValidator implements SafetyValidator {
-  readonly name = 'RateLimit';
+  readonly name = "RateLimit";
   readonly priority = 20;
 
   async validate(
     _decision: AgentDecision,
     context: AgentContext,
-    _event: AgentEvent
+    _event: AgentEvent,
   ): Promise<SafetyValidationResult> {
     const { maxActionsPerHour, maxActionsPerDay } = context.settings;
     const settingsId = context.settings.id;
@@ -170,14 +179,14 @@ export class RateLimitValidator implements SafetyValidator {
       prisma.agentActionHistory.count({
         where: {
           agentSettingsId: settingsId,
-          status: 'APPROVED',
+          status: "APPROVED",
           executedAt: { gte: oneHourAgo },
         },
       }),
       prisma.agentActionHistory.count({
         where: {
           agentSettingsId: settingsId,
-          status: 'APPROVED',
+          status: "APPROVED",
           executedAt: { gte: oneDayAgo },
         },
       }),
@@ -188,7 +197,7 @@ export class RateLimitValidator implements SafetyValidator {
       return {
         passed: false,
         reason: `Hourly action limit reached (${hourlyCount}/${maxActionsPerHour} per hour)`,
-        severity: 'block',
+        severity: "block",
       };
     }
 
@@ -197,7 +206,7 @@ export class RateLimitValidator implements SafetyValidator {
       return {
         passed: false,
         reason: `Daily action limit reached (${dailyCount}/${maxActionsPerDay} per day)`,
-        severity: 'block',
+        severity: "block",
       };
     }
 
@@ -209,7 +218,7 @@ export class RateLimitValidator implements SafetyValidator {
       return {
         passed: true,
         reason: `Approaching hourly limit (${hourlyRemaining} remaining)`,
-        severity: 'warn',
+        severity: "warn",
       };
     }
 
@@ -217,11 +226,11 @@ export class RateLimitValidator implements SafetyValidator {
       return {
         passed: true,
         reason: `Approaching daily limit (${dailyRemaining} remaining)`,
-        severity: 'warn',
+        severity: "warn",
       };
     }
 
-    return { passed: true, severity: 'info' };
+    return { passed: true, severity: "info" };
   }
 }
 
@@ -230,20 +239,20 @@ export class RateLimitValidator implements SafetyValidator {
  * Blocks actions outside configured operating hours
  */
 export class OperatingHoursValidator implements SafetyValidator {
-  readonly name = 'OperatingHours';
+  readonly name = "OperatingHours";
   readonly priority = 15;
 
   async validate(
     _decision: AgentDecision,
     context: AgentContext,
-    _event: AgentEvent
+    _event: AgentEvent,
   ): Promise<SafetyValidationResult> {
     // If no operating hours configured, always allow
     if (
       context.settings.operatingStartHour === null ||
       context.settings.operatingEndHour === null
     ) {
-      return { passed: true, severity: 'info' };
+      return { passed: true, severity: "info" };
     }
 
     if (!context.time.isWithinOperatingHours) {
@@ -253,19 +262,19 @@ export class OperatingHoursValidator implements SafetyValidator {
       if (isUrgent) {
         return {
           passed: true,
-          reason: 'Outside operating hours but urgent message',
-          severity: 'warn',
+          reason: "Outside operating hours but urgent message",
+          severity: "warn",
         };
       }
 
       return {
         passed: false,
-        reason: 'Outside configured operating hours',
-        severity: 'block',
+        reason: "Outside configured operating hours",
+        severity: "block",
       };
     }
 
-    return { passed: true, severity: 'info' };
+    return { passed: true, severity: "info" };
   }
 }
 
@@ -274,7 +283,7 @@ export class OperatingHoursValidator implements SafetyValidator {
  * Checks for forbidden topics/patterns in proposed content
  */
 export class ContentValidator implements SafetyValidator {
-  readonly name = 'ContentSafety';
+  readonly name = "ContentSafety";
   readonly priority = 30;
 
   // Patterns that should block auto-send
@@ -297,17 +306,17 @@ export class ContentValidator implements SafetyValidator {
   async validate(
     decision: AgentDecision,
     _context: AgentContext,
-    _event: AgentEvent
+    _event: AgentEvent,
   ): Promise<SafetyValidationResult> {
-    const content = decision.proposedContent ?? '';
+    const content = decision.proposedContent ?? "";
 
     // Check forbidden patterns
     for (const pattern of this.forbiddenPatterns) {
       if (pattern.test(content)) {
         return {
           passed: false,
-          reason: 'Content contains potentially sensitive information',
-          severity: 'block',
+          reason: "Content contains potentially sensitive information",
+          severity: "block",
         };
       }
     }
@@ -317,13 +326,13 @@ export class ContentValidator implements SafetyValidator {
       if (pattern.test(content)) {
         return {
           passed: true,
-          reason: 'Content may require careful review',
-          severity: 'warn',
+          reason: "Content may require careful review",
+          severity: "warn",
         };
       }
     }
 
-    return { passed: true, severity: 'info' };
+    return { passed: true, severity: "info" };
   }
 }
 
@@ -332,44 +341,44 @@ export class ContentValidator implements SafetyValidator {
  * Enforces per-contact rules (VIP, blocked, etc.)
  */
 export class ContactRuleValidator implements SafetyValidator {
-  readonly name = 'ContactRules';
+  readonly name = "ContactRules";
   readonly priority = 5; // Run first
 
   async validate(
     _decision: AgentDecision,
     context: AgentContext,
-    _event: AgentEvent
+    _event: AgentEvent,
   ): Promise<SafetyValidationResult> {
     const contactRule = context.contact?.ruleType;
 
     if (!contactRule) {
-      return { passed: true, severity: 'info' };
+      return { passed: true, severity: "info" };
     }
 
     switch (contactRule) {
-      case 'BLOCKED':
+      case "BLOCKED":
         return {
           passed: false,
-          reason: 'Contact is blocked from automatic actions',
-          severity: 'block',
+          reason: "Contact is blocked from automatic actions",
+          severity: "block",
         };
 
-      case 'ALWAYS_MANUAL':
+      case "ALWAYS_MANUAL":
         return {
           passed: false,
-          reason: 'Contact requires manual handling',
-          severity: 'block',
+          reason: "Contact requires manual handling",
+          severity: "block",
         };
 
-      case 'VIP':
+      case "VIP":
         return {
           passed: true,
-          reason: 'VIP contact - extra care recommended',
-          severity: 'warn',
+          reason: "VIP contact - extra care recommended",
+          severity: "warn",
         };
 
       default:
-        return { passed: true, severity: 'info' };
+        return { passed: true, severity: "info" };
     }
   }
 }

@@ -4,11 +4,15 @@
  * behavior across Discord, Slack, Gmail, iMessage, Matrix, etc.
  */
 
-import type { ChannelType } from '@prisma/client';
-import type { ChannelCapabilities } from './capabilities';
-import type { NormalizedMessage } from './message';
-import type { Result } from './result';
-import type { IntegrationStatus, RateLimitState, SyncCheckpoint } from './status';
+import type { ChannelType } from "@prisma/client";
+import type { ChannelCapabilities } from "./capabilities";
+import type { NormalizedMessage } from "./message";
+import type { Result } from "./result";
+import type {
+  IntegrationStatus,
+  RateLimitState,
+  SyncCheckpoint,
+} from "./status";
 
 /**
  * Core adapter interface that all integrations must implement.
@@ -137,7 +141,7 @@ export interface SendOptions {
   /** Message content */
   content: string;
   /** Content format */
-  contentType?: 'text' | 'rich_text' | 'html';
+  contentType?: "text" | "rich_text" | "html";
   /** Reply to a specific message */
   replyToId?: string;
   /** Send in a specific thread */
@@ -161,7 +165,7 @@ export interface SendOptions {
  */
 export interface SendAttachment {
   /** Attachment type */
-  type: 'image' | 'video' | 'audio' | 'file';
+  type: "image" | "video" | "audio" | "file";
   /** Filename */
   filename: string;
   /** MIME type */
@@ -219,7 +223,10 @@ export interface AdapterFactory {
    * @param channelId - Database channel ID
    * @param credentials - Encrypted credentials
    */
-  create(channelId: string, credentials: EncryptedCredentials): IntegrationAdapter;
+  create(
+    channelId: string,
+    credentials: EncryptedCredentials,
+  ): IntegrationAdapter;
 }
 
 /**
@@ -239,7 +246,9 @@ export abstract class BaseAdapter implements IntegrationAdapter {
   abstract getStatus(): Promise<IntegrationStatus>;
   abstract refreshTokenIfNeeded(): Promise<Result<boolean>>;
   abstract sync(options?: SyncOptions): Promise<Result<SyncResult>>;
-  abstract getLastCheckpoint(conversationId: string): Promise<SyncCheckpoint | null>;
+  abstract getLastCheckpoint(
+    conversationId: string,
+  ): Promise<SyncCheckpoint | null>;
   abstract send(options: SendOptions): Promise<Result<SendResult>>;
 
   getRateLimits(): RateLimitState | null {
@@ -256,7 +265,7 @@ export abstract class BaseAdapter implements IntegrationAdapter {
 
   protected ensureInitialized(): void {
     if (!this.initialized) {
-      throw new Error('Adapter not initialized. Call initialize() first.');
+      throw new Error("Adapter not initialized. Call initialize() first.");
     }
   }
 }
@@ -265,13 +274,13 @@ export abstract class BaseAdapter implements IntegrationAdapter {
  * Event types for adapter lifecycle events.
  */
 export type AdapterEvent =
-  | { type: 'connected' }
-  | { type: 'disconnected'; reason?: string }
-  | { type: 'reconnecting'; attempt: number }
-  | { type: 'error'; error: Error }
-  | { type: 'rate_limited'; resetAt: Date }
-  | { type: 'token_refreshed' }
-  | { type: 'token_expired' };
+  | { type: "connected" }
+  | { type: "disconnected"; reason?: string }
+  | { type: "reconnecting"; attempt: number }
+  | { type: "error"; error: Error }
+  | { type: "rate_limited"; resetAt: Date }
+  | { type: "token_refreshed" }
+  | { type: "token_expired" };
 
 /**
  * Callback for adapter lifecycle events.

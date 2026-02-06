@@ -1,9 +1,14 @@
-import { WebClient } from '@slack/web-api';
-import { prisma } from '@/lib/db/prisma';
-import { encryptCredentials, decryptCredentials } from '@/lib/security/encryption';
-import { ChannelType } from '@prisma/client';
+import { WebClient } from "@slack/web-api";
+import { prisma } from "@/lib/db/prisma";
+import {
+  encryptCredentials,
+  decryptCredentials,
+} from "@/lib/security/encryption";
+import { ChannelType } from "@prisma/client";
 
-const SLACK_REDIRECT_URI = process.env.SLACK_REDIRECT_URI || 'https://localhost:3000/api/integrations/slack/auth';
+const SLACK_REDIRECT_URI =
+  process.env.SLACK_REDIRECT_URI ||
+  "https://localhost:3000/api/integrations/slack/auth";
 
 export interface SlackMessage {
   id: string;
@@ -60,7 +65,7 @@ export class SlackClient {
     });
 
     if (!channel || !channel.credentials) {
-      throw new Error('Slack channel not found or not active');
+      throw new Error("Slack channel not found or not active");
     }
 
     // Decrypt stored tokens
@@ -83,36 +88,36 @@ export class SlackClient {
   getAuthUrl(state: string): string {
     // Bot scopes for app functionality
     const scopes = [
-      'channels:history',
-      'channels:read',
-      'groups:history',
-      'groups:read',
-      'im:history',
-      'im:read',
-      'mpim:history',
-      'mpim:read',
-      'users:read',
-      'chat:write',
-      'files:read',
-      'reactions:read',
+      "channels:history",
+      "channels:read",
+      "groups:history",
+      "groups:read",
+      "im:history",
+      "im:read",
+      "mpim:history",
+      "mpim:read",
+      "users:read",
+      "chat:write",
+      "files:read",
+      "reactions:read",
     ];
 
     // User scopes for user-specific actions
     const userScopes = [
-      'channels:read',
-      'channels:history',
-      'groups:read',
-      'groups:history',
-      'im:read',
-      'im:history',
-      'mpim:read',
-      'users:read',
+      "channels:read",
+      "channels:history",
+      "groups:read",
+      "groups:history",
+      "im:read",
+      "im:history",
+      "mpim:read",
+      "users:read",
     ];
 
     const params = new URLSearchParams({
       client_id: process.env.SLACK_CLIENT_ID!,
-      scope: scopes.join(','),
-      user_scope: userScopes.join(','),
+      scope: scopes.join(","),
+      user_scope: userScopes.join(","),
       redirect_uri: SLACK_REDIRECT_URI!,
       state,
     });
@@ -120,12 +125,14 @@ export class SlackClient {
     return `https://slack.com/oauth/v2/authorize?${params.toString()}`;
   }
 
-  async handleCallback(code: string): Promise<{ teamId: string; teamName: string }> {
+  async handleCallback(
+    code: string,
+  ): Promise<{ teamId: string; teamName: string }> {
     // Exchange code for tokens
-    const response = await fetch('https://slack.com/api/oauth.v2.access', {
-      method: 'POST',
+    const response = await fetch("https://slack.com/api/oauth.v2.access", {
+      method: "POST",
       headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
+        "Content-Type": "application/x-www-form-urlencoded",
       },
       body: new URLSearchParams({
         client_id: process.env.SLACK_CLIENT_ID!,
@@ -138,7 +145,7 @@ export class SlackClient {
     const data = await response.json();
 
     if (!data.ok) {
-      throw new Error(data.error || 'OAuth failed');
+      throw new Error(data.error || "OAuth failed");
     }
 
     // Store tokens in database
@@ -193,7 +200,7 @@ export class SlackClient {
 
     // Get channels where the bot is a member
     const publicChannels = await this.client!.conversations.list({
-      types: 'public_channel,private_channel',
+      types: "public_channel,private_channel",
       exclude_archived: true,
     });
 
@@ -206,7 +213,7 @@ export class SlackClient {
 
     // Get direct messages
     const dms = await this.client!.conversations.list({
-      types: 'im,mpim',
+      types: "im,mpim",
       exclude_archived: true,
     });
 
@@ -223,7 +230,7 @@ export class SlackClient {
       limit?: number;
       oldest?: string;
       latest?: string;
-    } = {}
+    } = {},
   ): Promise<SlackMessage[]> {
     if (!this.client) {
       await this.initialize();
@@ -241,15 +248,19 @@ export class SlackClient {
     }
 
     // Get user info for messages
-    const userIds = [...new Set(response.messages.map(m => m.user).filter(Boolean))];
+    const userIds = [
+      ...new Set(response.messages.map((m) => m.user).filter(Boolean)),
+    ];
     const userInfo = await this.getUsersInfo(userIds as string[]);
 
     return response.messages.map((msg: any) => ({
       id: `${channelId}-${msg.ts}`,
       channelId,
-      userId: msg.user || msg.bot_id || 'unknown',
-      userName: msg.user ? userInfo[msg.user]?.name || msg.username || 'Unknown' : msg.username || 'Bot',
-      text: msg.text || '',
+      userId: msg.user || msg.bot_id || "unknown",
+      userName: msg.user
+        ? userInfo[msg.user]?.name || msg.username || "Unknown"
+        : msg.username || "Bot",
+      text: msg.text || "",
       timestamp: msg.ts,
       threadTimestamp: msg.thread_ts,
       date: new Date(parseFloat(msg.ts) * 1000),
@@ -258,7 +269,10 @@ export class SlackClient {
     }));
   }
 
-  async getThreadMessages(channelId: string, threadTs: string): Promise<SlackMessage[]> {
+  async getThreadMessages(
+    channelId: string,
+    threadTs: string,
+  ): Promise<SlackMessage[]> {
     if (!this.client) {
       await this.initialize();
     }
@@ -273,15 +287,19 @@ export class SlackClient {
     }
 
     // Get user info
-    const userIds = [...new Set(response.messages.map(m => m.user).filter(Boolean))];
+    const userIds = [
+      ...new Set(response.messages.map((m) => m.user).filter(Boolean)),
+    ];
     const userInfo = await this.getUsersInfo(userIds as string[]);
 
     return response.messages.map((msg: any) => ({
       id: `${channelId}-${msg.ts}`,
       channelId,
-      userId: msg.user || msg.bot_id || 'unknown',
-      userName: msg.user ? userInfo[msg.user]?.name || msg.username || 'Unknown' : msg.username || 'Bot',
-      text: msg.text || '',
+      userId: msg.user || msg.bot_id || "unknown",
+      userName: msg.user
+        ? userInfo[msg.user]?.name || msg.username || "Unknown"
+        : msg.username || "Bot",
+      text: msg.text || "",
       timestamp: msg.ts,
       threadTimestamp: msg.thread_ts,
       date: new Date(parseFloat(msg.ts) * 1000),
@@ -307,7 +325,11 @@ export class SlackClient {
     return userInfo;
   }
 
-  async sendMessage(channelId: string, text: string, threadTs?: string): Promise<string> {
+  async sendMessage(
+    channelId: string,
+    text: string,
+    threadTs?: string,
+  ): Promise<string> {
     if (!this.client) {
       await this.initialize();
     }
@@ -319,7 +341,7 @@ export class SlackClient {
     });
 
     if (!response.ok) {
-      throw new Error('Failed to send message');
+      throw new Error("Failed to send message");
     }
 
     return response.ts!;
@@ -335,7 +357,7 @@ export class SlackClient {
     });
 
     if (!response.ok || !response.channel) {
-      throw new Error('Channel not found');
+      throw new Error("Channel not found");
     }
 
     return response.channel as SlackChannel;

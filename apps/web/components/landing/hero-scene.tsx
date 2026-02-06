@@ -1,19 +1,29 @@
-'use client';
+"use client";
 
-import { useRef, useMemo } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
-import { Float } from '@react-three/drei';
-import * as THREE from 'three';
+import { useRef, useMemo } from "react";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { Float } from "@react-three/drei";
+import * as THREE from "three";
 
 // Simple geometric shape to represent messages
-function MessageNode({ position, color = '#3B82F6', delay = 0 }: { position: [number, number, number]; color?: string; delay?: number }) {
+function MessageNode({
+  position,
+  color = "#3B82F6",
+  delay = 0,
+}: {
+  position: [number, number, number];
+  color?: string;
+  delay?: number;
+}) {
   const meshRef = useRef<THREE.Mesh>(null);
 
   useFrame((state) => {
     if (meshRef.current) {
       // Subtle floating animation
-      meshRef.current.position.y = position[1] + Math.sin(state.clock.elapsedTime * 0.8 + delay) * 0.15;
-      meshRef.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.5 + delay) * 0.2;
+      meshRef.current.position.y =
+        position[1] + Math.sin(state.clock.elapsedTime * 0.8 + delay) * 0.15;
+      meshRef.current.rotation.y =
+        Math.sin(state.clock.elapsedTime * 0.5 + delay) * 0.2;
     }
   });
 
@@ -43,10 +53,10 @@ function ConnectionLines() {
       new THREE.Vector3(0, 0, -1),
       new THREE.Vector3(2, -0.5, 0),
       new THREE.Vector3(0, 0, 1),
-      new THREE.Vector3(-2, 0.5, 0)
+      new THREE.Vector3(-2, 0.5, 0),
     ];
 
-    const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal', 0.5);
+    const curve = new THREE.CatmullRomCurve3(points, false, "centripetal", 0.5);
     return new THREE.BufferGeometry().setFromPoints(curve.getPoints(30));
   }, []);
 
@@ -117,12 +127,12 @@ export function HeroScene() {
           gl={{
             antialias: false, // Disable for better performance
             alpha: true,
-            powerPreference: 'low-power', // Prefer integrated GPU
-            failIfMajorPerformanceCaveat: true // Fallback if WebGL is slow
+            powerPreference: "low-power", // Prefer integrated GPU
+            failIfMajorPerformanceCaveat: true, // Fallback if WebGL is slow
           }}
           dpr={[1, 1.5]} // Limit pixel ratio for performance
           performance={{ min: 0.5 }} // Reduce quality if FPS drops
-          style={{ background: 'transparent' }}
+          style={{ background: "transparent" }}
         >
           <Scene />
         </Canvas>

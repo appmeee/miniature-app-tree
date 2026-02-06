@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/auth';
-import { prisma } from '@/lib/db/prisma';
-import { z } from 'zod';
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { z } from "zod";
 
 /**
  * GET /api/tracking/stats
@@ -11,7 +11,7 @@ import { z } from 'zod';
  */
 
 const querySchema = z.object({
-  messageId: z.string().min(1, 'messageId is required'),
+  messageId: z.string().min(1, "messageId is required"),
 });
 
 export async function GET(request: NextRequest) {
@@ -19,19 +19,19 @@ export async function GET(request: NextRequest) {
     // Authenticate user
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     // Parse and validate query params
     const { searchParams } = new URL(request.url);
     const result = querySchema.safeParse({
-      messageId: searchParams.get('messageId'),
+      messageId: searchParams.get("messageId"),
     });
 
     if (!result.success) {
       return NextResponse.json(
-        { error: 'Invalid parameters', details: result.error.flatten() },
-        { status: 400 }
+        { error: "Invalid parameters", details: result.error.flatten() },
+        { status: 400 },
       );
     }
 
@@ -47,10 +47,7 @@ export async function GET(request: NextRequest) {
     });
 
     if (!message) {
-      return NextResponse.json(
-        { error: 'Message not found' },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "Message not found" }, { status: 404 });
     }
 
     // Get tracking stats
@@ -60,8 +57,8 @@ export async function GET(request: NextRequest) {
 
     if (!tracking) {
       return NextResponse.json(
-        { error: 'No tracking data for this message' },
-        { status: 404 }
+        { error: "No tracking data for this message" },
+        { status: 404 },
       );
     }
 
@@ -85,10 +82,10 @@ export async function GET(request: NextRequest) {
       isEnabled: tracking.isEnabled,
     });
   } catch (error) {
-    console.error('[TrackingStats] Error:', error);
+    console.error("[TrackingStats] Error:", error);
     return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+      { error: "Internal server error" },
+      { status: 500 },
     );
   }
 }

@@ -19,7 +19,7 @@ import type {
   Commitment,
   InferenceProvenance,
   Timestamp,
-} from '../types';
+} from "../types";
 
 // =============================================================================
 // INFERENCE RESULT TYPE
@@ -60,71 +60,72 @@ interface DetectionPattern {
 // Question patterns - detect questions in text
 const QUESTION_PATTERNS: DetectionPattern[] = [
   // Direct questions ending with ?
-  { pattern: /\?$/, confidence: 0.95, category: 'direct_question' },
-  { pattern: /\?\s*$/, confidence: 0.95, category: 'direct_question' },
+  { pattern: /\?$/, confidence: 0.95, category: "direct_question" },
+  { pattern: /\?\s*$/, confidence: 0.95, category: "direct_question" },
 
   // Polite requests
   {
     pattern: /\bcould you\b/i,
     confidence: 0.85,
-    category: 'polite_request',
+    category: "polite_request",
   },
   {
     pattern: /\bwould you\b/i,
     confidence: 0.85,
-    category: 'polite_request',
+    category: "polite_request",
   },
   {
     pattern: /\bcan you\b/i,
     confidence: 0.8,
-    category: 'polite_request',
+    category: "polite_request",
   },
   {
     pattern: /\bwill you\b/i,
     confidence: 0.8,
-    category: 'polite_request',
+    category: "polite_request",
   },
   {
     pattern: /\bplease\b/i,
     confidence: 0.7,
-    category: 'polite_request',
+    category: "polite_request",
   },
   {
     pattern: /\bmight you\b/i,
     confidence: 0.75,
-    category: 'polite_request',
+    category: "polite_request",
   },
 
   // Question words without question mark
   {
     pattern: /\bwhat\s+(?:is|are|was|were|do|does|did|would|should|could)\b/i,
     confidence: 0.75,
-    category: 'wh_question',
+    category: "wh_question",
   },
   {
     pattern: /\bwhen\s+(?:is|are|was|were|do|does|did|will|can|should)\b/i,
     confidence: 0.75,
-    category: 'wh_question',
+    category: "wh_question",
   },
   {
     pattern: /\bwhere\s+(?:is|are|was|were|do|does|did|can|should)\b/i,
     confidence: 0.75,
-    category: 'wh_question',
+    category: "wh_question",
   },
   {
-    pattern: /\bhow\s+(?:is|are|was|were|do|does|did|can|should|would|many|much)\b/i,
+    pattern:
+      /\bhow\s+(?:is|are|was|were|do|does|did|can|should|would|many|much)\b/i,
     confidence: 0.75,
-    category: 'wh_question',
+    category: "wh_question",
   },
   {
     pattern: /\bwhy\s+(?:is|are|was|were|do|does|did|would|should)\b/i,
     confidence: 0.75,
-    category: 'wh_question',
+    category: "wh_question",
   },
   {
     pattern: /\bwho\s+(?:is|are|was|were|will|can|should)\b/i,
     confidence: 0.75,
-    category: 'wh_question',
+    category: "wh_question",
   },
 ];
 
@@ -134,104 +135,109 @@ const ACTION_REQUEST_PATTERNS: DetectionPattern[] = [
   {
     pattern: /\bneed you to\b/i,
     confidence: 0.9,
-    category: 'direct_request',
+    category: "direct_request",
   },
   {
     pattern: /\bwaiting for\b/i,
     confidence: 0.85,
-    category: 'waiting',
+    category: "waiting",
   },
   {
     pattern: /\bplease send\b/i,
     confidence: 0.9,
-    category: 'send_request',
+    category: "send_request",
   },
   {
     pattern: /\blet me know\b/i,
     confidence: 0.85,
-    category: 'info_request',
+    category: "info_request",
   },
   {
     pattern: /\bget back to me\b/i,
     confidence: 0.85,
-    category: 'response_request',
+    category: "response_request",
   },
   {
     pattern: /\breply\s+(?:to|with|by)\b/i,
     confidence: 0.8,
-    category: 'response_request',
+    category: "response_request",
   },
   {
     pattern: /\bconfirm\b/i,
     confidence: 0.8,
-    category: 'confirmation_request',
+    category: "confirmation_request",
   },
   {
     pattern: /\bfollow up\b/i,
     confidence: 0.75,
-    category: 'follow_up',
+    category: "follow_up",
   },
 
   // Deadline-oriented requests
   {
-    pattern: /\bby\s+(?:end of day|eod|tomorrow|monday|tuesday|wednesday|thursday|friday)\b/i,
+    pattern:
+      /\bby\s+(?:end of day|eod|tomorrow|monday|tuesday|wednesday|thursday|friday)\b/i,
     confidence: 0.85,
-    category: 'deadline_request',
+    category: "deadline_request",
   },
   {
     pattern: /\bdue\s+(?:by|on|before)\b/i,
     confidence: 0.85,
-    category: 'deadline_request',
+    category: "deadline_request",
   },
 
   // Task assignments
   {
-    pattern: /\bplease\s+(?:review|check|update|complete|finish|submit|approve)\b/i,
+    pattern:
+      /\bplease\s+(?:review|check|update|complete|finish|submit|approve)\b/i,
     confidence: 0.85,
-    category: 'task_assignment',
+    category: "task_assignment",
   },
   {
     pattern: /\bi need\s+(?:you|your)\b/i,
     confidence: 0.8,
-    category: 'need_statement',
+    category: "need_statement",
   },
   {
     pattern: /\bcan you\s+(?:send|share|provide|give)\b/i,
     confidence: 0.85,
-    category: 'share_request',
+    category: "share_request",
   },
 ];
 
 // Urgency patterns - detect urgency indicators
 const URGENCY_PATTERNS: {
   pattern: RegExp;
-  urgency: 'high' | 'medium' | 'low';
+  urgency: "high" | "medium" | "low";
 }[] = [
   // High urgency
-  { pattern: /\basap\b/i, urgency: 'high' },
-  { pattern: /\burgent\b/i, urgency: 'high' },
-  { pattern: /\bimmediately\b/i, urgency: 'high' },
-  { pattern: /\bright away\b/i, urgency: 'high' },
-  { pattern: /\bcritical\b/i, urgency: 'high' },
-  { pattern: /\bemergency\b/i, urgency: 'high' },
-  { pattern: /\btoday\b/i, urgency: 'high' },
-  { pattern: /\bnow\b/i, urgency: 'high' },
+  { pattern: /\basap\b/i, urgency: "high" },
+  { pattern: /\burgent\b/i, urgency: "high" },
+  { pattern: /\bimmediately\b/i, urgency: "high" },
+  { pattern: /\bright away\b/i, urgency: "high" },
+  { pattern: /\bcritical\b/i, urgency: "high" },
+  { pattern: /\bemergency\b/i, urgency: "high" },
+  { pattern: /\btoday\b/i, urgency: "high" },
+  { pattern: /\bnow\b/i, urgency: "high" },
 
   // Medium urgency
-  { pattern: /\bsoon\b/i, urgency: 'medium' },
-  { pattern: /\btomorrow\b/i, urgency: 'medium' },
-  { pattern: /\bthis week\b/i, urgency: 'medium' },
-  { pattern: /\bby\s+(?:monday|tuesday|wednesday|thursday|friday)\b/i, urgency: 'medium' },
-  { pattern: /\bimportant\b/i, urgency: 'medium' },
-  { pattern: /\bpriority\b/i, urgency: 'medium' },
+  { pattern: /\bsoon\b/i, urgency: "medium" },
+  { pattern: /\btomorrow\b/i, urgency: "medium" },
+  { pattern: /\bthis week\b/i, urgency: "medium" },
+  {
+    pattern: /\bby\s+(?:monday|tuesday|wednesday|thursday|friday)\b/i,
+    urgency: "medium",
+  },
+  { pattern: /\bimportant\b/i, urgency: "medium" },
+  { pattern: /\bpriority\b/i, urgency: "medium" },
 
   // Low urgency (explicit non-urgency)
-  { pattern: /\bwhen you get a chance\b/i, urgency: 'low' },
-  { pattern: /\bno rush\b/i, urgency: 'low' },
-  { pattern: /\bwhen you can\b/i, urgency: 'low' },
-  { pattern: /\bat your convenience\b/i, urgency: 'low' },
-  { pattern: /\bwhenever\b/i, urgency: 'low' },
-  { pattern: /\bnext week\b/i, urgency: 'low' },
+  { pattern: /\bwhen you get a chance\b/i, urgency: "low" },
+  { pattern: /\bno rush\b/i, urgency: "low" },
+  { pattern: /\bwhen you can\b/i, urgency: "low" },
+  { pattern: /\bat your convenience\b/i, urgency: "low" },
+  { pattern: /\bwhenever\b/i, urgency: "low" },
+  { pattern: /\bnext week\b/i, urgency: "low" },
 ];
 
 // Commitment patterns - detect promises and commitments
@@ -240,95 +246,98 @@ const COMMITMENT_PATTERNS: DetectionPattern[] = [
   {
     pattern: /\bi will\b/i,
     confidence: 0.9,
-    category: 'promise',
+    category: "promise",
   },
   {
     pattern: /\bi'll\b/i,
     confidence: 0.9,
-    category: 'promise',
+    category: "promise",
   },
   {
     pattern: /\bi'm going to\b/i,
     confidence: 0.85,
-    category: 'promise',
+    category: "promise",
   },
   {
     pattern: /\bi am going to\b/i,
     confidence: 0.85,
-    category: 'promise',
+    category: "promise",
   },
   {
     pattern: /\bi can do\b/i,
     confidence: 0.8,
-    category: 'offer',
+    category: "offer",
   },
   {
     pattern: /\bi can send\b/i,
     confidence: 0.85,
-    category: 'offer',
+    category: "offer",
   },
 
   // Conditional commitments
   {
     pattern: /\bi'll get back to you\b/i,
     confidence: 0.9,
-    category: 'follow_up_promise',
+    category: "follow_up_promise",
   },
   {
     pattern: /\blet me\s+(?:check|look into|get back|follow up)\b/i,
     confidence: 0.8,
-    category: 'action_promise',
+    category: "action_promise",
   },
   {
     pattern: /\bi'm on it\b/i,
     confidence: 0.85,
-    category: 'acknowledgment',
+    category: "acknowledgment",
   },
   {
     pattern: /\bwill do\b/i,
     confidence: 0.85,
-    category: 'acknowledgment',
+    category: "acknowledgment",
   },
 
   // Planning statements
   {
     pattern: /\bplan to\b/i,
     confidence: 0.75,
-    category: 'plan',
+    category: "plan",
   },
   {
     pattern: /\bplanning to\b/i,
     confidence: 0.75,
-    category: 'plan',
+    category: "plan",
   },
   {
     pattern: /\bintend to\b/i,
     confidence: 0.7,
-    category: 'intention',
+    category: "intention",
   },
 
   // Guarantees
   {
     pattern: /\bi promise\b/i,
     confidence: 0.95,
-    category: 'guarantee',
+    category: "guarantee",
   },
   {
     pattern: /\bi guarantee\b/i,
     confidence: 0.95,
-    category: 'guarantee',
+    category: "guarantee",
   },
   {
     pattern: /\byou have my word\b/i,
     confidence: 0.95,
-    category: 'guarantee',
+    category: "guarantee",
   },
 ];
 
 // Deadline patterns - extract due dates from text
 const DEADLINE_PATTERNS: {
   pattern: RegExp;
-  extractor: (match: RegExpMatchArray, referenceTime: Timestamp) => Timestamp | undefined;
+  extractor: (
+    match: RegExpMatchArray,
+    referenceTime: Timestamp,
+  ) => Timestamp | undefined;
 }[] = [
   // Relative days
   {
@@ -362,11 +371,13 @@ const DEADLINE_PATTERNS: {
 
   // Day of week
   {
-    pattern: /\bby\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i,
+    pattern:
+      /\bby\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i,
     extractor: (match, ref) => getNextDayOfWeekTimestamp(ref, match[1]),
   },
   {
-    pattern: /\bon\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i,
+    pattern:
+      /\bon\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i,
     extractor: (match, ref) => getNextDayOfWeekTimestamp(ref, match[1]),
   },
 
@@ -383,11 +394,13 @@ const DEADLINE_PATTERNS: {
   // Relative days (numeric)
   {
     pattern: /\bwithin\s+(\d+)\s+days?\b/i,
-    extractor: (match, ref) => ref + parseInt(match[1], 10) * 24 * 60 * 60 * 1000,
+    extractor: (match, ref) =>
+      ref + parseInt(match[1], 10) * 24 * 60 * 60 * 1000,
   },
   {
     pattern: /\bin\s+(\d+)\s+days?\b/i,
-    extractor: (match, ref) => ref + parseInt(match[1], 10) * 24 * 60 * 60 * 1000,
+    extractor: (match, ref) =>
+      ref + parseInt(match[1], 10) * 24 * 60 * 60 * 1000,
   },
 ];
 
@@ -398,7 +411,10 @@ const DEADLINE_PATTERNS: {
 /**
  * Get timestamp for N days from reference time (end of that day)
  */
-function getNextDayTimestamp(referenceTime: Timestamp, daysFromNow: number): Timestamp {
+function getNextDayTimestamp(
+  referenceTime: Timestamp,
+  daysFromNow: number,
+): Timestamp {
   const date = new Date(referenceTime);
   date.setDate(date.getDate() + daysFromNow);
   date.setHours(23, 59, 59, 999);
@@ -430,7 +446,7 @@ function getEndOfWeekTimestamp(referenceTime: Timestamp): Timestamp {
  */
 function getNextWeekTimestamp(referenceTime: Timestamp): Timestamp {
   const date = new Date(referenceTime);
-  const daysUntilMonday = ((1 - date.getDay()) + 7) % 7 || 7;
+  const daysUntilMonday = (1 - date.getDay() + 7) % 7 || 7;
   date.setDate(date.getDate() + daysUntilMonday + 6); // End of next week
   date.setHours(23, 59, 59, 999);
   return date.getTime();
@@ -439,7 +455,10 @@ function getNextWeekTimestamp(referenceTime: Timestamp): Timestamp {
 /**
  * Get next occurrence of a specific day of week
  */
-function getNextDayOfWeekTimestamp(referenceTime: Timestamp, dayName: string): Timestamp {
+function getNextDayOfWeekTimestamp(
+  referenceTime: Timestamp,
+  dayName: string,
+): Timestamp {
   const dayMap: Record<string, number> = {
     sunday: 0,
     monday: 1,
@@ -481,16 +500,15 @@ function extractDescription(text: string, pattern: RegExp): string {
   const matchIndex = match.index ?? 0;
 
   // Get the sentence containing the match
-  const sentenceStart = Math.max(0, text.lastIndexOf('.', matchIndex) + 1);
-  const sentenceEnd = text.indexOf('.', matchIndex + match[0].length);
-  const sentence = text.slice(
-    sentenceStart,
-    sentenceEnd === -1 ? undefined : sentenceEnd + 1
-  ).trim();
+  const sentenceStart = Math.max(0, text.lastIndexOf(".", matchIndex) + 1);
+  const sentenceEnd = text.indexOf(".", matchIndex + match[0].length);
+  const sentence = text
+    .slice(sentenceStart, sentenceEnd === -1 ? undefined : sentenceEnd + 1)
+    .trim();
 
   // Clean up and limit length
-  const cleaned = sentence.replace(/\s+/g, ' ').trim();
-  return cleaned.length > 150 ? cleaned.slice(0, 147) + '...' : cleaned;
+  const cleaned = sentence.replace(/\s+/g, " ").trim();
+  return cleaned.length > 150 ? cleaned.slice(0, 147) + "..." : cleaned;
 }
 
 /**
@@ -510,7 +528,9 @@ function extractCommitmentDescription(text: string, pattern: RegExp): string {
   const endIndex = endMatch?.index ?? afterMatch.length;
 
   const commitment = afterMatch.slice(0, endIndex).trim();
-  return commitment.length > 150 ? commitment.slice(0, 147) + '...' : commitment;
+  return commitment.length > 150
+    ? commitment.slice(0, 147) + "..."
+    : commitment;
 }
 
 // =============================================================================
@@ -520,7 +540,7 @@ function extractCommitmentDescription(text: string, pattern: RegExp): string {
 /**
  * Model version for provenance tracking
  */
-const MODEL_VERSION = 'obligation-detector-v1.0.0';
+const MODEL_VERSION = "obligation-detector-v1.0.0";
 
 /**
  * ObligationDetector detects open loops and commitments from message text
@@ -555,7 +575,7 @@ export class ObligationDetector {
   detectOpenLoops(
     text: string,
     messageId: string,
-    timestamp: Timestamp
+    timestamp: Timestamp,
   ): InferenceResult<OpenLoop[]> {
     const openLoops: OpenLoop[] = [];
     const matchedPatterns: Set<string> = new Set();
@@ -567,14 +587,17 @@ export class ObligationDetector {
     for (const sentence of sentences) {
       // Check question patterns
       for (const patternDef of QUESTION_PATTERNS) {
-        if (patternDef.pattern.test(sentence) && !matchedPatterns.has(sentence)) {
+        if (
+          patternDef.pattern.test(sentence) &&
+          !matchedPatterns.has(sentence)
+        ) {
           matchedPatterns.add(sentence);
 
           const openLoop = this.createOpenLoop(
             sentence,
             patternDef,
             messageId,
-            timestamp
+            timestamp,
           );
           openLoops.push(openLoop);
           maxConfidence = Math.max(maxConfidence, patternDef.confidence);
@@ -583,14 +606,17 @@ export class ObligationDetector {
 
       // Check action request patterns
       for (const patternDef of ACTION_REQUEST_PATTERNS) {
-        if (patternDef.pattern.test(sentence) && !matchedPatterns.has(sentence)) {
+        if (
+          patternDef.pattern.test(sentence) &&
+          !matchedPatterns.has(sentence)
+        ) {
           matchedPatterns.add(sentence);
 
           const openLoop = this.createOpenLoop(
             sentence,
             patternDef,
             messageId,
-            timestamp
+            timestamp,
           );
           openLoops.push(openLoop);
           maxConfidence = Math.max(maxConfidence, patternDef.confidence);
@@ -599,9 +625,11 @@ export class ObligationDetector {
     }
 
     // Calculate overall confidence
-    const overallConfidence = openLoops.length > 0
-      ? openLoops.reduce((sum, loop) => sum + loop.confidence, 0) / openLoops.length
-      : 0;
+    const overallConfidence =
+      openLoops.length > 0
+        ? openLoops.reduce((sum, loop) => sum + loop.confidence, 0) /
+          openLoops.length
+        : 0;
 
     return {
       data: openLoops,
@@ -627,7 +655,7 @@ export class ObligationDetector {
   detectCommitments(
     text: string,
     messageId: string,
-    timestamp: Timestamp
+    timestamp: Timestamp,
   ): InferenceResult<Commitment[]> {
     const commitments: Commitment[] = [];
     const matchedPatterns: Set<string> = new Set();
@@ -637,14 +665,17 @@ export class ObligationDetector {
 
     for (const sentence of sentences) {
       for (const patternDef of COMMITMENT_PATTERNS) {
-        if (patternDef.pattern.test(sentence) && !matchedPatterns.has(sentence)) {
+        if (
+          patternDef.pattern.test(sentence) &&
+          !matchedPatterns.has(sentence)
+        ) {
           matchedPatterns.add(sentence);
 
           const commitment = this.createCommitment(
             sentence,
             patternDef,
             messageId,
-            timestamp
+            timestamp,
           );
           commitments.push(commitment);
         }
@@ -652,9 +683,11 @@ export class ObligationDetector {
     }
 
     // Calculate overall confidence
-    const overallConfidence = commitments.length > 0
-      ? commitments.reduce((sum, c) => sum + c.confidence, 0) / commitments.length
-      : 0;
+    const overallConfidence =
+      commitments.length > 0
+        ? commitments.reduce((sum, c) => sum + c.confidence, 0) /
+          commitments.length
+        : 0;
 
     return {
       data: commitments,
@@ -676,7 +709,10 @@ export class ObligationDetector {
    * @param referenceTime - Reference timestamp for relative date calculations
    * @returns The extracted due date timestamp, or undefined if none found
    */
-  extractDueDate(text: string, referenceTime: Timestamp): Timestamp | undefined {
+  extractDueDate(
+    text: string,
+    referenceTime: Timestamp,
+  ): Timestamp | undefined {
     for (const deadlineDef of DEADLINE_PATTERNS) {
       const match = text.match(deadlineDef.pattern);
       if (match) {
@@ -692,30 +728,30 @@ export class ObligationDetector {
    * @param text - The text to analyze
    * @returns The detected urgency level
    */
-  detectUrgency(text: string): 'low' | 'medium' | 'high' {
+  detectUrgency(text: string): "low" | "medium" | "high" {
     // Check high urgency patterns first
     for (const urgencyDef of URGENCY_PATTERNS) {
-      if (urgencyDef.urgency === 'high' && urgencyDef.pattern.test(text)) {
-        return 'high';
+      if (urgencyDef.urgency === "high" && urgencyDef.pattern.test(text)) {
+        return "high";
       }
     }
 
     // Then medium
     for (const urgencyDef of URGENCY_PATTERNS) {
-      if (urgencyDef.urgency === 'medium' && urgencyDef.pattern.test(text)) {
-        return 'medium';
+      if (urgencyDef.urgency === "medium" && urgencyDef.pattern.test(text)) {
+        return "medium";
       }
     }
 
     // Check for low urgency indicators
     for (const urgencyDef of URGENCY_PATTERNS) {
-      if (urgencyDef.urgency === 'low' && urgencyDef.pattern.test(text)) {
-        return 'low';
+      if (urgencyDef.urgency === "low" && urgencyDef.pattern.test(text)) {
+        return "low";
       }
     }
 
     // Default to medium if no explicit urgency found
-    return 'medium';
+    return "medium";
   }
 
   /**
@@ -725,9 +761,7 @@ export class ObligationDetector {
     // Split on sentence-ending punctuation but keep the punctuation
     const sentences = text.split(/(?<=[.!?])\s+/);
 
-    return sentences
-      .map((s) => s.trim())
-      .filter((s) => s.length > 0);
+    return sentences.map((s) => s.trim()).filter((s) => s.length > 0);
   }
 
   /**
@@ -737,22 +771,22 @@ export class ObligationDetector {
     sentence: string,
     patternDef: DetectionPattern,
     messageId: string,
-    timestamp: Timestamp
+    timestamp: Timestamp,
   ): OpenLoop {
     const dueDate = this.extractDueDate(sentence, timestamp);
     const urgency = this.detectUrgency(sentence);
 
     return {
-      id: this.generateId('ol'),
+      id: this.generateId("ol"),
       description: extractDescription(sentence, patternDef.pattern),
-      owner: 'them', // Questions/requests are typically owned by the other party
+      owner: "them", // Questions/requests are typically owned by the other party
       createdAt: timestamp,
       sourceMessageId: messageId,
       dueDate,
       urgency,
       blockingDependencies: [],
-      status: 'open',
-      scope: 'thread',
+      status: "open",
+      scope: "thread",
       assignedTo: [],
       confidence: patternDef.confidence,
     };
@@ -765,18 +799,18 @@ export class ObligationDetector {
     sentence: string,
     patternDef: DetectionPattern,
     messageId: string,
-    timestamp: Timestamp
+    timestamp: Timestamp,
   ): Commitment {
     const dueDate = this.extractDueDate(sentence, timestamp);
 
     return {
-      id: this.generateId('cm'),
+      id: this.generateId("cm"),
       description: extractCommitmentDescription(sentence, patternDef.pattern),
-      committedBy: 'me', // First-person commitments are typically from the sender
-      committedTo: '', // Will be filled by caller based on context
+      committedBy: "me", // First-person commitments are typically from the sender
+      committedTo: "", // Will be filled by caller based on context
       dueDate,
       sourceMessageId: messageId,
-      status: 'pending',
+      status: "pending",
       confidence: patternDef.confidence,
     };
   }
@@ -814,7 +848,7 @@ export const obligationDetector = new ObligationDetector();
 export function detectOpenLoops(
   text: string,
   messageId: string,
-  timestamp: Timestamp = Date.now()
+  timestamp: Timestamp = Date.now(),
 ): InferenceResult<OpenLoop[]> {
   return obligationDetector.detectOpenLoops(text, messageId, timestamp);
 }
@@ -831,7 +865,7 @@ export function detectOpenLoops(
 export function detectCommitments(
   text: string,
   messageId: string,
-  timestamp: Timestamp = Date.now()
+  timestamp: Timestamp = Date.now(),
 ): InferenceResult<Commitment[]> {
   return obligationDetector.detectCommitments(text, messageId, timestamp);
 }
@@ -846,7 +880,7 @@ export function detectCommitments(
  */
 export function extractDueDate(
   text: string,
-  referenceTime: Timestamp = Date.now()
+  referenceTime: Timestamp = Date.now(),
 ): Timestamp | undefined {
   return obligationDetector.extractDueDate(text, referenceTime);
 }
@@ -858,6 +892,6 @@ export function extractDueDate(
  * @param text - The text to analyze
  * @returns The detected urgency level
  */
-export function detectUrgency(text: string): 'low' | 'medium' | 'high' {
+export function detectUrgency(text: string): "low" | "medium" | "high" {
   return obligationDetector.detectUrgency(text);
 }

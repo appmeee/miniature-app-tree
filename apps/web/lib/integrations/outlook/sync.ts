@@ -1,7 +1,7 @@
-import { OutlookClient, OutlookMessage } from './client';
-import { prisma } from '@/lib/db/prisma';
-import { MessageDirection, ChannelType } from '@prisma/client';
-import { auditLogger } from '@/lib/monitoring/audit-logger';
+import { OutlookClient, OutlookMessage } from "./client";
+import { prisma } from "@/lib/db/prisma";
+import { MessageDirection, ChannelType } from "@prisma/client";
+import { auditLogger } from "@/lib/monitoring/audit-logger";
 
 interface SyncResult {
   synced: number;
@@ -31,20 +31,23 @@ export class OutlookSyncService {
       });
 
       if (!channel) {
-        throw new Error('Outlook channel not found');
+        throw new Error("Outlook channel not found");
       }
 
       // Fetch messages from Outlook
-      const messages = await this.client.listMessages('inbox', 100);
+      const messages = await this.client.listMessages("inbox", 100);
 
       // Filter by since date if provided
       const filteredMessages = since
-        ? messages.filter(m => m.date > since)
+        ? messages.filter((m) => m.date > since)
         : messages;
 
       // Batch save all messages
       if (filteredMessages.length > 0) {
-        const saveResult = await this.batchSaveMessages(filteredMessages, channel.id);
+        const saveResult = await this.batchSaveMessages(
+          filteredMessages,
+          channel.id,
+        );
         result.synced = saveResult.synced;
         result.errors = saveResult.errors;
       }
@@ -58,25 +61,24 @@ export class OutlookSyncService {
       // Log successful sync
       await auditLogger.log({
         userId: this.userId,
-        action: 'CHANNEL_CONNECTED',
-        level: 'INFO',
+        action: "CHANNEL_CONNECTED",
+        level: "INFO",
         message: `Outlook sync completed: ${result.synced} messages synced, ${result.errors} errors`,
         metadata: {
-          channelType: 'OUTLOOK',
+          channelType: "OUTLOOK",
           synced: result.synced,
           errors: result.errors,
         },
       });
-
     } catch (error) {
-      console.error('Outlook sync error:', error);
+      console.error("Outlook sync error:", error);
 
       // Log sync error
       await auditLogger.logError(
-        'CHANNEL_ERROR',
-        `Outlook sync failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        "CHANNEL_ERROR",
+        `Outlook sync failed: ${error instanceof Error ? error.message : "Unknown error"}`,
         error instanceof Error ? error : undefined,
-        { channelType: 'OUTLOOK' }
+        { channelType: "OUTLOOK" },
       );
 
       throw error;
@@ -92,7 +94,7 @@ export class OutlookSyncService {
    */
   private async batchSaveMessages(
     messages: OutlookMessage[],
-    channelId: string
+    channelId: string,
   ): Promise<{ synced: number; errors: number }> {
     const result = { synced: 0, errors: 0 };
 
@@ -102,7 +104,9 @@ export class OutlookSyncService {
 
     try {
       // Step 1: Batch query for existing conversations by conversationId
-      const conversationExternalIds = [...new Set(messages.map(m => m.conversationId))];
+      const conversationExternalIds = [
+        ...new Set(messages.map((m) => m.conversationId)),
+      ];
       const existingConversations = await prisma.conversation.findMany({
         where: {
           channelId,
@@ -112,17 +116,20 @@ export class OutlookSyncService {
       });
 
       const conversationMap = new Map(
-        existingConversations.map(c => [c.externalId, c.id])
+        existingConversations.map((c) => [c.externalId, c.id]),
       );
 
       // Step 2: Create missing conversations
       const missingConversationIds = conversationExternalIds.filter(
-        id => !conversationMap.has(id)
+        (id) => !conversationMap.has(id),
       );
 
       if (missingConversationIds.length > 0) {
         // Group messages by conversationId to get subject for each
-        const conversationSubjects = new Map<string, { subject: string; date: Date }>();
+        const conversationSubjects = new Map<
+          string,
+          { subject: string; date: Date }
+        >();
         for (const msg of messages) {
           if (missingConversationIds.includes(msg.conversationId)) {
             const existing = conversationSubjects.get(msg.conversationId);
@@ -135,13 +142,16 @@ export class OutlookSyncService {
           }
         }
 
-        const conversationsToCreate = missingConversationIds.map(externalId => ({
-          userId: this.userId,
-          channelId,
-          externalId,
-          title: conversationSubjects.get(externalId)?.subject || 'Untitled',
-          lastMessageAt: conversationSubjects.get(externalId)?.date || new Date(),
-        }));
+        const conversationsToCreate = missingConversationIds.map(
+          (externalId) => ({
+            userId: this.userId,
+            channelId,
+            externalId,
+            title: conversationSubjects.get(externalId)?.subject || "Untitled",
+            lastMessageAt:
+              conversationSubjects.get(externalId)?.date || new Date(),
+          }),
+        );
 
         await prisma.conversation.createMany({
           data: conversationsToCreate,
@@ -163,7 +173,7 @@ export class OutlookSyncService {
       }
 
       // Step 3: Batch query for existing messages
-      const messageExternalIds = messages.map(m => m.id);
+      const messageExternalIds = messages.map((m) => m.id);
       const existingMessages = await prisma.message.findMany({
         where: {
           channelId,
@@ -173,7 +183,7 @@ export class OutlookSyncService {
       });
 
       const existingMessageMap = new Map(
-        existingMessages.map(m => [m.externalId, m.id])
+        existingMessages.map((m) => [m.externalId, m.id]),
       );
 
       // Step 4: Separate into creates and updates
@@ -202,12 +212,19 @@ export class OutlookSyncService {
         metadata: object;
       }> = [];
 
-      const conversationsToUpdate = new Map<string, { lastMessageAt: Date; isRead: boolean }>();
+      const conversationsToUpdate = new Map<
+        string,
+        { lastMessageAt: Date; isRead: boolean }
+      >();
 
       for (const outlookMessage of messages) {
-        const conversationId = conversationMap.get(outlookMessage.conversationId);
+        const conversationId = conversationMap.get(
+          outlookMessage.conversationId,
+        );
         if (!conversationId) {
-          console.error(`Conversation not found for message ${outlookMessage.id}`);
+          console.error(
+            `Conversation not found for message ${outlookMessage.id}`,
+          );
           result.errors++;
           continue;
         }
@@ -217,12 +234,14 @@ export class OutlookSyncService {
         if (existingId) {
           toUpdate.push({
             id: existingId,
-            content: outlookMessage.bodyContentType === 'html'
-              ? outlookMessage.preview
-              : outlookMessage.body,
-            htmlContent: outlookMessage.bodyContentType === 'html'
-              ? outlookMessage.body
-              : null,
+            content:
+              outlookMessage.bodyContentType === "html"
+                ? outlookMessage.preview
+                : outlookMessage.body,
+            htmlContent:
+              outlookMessage.bodyContentType === "html"
+                ? outlookMessage.body
+                : null,
             isRead: outlookMessage.isRead,
             platformIsRead: outlookMessage.isRead,
             metadata: {
@@ -238,13 +257,15 @@ export class OutlookSyncService {
             conversationId,
             externalId: outlookMessage.id,
             from: outlookMessage.from,
-            content: outlookMessage.bodyContentType === 'html'
-              ? outlookMessage.preview
-              : outlookMessage.body,
-            htmlContent: outlookMessage.bodyContentType === 'html'
-              ? outlookMessage.body
-              : null,
-            attachments: outlookMessage.attachments.map(att => att.name),
+            content:
+              outlookMessage.bodyContentType === "html"
+                ? outlookMessage.preview
+                : outlookMessage.body,
+            htmlContent:
+              outlookMessage.bodyContentType === "html"
+                ? outlookMessage.body
+                : null,
+            attachments: outlookMessage.attachments.map((att) => att.name),
             direction: MessageDirection.INBOUND,
             isRead: outlookMessage.isRead,
             platformIsRead: outlookMessage.isRead,
@@ -293,21 +314,22 @@ export class OutlookSyncService {
 
         // Update conversation timestamps in parallel
         await Promise.all(
-          Array.from(conversationsToUpdate.entries()).map(([conversationId, data]) =>
-            tx.conversation.update({
-              where: { id: conversationId },
-              data: {
-                lastMessageAt: data.lastMessageAt,
-                isRead: data.isRead,
-              },
-            })
-          )
+          Array.from(conversationsToUpdate.entries()).map(
+            ([conversationId, data]) =>
+              tx.conversation.update({
+                where: { id: conversationId },
+                data: {
+                  lastMessageAt: data.lastMessageAt,
+                  isRead: data.isRead,
+                },
+              }),
+          ),
         );
       });
 
       result.synced = toCreate.length + toUpdate.length;
     } catch (error) {
-      console.error('Error batch saving Outlook messages:', error);
+      console.error("Error batch saving Outlook messages:", error);
       result.errors = messages.length;
     }
 
@@ -330,7 +352,7 @@ export class OutlookSyncService {
 
         await this.syncMessages(channel?.lastSyncAt || undefined);
       } catch (error) {
-        console.error('Outlook realtime sync error:', error);
+        console.error("Outlook realtime sync error:", error);
       }
     }, 60000);
   }
@@ -351,7 +373,7 @@ export class OutlookSyncService {
     });
 
     if (!message) {
-      throw new Error('Message not found');
+      throw new Error("Message not found");
     }
 
     // Mark as read in Outlook

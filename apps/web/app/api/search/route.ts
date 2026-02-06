@@ -1,46 +1,46 @@
-import { NextResponse } from 'next/server'
-import { auth } from '@/auth'
-import { prisma } from '@/lib/db/prisma'
+import { NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
 
 export async function GET(request: Request) {
   try {
-    const session = await auth()
+    const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { searchParams } = new URL(request.url)
-    const query = searchParams.get('q')?.trim() || ''
-    const channel = searchParams.get('channel') || 'all'
-    const dateRange = searchParams.get('dateRange') || 'all'
-    const hasAttachment = searchParams.get('hasAttachment') === 'true'
-    const limit = Math.min(parseInt(searchParams.get('limit') || '50'), 100)
+    const { searchParams } = new URL(request.url);
+    const query = searchParams.get("q")?.trim() || "";
+    const channel = searchParams.get("channel") || "all";
+    const dateRange = searchParams.get("dateRange") || "all";
+    const hasAttachment = searchParams.get("hasAttachment") === "true";
+    const limit = Math.min(parseInt(searchParams.get("limit") || "50"), 100);
 
     if (!query) {
       return NextResponse.json({
         messages: [],
         conversations: [],
-        contacts: []
-      })
+        contacts: [],
+      });
     }
 
     // Build date filter
-    let dateFilter: Date | undefined
-    const now = new Date()
+    let dateFilter: Date | undefined;
+    const now = new Date();
     switch (dateRange) {
-      case 'today':
-        dateFilter = new Date(now.setHours(0, 0, 0, 0))
-        break
-      case 'week':
-        dateFilter = new Date(now.setDate(now.getDate() - 7))
-        break
-      case 'month':
-        dateFilter = new Date(now.setMonth(now.getMonth() - 1))
-        break
+      case "today":
+        dateFilter = new Date(now.setHours(0, 0, 0, 0));
+        break;
+      case "week":
+        dateFilter = new Date(now.setDate(now.getDate() - 7));
+        break;
+      case "month":
+        dateFilter = new Date(now.setMonth(now.getMonth() - 1));
+        break;
     }
 
     // The query can be a phone number like +1234567890 or 1234567890
-    const isPhoneNumber = /^[\d+\-\s()]+$/.test(query.replace(/\s/g, ''))
+    const isPhoneNumber = /^[\d+\-\s()]+$/.test(query.replace(/\s/g, ""));
 
     // Run all three search queries in parallel for better performance
     const [messages, conversations, contacts] = await Promise.all([
@@ -50,37 +50,46 @@ export async function GET(request: Request) {
           conversation: {
             channel: {
               userId: session.user.id,
-              ...(channel !== 'all' && { type: channel.toUpperCase() as any })
-            }
+              ...(channel !== "all" && { type: channel.toUpperCase() as any }),
+            },
           },
           OR: [
             // Search in message content
-            { content: { contains: query, mode: 'insensitive' } },
+            { content: { contains: query, mode: "insensitive" } },
             // Search in sender name/email
-            { from: { contains: query, mode: 'insensitive' } },
+            { from: { contains: query, mode: "insensitive" } },
             // Search in conversation title (includes phone numbers)
             {
               conversation: {
                 OR: [
-                  { title: { contains: query, mode: 'insensitive' } },
+                  { title: { contains: query, mode: "insensitive" } },
                   // For phone number search, also check externalId which often contains the number
-                  ...(isPhoneNumber ? [{ externalId: { contains: query.replace(/[\s\-()]/g, ''), mode: 'insensitive' as const } }] : [])
-                ]
-              }
-            }
+                  ...(isPhoneNumber
+                    ? [
+                        {
+                          externalId: {
+                            contains: query.replace(/[\s\-()]/g, ""),
+                            mode: "insensitive" as const,
+                          },
+                        },
+                      ]
+                    : []),
+                ],
+              },
+            },
           ],
           ...(dateFilter && { createdAt: { gte: dateFilter } }),
-          ...(hasAttachment && { attachments: { gt: 0 } })
+          ...(hasAttachment && { attachments: { gt: 0 } }),
         },
         include: {
           conversation: {
             include: {
-              channel: true
-            }
-          }
+              channel: true,
+            },
+          },
         },
-        orderBy: { createdAt: 'desc' },
-        take: limit
+        orderBy: { createdAt: "desc" },
+        take: limit,
       }),
 
       // Search conversations - supports phone numbers in title
@@ -88,22 +97,31 @@ export async function GET(request: Request) {
         where: {
           channel: {
             userId: session.user.id,
-            ...(channel !== 'all' && { type: channel.toUpperCase() as any })
+            ...(channel !== "all" && { type: channel.toUpperCase() as any }),
           },
           OR: [
-            { title: { contains: query, mode: 'insensitive' } },
+            { title: { contains: query, mode: "insensitive" } },
             // Search by external ID (phone numbers for iMessage)
-            ...(isPhoneNumber ? [{ externalId: { contains: query.replace(/[\s\-()]/g, ''), mode: 'insensitive' as const } }] : [])
-          ]
+            ...(isPhoneNumber
+              ? [
+                  {
+                    externalId: {
+                      contains: query.replace(/[\s\-()]/g, ""),
+                      mode: "insensitive" as const,
+                    },
+                  },
+                ]
+              : []),
+          ],
         },
         include: {
           channel: true,
           _count: {
-            select: { messages: true }
-          }
+            select: { messages: true },
+          },
         },
-        orderBy: { updatedAt: 'desc' },
-        take: limit
+        orderBy: { updatedAt: "desc" },
+        take: limit,
       }),
 
       // Search contacts
@@ -111,63 +129,64 @@ export async function GET(request: Request) {
         where: {
           userId: session.user.id,
           OR: [
-            { name: { contains: query, mode: 'insensitive' } },
-            { email: { contains: query, mode: 'insensitive' } }
+            { name: { contains: query, mode: "insensitive" } },
+            { email: { contains: query, mode: "insensitive" } },
             // Note: Phone numbers are stored in metadata JSON, searched via conversations
-          ]
+          ],
         },
-        orderBy: { name: 'asc' },
-        take: limit
-      })
-    ])
+        orderBy: { name: "asc" },
+        take: limit,
+      }),
+    ]);
 
     // Transform results for the frontend
-    const formattedMessages = messages.map(msg => ({
+    const formattedMessages = messages.map((msg) => ({
       id: msg.id,
       content: msg.content,
-      author: msg.from || 'Unknown',
+      author: msg.from || "Unknown",
       channel: msg.conversation.channel.type.toLowerCase(),
-      channelName: msg.conversation.title || msg.conversation.channel.name || 'Unknown',
+      channelName:
+        msg.conversation.title || msg.conversation.channel.name || "Unknown",
       conversationId: msg.conversationId,
       timestamp: msg.createdAt,
-      hasAttachment: typeof msg.attachments === 'number' && msg.attachments > 0
-    }))
+      hasAttachment: typeof msg.attachments === "number" && msg.attachments > 0,
+    }));
 
-    const formattedConversations = conversations.map(conv => ({
+    const formattedConversations = conversations.map((conv) => ({
       id: conv.id,
-      title: conv.title || 'Untitled',
+      title: conv.title || "Untitled",
       platform: conv.channel.type.toLowerCase(),
       description: `${conv._count.messages} messages`,
       lastActivity: conv.updatedAt,
-      externalId: conv.externalId
-    }))
+      externalId: conv.externalId,
+    }));
 
-    const formattedContacts = contacts.map(contact => {
+    const formattedContacts = contacts.map((contact) => {
       // Extract phone from metadata if available
-      const metadata = contact.metadata as { phone?: string } | null
-      const phone = metadata?.phone
+      const metadata = contact.metadata as { phone?: string } | null;
+      const phone = metadata?.phone;
       return {
         id: contact.id,
-        name: contact.name || contact.email || phone || 'Unknown',
+        name: contact.name || contact.email || phone || "Unknown",
         email: contact.email,
         phone,
         avatar: contact.avatarUrl,
-        lastActive: contact.updatedAt
-      }
-    })
+        lastActive: contact.updatedAt,
+      };
+    });
 
     return NextResponse.json({
       messages: formattedMessages,
       conversations: formattedConversations,
       contacts: formattedContacts,
       query,
-      totalResults: formattedMessages.length + formattedConversations.length + formattedContacts.length
-    })
+      totalResults:
+        formattedMessages.length +
+        formattedConversations.length +
+        formattedContacts.length,
+    });
   } catch (error) {
-    console.error('[Search API] Error:', error)
-    return NextResponse.json(
-      { error: 'Failed to search' },
-      { status: 500 }
-    )
+    console.error("[Search API] Error:", error);
+    return NextResponse.json({ error: "Failed to search" }, { status: 500 });
   }
 }

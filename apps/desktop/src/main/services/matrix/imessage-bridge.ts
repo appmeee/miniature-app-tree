@@ -1,6 +1,6 @@
-import { EventEmitter } from 'events';
-import Store from 'electron-store';
-import { getMatrixService, MatrixMessage } from './matrix-service';
+import { EventEmitter } from "events";
+import Store from "electron-store";
+import { getMatrixService, MatrixMessage } from "./matrix-service";
 
 // Import the native bindings - path will be resolved at runtime
 let nativeBindings: NativeIMessageBindings | null = null;
@@ -32,8 +32,8 @@ export interface BridgedMessage {
   sender: string;
   content: string;
   timestamp: Date;
-  direction: 'inbound' | 'outbound';
-  status: 'pending' | 'sent' | 'delivered' | 'read' | 'failed';
+  direction: "inbound" | "outbound";
+  status: "pending" | "sent" | "delivered" | "read" | "failed";
 }
 
 /**
@@ -53,7 +53,7 @@ export class IMessageBridge extends EventEmitter {
 
   constructor() {
     super();
-    this.store = new Store({ name: 'imessage-bridge' });
+    this.store = new Store({ name: "imessage-bridge" });
     this.loadState();
   }
 
@@ -61,17 +61,22 @@ export class IMessageBridge extends EventEmitter {
    * Load persisted state from store
    */
   private loadState(): void {
-    const savedRegistration = this.store.get('registration') as Record<string, string> | undefined;
+    const savedRegistration = this.store.get("registration") as
+      | Record<string, string>
+      | undefined;
     if (savedRegistration) {
       this.registration = savedRegistration;
     }
 
-    const savedMappings = this.store.get('roomMappings') as Record<string, string> | undefined;
+    const savedMappings = this.store.get("roomMappings") as
+      | Record<string, string>
+      | undefined;
     if (savedMappings) {
       this.roomMappings = new Map(Object.entries(savedMappings));
     }
 
-    this.lastMessageTimestamp = (this.store.get('lastMessageTimestamp') as number) || 0;
+    this.lastMessageTimestamp =
+      (this.store.get("lastMessageTimestamp") as number) || 0;
   }
 
   /**
@@ -79,10 +84,10 @@ export class IMessageBridge extends EventEmitter {
    */
   private saveState(): void {
     if (this.registration) {
-      this.store.set('registration', this.registration);
+      this.store.set("registration", this.registration);
     }
-    this.store.set('roomMappings', Object.fromEntries(this.roomMappings));
-    this.store.set('lastMessageTimestamp', this.lastMessageTimestamp);
+    this.store.set("roomMappings", Object.fromEntries(this.roomMappings));
+    this.store.set("lastMessageTimestamp", this.lastMessageTimestamp);
   }
 
   /**
@@ -90,7 +95,7 @@ export class IMessageBridge extends EventEmitter {
    */
   async initialize(config: IMessageBridgeConfig): Promise<void> {
     if (this.isInitialized) {
-      console.log('iMessage bridge already initialized');
+      console.log("iMessage bridge already initialized");
       return;
     }
 
@@ -114,7 +119,7 @@ export class IMessageBridge extends EventEmitter {
       if (this.registration) {
         const isValid = await this.validateRegistration();
         if (!isValid) {
-          console.log('Existing registration invalid, generating new one');
+          console.log("Existing registration invalid, generating new one");
           await this.generateNewRegistration();
         }
       } else {
@@ -125,7 +130,7 @@ export class IMessageBridge extends EventEmitter {
       if (this.registration && nativeBindings) {
         const connected = await nativeBindings.connect(this.registration);
         if (!connected) {
-          throw new Error('Failed to connect to iMessage');
+          throw new Error("Failed to connect to iMessage");
         }
       }
 
@@ -133,11 +138,11 @@ export class IMessageBridge extends EventEmitter {
       this.startMessagePolling();
 
       this.isInitialized = true;
-      this.emit('initialized');
-      console.log('iMessage bridge initialized successfully');
+      this.emit("initialized");
+      console.log("iMessage bridge initialized successfully");
     } catch (error) {
-      console.error('Failed to initialize iMessage bridge:', error);
-      this.emit('error', error);
+      console.error("Failed to initialize iMessage bridge:", error);
+      this.emit("error", error);
       throw error;
     }
   }
@@ -148,11 +153,11 @@ export class IMessageBridge extends EventEmitter {
   private async loadNativeBindings(): Promise<void> {
     try {
       // Try to load the native addon
-      const bindingPath = require.resolve('../../imessage/native');
+      const bindingPath = require.resolve("../../imessage/native");
       nativeBindings = require(bindingPath) as NativeIMessageBindings;
-      console.log('Native iMessage bindings loaded');
+      console.log("Native iMessage bindings loaded");
     } catch (error) {
-      console.warn('Native iMessage bindings not available:', error);
+      console.warn("Native iMessage bindings not available:", error);
       // Bridge will work in receive-only mode via database polling
       nativeBindings = null;
     }
@@ -163,7 +168,7 @@ export class IMessageBridge extends EventEmitter {
    */
   private async generateNewRegistration(): Promise<void> {
     if (!nativeBindings) {
-      throw new Error('Native bindings not available');
+      throw new Error("Native bindings not available");
     }
 
     this.registration = await nativeBindings.generateRegistration();
@@ -173,7 +178,7 @@ export class IMessageBridge extends EventEmitter {
     }
 
     this.saveState();
-    this.emit('registration', this.registration);
+    this.emit("registration", this.registration);
   }
 
   /**
@@ -192,7 +197,7 @@ export class IMessageBridge extends EventEmitter {
    */
   private setupMatrixHandlers(): void {
     // Listen for Matrix messages to forward to iMessage
-    this.matrixService.on('message:new', async (message: MatrixMessage) => {
+    this.matrixService.on("message:new", async (message: MatrixMessage) => {
       await this.handleMatrixMessage(message);
     });
   }
@@ -202,7 +207,9 @@ export class IMessageBridge extends EventEmitter {
    */
   private async handleMatrixMessage(message: MatrixMessage): Promise<void> {
     // Check if this room is bridged to iMessage
-    const imessageConversation = this.getImessageConversationForRoom(message.roomId);
+    const imessageConversation = this.getImessageConversationForRoom(
+      message.roomId,
+    );
     if (!imessageConversation) {
       return; // Not a bridged room
     }
@@ -217,14 +224,14 @@ export class IMessageBridge extends EventEmitter {
 
     try {
       await this.sendImessage(recipient, message.content.body);
-      this.emit('message:forwarded', {
+      this.emit("message:forwarded", {
         matrixEventId: message.id,
         imessageRecipient: recipient,
         content: message.content.body,
       });
     } catch (error) {
-      console.error('Failed to forward Matrix message to iMessage:', error);
-      this.emit('error', error);
+      console.error("Failed to forward Matrix message to iMessage:", error);
+      this.emit("error", error);
     }
   }
 
@@ -289,19 +296,24 @@ export class IMessageBridge extends EventEmitter {
         // Forward to Matrix
         await this.forwardToMatrix(msg);
 
-        this.lastMessageTimestamp = Math.max(this.lastMessageTimestamp, timestamp);
+        this.lastMessageTimestamp = Math.max(
+          this.lastMessageTimestamp,
+          timestamp,
+        );
       }
 
       this.saveState();
     } catch (error) {
-      console.error('Error polling iMessages:', error);
+      console.error("Error polling iMessages:", error);
     }
   }
 
   /**
    * Forward iMessage to Matrix
    */
-  private async forwardToMatrix(message: Record<string, string>): Promise<void> {
+  private async forwardToMatrix(
+    message: Record<string, string>,
+  ): Promise<void> {
     const conversationId = message.conversationId || message.from;
 
     // Get or create Matrix room for this conversation
@@ -327,24 +339,27 @@ export class IMessageBridge extends EventEmitter {
       sender: message.from,
       content: message.text,
       timestamp: new Date(message.timestamp),
-      direction: message.isFromMe === 'true' ? 'outbound' : 'inbound',
-      status: 'delivered',
+      direction: message.isFromMe === "true" ? "outbound" : "inbound",
+      status: "delivered",
     };
 
-    this.emit('message:bridged', bridgedMessage);
+    this.emit("message:bridged", bridgedMessage);
   }
 
   /**
    * Create a Matrix room for an iMessage conversation
    */
-  private async createBridgedRoom(conversationId: string, contactName: string): Promise<string> {
+  private async createBridgedRoom(
+    conversationId: string,
+    contactName: string,
+  ): Promise<string> {
     const roomId = await this.matrixService.createRoom({
       name: `iMessage: ${contactName}`,
       topic: `Bridged iMessage conversation with ${contactName}`,
       isDirect: true,
     });
 
-    this.emit('room:created', {
+    this.emit("room:created", {
       matrixRoomId: roomId,
       imessageConversation: conversationId,
       contact: contactName,
@@ -358,24 +373,24 @@ export class IMessageBridge extends EventEmitter {
    */
   async sendImessage(recipient: string, text: string): Promise<BridgedMessage> {
     if (!nativeBindings) {
-      throw new Error('Native bindings not available');
+      throw new Error("Native bindings not available");
     }
 
     const result = await nativeBindings.sendMessage(recipient, text);
 
-    if (result.success !== 'true') {
-      throw new Error(result.error || 'Failed to send iMessage');
+    if (result.success !== "true") {
+      throw new Error(result.error || "Failed to send iMessage");
     }
 
     const bridgedMessage: BridgedMessage = {
       id: `bridge_${Date.now()}`,
       imessageId: result.messageId,
       conversationId: recipient,
-      sender: 'me',
+      sender: "me",
       content: text,
       timestamp: new Date(),
-      direction: 'outbound',
-      status: 'sent',
+      direction: "outbound",
+      status: "sent",
     };
 
     // Also send to Matrix if room exists
@@ -386,7 +401,7 @@ export class IMessageBridge extends EventEmitter {
       bridgedMessage.matrixRoomId = roomId;
     }
 
-    this.emit('message:sent', bridgedMessage);
+    this.emit("message:sent", bridgedMessage);
     return bridgedMessage;
   }
 
@@ -408,11 +423,16 @@ export class IMessageBridge extends EventEmitter {
   /**
    * Get all bridged rooms
    */
-  getBridgedRooms(): Array<{ imessageConversation: string; matrixRoomId: string }> {
-    return Array.from(this.roomMappings.entries()).map(([imessage, matrix]) => ({
-      imessageConversation: imessage,
-      matrixRoomId: matrix,
-    }));
+  getBridgedRooms(): Array<{
+    imessageConversation: string;
+    matrixRoomId: string;
+  }> {
+    return Array.from(this.roomMappings.entries()).map(
+      ([imessage, matrix]) => ({
+        imessageConversation: imessage,
+        matrixRoomId: matrix,
+      }),
+    );
   }
 
   /**
@@ -454,7 +474,7 @@ export class IMessageBridge extends EventEmitter {
     await this.matrixService.stop();
 
     this.isInitialized = false;
-    this.emit('stopped');
+    this.emit("stopped");
   }
 }
 

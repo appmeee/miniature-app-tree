@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useDebounce } from './use-debounce';
+import { useState, useEffect, useCallback, useMemo } from "react";
+import { useDebounce } from "./use-debounce";
 
 export interface TeamMember {
   id: string;
@@ -62,19 +62,19 @@ async function defaultFetchTeamMembers(query: string): Promise<TeamMember[]> {
   try {
     const params = new URLSearchParams();
     if (query) {
-      params.set('q', query);
+      params.set("q", query);
     }
-    params.set('limit', '10');
+    params.set("limit", "10");
 
     const response = await fetch(`/api/team/members?${params.toString()}`);
     if (!response.ok) {
-      throw new Error('Failed to fetch team members');
+      throw new Error("Failed to fetch team members");
     }
 
     const data = await response.json();
     return data.members || [];
   } catch (error) {
-    console.error('[useMentionAutocomplete] Fetch error:', error);
+    console.error("[useMentionAutocomplete] Fetch error:", error);
     return [];
   }
 }
@@ -103,7 +103,7 @@ async function defaultFetchTeamMembers(query: string): Promise<TeamMember[]> {
  * ```
  */
 export function useMentionAutocomplete(
-  options?: UseMentionAutocompleteOptions
+  options?: UseMentionAutocompleteOptions,
 ): UseMentionAutocompleteReturn {
   const opts = useMemo(
     () => ({
@@ -111,47 +111,50 @@ export function useMentionAutocomplete(
       ...options,
       fetchTeamMembers: options?.fetchTeamMembers || defaultFetchTeamMembers,
     }),
-    [options]
+    [options],
   );
 
   const [state, setState] = useState<MentionAutocompleteState>({
     isOpen: false,
-    query: '',
+    query: "",
     results: [],
     selectedIndex: 0,
     isLoading: false,
     error: null,
   });
 
-  const [currentInput, setCurrentInput] = useState('');
+  const [currentInput, setCurrentInput] = useState("");
   const [cursorPos, setCursorPos] = useState(0);
   const debouncedQuery = useDebounce(state.query, opts.debounceMs);
 
   // Find the @ trigger position in the input
   const getMentionContext = useCallback(
-    (value: string, cursor: number): { isMentioning: boolean; query: string; startPos: number } => {
+    (
+      value: string,
+      cursor: number,
+    ): { isMentioning: boolean; query: string; startPos: number } => {
       // Look backwards from cursor to find @
       let startPos = cursor - 1;
       while (startPos >= 0) {
         const char = value[startPos];
         // Stop at whitespace or another @
-        if (char === ' ' || char === '\n' || char === '\t') {
-          return { isMentioning: false, query: '', startPos: -1 };
+        if (char === " " || char === "\n" || char === "\t") {
+          return { isMentioning: false, query: "", startPos: -1 };
         }
-        if (char === '@') {
+        if (char === "@") {
           // Found @, extract the query
           const query = value.slice(startPos + 1, cursor);
           // Make sure there's no whitespace in the query (indicating completed mention)
           if (!/\s/.test(query)) {
             return { isMentioning: true, query, startPos };
           }
-          return { isMentioning: false, query: '', startPos: -1 };
+          return { isMentioning: false, query: "", startPos: -1 };
         }
         startPos--;
       }
-      return { isMentioning: false, query: '', startPos: -1 };
+      return { isMentioning: false, query: "", startPos: -1 };
     },
-    []
+    [],
   );
 
   // Handle input changes
@@ -173,13 +176,13 @@ export function useMentionAutocomplete(
         setState((prev) => ({
           ...prev,
           isOpen: false,
-          query: '',
+          query: "",
           results: [],
           selectedIndex: 0,
         }));
       }
     },
-    [getMentionContext, opts.minQueryLength]
+    [getMentionContext, opts.minQueryLength],
   );
 
   // Fetch results when debounced query changes
@@ -204,7 +207,7 @@ export function useMentionAutocomplete(
         if (!cancelled) {
           setState((prev) => ({
             ...prev,
-            error: error instanceof Error ? error.message : 'Failed to fetch',
+            error: error instanceof Error ? error.message : "Failed to fetch",
             isLoading: false,
           }));
         }
@@ -224,7 +227,7 @@ export function useMentionAutocomplete(
       const context = getMentionContext(currentInput, cursorPos);
       if (!context.isMentioning) return currentInput;
 
-      const displayName = member.name || member.email || 'Unknown';
+      const displayName = member.name || member.email || "Unknown";
       const mention = `@[${displayName}](${member.id})`;
 
       // Replace @query with the mention
@@ -235,14 +238,14 @@ export function useMentionAutocomplete(
       setState((prev) => ({
         ...prev,
         isOpen: false,
-        query: '',
+        query: "",
         results: [],
         selectedIndex: 0,
       }));
 
       return newValue;
     },
-    [currentInput, cursorPos, getMentionContext]
+    [currentInput, cursorPos, getMentionContext],
   );
 
   // Navigation functions
@@ -269,7 +272,7 @@ export function useMentionAutocomplete(
     setState((prev) => ({
       ...prev,
       isOpen: false,
-      query: '',
+      query: "",
       results: [],
       selectedIndex: 0,
     }));
@@ -278,9 +281,9 @@ export function useMentionAutocomplete(
   const shouldHandleKey = useCallback(
     (key: string): boolean => {
       if (!state.isOpen) return false;
-      return ['ArrowUp', 'ArrowDown', 'Enter', 'Tab', 'Escape'].includes(key);
+      return ["ArrowUp", "ArrowDown", "Enter", "Tab", "Escape"].includes(key);
     },
-    [state.isOpen]
+    [state.isOpen],
   );
 
   return {

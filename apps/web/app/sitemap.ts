@@ -1,17 +1,17 @@
-import { MetadataRoute } from 'next';
+import { MetadataRoute } from "next";
 
-const baseUrl = process.env.NEXTAUTH_URL || 'https://local.appmeee.com:3000';
-const locales = ['en', 'es', 'fr', 'de'];
+const baseUrl = process.env.NEXTAUTH_URL || "https://local.appmeee.com:3000";
+const locales = ["en", "es", "fr", "de"];
 
 // Core pages that exist
 const corePages = [
-  { path: '', priority: 1, changeFrequency: 'weekly' as const },
-  { path: '/download', priority: 0.9, changeFrequency: 'weekly' as const },
-  { path: '/features', priority: 0.8, changeFrequency: 'monthly' as const },
-  { path: '/pricing', priority: 0.8, changeFrequency: 'monthly' as const },
-  { path: '/privacy', priority: 0.3, changeFrequency: 'yearly' as const },
-  { path: '/terms', priority: 0.3, changeFrequency: 'yearly' as const },
-  { path: '/status', priority: 0.4, changeFrequency: 'daily' as const },
+  { path: "", priority: 1, changeFrequency: "weekly" as const },
+  { path: "/download", priority: 0.9, changeFrequency: "weekly" as const },
+  { path: "/features", priority: 0.8, changeFrequency: "monthly" as const },
+  { path: "/pricing", priority: 0.8, changeFrequency: "monthly" as const },
+  { path: "/privacy", priority: 0.3, changeFrequency: "yearly" as const },
+  { path: "/terms", priority: 0.3, changeFrequency: "yearly" as const },
+  { path: "/status", priority: 0.4, changeFrequency: "daily" as const },
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -24,7 +24,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   entries.push({
     url: baseUrl,
     lastModified: now,
-    changeFrequency: 'weekly',
+    changeFrequency: "weekly",
     priority: 1,
   });
 

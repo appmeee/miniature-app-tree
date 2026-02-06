@@ -12,13 +12,13 @@
  * - Add customer portal link for subscription management
  */
 
-import { PlanId, PlanLimits, PLANS, getPlan } from './plans';
-import { prisma } from '@/lib/db/prisma';
+import { PlanId, PlanLimits, PLANS, getPlan } from "./plans";
+import { prisma } from "@/lib/db/prisma";
 
 export interface UserSubscription {
   userId: string;
   planId: PlanId;
-  status: 'active' | 'canceled' | 'past_due' | 'trialing';
+  status: "active" | "canceled" | "past_due" | "trialing";
   currentPeriodStart: Date;
   currentPeriodEnd: Date;
   cancelAtPeriodEnd: boolean;
@@ -27,7 +27,10 @@ export interface UserSubscription {
 }
 
 // In-memory cache for plan limits (1 minute TTL)
-const planLimitsCache = new Map<string, { limits: PlanLimits; expiresAt: number }>();
+const planLimitsCache = new Map<
+  string,
+  { limits: PlanLimits; expiresAt: number }
+>();
 const CACHE_TTL_MS = 60000; // 1 minute
 
 // Cache for user plan IDs (avoids repeated DB lookups)
@@ -53,13 +56,15 @@ export async function getUserPlanId(userId: string): Promise<PlanId> {
     });
 
     // Normalize planId to lowercase (database might have ENTERPRISE, Enterprise, etc.)
-    const rawPlanId = user?.planId?.toLowerCase() || 'free';
+    const rawPlanId = user?.planId?.toLowerCase() || "free";
     const planId = rawPlanId as PlanId;
 
     // Validate it's a known plan
     if (!PLANS[planId]) {
-      console.warn(`[Subscription] Unknown planId "${rawPlanId}" for user ${userId}, defaulting to free`);
-      return 'free';
+      console.warn(
+        `[Subscription] Unknown planId "${rawPlanId}" for user ${userId}, defaulting to free`,
+      );
+      return "free";
     }
 
     // Cache the result
@@ -70,8 +75,11 @@ export async function getUserPlanId(userId: string): Promise<PlanId> {
 
     return planId;
   } catch (error) {
-    console.error(`[Subscription] Error fetching plan for user ${userId}:`, error);
-    return 'free';
+    console.error(
+      `[Subscription] Error fetching plan for user ${userId}:`,
+      error,
+    );
+    return "free";
   }
 }
 
@@ -104,7 +112,7 @@ export async function getUserLimits(userId: string): Promise<PlanLimits> {
  */
 export async function canUserPerformAction(
   userId: string,
-  action: Exclude<keyof PlanLimits, 'accountsPerIntegration'>
+  action: Exclude<keyof PlanLimits, "accountsPerIntegration">,
 ): Promise<{ allowed: boolean; limit: number; reason?: string }> {
   const limits = await getUserLimits(userId);
   const limit = limits[action];
@@ -115,11 +123,11 @@ export async function canUserPerformAction(
   }
 
   // Boolean features
-  if (typeof limit === 'boolean') {
+  if (typeof limit === "boolean") {
     return {
       allowed: limit,
       limit: limit ? 1 : 0,
-      reason: limit ? undefined : 'Feature not available on your plan',
+      reason: limit ? undefined : "Feature not available on your plan",
     };
   }
 
@@ -132,7 +140,7 @@ export async function canUserPerformAction(
  */
 export async function getIntegrationAccountLimit(
   userId: string,
-  integration: keyof PlanLimits['accountsPerIntegration']
+  integration: keyof PlanLimits["accountsPerIntegration"],
 ): Promise<number> {
   const limits = await getUserLimits(userId);
   return limits.accountsPerIntegration[integration];
@@ -152,7 +160,10 @@ export function clearUserLimitsCache(userId: string): void {
  * TODO: In production, this should primarily be called from Stripe webhook handlers
  * after processing subscription.created/updated/deleted events
  */
-export async function updateUserPlan(userId: string, planId: PlanId): Promise<void> {
+export async function updateUserPlan(
+  userId: string,
+  planId: PlanId,
+): Promise<void> {
   // Validate plan ID
   if (!PLANS[planId]) {
     throw new Error(`Invalid plan ID: ${planId}`);
@@ -177,9 +188,14 @@ export async function updateUserPlan(userId: string, planId: PlanId): Promise<vo
  */
 export async function canAddIntegrationAccount(
   userId: string,
-  integration: keyof PlanLimits['accountsPerIntegration'],
-  currentAccountCount: number
-): Promise<{ allowed: boolean; currentCount: number; limit: number; reason?: string }> {
+  integration: keyof PlanLimits["accountsPerIntegration"],
+  currentAccountCount: number,
+): Promise<{
+  allowed: boolean;
+  currentCount: number;
+  limit: number;
+  reason?: string;
+}> {
   const limit = await getIntegrationAccountLimit(userId, integration);
 
   // -1 means unlimited
@@ -192,7 +208,9 @@ export async function canAddIntegrationAccount(
     allowed,
     currentCount: currentAccountCount,
     limit,
-    reason: allowed ? undefined : `You've reached the maximum of ${limit} ${integration} account${limit === 1 ? '' : 's'} on your current plan. Upgrade to add more.`,
+    reason: allowed
+      ? undefined
+      : `You've reached the maximum of ${limit} ${integration} account${limit === 1 ? "" : "s"} on your current plan. Upgrade to add more.`,
   };
 }
 
@@ -201,8 +219,13 @@ export async function canAddIntegrationAccount(
  */
 export async function canAddAnyIntegration(
   userId: string,
-  currentTotalCount: number
-): Promise<{ allowed: boolean; currentCount: number; limit: number; reason?: string }> {
+  currentTotalCount: number,
+): Promise<{
+  allowed: boolean;
+  currentCount: number;
+  limit: number;
+  reason?: string;
+}> {
   const limits = await getUserLimits(userId);
   const limit = limits.totalIntegrationsAllowed;
 
@@ -216,7 +239,9 @@ export async function canAddAnyIntegration(
     allowed,
     currentCount: currentTotalCount,
     limit,
-    reason: allowed ? undefined : `You've reached the maximum of ${limit} total integration${limit === 1 ? '' : 's'} on your current plan. Upgrade to add more.`,
+    reason: allowed
+      ? undefined
+      : `You've reached the maximum of ${limit} total integration${limit === 1 ? "" : "s"} on your current plan. Upgrade to add more.`,
   };
 }
 
@@ -225,20 +250,25 @@ export async function canAddAnyIntegration(
  */
 export async function hasFeatureAccess(
   userId: string,
-  feature: 'autoReply' | 'summarization' | 'webhooks' | 'apiAccess' | 'customRules'
+  feature:
+    | "autoReply"
+    | "summarization"
+    | "webhooks"
+    | "apiAccess"
+    | "customRules",
 ): Promise<boolean> {
   const limits = await getUserLimits(userId);
 
   switch (feature) {
-    case 'autoReply':
+    case "autoReply":
       return limits.autoReplyEnabled;
-    case 'summarization':
+    case "summarization":
       return limits.summarizationEnabled;
-    case 'webhooks':
+    case "webhooks":
       return limits.webhooksEnabled;
-    case 'apiAccess':
+    case "apiAccess":
       return limits.apiAccessEnabled;
-    case 'customRules':
+    case "customRules":
       return limits.customRulesEnabled;
     default:
       return false;
@@ -249,7 +279,7 @@ export async function hasFeatureAccess(
 // CATEGORY-SPECIFIC AI LIMITS
 // ═══════════════════════════════════════════════════════════════════════════
 
-export type AiCategory = 'email' | 'messaging';
+export type AiCategory = "email" | "messaging";
 
 export interface CategoryLimits {
   hourlyLimit: number;
@@ -263,11 +293,11 @@ export interface CategoryLimits {
  */
 export async function getCategoryLimits(
   userId: string,
-  category: AiCategory
+  category: AiCategory,
 ): Promise<CategoryLimits> {
   const limits = await getUserLimits(userId);
 
-  if (category === 'email') {
+  if (category === "email") {
     return {
       hourlyLimit: limits.emailAiAnalysesPerHour,
       dailyLimit: limits.emailAiAnalysesPerDay,
@@ -291,11 +321,11 @@ export async function getCategoryLimits(
 export async function isCategoryFeatureEnabled(
   userId: string,
   category: AiCategory,
-  feature: 'prioritization' | 'summarization'
+  feature: "prioritization" | "summarization",
 ): Promise<boolean> {
   const categoryLimits = await getCategoryLimits(userId, category);
 
-  return feature === 'prioritization'
+  return feature === "prioritization"
     ? categoryLimits.prioritizationEnabled
     : categoryLimits.summarizationEnabled;
 }

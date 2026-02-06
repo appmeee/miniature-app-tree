@@ -1,35 +1,35 @@
-"use client"
+"use client";
 
-import React, { Suspense } from 'react'
-import { signIn } from 'next-auth/react'
-import { useSearchParams, useRouter } from 'next/navigation'
-import Link from 'next/link'
-import { motion } from 'framer-motion'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Separator } from '@/components/ui/separator'
-import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import React, { Suspense } from "react";
+import { signIn } from "next-auth/react";
+import { useSearchParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import { motion } from "framer-motion";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   CuteMailIcon,
   CuteLockIcon,
   CuteAlertIcon,
   CuteEyeIcon,
   CuteEyeOffIcon,
-} from '@/components/icons/cute-icons'
-import { GmailIcon, DiscordIcon } from '@/components/icons/channel-icons'
-import { AppMeeeIcon } from '@/components/icons/channel-icons'
-import { useTranslation } from '@/lib/i18n'
-import { useWebAuthn } from '@/hooks/use-webauthn'
-import { Fingerprint } from 'lucide-react'
+} from "@/components/icons/cute-icons";
+import { GmailIcon, DiscordIcon } from "@/components/icons/channel-icons";
+import { AppMeeeIcon } from "@/components/icons/channel-icons";
+import { useTranslation } from "@/lib/i18n";
+import { useWebAuthn } from "@/hooks/use-webauthn";
+import { Fingerprint } from "lucide-react";
 
 function SignInForm() {
-  const { t } = useTranslation()
-  const searchParams = useSearchParams()
-  const router = useRouter()
-  const callbackUrl = searchParams.get('callbackUrl') || '/app'
-  const error = searchParams.get('error')
+  const { t } = useTranslation();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const callbackUrl = searchParams.get("callbackUrl") || "/app";
+  const error = searchParams.get("error");
 
   // WebAuthn/Passkey state
   const {
@@ -37,70 +37,71 @@ function SignInForm() {
     isSupported: isPasskeySupported,
     isLoading: isPasskeyLoading,
     error: passkeyError,
-  } = useWebAuthn()
+  } = useWebAuthn();
 
   // Email/Password login state
-  const [email, setEmail] = React.useState('')
-  const [password, setPassword] = React.useState('')
-  const [showPassword, setShowPassword] = React.useState(false)
-  const [isLoading, setIsLoading] = React.useState(false)
-  const [authError, setAuthError] = React.useState('')
+  const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
+  const [showPassword, setShowPassword] = React.useState(false);
+  const [isLoading, setIsLoading] = React.useState(false);
+  const [authError, setAuthError] = React.useState("");
 
   const providers = [
     {
-      id: 'google',
-      name: 'Google',
+      id: "google",
+      name: "Google",
       icon: GmailIcon,
     },
     {
-      id: 'discord',
-      name: 'Discord',
+      id: "discord",
+      name: "Discord",
       icon: DiscordIcon,
-    }
-  ]
+    },
+  ];
 
   const handleSignIn = async (provider: string) => {
-    setIsLoading(true)
-    await signIn(provider, { callbackUrl })
-  }
+    setIsLoading(true);
+    await signIn(provider, { callbackUrl });
+  };
 
   const handleEmailSignIn = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsLoading(true)
-    setAuthError('')
+    e.preventDefault();
+    setIsLoading(true);
+    setAuthError("");
 
     try {
-      const result = await signIn('credentials', {
+      const result = await signIn("credentials", {
         email,
         password,
         redirect: false,
-        callbackUrl
-      })
+        callbackUrl,
+      });
 
       if (result?.error) {
-        setAuthError(t('auth.errors.invalidCredentials'))
-        setIsLoading(false)
+        setAuthError(t("auth.errors.invalidCredentials"));
+        setIsLoading(false);
       } else if (result?.ok) {
-        router.push(callbackUrl)
+        router.push(callbackUrl);
       }
     } catch {
-      setAuthError(t('auth.errors.generic'))
-      setIsLoading(false)
+      setAuthError(t("auth.errors.generic"));
+      setIsLoading(false);
     }
-  }
+  };
 
   const handlePasskeySignIn = async () => {
-    const result = await authenticateWithPasskey()
+    const result = await authenticateWithPasskey();
     if (result?.ok) {
-      router.push(callbackUrl)
+      router.push(callbackUrl);
     }
-  }
+  };
 
   return (
-    <div className="min-h-screen flex items-center justify-center relative overflow-hidden p-4
+    <div
+      className="min-h-screen flex items-center justify-center relative overflow-hidden p-4
       bg-gradient-to-br from-teal-100 via-cyan-50 to-white
-      dark:bg-gradient-to-br dark:from-gray-950 dark:via-gray-900 dark:to-gray-950">
-
+      dark:bg-gradient-to-br dark:from-gray-950 dark:via-gray-900 dark:to-gray-950"
+    >
       {/* Atmospheric Background */}
       <div className="fixed inset-0 pointer-events-none">
         <div className="absolute top-0 left-1/4 w-96 h-96 bg-teal-500/10 dark:bg-teal-500/5 rounded-full blur-3xl" />
@@ -115,10 +116,11 @@ function SignInForm() {
         transition={{ duration: 0.5 }}
       >
         {/* Card */}
-        <div className="rounded-2xl border shadow-xl backdrop-blur-sm
+        <div
+          className="rounded-2xl border shadow-xl backdrop-blur-sm
           bg-white/80 border-slate-200
-          dark:bg-gray-900/80 dark:border-gray-800">
-
+          dark:bg-gray-900/80 dark:border-gray-800"
+        >
           {/* Header */}
           <div className="text-center space-y-4 p-8 pb-6">
             <motion.div
@@ -133,10 +135,10 @@ function SignInForm() {
             </motion.div>
             <div>
               <h1 className="text-2xl font-bold text-slate-900 dark:text-gray-100">
-                {t('auth.signIn.title')}
+                {t("auth.signIn.title")}
               </h1>
               <p className="text-sm text-slate-500 dark:text-gray-400 mt-2">
-                {t('auth.signIn.subtitle')}
+                {t("auth.signIn.subtitle")}
               </p>
             </div>
           </div>
@@ -145,12 +147,16 @@ function SignInForm() {
           <div className="px-8 pb-8 space-y-6">
             {/* Error Messages */}
             {(error || authError) && (
-              <Alert variant="destructive" className="bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800">
+              <Alert
+                variant="destructive"
+                className="bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800"
+              >
                 <CuteAlertIcon className="h-4 w-4" />
                 <AlertDescription>
-                  {authError || (error === 'SessionExpired'
-                    ? t('auth.errors.sessionExpired')
-                    : t('auth.errors.signInError'))}
+                  {authError ||
+                    (error === "SessionExpired"
+                      ? t("auth.errors.sessionExpired")
+                      : t("auth.errors.signInError"))}
                 </AlertDescription>
               </Alert>
             )}
@@ -159,10 +165,10 @@ function SignInForm() {
             <Alert className="bg-teal-50 dark:bg-teal-900/20 border-teal-200 dark:border-teal-800">
               <CuteLockIcon className="h-4 w-4 text-teal-600 dark:text-teal-400" />
               <AlertDescription className="text-sm text-teal-800 dark:text-teal-200">
-                <strong>{t('auth.security.zeroTrust')}</strong>
+                <strong>{t("auth.security.zeroTrust")}</strong>
                 <br />
                 <span className="text-teal-600 dark:text-teal-400">
-                  {t('auth.security.zeroTrustDesc')}
+                  {t("auth.security.zeroTrustDesc")}
                 </span>
               </AlertDescription>
             </Alert>
@@ -179,7 +185,9 @@ function SignInForm() {
                   >
                     <Fingerprint className="h-5 w-5 text-teal-600 dark:text-teal-400" />
                     <span className="text-slate-700 dark:text-gray-200 font-medium">
-                      {isPasskeyLoading ? t('auth.signIn.passkeyLoading') : t('auth.signIn.passkeyButton')}
+                      {isPasskeyLoading
+                        ? t("auth.signIn.passkeyLoading")
+                        : t("auth.signIn.passkeyButton")}
                     </span>
                   </Button>
                   {passkeyError && (
@@ -195,7 +203,7 @@ function SignInForm() {
                   </div>
                   <div className="relative flex justify-center text-xs uppercase">
                     <span className="bg-white dark:bg-gray-900 px-2 text-slate-400 dark:text-gray-500">
-                      {t('common.or')}
+                      {t("common.or")}
                     </span>
                   </div>
                 </div>
@@ -208,13 +216,13 @@ function SignInForm() {
                   value="email"
                   className="rounded-lg data-[state=active]:bg-white dark:data-[state=active]:bg-gray-700 data-[state=active]:shadow-sm"
                 >
-                  {t('auth.tabs.email')}
+                  {t("auth.tabs.email")}
                 </TabsTrigger>
                 <TabsTrigger
                   value="oauth"
                   className="rounded-lg data-[state=active]:bg-white dark:data-[state=active]:bg-gray-700 data-[state=active]:shadow-sm"
                 >
-                  {t('auth.tabs.oauth')}
+                  {t("auth.tabs.oauth")}
                 </TabsTrigger>
               </TabsList>
 
@@ -222,15 +230,21 @@ function SignInForm() {
               <TabsContent value="email" className="space-y-4 mt-6">
                 <form onSubmit={handleEmailSignIn} className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="email" className="text-slate-700 dark:text-gray-300">
-                      {t('auth.signIn.email')}
+                    <Label
+                      htmlFor="email"
+                      className="text-slate-700 dark:text-gray-300"
+                    >
+                      {t("auth.signIn.email")}
                     </Label>
                     <div className="relative">
-                      <CuteMailIcon className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" aria-hidden="true" />
+                      <CuteMailIcon
+                        className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500"
+                        aria-hidden="true"
+                      />
                       <Input
                         id="email"
                         type="email"
-                        placeholder={t('auth.signIn.emailPlaceholder')}
+                        placeholder={t("auth.signIn.emailPlaceholder")}
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         className="pl-10 bg-white dark:bg-gray-800 border-slate-200 dark:border-gray-700 focus:border-teal-500 dark:focus:border-teal-500 focus:ring-teal-500/20"
@@ -243,22 +257,28 @@ function SignInForm() {
 
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <Label htmlFor="password" className="text-slate-700 dark:text-gray-300">
-                        {t('auth.signIn.password')}
+                      <Label
+                        htmlFor="password"
+                        className="text-slate-700 dark:text-gray-300"
+                      >
+                        {t("auth.signIn.password")}
                       </Label>
                       <Link
                         href="/auth/reset-password"
                         className="text-xs text-teal-600 dark:text-teal-400 hover:underline min-h-[44px] flex items-center px-1"
                       >
-                        {t('auth.signIn.forgotPassword')}
+                        {t("auth.signIn.forgotPassword")}
                       </Link>
                     </div>
                     <div className="relative">
-                      <CuteLockIcon className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" aria-hidden="true" />
+                      <CuteLockIcon
+                        className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500"
+                        aria-hidden="true"
+                      />
                       <Input
                         id="password"
-                        type={showPassword ? 'text' : 'password'}
-                        placeholder={t('auth.signIn.passwordPlaceholder')}
+                        type={showPassword ? "text" : "password"}
+                        placeholder={t("auth.signIn.passwordPlaceholder")}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         className="pl-10 pr-10 bg-white dark:bg-gray-800 border-slate-200 dark:border-gray-700 focus:border-teal-500 dark:focus:border-teal-500 focus:ring-teal-500/20"
@@ -272,11 +292,18 @@ function SignInForm() {
                         size="sm"
                         className="absolute right-0 top-0 h-full px-3 hover:bg-transparent text-slate-400 dark:text-gray-500"
                         onClick={() => setShowPassword(!showPassword)}
-                        aria-label={showPassword ? t('auth.signIn.hidePassword') : t('auth.signIn.showPassword')}
+                        aria-label={
+                          showPassword
+                            ? t("auth.signIn.hidePassword")
+                            : t("auth.signIn.showPassword")
+                        }
                         disabled={isLoading}
                       >
                         {showPassword ? (
-                          <CuteEyeOffIcon className="h-4 w-4" aria-hidden="true" />
+                          <CuteEyeOffIcon
+                            className="h-4 w-4"
+                            aria-hidden="true"
+                          />
                         ) : (
                           <CuteEyeIcon className="h-4 w-4" aria-hidden="true" />
                         )}
@@ -289,13 +316,20 @@ function SignInForm() {
                     className="w-full bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white border-0 shadow-lg shadow-teal-500/25 hover:shadow-xl hover:shadow-teal-500/30 transition-all"
                     disabled={isLoading}
                   >
-                    {isLoading ? t('auth.signIn.buttonLoading') : t('auth.signIn.button')}
+                    {isLoading
+                      ? t("auth.signIn.buttonLoading")
+                      : t("auth.signIn.button")}
                   </Button>
 
                   <div className="text-center text-sm min-h-[44px] flex items-center justify-center gap-1">
-                    <span className="text-slate-500 dark:text-gray-400">{t('auth.signIn.noAccount')}</span>
-                    <Link href="/auth/signup" className="text-teal-600 dark:text-teal-400 hover:underline font-medium min-h-[44px] flex items-center px-1">
-                      {t('common.signUp')}
+                    <span className="text-slate-500 dark:text-gray-400">
+                      {t("auth.signIn.noAccount")}
+                    </span>
+                    <Link
+                      href="/auth/signup"
+                      className="text-teal-600 dark:text-teal-400 hover:underline font-medium min-h-[44px] flex items-center px-1"
+                    >
+                      {t("common.signUp")}
                     </Link>
                   </div>
                 </form>
@@ -304,7 +338,7 @@ function SignInForm() {
               {/* OAuth Login Tab */}
               <TabsContent value="oauth" className="space-y-3 mt-6">
                 {providers.map((provider) => {
-                  const Icon = provider.icon
+                  const Icon = provider.icon;
                   return (
                     <Button
                       key={provider.id}
@@ -315,10 +349,12 @@ function SignInForm() {
                     >
                       <Icon size={20} />
                       <span className="flex-1 text-left text-slate-700 dark:text-gray-200">
-                        {t('auth.signIn.continueWith', { provider: provider.name })}
+                        {t("auth.signIn.continueWith", {
+                          provider: provider.name,
+                        })}
                       </span>
                     </Button>
-                  )
+                  );
                 })}
 
                 <div className="relative my-6">
@@ -327,15 +363,20 @@ function SignInForm() {
                   </div>
                   <div className="relative flex justify-center text-xs uppercase">
                     <span className="bg-white dark:bg-gray-900 px-2 text-slate-400 dark:text-gray-500">
-                      {t('common.or')}
+                      {t("common.or")}
                     </span>
                   </div>
                 </div>
 
                 <div className="text-center text-sm min-h-[44px] flex items-center justify-center gap-1">
-                  <span className="text-slate-500 dark:text-gray-400">{t('auth.signIn.newToAppMeee')}</span>
-                  <Link href="/auth/signup" className="text-teal-600 dark:text-teal-400 hover:underline font-medium min-h-[44px] flex items-center px-1">
-                    {t('auth.signIn.createAccount')}
+                  <span className="text-slate-500 dark:text-gray-400">
+                    {t("auth.signIn.newToAppMeee")}
+                  </span>
+                  <Link
+                    href="/auth/signup"
+                    className="text-teal-600 dark:text-teal-400 hover:underline font-medium min-h-[44px] flex items-center px-1"
+                  >
+                    {t("auth.signIn.createAccount")}
                   </Link>
                 </div>
               </TabsContent>
@@ -345,30 +386,38 @@ function SignInForm() {
           {/* Footer */}
           <div className="px-8 pb-8 pt-4 border-t border-slate-200 dark:border-gray-800">
             <p className="text-center text-xs text-slate-500 dark:text-gray-500 flex flex-wrap items-center justify-center gap-1">
-              <span>{t('auth.footer.signingInAgree')}</span>
-              <Link href="/terms" className="font-medium text-teal-600 dark:text-teal-400 hover:underline min-h-[44px] flex items-center px-1">
-                {t('auth.signUp.termsLink')}
+              <span>{t("auth.footer.signingInAgree")}</span>
+              <Link
+                href="/terms"
+                className="font-medium text-teal-600 dark:text-teal-400 hover:underline min-h-[44px] flex items-center px-1"
+              >
+                {t("auth.signUp.termsLink")}
               </Link>
-              <span>{t('auth.footer.and')}</span>
-              <Link href="/privacy" className="font-medium text-teal-600 dark:text-teal-400 hover:underline min-h-[44px] flex items-center px-1">
-                {t('auth.signUp.privacyLink')}
+              <span>{t("auth.footer.and")}</span>
+              <Link
+                href="/privacy"
+                className="font-medium text-teal-600 dark:text-teal-400 hover:underline min-h-[44px] flex items-center px-1"
+              >
+                {t("auth.signUp.privacyLink")}
               </Link>
             </p>
           </div>
         </div>
       </motion.div>
     </div>
-  )
+  );
 }
 
 export default function SignInPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-teal-100 via-cyan-50 to-white dark:from-gray-950 dark:to-gray-900">
-        <div className="animate-spin h-8 w-8 border-2 border-teal-500 border-t-transparent rounded-full"></div>
-      </div>
-    }>
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-teal-100 via-cyan-50 to-white dark:from-gray-950 dark:to-gray-900">
+          <div className="animate-spin h-8 w-8 border-2 border-teal-500 border-t-transparent rounded-full"></div>
+        </div>
+      }
+    >
       <SignInForm />
     </Suspense>
-  )
+  );
 }

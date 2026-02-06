@@ -1,4 +1,4 @@
-"use client"
+"use client";
 
 /**
  * Email Reader Concept
@@ -17,39 +17,46 @@
  * This is the main entry point that composes all modular components.
  */
 
-import { useState, useEffect, useRef } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { cn } from '@/lib/utils'
-import { isOverlayOpen } from '@/hooks/use-keyboard-shortcuts'
+import { useState, useEffect, useRef } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { cn } from "@/lib/utils";
+import { isOverlayOpen } from "@/hooks/use-keyboard-shortcuts";
 
 // Import modular components
-import type { EmailReaderConceptProps } from './types'
-import { tokens } from './tokens'
-import { EmailList } from './email-list'
-import { EmailReader } from './email-detail'
-import { EmailReaderEmptyState } from './empty-state'
-import { KeyboardHints } from './keyboard-hints'
-import { CommandPalette } from './command-palette'
-import { ComposeEmailModal } from './compose-modal'
-import { LabelSelectorModal } from './label-selector-modal'
-import { DraftsList } from '../drafts-list'
+import type { EmailReaderConceptProps } from "./types";
+import { tokens } from "./tokens";
+import { EmailList } from "./email-list";
+import { EmailReader } from "./email-detail";
+import { EmailReaderEmptyState } from "./empty-state";
+import { KeyboardHints } from "./keyboard-hints";
+import { CommandPalette } from "./command-palette";
+import { ComposeEmailModal } from "./compose-modal";
+import { LabelSelectorModal } from "./label-selector-modal";
+import { DraftsList } from "../drafts-list";
 
 // Draft type for editing
 interface Draft {
-  id: string
-  to: string
-  cc?: string
-  bcc?: string
-  subject: string
-  body: string
-  htmlBody?: string
-  createdAt: string
-  updatedAt: string
+  id: string;
+  to: string;
+  cc?: string;
+  bcc?: string;
+  subject: string;
+  body: string;
+  htmlBody?: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 // Re-export types for consumers
-export type { EmailThread, EmailMessage, EmailLabel, SendReplyParams, SendNewEmailParams, EmailReaderConceptProps } from './types'
-export { demoEmails } from './demo-data'
+export type {
+  EmailThread,
+  EmailMessage,
+  EmailLabel,
+  SendReplyParams,
+  SendNewEmailParams,
+  EmailReaderConceptProps,
+} from "./types";
+export { demoEmails } from "./demo-data";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // MAIN COMPONENT
@@ -67,146 +74,163 @@ export function EmailReaderConcept({
   onSendReply,
   className,
 }: EmailReaderConceptProps) {
-  const [selectedIndex, setSelectedIndex] = useState(0)
-  const [isReading, setIsReading] = useState(true)
-  const [showCommands, setShowCommands] = useState(false)
-  const [isComposing, setIsComposing] = useState(false)
-  const [showLabelSelector, setShowLabelSelector] = useState(false)
-  const [showDrafts, setShowDrafts] = useState(false)
-  const [editingDraft, setEditingDraft] = useState<Draft | null>(null)
-  const containerRef = useRef<HTMLDivElement>(null)
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [isReading, setIsReading] = useState(true);
+  const [showCommands, setShowCommands] = useState(false);
+  const [isComposing, setIsComposing] = useState(false);
+  const [showLabelSelector, setShowLabelSelector] = useState(false);
+  const [showDrafts, setShowDrafts] = useState(false);
+  const [editingDraft, setEditingDraft] = useState<Draft | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
-  const selectedEmail = emails[selectedIndex]
+  const selectedEmail = emails[selectedIndex];
 
   // Calculate inbox statistics for empty state
-  const unreadCount = emails.filter(e => !e.isRead).length
-  const starredCount = emails.filter(e => e.isStarred).length
+  const unreadCount = emails.filter((e) => !e.isRead).length;
+  const starredCount = emails.filter((e) => e.isStarred).length;
 
   // Handle external selection via selectedEmailId prop
   useEffect(() => {
     if (selectedEmailId) {
-      const index = emails.findIndex(e => e.id === selectedEmailId || e.conversationId === selectedEmailId)
+      const index = emails.findIndex(
+        (e) => e.id === selectedEmailId || e.conversationId === selectedEmailId,
+      );
       if (index !== -1) {
-        setSelectedIndex(index)
-        setIsReading(true) // Auto-open the email when navigating from search
+        setSelectedIndex(index);
+        setIsReading(true); // Auto-open the email when navigating from search
       }
     }
-  }, [selectedEmailId, emails])
+  }, [selectedEmailId, emails]);
 
   // Auto-open first email when emails load (skip "Press Enter to read" state)
   useEffect(() => {
     if (emails.length > 0 && !selectedEmailId) {
-      setIsReading(true)
+      setIsReading(true);
       // Ensure selectedIndex is valid
       if (selectedIndex >= emails.length) {
-        setSelectedIndex(0)
+        setSelectedIndex(0);
       }
     }
-  }, [emails.length, selectedEmailId, selectedIndex])
+  }, [emails.length, selectedEmailId, selectedIndex]);
 
   // Mark email as read when selected for reading
   useEffect(() => {
     if (isReading && selectedEmail && !selectedEmail.isRead && onMarkAsRead) {
-      onMarkAsRead(selectedEmail.id)
+      onMarkAsRead(selectedEmail.id);
     }
-  }, [isReading, selectedEmail, onMarkAsRead])
+  }, [isReading, selectedEmail, onMarkAsRead]);
 
   // Keyboard navigation - Superhuman style
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       // Skip if typing in an input field or modal is open
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
-      if (showLabelSelector) return
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
+      )
+        return;
+      if (showLabelSelector) return;
       // Skip if any overlay (dialog, popover, menu) is open
-      if (isOverlayOpen()) return
+      if (isOverlayOpen()) return;
 
       switch (e.key) {
-        case 'j':
-        case 'ArrowDown':
-          e.preventDefault()
-          setSelectedIndex(i => Math.min(i + 1, emails.length - 1))
-          break
-        case 'k':
-        case 'ArrowUp':
-          e.preventDefault()
-          setSelectedIndex(i => Math.max(i - 1, 0))
-          break
-        case 'Enter':
-        case 'o':
+        case "j":
+        case "ArrowDown":
+          e.preventDefault();
+          setSelectedIndex((i) => Math.min(i + 1, emails.length - 1));
+          break;
+        case "k":
+        case "ArrowUp":
+          e.preventDefault();
+          setSelectedIndex((i) => Math.max(i - 1, 0));
+          break;
+        case "Enter":
+        case "o":
           // Only open email if not already reading and we have a selected email
           // Also handle when focus is on buttons/other elements
           if (!isReading && selectedEmail) {
-            e.preventDefault()
-            e.stopPropagation()
-            setIsReading(true)
+            e.preventDefault();
+            e.stopPropagation();
+            setIsReading(true);
           }
-          break
-        case 'Escape':
-          e.preventDefault()
+          break;
+        case "Escape":
+          e.preventDefault();
           // Only exit reading mode if command palette is open
           // Otherwise, stay in reading mode to always show an email
           if (showCommands) {
-            setShowCommands(false)
+            setShowCommands(false);
           }
           // Note: We no longer set isReading to false since user always wants to see an email
-          break
-        case '/':
+          break;
+        case "/":
           if (!e.metaKey && !e.ctrlKey) {
-            e.preventDefault()
-            setShowCommands(true)
+            e.preventDefault();
+            setShowCommands(true);
           }
-          break
-        case 'c':
+          break;
+        case "c":
           // Compose new email
           if (!e.metaKey && !e.ctrlKey && onSendNewEmail) {
-            e.preventDefault()
-            setIsComposing(true)
+            e.preventDefault();
+            setIsComposing(true);
           }
-          break
-        case 'e':
+          break;
+        case "e":
           // Archive - works in both list and detail view
           if (!e.metaKey && !e.ctrlKey && selectedEmail) {
-            e.preventDefault()
-            onArchiveEmail(selectedEmail.id)
-            if (isReading) setIsReading(false)
+            e.preventDefault();
+            onArchiveEmail(selectedEmail.id);
+            if (isReading) setIsReading(false);
           }
-          break
-        case 's':
+          break;
+        case "s":
           // Star - works in both list and detail view
           if (!e.metaKey && !e.ctrlKey && selectedEmail) {
-            e.preventDefault()
-            onStarEmail(selectedEmail.id)
+            e.preventDefault();
+            onStarEmail(selectedEmail.id);
           }
-          break
-        case '#':
-        case 'd':
+          break;
+        case "#":
+        case "d":
           // Delete - works in both list and detail view
           if (!e.metaKey && !e.ctrlKey && selectedEmail) {
-            e.preventDefault()
-            onDeleteEmail(selectedEmail.id)
-            if (isReading) setIsReading(false)
+            e.preventDefault();
+            onDeleteEmail(selectedEmail.id);
+            if (isReading) setIsReading(false);
           }
-          break
-        case 'm':
+          break;
+        case "m":
           // Mark unread - works in both list and detail view
           if (!e.metaKey && !e.ctrlKey && selectedEmail && onMarkUnread) {
-            e.preventDefault()
-            onMarkUnread(selectedEmail.id)
+            e.preventDefault();
+            onMarkUnread(selectedEmail.id);
           }
-          break
-        case 'l':
+          break;
+        case "l":
           // Add label - works when email is selected
           if (!e.metaKey && !e.ctrlKey && selectedEmail?.conversationId) {
-            e.preventDefault()
-            setShowLabelSelector(true)
+            e.preventDefault();
+            setShowLabelSelector(true);
           }
-          break
+          break;
       }
-    }
+    };
 
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [emails.length, selectedEmail, isReading, showCommands, showLabelSelector, onArchiveEmail, onStarEmail, onDeleteEmail, onSendNewEmail, onMarkUnread])
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [
+    emails.length,
+    selectedEmail,
+    isReading,
+    showCommands,
+    showLabelSelector,
+    onArchiveEmail,
+    onStarEmail,
+    onDeleteEmail,
+    onSendNewEmail,
+    onMarkUnread,
+  ]);
 
   return (
     <div
@@ -215,7 +239,7 @@ export function EmailReaderConcept({
         "relative h-full w-full overflow-hidden",
         // Theme-aware background
         "bg-white dark:bg-[#0a0a0b]",
-        className
+        className,
       )}
     >
       {/* Ambient gradient background */}
@@ -235,8 +259,8 @@ export function EmailReaderConcept({
             emails={emails}
             selectedIndex={selectedIndex}
             onSelect={(i) => {
-              setSelectedIndex(i)
-              setIsReading(true)
+              setSelectedIndex(i);
+              setIsReading(true);
             }}
             onStar={onStarEmail}
             isCompact={isReading}
@@ -253,7 +277,10 @@ export function EmailReaderConcept({
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 20 }}
-              transition={{ duration: tokens.timing.fast, ease: tokens.ease.out }}
+              transition={{
+                duration: tokens.timing.fast,
+                ease: tokens.ease.out,
+              }}
               className="flex-1 h-full overflow-hidden"
             >
               <EmailReader
@@ -261,12 +288,12 @@ export function EmailReaderConcept({
                 onClose={() => setIsReading(false)}
                 onStar={() => onStarEmail(selectedEmail.id)}
                 onArchive={() => {
-                  onArchiveEmail(selectedEmail.id)
-                  setIsReading(false)
+                  onArchiveEmail(selectedEmail.id);
+                  setIsReading(false);
                 }}
                 onDelete={() => {
-                  onDeleteEmail(selectedEmail.id)
-                  setIsReading(false)
+                  onDeleteEmail(selectedEmail.id);
+                  setIsReading(false);
                 }}
                 onSendReply={onSendReply}
               />
@@ -286,8 +313,8 @@ export function EmailReaderConcept({
                 starredCount={starredCount}
                 emails={emails}
                 onSelectEmail={(index) => {
-                  setSelectedIndex(index)
-                  setIsReading(true)
+                  setSelectedIndex(index);
+                  setIsReading(true);
                 }}
               />
             </motion.div>
@@ -318,35 +345,55 @@ export function EmailReaderConcept({
             onReply={() => {
               // Reply functionality - could open reply composer
               // For now, this is a placeholder that can be connected to reply modal
-              console.log('Reply to:', selectedEmail?.subject)
+              console.log("Reply to:", selectedEmail?.subject);
             }}
             onReplyAll={() => {
               // Reply all functionality
-              console.log('Reply all to:', selectedEmail?.subject)
+              console.log("Reply all to:", selectedEmail?.subject);
             }}
             onForward={() => {
               // Forward functionality
-              console.log('Forward:', selectedEmail?.subject)
+              console.log("Forward:", selectedEmail?.subject);
             }}
-            onArchive={selectedEmail ? () => {
-              onArchiveEmail(selectedEmail.id)
-              setIsReading(false)
-            } : undefined}
-            onStar={selectedEmail ? () => {
-              onStarEmail(selectedEmail.id)
-            } : undefined}
-            onDelete={selectedEmail ? () => {
-              onDeleteEmail(selectedEmail.id)
-              setIsReading(false)
-            } : undefined}
-            onMarkUnread={selectedEmail && onMarkUnread ? () => {
-              onMarkUnread(selectedEmail.id)
-              setShowCommands(false)
-            } : undefined}
-            onAddLabel={selectedEmail?.conversationId ? () => {
-              setShowCommands(false)
-              setShowLabelSelector(true)
-            } : undefined}
+            onArchive={
+              selectedEmail
+                ? () => {
+                    onArchiveEmail(selectedEmail.id);
+                    setIsReading(false);
+                  }
+                : undefined
+            }
+            onStar={
+              selectedEmail
+                ? () => {
+                    onStarEmail(selectedEmail.id);
+                  }
+                : undefined
+            }
+            onDelete={
+              selectedEmail
+                ? () => {
+                    onDeleteEmail(selectedEmail.id);
+                    setIsReading(false);
+                  }
+                : undefined
+            }
+            onMarkUnread={
+              selectedEmail && onMarkUnread
+                ? () => {
+                    onMarkUnread(selectedEmail.id);
+                    setShowCommands(false);
+                  }
+                : undefined
+            }
+            onAddLabel={
+              selectedEmail?.conversationId
+                ? () => {
+                    setShowCommands(false);
+                    setShowLabelSelector(true);
+                  }
+                : undefined
+            }
           />
         )}
       </AnimatePresence>
@@ -356,8 +403,8 @@ export function EmailReaderConcept({
         {isComposing && onSendNewEmail && (
           <ComposeEmailModal
             onClose={() => {
-              setIsComposing(false)
-              setEditingDraft(null)
+              setIsComposing(false);
+              setEditingDraft(null);
             }}
             onSend={onSendNewEmail}
             initialDraft={editingDraft}
@@ -395,9 +442,9 @@ export function EmailReaderConcept({
             >
               <DraftsList
                 onEditDraft={(draft) => {
-                  setEditingDraft(draft)
-                  setShowDrafts(false)
-                  setIsComposing(true)
+                  setEditingDraft(draft);
+                  setShowDrafts(false);
+                  setIsComposing(true);
                 }}
               />
             </motion.div>
@@ -405,8 +452,8 @@ export function EmailReaderConcept({
         )}
       </AnimatePresence>
     </div>
-  )
+  );
 }
 
 // Default export for convenience
-export default EmailReaderConcept
+export default EmailReaderConcept;

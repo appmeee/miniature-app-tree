@@ -5,15 +5,15 @@
  * through context building, decision making, and action execution.
  */
 
-import type { ControlMode, AgentAction, ChannelType } from '@prisma/client';
-import type { AgentSettingsWithRelations } from '@/types/agent';
+import type { ControlMode, AgentAction, ChannelType } from "@prisma/client";
+import type { AgentSettingsWithRelations } from "@/types/agent";
 
 /**
  * Incoming event that triggers agent processing
  */
 export interface AgentEvent {
   id: string;
-  type: 'message' | 'mention' | 'scheduled' | 'webhook';
+  type: "message" | "mention" | "scheduled" | "webhook";
   source: {
     platform: ChannelType;
     channelId: string;
@@ -47,7 +47,7 @@ export interface AgentContext {
     platform: ChannelType;
     recentMessages: ConversationMessage[];
     summary?: string;
-    sentiment?: 'positive' | 'neutral' | 'negative' | 'mixed';
+    sentiment?: "positive" | "neutral" | "negative" | "mixed";
   };
 
   // Relationship context
@@ -221,7 +221,10 @@ export interface AgentCapability<TInput = unknown, TOutput = unknown> {
   execute(input: TInput, context: AgentContext): Promise<TOutput>;
 
   // Estimate confidence before full execution
-  estimateConfidence?(context: AgentContext, event: AgentEvent): Promise<number>;
+  estimateConfidence?(
+    context: AgentContext,
+    event: AgentEvent,
+  ): Promise<number>;
 }
 
 /**
@@ -234,14 +237,14 @@ export interface PlatformAdapter {
     channelId: string,
     conversationId: string,
     content: string,
-    metadata?: Record<string, unknown>
+    metadata?: Record<string, unknown>,
   ): Promise<{ messageId: string }>;
 
   canUndo(action: AgentAction): boolean;
 
   undoAction?(
     actionId: string,
-    undoData: Record<string, unknown>
+    undoData: Record<string, unknown>,
   ): Promise<boolean>;
 }
 
@@ -255,27 +258,27 @@ export interface SafetyValidator {
   validate(
     decision: AgentDecision,
     context: AgentContext,
-    event: AgentEvent
+    event: AgentEvent,
   ): Promise<SafetyValidationResult>;
 }
 
 export interface SafetyValidationResult {
   passed: boolean;
   reason?: string;
-  severity: 'block' | 'warn' | 'info';
+  severity: "block" | "warn" | "info";
 }
 
 /**
  * Event emitted by agent for real-time updates
  */
 export type AgentEventType =
-  | 'processing_started'
-  | 'context_built'
-  | 'decision_made'
-  | 'approval_required'
-  | 'action_executed'
-  | 'action_failed'
-  | 'safety_blocked';
+  | "processing_started"
+  | "context_built"
+  | "decision_made"
+  | "approval_required"
+  | "action_executed"
+  | "action_failed"
+  | "safety_blocked";
 
 export interface AgentEmittedEvent {
   type: AgentEventType;

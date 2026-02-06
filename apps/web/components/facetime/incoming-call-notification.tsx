@@ -1,10 +1,10 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Phone, PhoneOff, Video, User } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { type FaceTimeCallInfo } from '@/hooks/use-facetime';
+import { useEffect, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Phone, PhoneOff, Video, User } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { type FaceTimeCallInfo } from "@/hooks/use-facetime";
 
 interface IncomingCallNotificationProps {
   call: FaceTimeCallInfo;
@@ -35,7 +35,7 @@ export function IncomingCallNotification({
   const formatTime = (seconds: number): string => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
+    return `${mins}:${secs.toString().padStart(2, "0")}`;
   };
 
   return (
@@ -44,7 +44,7 @@ export function IncomingCallNotification({
         initial={{ opacity: 0, y: -100, scale: 0.9 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: -100, scale: 0.9 }}
-        transition={{ type: 'spring', damping: 20, stiffness: 300 }}
+        transition={{ type: "spring", damping: 20, stiffness: 300 }}
         className="fixed top-4 left-1/2 -translate-x-1/2 z-[100] w-[340px]"
       >
         <div className="bg-gradient-to-br from-gray-900 to-gray-800 rounded-2xl shadow-2xl border border-gray-700/50 overflow-hidden">
@@ -109,9 +109,7 @@ export function IncomingCallNotification({
 
             {/* FaceTime branding */}
             <div className="mt-3 text-center">
-              <p className="text-xs text-gray-500">
-                Powered by FaceTime
-              </p>
+              <p className="text-xs text-gray-500">Powered by FaceTime</p>
             </div>
           </div>
         </div>

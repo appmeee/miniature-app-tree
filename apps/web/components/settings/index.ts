@@ -1,1 +1,1 @@
-export { EmailAutomationSettings } from './email-automation-settings'
+export { EmailAutomationSettings } from "./email-automation-settings";

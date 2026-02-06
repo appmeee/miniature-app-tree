@@ -7,9 +7,13 @@
  * Login flow: QR code pairing
  */
 
-import type { MatrixClient } from 'matrix-js-sdk';
-import type { BridgeType } from '../../../matrix/client';
-import { sendBridgeCommand, googlemessagesBridge, getBridgeStatus } from '../../../matrix/bridges';
+import type { MatrixClient } from "matrix-js-sdk";
+import type { BridgeType } from "../../../matrix/client";
+import {
+  sendBridgeCommand,
+  googlemessagesBridge,
+  getBridgeStatus,
+} from "../../../matrix/bridges";
 import {
   type BridgeAdapter,
   type BridgeLoginMethod,
@@ -24,12 +28,13 @@ import {
   ok,
   err,
   integrationError,
-} from '../../types';
+} from "../../types";
 
 export class GoogleMessagesBridgeAdapter implements BridgeAdapter {
-  readonly bridgeType: BridgeType = 'googlemessages';
-  readonly capabilities: BridgeCapabilities = GOOGLEMESSAGES_BRIDGE_CAPABILITIES;
-  readonly loginMethod: BridgeLoginMethod = 'qr';
+  readonly bridgeType: BridgeType = "googlemessages";
+  readonly capabilities: BridgeCapabilities =
+    GOOGLEMESSAGES_BRIDGE_CAPABILITIES;
+  readonly loginMethod: BridgeLoginMethod = "qr";
 
   private matrixClient: MatrixClient | null = null;
   private initialized = false;
@@ -48,7 +53,9 @@ export class GoogleMessagesBridgeAdapter implements BridgeAdapter {
 
   async startLogin(): Promise<Result<BridgeLoginResult>> {
     if (!this.matrixClient) {
-      return err(integrationError('INVALID_CHANNEL', 'Matrix client not initialized'));
+      return err(
+        integrationError("INVALID_CHANNEL", "Matrix client not initialized"),
+      );
     }
 
     try {
@@ -60,57 +67,77 @@ export class GoogleMessagesBridgeAdapter implements BridgeAdapter {
         pendingAction: !result.success && !!result.qrCode,
       });
     } catch (error) {
-      return err(integrationError(
-        'AUTH_REVOKED',
-        error instanceof Error ? error.message : 'Google Messages login failed'
-      ));
+      return err(
+        integrationError(
+          "AUTH_REVOKED",
+          error instanceof Error
+            ? error.message
+            : "Google Messages login failed",
+        ),
+      );
     }
   }
 
   async checkLoginStatus(): Promise<Result<BridgeStatus>> {
     if (!this.matrixClient) {
-      return err(integrationError('INVALID_CHANNEL', 'Matrix client not initialized'));
+      return err(
+        integrationError("INVALID_CHANNEL", "Matrix client not initialized"),
+      );
     }
 
     try {
-      const status = await getBridgeStatus(this.matrixClient, 'googlemessages');
+      const status = await getBridgeStatus(this.matrixClient, "googlemessages");
       return ok(status);
     } catch (error) {
-      return err(integrationError(
-        'UNKNOWN',
-        error instanceof Error ? error.message : 'Failed to check login status'
-      ));
+      return err(
+        integrationError(
+          "UNKNOWN",
+          error instanceof Error
+            ? error.message
+            : "Failed to check login status",
+        ),
+      );
     }
   }
 
   async logout(): Promise<Result<void>> {
     if (!this.matrixClient) {
-      return err(integrationError('INVALID_CHANNEL', 'Matrix client not initialized'));
+      return err(
+        integrationError("INVALID_CHANNEL", "Matrix client not initialized"),
+      );
     }
 
     try {
       await googlemessagesBridge.logout(this.matrixClient);
       return ok(undefined);
     } catch (error) {
-      return err(integrationError(
-        'UNKNOWN',
-        error instanceof Error ? error.message : 'Google Messages logout failed'
-      ));
+      return err(
+        integrationError(
+          "UNKNOWN",
+          error instanceof Error
+            ? error.message
+            : "Google Messages logout failed",
+        ),
+      );
     }
   }
 
   async getStatus(): Promise<BridgeStatus> {
     if (!this.initialized || !this.matrixClient) {
-      return { bridge: 'googlemessages', connected: false, error: 'Not initialized' };
+      return {
+        bridge: "googlemessages",
+        connected: false,
+        error: "Not initialized",
+      };
     }
 
     try {
-      return await getBridgeStatus(this.matrixClient, 'googlemessages');
+      return await getBridgeStatus(this.matrixClient, "googlemessages");
     } catch (error) {
       return {
-        bridge: 'googlemessages',
+        bridge: "googlemessages",
         connected: false,
-        error: error instanceof Error ? error.message : 'Unknown error',
+        error: error instanceof Error ? error.message : "Unknown error",
       };
     }
   }
@@ -118,14 +145,22 @@ export class GoogleMessagesBridgeAdapter implements BridgeAdapter {
   async ping(): Promise<Result<{ latencyMs: number }>> {
     const start = Date.now();
     if (!this.matrixClient) {
-      return err(integrationError('INVALID_CHANNEL', 'Matrix client not initialized'));
+      return err(
+        integrationError("INVALID_CHANNEL", "Matrix client not initialized"),
+      );
     }
 
     try {
-      await sendBridgeCommand(this.matrixClient, 'googlemessages', 'ping');
+      await sendBridgeCommand(this.matrixClient, "googlemessages", "ping");
       return ok({ latencyMs: Date.now() - start });
     } catch (error) {
-      return err(integrationError('NETWORK_ERROR', error instanceof Error ? error.message : 'Ping failed', { retryable: true }));
+      return err(
+        integrationError(
+          "NETWORK_ERROR",
+          error instanceof Error ? error.message : "Ping failed",
+          { retryable: true },
+        ),
+      );
     }
   }
 
@@ -135,7 +170,9 @@ export class GoogleMessagesBridgeAdapter implements BridgeAdapter {
 
   async sync(_options?: SyncOptions): Promise<Result<SyncResult>> {
     if (!this.matrixClient) {
-      return err(integrationError('INVALID_CHANNEL', 'Matrix client not initialized'));
+      return err(
+        integrationError("INVALID_CHANNEL", "Matrix client not initialized"),
+      );
     }
 
     const startTime = Date.now();
@@ -149,13 +186,22 @@ export class GoogleMessagesBridgeAdapter implements BridgeAdapter {
         durationMs: Date.now() - startTime,
       });
     } catch (error) {
-      return err(integrationError('SERVICE_UNAVAILABLE', error instanceof Error ? error.message : 'Google Messages sync failed'));
+      return err(
+        integrationError(
+          "SERVICE_UNAVAILABLE",
+          error instanceof Error
+            ? error.message
+            : "Google Messages sync failed",
+        ),
+      );
     }
   }
 
   async send(roomId: string, content: string): Promise<Result<SendResult>> {
     if (!this.matrixClient) {
-      return err(integrationError('INVALID_CHANNEL', 'Matrix client not initialized'));
+      return err(
+        integrationError("INVALID_CHANNEL", "Matrix client not initialized"),
+      );
     }
 
     try {
@@ -166,25 +212,42 @@ export class GoogleMessagesBridgeAdapter implements BridgeAdapter {
         sentAt: new Date(),
       });
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Send failed';
-      if (errorMessage.includes('rate') || errorMessage.includes('limit')) {
-        this.rateLimits = { remaining: 0, resetAt: new Date(Date.now() + 60000) };
-        return err(integrationError('RATE_LIMITED', errorMessage, { retryable: true }));
+      const errorMessage =
+        error instanceof Error ? error.message : "Send failed";
+      if (errorMessage.includes("rate") || errorMessage.includes("limit")) {
+        this.rateLimits = {
+          remaining: 0,
+          resetAt: new Date(Date.now() + 60000),
+        };
+        return err(
+          integrationError("RATE_LIMITED", errorMessage, { retryable: true }),
+        );
       }
-      return err(integrationError('UNKNOWN', errorMessage));
+      return err(integrationError("UNKNOWN", errorMessage));
     }
   }
 
   async sendCommand(command: string): Promise<Result<string>> {
     if (!this.matrixClient) {
-      return err(integrationError('INVALID_CHANNEL', 'Matrix client not initialized'));
+      return err(
+        integrationError("INVALID_CHANNEL", "Matrix client not initialized"),
+      );
     }
 
     try {
-      const response = await sendBridgeCommand(this.matrixClient, 'googlemessages', command);
+      const response = await sendBridgeCommand(
+        this.matrixClient,
+        "googlemessages",
+        command,
+      );
       return ok(response);
     } catch (error) {
-      return err(integrationError('UNKNOWN', error instanceof Error ? error.message : 'Command failed'));
+      return err(
+        integrationError(
+          "UNKNOWN",
+          error instanceof Error ? error.message : "Command failed",
+        ),
+      );
     }
   }
 }

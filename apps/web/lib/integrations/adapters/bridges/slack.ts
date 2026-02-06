@@ -7,9 +7,13 @@
  * Login flow: OAuth
  */
 
-import type { MatrixClient } from 'matrix-js-sdk';
-import type { BridgeType } from '../../../matrix/client';
-import { sendBridgeCommand, slackBridge, getBridgeStatus } from '../../../matrix/bridges';
+import type { MatrixClient } from "matrix-js-sdk";
+import type { BridgeType } from "../../../matrix/client";
+import {
+  sendBridgeCommand,
+  slackBridge,
+  getBridgeStatus,
+} from "../../../matrix/bridges";
 import {
   type BridgeAdapter,
   type BridgeLoginMethod,
@@ -24,12 +28,12 @@ import {
   ok,
   err,
   integrationError,
-} from '../../types';
+} from "../../types";
 
 export class SlackBridgeAdapter implements BridgeAdapter {
-  readonly bridgeType: BridgeType = 'slack';
+  readonly bridgeType: BridgeType = "slack";
   readonly capabilities: BridgeCapabilities = SLACK_BRIDGE_CAPABILITIES;
-  readonly loginMethod: BridgeLoginMethod = 'oauth';
+  readonly loginMethod: BridgeLoginMethod = "oauth";
 
   private matrixClient: MatrixClient | null = null;
   private initialized = false;
@@ -48,7 +52,9 @@ export class SlackBridgeAdapter implements BridgeAdapter {
 
   async startLogin(): Promise<Result<BridgeLoginResult>> {
     if (!this.matrixClient) {
-      return err(integrationError('INVALID_CHANNEL', 'Matrix client not initialized'));
+      return err(
+        integrationError("INVALID_CHANNEL", "Matrix client not initialized"),
+      );
     }
 
     try {
@@ -60,57 +66,69 @@ export class SlackBridgeAdapter implements BridgeAdapter {
         pendingAction: !result.success && !!result.loginUrl,
       });
     } catch (error) {
-      return err(integrationError(
-        'AUTH_REVOKED',
-        error instanceof Error ? error.message : 'Slack login failed'
-      ));
+      return err(
+        integrationError(
+          "AUTH_REVOKED",
+          error instanceof Error ? error.message : "Slack login failed",
+        ),
+      );
     }
   }
 
   async checkLoginStatus(): Promise<Result<BridgeStatus>> {
     if (!this.matrixClient) {
-      return err(integrationError('INVALID_CHANNEL', 'Matrix client not initialized'));
+      return err(
+        integrationError("INVALID_CHANNEL", "Matrix client not initialized"),
+      );
     }
 
     try {
-      const status = await getBridgeStatus(this.matrixClient, 'slack');
+      const status = await getBridgeStatus(this.matrixClient, "slack");
       return ok(status);
     } catch (error) {
-      return err(integrationError(
-        'UNKNOWN',
-        error instanceof Error ? error.message : 'Failed to check login status'
-      ));
+      return err(
+        integrationError(
+          "UNKNOWN",
+          error instanceof Error
+            ? error.message
+            : "Failed to check login status",
+        ),
+      );
     }
   }
 
   async logout(): Promise<Result<void>> {
     if (!this.matrixClient) {
-      return err(integrationError('INVALID_CHANNEL', 'Matrix client not initialized'));
+      return err(
+        integrationError("INVALID_CHANNEL", "Matrix client not initialized"),
+      );
     }
 
     try {
       await slackBridge.logout(this.matrixClient);
       return ok(undefined);
     } catch (error) {
-      return err(integrationError(
-        'UNKNOWN',
-        error instanceof Error ? error.message : 'Slack logout failed'
-      ));
+      return err(
+        integrationError(
+          "UNKNOWN",
+          error instanceof Error ? error.message : "Slack logout failed",
+        ),
+      );
     }
   }
 
   async getStatus(): Promise<BridgeStatus> {
     if (!this.initialized || !this.matrixClient) {
-      return { bridge: 'slack', connected: false, error: 'Not initialized' };
+      return { bridge: "slack", connected: false, error: "Not initialized" };
     }
 
     try {
-      return await getBridgeStatus(this.matrixClient, 'slack');
+      return await getBridgeStatus(this.matrixClient, "slack");
     } catch (error) {
       return {
-        bridge: 'slack',
+        bridge: "slack",
         connected: false,
-        error: error instanceof Error ? error.message : 'Unknown error',
+        error: error instanceof Error ? error.message : "Unknown error",
       };
     }
   }
@@ -118,14 +136,22 @@ export class SlackBridgeAdapter implements BridgeAdapter {
   async ping(): Promise<Result<{ latencyMs: number }>> {
     const start = Date.now();
     if (!this.matrixClient) {
-      return err(integrationError('INVALID_CHANNEL', 'Matrix client not initialized'));
+      return err(
+        integrationError("INVALID_CHANNEL", "Matrix client not initialized"),
+      );
     }
 
     try {
-      await sendBridgeCommand(this.matrixClient, 'slack', 'ping');
+      await sendBridgeCommand(this.matrixClient, "slack", "ping");
       return ok({ latencyMs: Date.now() - start });
     } catch (error) {
-      return err(integrationError('NETWORK_ERROR', error instanceof Error ? error.message : 'Ping failed', { retryable: true }));
+      return err(
+        integrationError(
+          "NETWORK_ERROR",
+          error instanceof Error ? error.message : "Ping failed",
+          { retryable: true },
+        ),
+      );
     }
   }
 
@@ -135,13 +161,15 @@ export class SlackBridgeAdapter implements BridgeAdapter {
 
   async sync(_options?: SyncOptions): Promise<Result<SyncResult>> {
     if (!this.matrixClient) {
-      return err(integrationError('INVALID_CHANNEL', 'Matrix client not initialized'));
+      return err(
+        integrationError("INVALID_CHANNEL", "Matrix client not initialized"),
+      );
     }
 
     const startTime = Date.now();
     try {
       // Slack bridge syncs automatically via Matrix events
-      await sendBridgeCommand(this.matrixClient, 'slack', 'ping');
+      await sendBridgeCommand(this.matrixClient, "slack", "ping");
       return ok({
         conversationsSynced: 0,
         messagesSynced: 0,
@@ -150,13 +178,20 @@ export class SlackBridgeAdapter implements BridgeAdapter {
         durationMs: Date.now() - startTime,
       });
     } catch (error) {
-      return err(integrationError('SERVICE_UNAVAILABLE', error instanceof Error ? error.message : 'Slack sync failed'));
+      return err(
+        integrationError(
+          "SERVICE_UNAVAILABLE",
+          error instanceof Error ? error.message : "Slack sync failed",
+        ),
+      );
     }
   }
 
   async send(roomId: string, content: string): Promise<Result<SendResult>> {
     if (!this.matrixClient) {
-      return err(integrationError('INVALID_CHANNEL', 'Matrix client not initialized'));
+      return err(
+        integrationError("INVALID_CHANNEL", "Matrix client not initialized"),
+      );
     }
 
     try {
@@ -167,25 +202,42 @@ export class SlackBridgeAdapter implements BridgeAdapter {
         sentAt: new Date(),
       });
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Send failed';
-      if (errorMessage.includes('rate') || errorMessage.includes('limit')) {
-        this.rateLimits = { remaining: 0, resetAt: new Date(Date.now() + 60000) };
-        return err(integrationError('RATE_LIMITED', errorMessage, { retryable: true }));
+      const errorMessage =
+        error instanceof Error ? error.message : "Send failed";
+      if (errorMessage.includes("rate") || errorMessage.includes("limit")) {
+        this.rateLimits = {
+          remaining: 0,
+          resetAt: new Date(Date.now() + 60000),
+        };
+        return err(
+          integrationError("RATE_LIMITED", errorMessage, { retryable: true }),
+        );
       }
-      return err(integrationError('UNKNOWN', errorMessage));
+      return err(integrationError("UNKNOWN", errorMessage));
     }
   }
 
   async sendCommand(command: string): Promise<Result<string>> {
     if (!this.matrixClient) {
-      return err(integrationError('INVALID_CHANNEL', 'Matrix client not initialized'));
+      return err(
+        integrationError("INVALID_CHANNEL", "Matrix client not initialized"),
+      );
     }
 
     try {
-      const response = await sendBridgeCommand(this.matrixClient, 'slack', command);
+      const response = await sendBridgeCommand(
+        this.matrixClient,
+        "slack",
+        command,
+      );
       return ok(response);
     } catch (error) {
-      return err(integrationError('UNKNOWN', error instanceof Error ? error.message : 'Command failed'));
+      return err(
+        integrationError(
+          "UNKNOWN",
+          error instanceof Error ? error.message : "Command failed",
+        ),
+      );
     }
   }
 }

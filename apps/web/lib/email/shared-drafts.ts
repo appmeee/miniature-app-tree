@@ -5,10 +5,10 @@
  * for team collaboration on email drafts before sending.
  */
 
-import { prisma } from '@/lib/db/prisma';
-import { DraftStatus } from '@prisma/client';
+import { prisma } from "@/lib/db/prisma";
+import { DraftStatus } from "@prisma/client";
 
-export type DraftPermission = 'view' | 'comment' | 'edit';
+export type DraftPermission = "view" | "comment" | "edit";
 
 export interface SharedDraftWithComments {
   id: string;
@@ -44,7 +44,9 @@ export interface SharedDraftWithComments {
 /**
  * Get all shared drafts for a user (authored by them or shared with them)
  */
-export async function getSharedDrafts(userId: string): Promise<SharedDraftWithComments[]> {
+export async function getSharedDrafts(
+  userId: string,
+): Promise<SharedDraftWithComments[]> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: { id: true },
@@ -55,10 +57,7 @@ export async function getSharedDrafts(userId: string): Promise<SharedDraftWithCo
   // Get drafts authored by user or where user is a reviewer
   const drafts = await prisma.sharedDraft.findMany({
     where: {
-      OR: [
-        { userId },
-        { reviewers: { has: userId } },
-      ],
+      OR: [{ userId }, { reviewers: { has: userId } }],
     },
     include: {
       author: {
@@ -70,10 +69,10 @@ export async function getSharedDrafts(userId: string): Promise<SharedDraftWithCo
             select: { id: true, name: true, email: true },
           },
         },
-        orderBy: { createdAt: 'asc' },
+        orderBy: { createdAt: "asc" },
       },
     },
-    orderBy: { updatedAt: 'desc' },
+    orderBy: { updatedAt: "desc" },
   });
 
   return drafts;
@@ -84,15 +83,12 @@ export async function getSharedDrafts(userId: string): Promise<SharedDraftWithCo
  */
 export async function getSharedDraft(
   userId: string,
-  draftId: string
+  draftId: string,
 ): Promise<SharedDraftWithComments | null> {
   const draft = await prisma.sharedDraft.findFirst({
     where: {
       id: draftId,
-      OR: [
-        { userId },
-        { reviewers: { has: userId } },
-      ],
+      OR: [{ userId }, { reviewers: { has: userId } }],
     },
     include: {
       author: {
@@ -104,7 +100,7 @@ export async function getSharedDraft(
             select: { id: true, name: true, email: true },
           },
         },
-        orderBy: { createdAt: 'asc' },
+        orderBy: { createdAt: "asc" },
       },
     },
   });
@@ -124,7 +120,7 @@ export async function createSharedDraft(
     to: string[];
     cc?: string[];
     reviewers?: string[];
-  }
+  },
 ) {
   const draft = await prisma.sharedDraft.create({
     data: {
@@ -135,7 +131,7 @@ export async function createSharedDraft(
       to: data.to,
       cc: data.cc || [],
       reviewers: data.reviewers || [],
-      status: 'DRAFT',
+      status: "DRAFT",
     },
     include: {
       author: {
@@ -160,7 +156,7 @@ export async function updateSharedDraft(
     to?: string[];
     cc?: string[];
     reviewers?: string[];
-  }
+  },
 ) {
   // Verify user has access (is author)
   const existing = await prisma.sharedDraft.findFirst({
@@ -207,7 +203,7 @@ export async function submitForReview(userId: string, draftId: string) {
 
   return prisma.sharedDraft.update({
     where: { id: draftId },
-    data: { status: 'REVIEWING' },
+    data: { status: "REVIEWING" },
     include: {
       author: {
         select: { id: true, name: true, email: true },
@@ -232,7 +228,7 @@ export async function approveDraft(userId: string, draftId: string) {
 
   return prisma.sharedDraft.update({
     where: { id: draftId },
-    data: { status: 'APPROVED' },
+    data: { status: "APPROVED" },
     include: {
       author: {
         select: { id: true, name: true, email: true },
@@ -254,7 +250,7 @@ export async function markDraftSent(userId: string, draftId: string) {
 
   return prisma.sharedDraft.update({
     where: { id: draftId },
-    data: { status: 'SENT' },
+    data: { status: "SENT" },
   });
 }
 
@@ -282,16 +278,13 @@ export async function addDraftComment(
   userId: string,
   draftId: string,
   content: string,
-  lineNumber?: number
+  lineNumber?: number,
 ) {
   // Verify user has access to the draft
   const draft = await prisma.sharedDraft.findFirst({
     where: {
       id: draftId,
-      OR: [
-        { userId },
-        { reviewers: { has: userId } },
-      ],
+      OR: [{ userId }, { reviewers: { has: userId } }],
     },
   });
 
@@ -351,7 +344,7 @@ export async function deleteDraftComment(userId: string, commentId: string) {
 export async function shareDraftWithReviewers(
   userId: string,
   draftId: string,
-  reviewerIds: string[]
+  reviewerIds: string[],
 ) {
   const draft = await prisma.sharedDraft.findFirst({
     where: { id: draftId, userId },
@@ -386,7 +379,7 @@ export async function shareDraftWithReviewers(
 export async function removeReviewer(
   userId: string,
   draftId: string,
-  reviewerId: string
+  reviewerId: string,
 ) {
   const draft = await prisma.sharedDraft.findFirst({
     where: { id: draftId, userId },

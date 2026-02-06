@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { CuteArrowLeftIcon } from '@/components/icons/cute-icons';
-import { AppLogo } from '@/components/icons/app-logo';
-import { useTranslation } from '@/lib/i18n';
+import Link from "next/link";
+import { CuteArrowLeftIcon } from "@/components/icons/cute-icons";
+import { AppLogo } from "@/components/icons/app-logo";
+import { useTranslation } from "@/lib/i18n";
 
 export default function PrivacyPage() {
   const { t } = useTranslation();
@@ -13,73 +13,109 @@ export default function PrivacyPage() {
       {/* Header */}
       <header className="border-b border-slate-200 dark:border-white/5">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2 text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+          <Link
+            href="/"
+            className="flex items-center gap-2 text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+          >
             <CuteArrowLeftIcon className="h-4 w-4" />
-            <span className="text-sm">{t('legal.backToApp')}</span>
+            <span className="text-sm">{t("legal.backToApp")}</span>
           </Link>
           <AppLogo size="sm" />
         </div>
       </header>
 
       <main className="max-w-4xl mx-auto px-4 py-16">
-        <h1 className="text-4xl font-bold mb-2">{t('legal.privacy.title')}</h1>
-        <p className="text-slate-500 dark:text-gray-400 mb-12">{t('legal.privacy.lastUpdated', { date: 'December 2025' })}</p>
+        <h1 className="text-4xl font-bold mb-2">{t("legal.privacy.title")}</h1>
+        <p className="text-slate-500 dark:text-gray-400 mb-12">
+          {t("legal.privacy.lastUpdated", { date: "December 2025" })}
+        </p>
 
         <div className="prose prose-slate dark:prose-invert max-w-none space-y-8">
           {/* Section 1: Introduction */}
           <section>
             <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
-              {t('legal.privacy.sections.introduction.title')}
+              {t("legal.privacy.sections.introduction.title")}
             </h2>
             <p className="text-slate-600 dark:text-gray-300 leading-relaxed">
-              {t('legal.privacy.sections.introduction.content')}
+              {t("legal.privacy.sections.introduction.content")}
             </p>
           </section>
 
           {/* Section 2: Information We Collect */}
           <section>
             <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
-              {t('legal.privacy.sections.informationWeCollect.title')}
+              {t("legal.privacy.sections.informationWeCollect.title")}
             </h2>
             <div className="space-y-4 text-slate-600 dark:text-gray-300">
               <div>
                 <h3 className="text-lg font-medium text-slate-900 dark:text-white mb-2">
-                  {t('legal.privacy.sections.informationWeCollect.accountInfo.title')}
+                  {t(
+                    "legal.privacy.sections.informationWeCollect.accountInfo.title",
+                  )}
                 </h3>
                 <p className="leading-relaxed">
-                  {t('legal.privacy.sections.informationWeCollect.accountInfo.content')}
+                  {t(
+                    "legal.privacy.sections.informationWeCollect.accountInfo.content",
+                  )}
                 </p>
               </div>
               <div>
                 <h3 className="text-lg font-medium text-slate-900 dark:text-white mb-2">
-                  {t('legal.privacy.sections.informationWeCollect.connectedServices.title')}
+                  {t(
+                    "legal.privacy.sections.informationWeCollect.connectedServices.title",
+                  )}
                 </h3>
                 <p className="leading-relaxed">
-                  {t('legal.privacy.sections.informationWeCollect.connectedServices.content')}
+                  {t(
+                    "legal.privacy.sections.informationWeCollect.connectedServices.content",
+                  )}
                 </p>
                 <ul className="list-disc list-inside space-y-1 mt-2 ml-4">
-                  <li>{t('legal.privacy.sections.informationWeCollect.connectedServices.items.oauthTokens')}</li>
-                  <li>{t('legal.privacy.sections.informationWeCollect.connectedServices.items.contactInfo')}</li>
-                  <li>{t('legal.privacy.sections.informationWeCollect.connectedServices.items.channelData')}</li>
+                  <li>
+                    {t(
+                      "legal.privacy.sections.informationWeCollect.connectedServices.items.oauthTokens",
+                    )}
+                  </li>
+                  <li>
+                    {t(
+                      "legal.privacy.sections.informationWeCollect.connectedServices.items.contactInfo",
+                    )}
+                  </li>
+                  <li>
+                    {t(
+                      "legal.privacy.sections.informationWeCollect.connectedServices.items.channelData",
+                    )}
+                  </li>
                 </ul>
                 <p className="leading-relaxed mt-3 text-sm bg-green-50 dark:bg-green-950/30 p-3 rounded-lg border border-green-200 dark:border-green-800">
-                  <strong>Important:</strong> {t('legal.privacy.sections.informationWeCollect.connectedServices.important')}
+                  <strong>Important:</strong>{" "}
+                  {t(
+                    "legal.privacy.sections.informationWeCollect.connectedServices.important",
+                  )}
                 </p>
               </div>
               <div>
                 <h3 className="text-lg font-medium text-slate-900 dark:text-white mb-2">
-                  {t('legal.privacy.sections.informationWeCollect.serverLogs.title')}
+                  {t(
+                    "legal.privacy.sections.informationWeCollect.serverLogs.title",
+                  )}
                 </h3>
                 <p className="leading-relaxed">
-                  {t('legal.privacy.sections.informationWeCollect.serverLogs.content')}
+                  {t(
+                    "legal.privacy.sections.informationWeCollect.serverLogs.content",
+                  )}
                 </p>
               </div>
               <div>
                 <h3 className="text-lg font-medium text-slate-900 dark:text-white mb-2">
-                  {t('legal.privacy.sections.informationWeCollect.imessageData.title')}
+                  {t(
+                    "legal.privacy.sections.informationWeCollect.imessageData.title",
+                  )}
                 </h3>
                 <p className="leading-relaxed">
-                  {t('legal.privacy.sections.informationWeCollect.imessageData.content')}
+                  {t(
+                    "legal.privacy.sections.informationWeCollect.imessageData.content",
+                  )}
                 </p>
               </div>
             </div>
@@ -88,24 +124,49 @@ export default function PrivacyPage() {
           {/* Section 3: Google API Limited Use Disclosure */}
           <section className="bg-blue-50 dark:bg-blue-950/30 p-6 rounded-xl border border-blue-200 dark:border-blue-800">
             <h2 className="text-2xl font-semibold mb-4 text-blue-700 dark:text-blue-400">
-              {t('legal.privacy.sections.googleApi.title')}
+              {t("legal.privacy.sections.googleApi.title")}
             </h2>
             <p className="text-slate-700 dark:text-gray-300 leading-relaxed mb-4">
-              {t('legal.privacy.sections.googleApi.intro')}{' '}
-              <a href="https://developers.google.com/terms/api-services-user-data-policy" className="text-blue-600 hover:underline font-medium" target="_blank" rel="noopener noreferrer">
+              {t("legal.privacy.sections.googleApi.intro")}{" "}
+              <a
+                href="https://developers.google.com/terms/api-services-user-data-policy"
+                className="text-blue-600 hover:underline font-medium"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 Google API Services User Data Policy
-              </a>.
+              </a>
+              .
             </p>
             <div className="space-y-3 text-slate-700 dark:text-gray-300">
-              <p className="font-medium text-slate-900 dark:text-white">{t('legal.privacy.sections.googleApi.specifically')}</p>
+              <p className="font-medium text-slate-900 dark:text-white">
+                {t("legal.privacy.sections.googleApi.specifically")}
+              </p>
               <ul className="list-disc list-inside space-y-2 ml-4">
-                <li><strong>{t('legal.privacy.sections.googleApi.items.onlyUse')}</strong></li>
-                <li><strong>{t('legal.privacy.sections.googleApi.items.noTransfer')}</strong></li>
-                <li><strong>{t('legal.privacy.sections.googleApi.items.noAds')}</strong></li>
-                <li><strong>{t('legal.privacy.sections.googleApi.items.noHumanRead')}</strong></li>
+                <li>
+                  <strong>
+                    {t("legal.privacy.sections.googleApi.items.onlyUse")}
+                  </strong>
+                </li>
+                <li>
+                  <strong>
+                    {t("legal.privacy.sections.googleApi.items.noTransfer")}
+                  </strong>
+                </li>
+                <li>
+                  <strong>
+                    {t("legal.privacy.sections.googleApi.items.noAds")}
+                  </strong>
+                </li>
+                <li>
+                  <strong>
+                    {t("legal.privacy.sections.googleApi.items.noHumanRead")}
+                  </strong>
+                </li>
               </ul>
               <p className="mt-4 text-sm bg-blue-100 dark:bg-blue-900/50 p-3 rounded-lg">
-                <strong>Gmail Access:</strong> {t('legal.privacy.sections.googleApi.gmailAccess')}
+                <strong>Gmail Access:</strong>{" "}
+                {t("legal.privacy.sections.googleApi.gmailAccess")}
               </p>
             </div>
           </section>
@@ -113,44 +174,52 @@ export default function PrivacyPage() {
           {/* Section 4: How We Use Your Information */}
           <section>
             <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
-              {t('legal.privacy.sections.howWeUse.title')}
+              {t("legal.privacy.sections.howWeUse.title")}
             </h2>
             <ul className="list-disc list-inside space-y-2 text-slate-600 dark:text-gray-300">
-              <li>{t('legal.privacy.sections.howWeUse.items.provide')}</li>
-              <li>{t('legal.privacy.sections.howWeUse.items.fetch')}</li>
-              <li>{t('legal.privacy.sections.howWeUse.items.ai')}</li>
-              <li>{t('legal.privacy.sections.howWeUse.items.notifications')}</li>
-              <li>{t('legal.privacy.sections.howWeUse.items.security')}</li>
-              <li>{t('legal.privacy.sections.howWeUse.items.legal')}</li>
+              <li>{t("legal.privacy.sections.howWeUse.items.provide")}</li>
+              <li>{t("legal.privacy.sections.howWeUse.items.fetch")}</li>
+              <li>{t("legal.privacy.sections.howWeUse.items.ai")}</li>
+              <li>
+                {t("legal.privacy.sections.howWeUse.items.notifications")}
+              </li>
+              <li>{t("legal.privacy.sections.howWeUse.items.security")}</li>
+              <li>{t("legal.privacy.sections.howWeUse.items.legal")}</li>
             </ul>
           </section>
 
           {/* Section 5: Third-Party Data Processors */}
           <section>
             <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
-              {t('legal.privacy.sections.thirdParty.title')}
+              {t("legal.privacy.sections.thirdParty.title")}
             </h2>
             <p className="text-slate-600 dark:text-gray-300 leading-relaxed mb-4">
-              {t('legal.privacy.sections.thirdParty.intro')}
+              {t("legal.privacy.sections.thirdParty.intro")}
             </p>
             <div className="space-y-3 text-slate-600 dark:text-gray-300">
               <div className="bg-slate-50 dark:bg-white/5 p-4 rounded-lg">
                 <h4 className="font-medium text-slate-900 dark:text-white">
-                  {t('legal.privacy.sections.thirdParty.cloudInfra.title')}
+                  {t("legal.privacy.sections.thirdParty.cloudInfra.title")}
                 </h4>
-                <p className="text-sm mt-1">{t('legal.privacy.sections.thirdParty.cloudInfra.content')}</p>
+                <p className="text-sm mt-1">
+                  {t("legal.privacy.sections.thirdParty.cloudInfra.content")}
+                </p>
               </div>
               <div className="bg-slate-50 dark:bg-white/5 p-4 rounded-lg">
                 <h4 className="font-medium text-slate-900 dark:text-white">
-                  {t('legal.privacy.sections.thirdParty.aiServices.title')}
+                  {t("legal.privacy.sections.thirdParty.aiServices.title")}
                 </h4>
-                <p className="text-sm mt-1">{t('legal.privacy.sections.thirdParty.aiServices.content')}</p>
+                <p className="text-sm mt-1">
+                  {t("legal.privacy.sections.thirdParty.aiServices.content")}
+                </p>
               </div>
               <div className="bg-slate-50 dark:bg-white/5 p-4 rounded-lg">
                 <h4 className="font-medium text-slate-900 dark:text-white">
-                  {t('legal.privacy.sections.thirdParty.matrix.title')}
+                  {t("legal.privacy.sections.thirdParty.matrix.title")}
                 </h4>
-                <p className="text-sm mt-1">{t('legal.privacy.sections.thirdParty.matrix.content')}</p>
+                <p className="text-sm mt-1">
+                  {t("legal.privacy.sections.thirdParty.matrix.content")}
+                </p>
               </div>
             </div>
           </section>
@@ -158,34 +227,84 @@ export default function PrivacyPage() {
           {/* Section 6: Data Security */}
           <section>
             <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
-              {t('legal.privacy.sections.dataSecurity.title')}
+              {t("legal.privacy.sections.dataSecurity.title")}
             </h2>
             <p className="text-slate-600 dark:text-gray-300 leading-relaxed mb-4">
-              {t('legal.privacy.sections.dataSecurity.intro')}
+              {t("legal.privacy.sections.dataSecurity.intro")}
             </p>
             <ul className="list-disc list-inside space-y-2 text-slate-600 dark:text-gray-300">
-              <li><strong>{t('legal.privacy.sections.dataSecurity.labels.encryptionAtRest')}</strong> {t('legal.privacy.sections.dataSecurity.items.encryptionAtRest')}</li>
-              <li><strong>{t('legal.privacy.sections.dataSecurity.labels.encryptionInTransit')}</strong> {t('legal.privacy.sections.dataSecurity.items.encryptionInTransit')}</li>
-              <li><strong>{t('legal.privacy.sections.dataSecurity.labels.e2e')}</strong> {t('legal.privacy.sections.dataSecurity.items.e2e')}</li>
-              <li><strong>{t('legal.privacy.sections.dataSecurity.labels.accessControls')}</strong> {t('legal.privacy.sections.dataSecurity.items.accessControls')}</li>
-              <li><strong>{t('legal.privacy.sections.dataSecurity.labels.securityReviews')}</strong> {t('legal.privacy.sections.dataSecurity.items.securityReviews')}</li>
+              <li>
+                <strong>
+                  {t(
+                    "legal.privacy.sections.dataSecurity.labels.encryptionAtRest",
+                  )}
+                </strong>{" "}
+                {t(
+                  "legal.privacy.sections.dataSecurity.items.encryptionAtRest",
+                )}
+              </li>
+              <li>
+                <strong>
+                  {t(
+                    "legal.privacy.sections.dataSecurity.labels.encryptionInTransit",
+                  )}
+                </strong>{" "}
+                {t(
+                  "legal.privacy.sections.dataSecurity.items.encryptionInTransit",
+                )}
+              </li>
+              <li>
+                <strong>
+                  {t("legal.privacy.sections.dataSecurity.labels.e2e")}
+                </strong>{" "}
+                {t("legal.privacy.sections.dataSecurity.items.e2e")}
+              </li>
+              <li>
+                <strong>
+                  {t(
+                    "legal.privacy.sections.dataSecurity.labels.accessControls",
+                  )}
+                </strong>{" "}
+                {t("legal.privacy.sections.dataSecurity.items.accessControls")}
+              </li>
+              <li>
+                <strong>
+                  {t(
+                    "legal.privacy.sections.dataSecurity.labels.securityReviews",
+                  )}
+                </strong>{" "}
+                {t("legal.privacy.sections.dataSecurity.items.securityReviews")}
+              </li>
             </ul>
           </section>
 
           {/* Section 7: Data Retention and Deletion */}
           <section>
             <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
-              {t('legal.privacy.sections.dataRetention.title')}
+              {t("legal.privacy.sections.dataRetention.title")}
             </h2>
             <div className="space-y-4 text-slate-600 dark:text-gray-300">
               <p className="leading-relaxed">
-                <strong>{t('legal.privacy.sections.dataRetention.labels.activeAccounts')}</strong> {t('legal.privacy.sections.dataRetention.activeAccounts')}
+                <strong>
+                  {t(
+                    "legal.privacy.sections.dataRetention.labels.activeAccounts",
+                  )}
+                </strong>{" "}
+                {t("legal.privacy.sections.dataRetention.activeAccounts")}
               </p>
               <p className="leading-relaxed">
-                <strong>{t('legal.privacy.sections.dataRetention.labels.accountDeletion')}</strong> {t('legal.privacy.sections.dataRetention.accountDeletion')}
+                <strong>
+                  {t(
+                    "legal.privacy.sections.dataRetention.labels.accountDeletion",
+                  )}
+                </strong>{" "}
+                {t("legal.privacy.sections.dataRetention.accountDeletion")}
               </p>
               <p className="leading-relaxed">
-                <strong>{t('legal.privacy.sections.dataRetention.labels.messageData')}</strong> {t('legal.privacy.sections.dataRetention.messageData')}
+                <strong>
+                  {t("legal.privacy.sections.dataRetention.labels.messageData")}
+                </strong>{" "}
+                {t("legal.privacy.sections.dataRetention.messageData")}
               </p>
             </div>
           </section>
@@ -193,117 +312,249 @@ export default function PrivacyPage() {
           {/* Section 8: Data Sharing and Disclosure */}
           <section>
             <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
-              {t('legal.privacy.sections.dataSharing.title')}
+              {t("legal.privacy.sections.dataSharing.title")}
             </h2>
             <p className="text-slate-600 dark:text-gray-300 leading-relaxed mb-4">
-              {t('legal.privacy.sections.dataSharing.intro')}
+              {t("legal.privacy.sections.dataSharing.intro")}
             </p>
             <ul className="list-disc list-inside space-y-2 text-slate-600 dark:text-gray-300">
-              <li><strong>{t('legal.privacy.sections.dataSharing.labels.consent')}</strong> {t('legal.privacy.sections.dataSharing.items.consent')}</li>
-              <li><strong>{t('legal.privacy.sections.dataSharing.labels.serviceProviders')}</strong> {t('legal.privacy.sections.dataSharing.items.serviceProviders')}</li>
-              <li><strong>{t('legal.privacy.sections.dataSharing.labels.legal')}</strong> {t('legal.privacy.sections.dataSharing.items.legal')}</li>
-              <li><strong>{t('legal.privacy.sections.dataSharing.labels.safety')}</strong> {t('legal.privacy.sections.dataSharing.items.safety')}</li>
-              <li><strong>{t('legal.privacy.sections.dataSharing.labels.businessTransfers')}</strong> {t('legal.privacy.sections.dataSharing.items.businessTransfers')}</li>
+              <li>
+                <strong>
+                  {t("legal.privacy.sections.dataSharing.labels.consent")}
+                </strong>{" "}
+                {t("legal.privacy.sections.dataSharing.items.consent")}
+              </li>
+              <li>
+                <strong>
+                  {t(
+                    "legal.privacy.sections.dataSharing.labels.serviceProviders",
+                  )}
+                </strong>{" "}
+                {t("legal.privacy.sections.dataSharing.items.serviceProviders")}
+              </li>
+              <li>
+                <strong>
+                  {t("legal.privacy.sections.dataSharing.labels.legal")}
+                </strong>{" "}
+                {t("legal.privacy.sections.dataSharing.items.legal")}
+              </li>
+              <li>
+                <strong>
+                  {t("legal.privacy.sections.dataSharing.labels.safety")}
+                </strong>{" "}
+                {t("legal.privacy.sections.dataSharing.items.safety")}
+              </li>
+              <li>
+                <strong>
+                  {t(
+                    "legal.privacy.sections.dataSharing.labels.businessTransfers",
+                  )}
+                </strong>{" "}
+                {t(
+                  "legal.privacy.sections.dataSharing.items.businessTransfers",
+                )}
+              </li>
             </ul>
           </section>
 
           {/* Section 9: International Data Transfers */}
           <section>
             <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
-              {t('legal.privacy.sections.internationalTransfers.title')}
+              {t("legal.privacy.sections.internationalTransfers.title")}
             </h2>
             <p className="text-slate-600 dark:text-gray-300 leading-relaxed">
-              {t('legal.privacy.sections.internationalTransfers.content')}
+              {t("legal.privacy.sections.internationalTransfers.content")}
             </p>
           </section>
 
           {/* Section 10: Your Privacy Rights */}
           <section>
             <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
-              {t('legal.privacy.sections.privacyRights.title')}
+              {t("legal.privacy.sections.privacyRights.title")}
             </h2>
             <p className="text-slate-600 dark:text-gray-300 leading-relaxed mb-4">
-              {t('legal.privacy.sections.privacyRights.intro')}
+              {t("legal.privacy.sections.privacyRights.intro")}
             </p>
             <ul className="list-disc list-inside space-y-2 text-slate-600 dark:text-gray-300">
-              <li><strong>{t('legal.privacy.sections.privacyRights.labels.access')}</strong> {t('legal.privacy.sections.privacyRights.items.access')}</li>
-              <li><strong>{t('legal.privacy.sections.privacyRights.labels.correction')}</strong> {t('legal.privacy.sections.privacyRights.items.correction')}</li>
-              <li><strong>{t('legal.privacy.sections.privacyRights.labels.deletion')}</strong> {t('legal.privacy.sections.privacyRights.items.deletion')}</li>
-              <li><strong>{t('legal.privacy.sections.privacyRights.labels.portability')}</strong> {t('legal.privacy.sections.privacyRights.items.portability')}</li>
-              <li><strong>{t('legal.privacy.sections.privacyRights.labels.restriction')}</strong> {t('legal.privacy.sections.privacyRights.items.restriction')}</li>
-              <li><strong>{t('legal.privacy.sections.privacyRights.labels.objection')}</strong> {t('legal.privacy.sections.privacyRights.items.objection')}</li>
-              <li><strong>{t('legal.privacy.sections.privacyRights.labels.withdrawConsent')}</strong> {t('legal.privacy.sections.privacyRights.items.withdrawConsent')}</li>
+              <li>
+                <strong>
+                  {t("legal.privacy.sections.privacyRights.labels.access")}
+                </strong>{" "}
+                {t("legal.privacy.sections.privacyRights.items.access")}
+              </li>
+              <li>
+                <strong>
+                  {t("legal.privacy.sections.privacyRights.labels.correction")}
+                </strong>{" "}
+                {t("legal.privacy.sections.privacyRights.items.correction")}
+              </li>
+              <li>
+                <strong>
+                  {t("legal.privacy.sections.privacyRights.labels.deletion")}
+                </strong>{" "}
+                {t("legal.privacy.sections.privacyRights.items.deletion")}
+              </li>
+              <li>
+                <strong>
+                  {t("legal.privacy.sections.privacyRights.labels.portability")}
+                </strong>{" "}
+                {t("legal.privacy.sections.privacyRights.items.portability")}
+              </li>
+              <li>
+                <strong>
+                  {t("legal.privacy.sections.privacyRights.labels.restriction")}
+                </strong>{" "}
+                {t("legal.privacy.sections.privacyRights.items.restriction")}
+              </li>
+              <li>
+                <strong>
+                  {t("legal.privacy.sections.privacyRights.labels.objection")}
+                </strong>{" "}
+                {t("legal.privacy.sections.privacyRights.items.objection")}
+              </li>
+              <li>
+                <strong>
+                  {t(
+                    "legal.privacy.sections.privacyRights.labels.withdrawConsent",
+                  )}
+                </strong>{" "}
+                {t(
+                  "legal.privacy.sections.privacyRights.items.withdrawConsent",
+                )}
+              </li>
             </ul>
             <p className="text-slate-600 dark:text-gray-300 mt-4">
-              {t('legal.privacy.sections.privacyRights.contact')}{' '}
-              <a href="mailto:privacy@voxmatch.org" className="text-teal-600 dark:text-teal-400 hover:underline">privacy@voxmatch.org</a>.
+              {t("legal.privacy.sections.privacyRights.contact")}{" "}
+              <a
+                href="mailto:privacy@voxmatch.org"
+                className="text-teal-600 dark:text-teal-400 hover:underline"
+              >
+                privacy@voxmatch.org
+              </a>
+              .
             </p>
           </section>
 
           {/* Section 11: California Privacy Rights (CCPA) */}
           <section className="bg-amber-50 dark:bg-amber-950/30 p-6 rounded-xl border border-amber-200 dark:border-amber-800">
             <h2 className="text-2xl font-semibold mb-4 text-amber-700 dark:text-amber-400">
-              {t('legal.privacy.sections.ccpa.title')}
+              {t("legal.privacy.sections.ccpa.title")}
             </h2>
             <p className="text-slate-700 dark:text-gray-300 leading-relaxed mb-4">
-              {t('legal.privacy.sections.ccpa.intro')}
+              {t("legal.privacy.sections.ccpa.intro")}
             </p>
             <ul className="list-disc list-inside space-y-2 text-slate-700 dark:text-gray-300">
-              <li><strong>{t('legal.privacy.sections.ccpa.labels.rightToKnow')}</strong> {t('legal.privacy.sections.ccpa.items.rightToKnow')}</li>
-              <li><strong>{t('legal.privacy.sections.ccpa.labels.rightToDelete')}</strong> {t('legal.privacy.sections.ccpa.items.rightToDelete')}</li>
-              <li><strong>{t('legal.privacy.sections.ccpa.labels.rightToOptOut')}</strong> {t('legal.privacy.sections.ccpa.items.rightToOptOut')}</li>
-              <li><strong>{t('legal.privacy.sections.ccpa.labels.rightToNonDiscrimination')}</strong> {t('legal.privacy.sections.ccpa.items.rightToNonDiscrimination')}</li>
+              <li>
+                <strong>
+                  {t("legal.privacy.sections.ccpa.labels.rightToKnow")}
+                </strong>{" "}
+                {t("legal.privacy.sections.ccpa.items.rightToKnow")}
+              </li>
+              <li>
+                <strong>
+                  {t("legal.privacy.sections.ccpa.labels.rightToDelete")}
+                </strong>{" "}
+                {t("legal.privacy.sections.ccpa.items.rightToDelete")}
+              </li>
+              <li>
+                <strong>
+                  {t("legal.privacy.sections.ccpa.labels.rightToOptOut")}
+                </strong>{" "}
+                {t("legal.privacy.sections.ccpa.items.rightToOptOut")}
+              </li>
+              <li>
+                <strong>
+                  {t(
+                    "legal.privacy.sections.ccpa.labels.rightToNonDiscrimination",
+                  )}
+                </strong>{" "}
+                {t(
+                  "legal.privacy.sections.ccpa.items.rightToNonDiscrimination",
+                )}
+              </li>
             </ul>
             <p className="text-slate-700 dark:text-gray-300 mt-4 text-sm">
-              {t('legal.privacy.sections.ccpa.submitRequest', { email: '' })}
-              <a href="mailto:privacy@voxmatch.org" className="text-amber-600 hover:underline">privacy@voxmatch.org</a>
+              {t("legal.privacy.sections.ccpa.submitRequest", { email: "" })}
+              <a
+                href="mailto:privacy@voxmatch.org"
+                className="text-amber-600 hover:underline"
+              >
+                privacy@voxmatch.org
+              </a>
             </p>
           </section>
 
           {/* Section 12: Children's Privacy */}
           <section>
             <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
-              {t('legal.privacy.sections.childrensPrivacy.title')}
+              {t("legal.privacy.sections.childrensPrivacy.title")}
             </h2>
             <p className="text-slate-600 dark:text-gray-300 leading-relaxed">
-              {t('legal.privacy.sections.childrensPrivacy.content', { email: '' })}
-              <a href="mailto:privacy@voxmatch.org" className="text-teal-600 dark:text-teal-400 hover:underline">privacy@voxmatch.org</a>
+              {t("legal.privacy.sections.childrensPrivacy.content", {
+                email: "",
+              })}
+              <a
+                href="mailto:privacy@voxmatch.org"
+                className="text-teal-600 dark:text-teal-400 hover:underline"
+              >
+                privacy@voxmatch.org
+              </a>
             </p>
           </section>
 
           {/* Section 13: Security Incident Response */}
           <section>
             <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
-              {t('legal.privacy.sections.securityIncident.title')}
+              {t("legal.privacy.sections.securityIncident.title")}
             </h2>
             <p className="text-slate-600 dark:text-gray-300 leading-relaxed">
-              {t('legal.privacy.sections.securityIncident.content')}
+              {t("legal.privacy.sections.securityIncident.content")}
             </p>
           </section>
 
           {/* Section 14: Changes to This Policy */}
           <section>
             <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
-              {t('legal.privacy.sections.changesToPolicy.title')}
+              {t("legal.privacy.sections.changesToPolicy.title")}
             </h2>
             <p className="text-slate-600 dark:text-gray-300 leading-relaxed">
-              {t('legal.privacy.sections.changesToPolicy.content')}
+              {t("legal.privacy.sections.changesToPolicy.content")}
             </p>
           </section>
 
           {/* Section 15: Contact Us */}
           <section>
             <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
-              {t('legal.privacy.sections.contactUs.title')}
+              {t("legal.privacy.sections.contactUs.title")}
             </h2>
             <div className="text-slate-600 dark:text-gray-300 space-y-2">
               <p className="leading-relaxed">
-                {t('legal.privacy.sections.contactUs.intro')}
+                {t("legal.privacy.sections.contactUs.intro")}
               </p>
               <div className="bg-slate-50 dark:bg-white/5 p-4 rounded-lg mt-4">
-                <p><strong>{t('legal.privacy.sections.contactUs.companyName')}</strong></p>
-                <p>{t('legal.privacy.sections.contactUs.privacyLabel')} <a href={`mailto:${t('legal.privacy.sections.contactUs.privacyEmail')}`} className="text-teal-600 dark:text-teal-400 hover:underline">{t('legal.privacy.sections.contactUs.privacyEmail')}</a></p>
-                <p>{t('legal.privacy.sections.contactUs.dpoLabel')} <a href={`mailto:${t('legal.privacy.sections.contactUs.dpoEmail')}`} className="text-teal-600 dark:text-teal-400 hover:underline">{t('legal.privacy.sections.contactUs.dpoEmail')}</a></p>
+                <p>
+                  <strong>
+                    {t("legal.privacy.sections.contactUs.companyName")}
+                  </strong>
+                </p>
+                <p>
+                  {t("legal.privacy.sections.contactUs.privacyLabel")}{" "}
+                  <a
+                    href={`mailto:${t("legal.privacy.sections.contactUs.privacyEmail")}`}
+                    className="text-teal-600 dark:text-teal-400 hover:underline"
+                  >
+                    {t("legal.privacy.sections.contactUs.privacyEmail")}
+                  </a>
+                </p>
+                <p>
+                  {t("legal.privacy.sections.contactUs.dpoLabel")}{" "}
+                  <a
+                    href={`mailto:${t("legal.privacy.sections.contactUs.dpoEmail")}`}
+                    className="text-teal-600 dark:text-teal-400 hover:underline"
+                  >
+                    {t("legal.privacy.sections.contactUs.dpoEmail")}
+                  </a>
+                </p>
               </div>
             </div>
           </section>
@@ -313,7 +564,11 @@ export default function PrivacyPage() {
       {/* Footer */}
       <footer className="border-t border-slate-200 dark:border-white/5 py-8 mt-12">
         <div className="max-w-4xl mx-auto px-4 text-center text-sm text-slate-500 dark:text-gray-600">
-          <p>{t('legal.footer.copyright', { year: new Date().getFullYear().toString() })}</p>
+          <p>
+            {t("legal.footer.copyright", {
+              year: new Date().getFullYear().toString(),
+            })}
+          </p>
         </div>
       </footer>
     </div>

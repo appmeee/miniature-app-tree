@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useState, useCallback, useEffect, useRef } from 'react';
-import { HOOK_ERROR_CODES } from './error-codes';
+import { useState, useCallback, useEffect, useRef } from "react";
+import { HOOK_ERROR_CODES } from "./error-codes";
 
 interface FaceTimePermissions {
   camera: boolean;
@@ -18,16 +18,20 @@ export interface FaceTimeCallInfo {
 }
 
 export interface FaceTimeCallEvent {
-  type: 'incoming' | 'accepted' | 'declined' | 'ended' | 'missed';
+  type: "incoming" | "accepted" | "declined" | "ended" | "missed";
   call: FaceTimeCallInfo;
 }
 
 export function useFaceTime() {
   const [isAvailable, setIsAvailable] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [permissions, setPermissions] = useState<FaceTimePermissions | null>(null);
+  const [permissions, setPermissions] = useState<FaceTimePermissions | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
-  const [incomingCall, setIncomingCall] = useState<FaceTimeCallInfo | null>(null);
+  const [incomingCall, setIncomingCall] = useState<FaceTimeCallInfo | null>(
+    null,
+  );
   const [isMonitoring, setIsMonitoring] = useState(false);
   const unsubscribeRef = useRef<(() => void) | null>(null);
 
@@ -49,7 +53,7 @@ export function useFaceTime() {
           setPermissions(perms);
         }
       } catch (err) {
-        console.error('[FaceTime] Failed to check availability:', err);
+        console.error("[FaceTime] Failed to check availability:", err);
         setIsAvailable(false);
       }
     };
@@ -77,7 +81,8 @@ export function useFaceTime() {
         return null;
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.UNKNOWN;
+      const message =
+        err instanceof Error ? err.message : HOOK_ERROR_CODES.UNKNOWN;
       setError(message);
       return null;
     } finally {
@@ -86,31 +91,35 @@ export function useFaceTime() {
   }, []);
 
   // Start a FaceTime call with a recipient
-  const startCall = useCallback(async (recipient: string, video = true): Promise<boolean> => {
-    const api = window.electronAPI?.facetime;
-    if (!api) {
-      setError(HOOK_ERROR_CODES.FACETIME.NOT_AVAILABLE);
-      return false;
-    }
-
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      const result = await api.startCall(recipient, video);
-      if (!result.success) {
-        setError(result.error || HOOK_ERROR_CODES.FACETIME.START_CALL_FAILED);
+  const startCall = useCallback(
+    async (recipient: string, video = true): Promise<boolean> => {
+      const api = window.electronAPI?.facetime;
+      if (!api) {
+        setError(HOOK_ERROR_CODES.FACETIME.NOT_AVAILABLE);
         return false;
       }
-      return true;
-    } catch (err) {
-      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.UNKNOWN;
-      setError(message);
-      return false;
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+
+      setIsLoading(true);
+      setError(null);
+
+      try {
+        const result = await api.startCall(recipient, video);
+        if (!result.success) {
+          setError(result.error || HOOK_ERROR_CODES.FACETIME.START_CALL_FAILED);
+          return false;
+        }
+        return true;
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : HOOK_ERROR_CODES.UNKNOWN;
+        setError(message);
+        return false;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [],
+  );
 
   // Request automation permission
   const requestPermission = useCallback(async (): Promise<boolean> => {
@@ -125,7 +134,7 @@ export function useFaceTime() {
       }
       return granted;
     } catch (err) {
-      console.error('[FaceTime] Failed to request permission:', err);
+      console.error("[FaceTime] Failed to request permission:", err);
       return false;
     }
   }, []);
@@ -150,16 +159,16 @@ export function useFaceTime() {
     try {
       // Subscribe to call events
       unsubscribeRef.current = api.onCallEvent((event: FaceTimeCallEvent) => {
-        console.log('[FaceTime] Call event:', event);
+        console.log("[FaceTime] Call event:", event);
 
         switch (event.type) {
-          case 'incoming':
+          case "incoming":
             setIncomingCall(event.call);
             break;
-          case 'accepted':
-          case 'declined':
-          case 'ended':
-          case 'missed':
+          case "accepted":
+          case "declined":
+          case "ended":
+          case "missed":
             setIncomingCall(null);
             break;
         }
@@ -167,10 +176,10 @@ export function useFaceTime() {
 
       await api.startCallMonitoring();
       setIsMonitoring(true);
-      console.log('[FaceTime] Call monitoring started');
+      console.log("[FaceTime] Call monitoring started");
       return true;
     } catch (err) {
-      console.error('[FaceTime] Failed to start monitoring:', err);
+      console.error("[FaceTime] Failed to start monitoring:", err);
       return false;
     }
   }, [isMonitoring]);
@@ -188,9 +197,9 @@ export function useFaceTime() {
       await api.stopCallMonitoring();
       setIsMonitoring(false);
       setIncomingCall(null);
-      console.log('[FaceTime] Call monitoring stopped');
+      console.log("[FaceTime] Call monitoring stopped");
     } catch (err) {
-      console.error('[FaceTime] Failed to stop monitoring:', err);
+      console.error("[FaceTime] Failed to stop monitoring:", err);
     }
   }, []);
 
@@ -214,7 +223,8 @@ export function useFaceTime() {
       setIncomingCall(null);
       return true;
     } catch (err) {
-      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.UNKNOWN;
+      const message =
+        err instanceof Error ? err.message : HOOK_ERROR_CODES.UNKNOWN;
       setError(message);
       return false;
     } finally {
@@ -242,7 +252,8 @@ export function useFaceTime() {
       setIncomingCall(null);
       return true;
     } catch (err) {
-      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.UNKNOWN;
+      const message =
+        err instanceof Error ? err.message : HOOK_ERROR_CODES.UNKNOWN;
       setError(message);
       return false;
     } finally {

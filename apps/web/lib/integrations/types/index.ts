@@ -13,7 +13,7 @@ export {
   unwrap,
   mapResult,
   chainResult,
-} from './result';
+} from "./result";
 
 // Capabilities
 export {
@@ -28,7 +28,7 @@ export {
   TEAMS_CAPABILITIES,
   getCapabilities,
   hasCapability,
-} from './capabilities';
+} from "./capabilities";
 
 // Status and health
 export {
@@ -44,7 +44,7 @@ export {
   getStatusIndicator,
   shouldRefreshToken,
   getRetryDelay,
-} from './status';
+} from "./status";
 
 // Message types
 export {
@@ -65,7 +65,7 @@ export {
   toMessagePreview,
   getAttachmentType,
   truncateContent,
-} from './message';
+} from "./message";
 
 // Adapter interface
 export {
@@ -82,7 +82,7 @@ export {
   type AdapterEvent,
   type AdapterEventHandler,
   BaseAdapter,
-} from './adapter';
+} from "./adapter";
 
 // Bridge adapter interface (Matrix-bridged platforms)
 export {
@@ -100,4 +100,4 @@ export {
   LINKEDIN_BRIDGE_CAPABILITIES,
   GOOGLEMESSAGES_BRIDGE_CAPABILITIES,
   GOOGLEVOICE_BRIDGE_CAPABILITIES,
-} from './bridge-adapter';
+} from "./bridge-adapter";

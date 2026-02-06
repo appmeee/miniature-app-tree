@@ -5,8 +5,8 @@
  * Used for external integrations (n8n, Zapier, etc.)
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { validateApiKey, hasScopes, type ApiScope } from '../api-keys';
+import { NextRequest, NextResponse } from "next/server";
+import { validateApiKey, hasScopes, type ApiScope } from "../api-keys";
 
 /**
  * Authenticated user context passed to handlers
@@ -28,7 +28,7 @@ export interface ApiKeyContext {
  */
 export type ApiKeyHandler = (
   request: NextRequest,
-  context: ApiKeyContext
+  context: ApiKeyContext,
 ) => Promise<NextResponse>;
 
 /**
@@ -58,29 +58,32 @@ function errorResponse(message: string, status: number): NextResponse {
  */
 export function withApiKey(
   handler: ApiKeyHandler,
-  requiredScopes: ApiScope[] = []
+  requiredScopes: ApiScope[] = [],
 ): (request: NextRequest) => Promise<NextResponse> {
   return async (request: NextRequest): Promise<NextResponse> => {
     // Extract API key from header
-    const apiKey = request.headers.get('x-api-key');
+    const apiKey = request.headers.get("x-api-key");
 
     if (!apiKey) {
-      return errorResponse('Missing API key. Include X-API-Key header.', 401);
+      return errorResponse("Missing API key. Include X-API-Key header.", 401);
     }
 
     // Validate key and get associated data
     const keyData = await validateApiKey(apiKey);
 
     if (!keyData) {
-      return errorResponse('Invalid or expired API key', 401);
+      return errorResponse("Invalid or expired API key", 401);
     }
 
     // Check required scopes
-    if (requiredScopes.length > 0 && !hasScopes(keyData.scopes, requiredScopes)) {
+    if (
+      requiredScopes.length > 0 &&
+      !hasScopes(keyData.scopes, requiredScopes)
+    ) {
       const missing = requiredScopes.filter((s) => !keyData.scopes.includes(s));
       return errorResponse(
-        `Insufficient permissions. Missing scopes: ${missing.join(', ')}`,
-        403
+        `Insufficient permissions. Missing scopes: ${missing.join(", ")}`,
+        403,
       );
     }
 
@@ -97,10 +100,10 @@ export function withApiKey(
     try {
       return await handler(request, context);
     } catch (error) {
-      console.error('[API] Handler error:', error);
+      console.error("[API] Handler error:", error);
       return errorResponse(
-        error instanceof Error ? error.message : 'Internal server error',
-        500
+        error instanceof Error ? error.message : "Internal server error",
+        500,
       );
     }
   };
@@ -111,9 +114,9 @@ export function withApiKey(
  * Useful for custom validation logic
  */
 export async function authenticateApiKey(
-  request: NextRequest
+  request: NextRequest,
 ): Promise<ApiKeyContext | null> {
-  const apiKey = request.headers.get('x-api-key');
+  const apiKey = request.headers.get("x-api-key");
   if (!apiKey) return null;
 
   const keyData = await validateApiKey(apiKey);

@@ -1,31 +1,40 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/auth';
-import { prisma } from '@/lib/db/prisma';
-import { GmailClient } from '@/lib/integrations/gmail/client';
-import { ChannelType } from '@prisma/client';
-import { z } from 'zod';
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { GmailClient } from "@/lib/integrations/gmail/client";
+import { ChannelType } from "@prisma/client";
+import { z } from "zod";
 
 // Validates comma-separated email addresses
 const commaSeparatedEmails = z.string().refine(
   (val) => {
     if (!val.trim()) return false;
-    const emails = val.split(',').map((e) => e.trim()).filter(Boolean);
+    const emails = val
+      .split(",")
+      .map((e) => e.trim())
+      .filter(Boolean);
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     return emails.length > 0 && emails.every((email) => emailRegex.test(email));
   },
-  { message: 'Invalid email address(es)' }
+  { message: "Invalid email address(es)" },
 );
 
 // Optional comma-separated emails (empty string or valid emails)
-const optionalCommaSeparatedEmails = z.string().refine(
-  (val) => {
-    if (!val || !val.trim()) return true;
-    const emails = val.split(',').map((e) => e.trim()).filter(Boolean);
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emails.every((email) => emailRegex.test(email));
-  },
-  { message: 'Invalid email address(es)' }
-).optional();
+const optionalCommaSeparatedEmails = z
+  .string()
+  .refine(
+    (val) => {
+      if (!val || !val.trim()) return true;
+      const emails = val
+        .split(",")
+        .map((e) => e.trim())
+        .filter(Boolean);
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      return emails.every((email) => emailRegex.test(email));
+    },
+    { message: "Invalid email address(es)" },
+  )
+  .optional();
 
 // Schema for updating a draft
 const updateDraftSchema = z.object({
@@ -46,7 +55,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { draftId } = await context.params;
@@ -61,7 +70,10 @@ export async function GET(request: NextRequest, context: RouteContext) {
     });
 
     if (!channel) {
-      return NextResponse.json({ error: 'Gmail not connected' }, { status: 400 });
+      return NextResponse.json(
+        { error: "Gmail not connected" },
+        { status: 400 },
+      );
     }
 
     const client = new GmailClient(session.user.id);
@@ -69,10 +81,10 @@ export async function GET(request: NextRequest, context: RouteContext) {
 
     return NextResponse.json({ draft });
   } catch (error) {
-    console.error('Draft get error:', error);
+    console.error("Draft get error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Failed to get draft' },
-      { status: 500 }
+      { error: error instanceof Error ? error.message : "Failed to get draft" },
+      { status: 500 },
     );
   }
 }
@@ -82,7 +94,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { draftId } = await context.params;
@@ -97,7 +109,10 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     });
 
     if (!channel) {
-      return NextResponse.json({ error: 'Gmail not connected' }, { status: 400 });
+      return NextResponse.json(
+        { error: "Gmail not connected" },
+        { status: 400 },
+      );
     }
 
     const body = await request.json();
@@ -105,8 +120,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        { error: 'Invalid request', details: parsed.error.errors },
-        { status: 400 }
+        { error: "Invalid request", details: parsed.error.errors },
+        { status: 400 },
       );
     }
 
@@ -120,15 +135,18 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         cc: parsed.data.cc,
         bcc: parsed.data.bcc,
         htmlBody: parsed.data.htmlBody,
-      }
+      },
     );
 
     return NextResponse.json({ success: true, draftId: updatedDraftId });
   } catch (error) {
-    console.error('Draft update error:', error);
+    console.error("Draft update error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Failed to update draft' },
-      { status: 500 }
+      {
+        error:
+          error instanceof Error ? error.message : "Failed to update draft",
+      },
+      { status: 500 },
     );
   }
 }
@@ -138,7 +156,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { draftId } = await context.params;
@@ -153,7 +171,10 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     });
 
     if (!channel) {
-      return NextResponse.json({ error: 'Gmail not connected' }, { status: 400 });
+      return NextResponse.json(
+        { error: "Gmail not connected" },
+        { status: 400 },
+      );
     }
 
     const client = new GmailClient(session.user.id);
@@ -161,10 +182,13 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Draft delete error:', error);
+    console.error("Draft delete error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Failed to delete draft' },
-      { status: 500 }
+      {
+        error:
+          error instanceof Error ? error.message : "Failed to delete draft",
+      },
+      { status: 500 },
     );
   }
 }

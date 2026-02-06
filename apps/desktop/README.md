@@ -51,15 +51,15 @@ graph TB
 
 ## Tech Stack
 
-| Component | Technology |
-|-----------|------------|
-| Framework | Electron 25 |
-| Build | esbuild |
-| Packaging | electron-builder |
-| IPC | Electron IPC with context isolation |
-| Native | Swift, C++ (node-addon-api) |
-| Server | Express, Socket.io |
-| Matrix | matrix-js-sdk |
+| Component | Technology                          |
+| --------- | ----------------------------------- |
+| Framework | Electron 25                         |
+| Build     | esbuild                             |
+| Packaging | electron-builder                    |
+| IPC       | Electron IPC with context isolation |
+| Native    | Swift, C++ (node-addon-api)         |
+| Server    | Express, Socket.io                  |
+| Matrix    | matrix-js-sdk                       |
 
 ## Directory Structure
 
@@ -132,34 +132,34 @@ sequenceDiagram
 
 ### Handler Categories
 
-| Category | Handlers |
-|----------|----------|
-| **App** | `get-app-version`, `minimize-to-tray`, `get-settings`, `set-settings` |
-| **Matrix** | `matrix:initialize`, `matrix:isConnected`, `matrix:getRooms`, `matrix:joinRoom`, `matrix:sendMessage`, `matrix:sync` |
-| **Bridges** | `bridge:enable`, `bridge:disable`, `bridge:getStatus`, `bridge:startQRLogin`, `bridge:sendMessage` |
-| **iMessage** | `mautrix-imessage:initialize`, `mautrix-imessage:getStatus`, `mautrix-imessage:sendMessage`, `mautrix-imessage:getRoomForContact` |
-| **Encryption** | `encryption:backupKeys`, `encryption:importKeys`, `encryption:verifyDevice` |
+| Category       | Handlers                                                                                                                          |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **App**        | `get-app-version`, `minimize-to-tray`, `get-settings`, `set-settings`                                                             |
+| **Matrix**     | `matrix:initialize`, `matrix:isConnected`, `matrix:getRooms`, `matrix:joinRoom`, `matrix:sendMessage`, `matrix:sync`              |
+| **Bridges**    | `bridge:enable`, `bridge:disable`, `bridge:getStatus`, `bridge:startQRLogin`, `bridge:sendMessage`                                |
+| **iMessage**   | `mautrix-imessage:initialize`, `mautrix-imessage:getStatus`, `mautrix-imessage:sendMessage`, `mautrix-imessage:getRoomForContact` |
+| **Encryption** | `encryption:backupKeys`, `encryption:importKeys`, `encryption:verifyDevice`                                                       |
 
 ### Adding an IPC Handler
 
 ```typescript
 // In src/main/index.ts
-ipcMain.handle('my-service:action', async (event, arg1, arg2) => {
+ipcMain.handle("my-service:action", async (event, arg1, arg2) => {
   // Validate inputs
-  if (!arg1) throw new Error('arg1 required')
+  if (!arg1) throw new Error("arg1 required");
 
   // Call service
-  const result = await myService.doAction(arg1, arg2)
+  const result = await myService.doAction(arg1, arg2);
 
-  return result
-})
+  return result;
+});
 ```
 
 ### Renderer Usage
 
 ```typescript
 // In web app (via preload)
-const result = await window.electron.invoke('my-service:action', arg1, arg2)
+const result = await window.electron.invoke("my-service:action", arg1, arg2);
 ```
 
 ## Services Architecture
@@ -211,6 +211,7 @@ WS   /socket.io               # Real-time events
 `src/main/services/matrix/matrix-service.ts`
 
 Full matrix-js-sdk client with:
+
 - Room management (create, join, leave)
 - Message sending/receiving
 - Megolm session handling (E2E encryption)
@@ -223,21 +224,22 @@ Full matrix-js-sdk client with:
 
 Orchestrates platform bridges:
 
-| Bridge | Method |
-|--------|--------|
+| Bridge   | Method                                       |
+| -------- | -------------------------------------------- |
 | iMessage | Native macOS via mautrix-imessage subprocess |
-| WhatsApp | Mautrix container (Docker/Podman) |
-| Discord | Direct API client + mautrix-discord |
-| Slack | Direct API client + mautrix-slack |
-| Gmail | Google API client |
-| Signal | Mautrix container |
-| LinkedIn | Mautrix container |
+| WhatsApp | Mautrix container (Docker/Podman)            |
+| Discord  | Direct API client + mautrix-discord          |
+| Slack    | Direct API client + mautrix-slack            |
+| Gmail    | Google API client                            |
+| Signal   | Mautrix container                            |
+| LinkedIn | Mautrix container                            |
 
 ### mautrix-imessage Service
 
 `src/main/services/matrix/mautrix-imessage-service.ts`
 
 Manages the mautrix-imessage bridge subprocess:
+
 - Starts bridge binary with configuration
 - Monitors process health
 - Handles Matrix appservice protocol
@@ -280,11 +282,11 @@ graph TB
 
 Location: `src/main/services/imessage/native/`
 
-| Component | Purpose |
-|-----------|---------|
+| Component     | Purpose                           |
+| ------------- | --------------------------------- |
 | Swift Library | Accesses macOS Messages framework |
-| C++ Binding | node-addon-api wrapper |
-| `build.sh` | Compiles native code |
+| C++ Binding   | node-addon-api wrapper            |
+| `build.sh`    | Compiles native code              |
 
 ### Requirements
 
@@ -321,16 +323,16 @@ Location: `src/preload/index.ts`
 Exposes a limited API to the renderer via `contextBridge`:
 
 ```typescript
-contextBridge.exposeInMainWorld('electron', {
+contextBridge.exposeInMainWorld("electron", {
   invoke: (channel: string, ...args: unknown[]) =>
     ipcRenderer.invoke(channel, ...args),
   on: (channel: string, callback: (...args: unknown[]) => void) => {
-    ipcRenderer.on(channel, (event, ...args) => callback(...args))
+    ipcRenderer.on(channel, (event, ...args) => callback(...args));
   },
   removeListener: (channel: string, callback: (...args: unknown[]) => void) => {
-    ipcRenderer.removeListener(channel, callback)
+    ipcRenderer.removeListener(channel, callback);
   },
-})
+});
 ```
 
 ## Build & Distribution
@@ -371,9 +373,7 @@ In `package.json` under `"build"`:
     "entitlements": "...",
     "category": "public.app-category.productivity"
   },
-  "extraResources": [
-    { "from": "resources/", "to": "." }
-  ]
+  "extraResources": [{ "from": "resources/", "to": "." }]
 }
 ```
 
@@ -392,6 +392,7 @@ graph LR
 ```
 
 **Full Disk Access**
+
 - Required for iMessage database access (`~/Library/Messages/chat.db`)
 - System Settings > Privacy & Security > Full Disk Access
 - Add AppMeee Desktop to the list
@@ -399,44 +400,44 @@ graph LR
 ### Runtime Permission Check
 
 ```typescript
-import { systemPreferences } from 'electron'
+import { systemPreferences } from "electron";
 
-const hasAccess = systemPreferences.isTrustedAccessibilityClient(false)
+const hasAccess = systemPreferences.isTrustedAccessibilityClient(false);
 ```
 
 ## Environment
 
 ### Web App Connection
 
-| Mode | URL |
-|------|-----|
-| Development | `https://localhost:3000` |
-| Production | Embedded or `https://appmeee.com` |
+| Mode        | URL                               |
+| ----------- | --------------------------------- |
+| Development | `https://localhost:3000`          |
+| Production  | Embedded or `https://appmeee.com` |
 
 ### Feature Distribution
 
-| Feature | Desktop | Web |
-|---------|---------|-----|
-| iMessage access | Native | Via Desktop |
-| Matrix E2E encryption | Full | Via Desktop |
-| Push notifications | Electron API | Browser API |
-| OAuth flows | Protocol handler | Redirect |
-| Background sync | Always running | Serverless |
-| Dock badge | macOS native | - |
-| System tray | Native | - |
+| Feature               | Desktop          | Web         |
+| --------------------- | ---------------- | ----------- |
+| iMessage access       | Native           | Via Desktop |
+| Matrix E2E encryption | Full             | Via Desktop |
+| Push notifications    | Electron API     | Browser API |
+| OAuth flows           | Protocol handler | Redirect    |
+| Background sync       | Always running   | Serverless  |
+| Dock badge            | macOS native     | -           |
+| System tray           | Native           | -           |
 
 ## Singleton Pattern
 
 Services use singleton pattern for shared state:
 
 ```typescript
-let matrixService: MatrixService | null = null
+let matrixService: MatrixService | null = null;
 
 export function getMatrixService(): MatrixService {
   if (!matrixService) {
-    matrixService = new MatrixService()
+    matrixService = new MatrixService();
   }
-  return matrixService
+  return matrixService;
 }
 ```
 
@@ -466,10 +467,10 @@ otool -L src/main/services/imessage/native/build/*.node
 
 ## Troubleshooting
 
-| Issue | Solution |
-|-------|----------|
-| iMessage not working | Grant Full Disk Access in System Preferences |
-| Native module crash | Rebuild with `pnpm build:native` |
-| Can't connect to web | Check web app is running on HTTPS |
-| Certificate errors | Regenerate localhost certs in `resources/certs/` |
-| Bridge not connecting | Check bridge subprocess logs in Console.app |
+| Issue                 | Solution                                         |
+| --------------------- | ------------------------------------------------ |
+| iMessage not working  | Grant Full Disk Access in System Preferences     |
+| Native module crash   | Rebuild with `pnpm build:native`                 |
+| Can't connect to web  | Check web app is running on HTTPS                |
+| Certificate errors    | Regenerate localhost certs in `resources/certs/` |
+| Bridge not connecting | Check bridge subprocess logs in Console.app      |
