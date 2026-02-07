@@ -78,6 +78,16 @@ export function EmailReaderConcept({
   const [isReading, setIsReading] = useState(true);
   const [showCommands, setShowCommands] = useState(false);
   const [isComposing, setIsComposing] = useState(false);
+  const [replyContext, setReplyContext] = useState<{
+    mode: "reply" | "reply-all" | "forward";
+    threadId: string;
+    messageId?: string;
+    from: string;
+    to?: string[];
+    cc?: string[];
+    subject: string;
+    body: string;
+  } | null>(null);
   const [showLabelSelector, setShowLabelSelector] = useState(false);
   const [showDrafts, setShowDrafts] = useState(false);
   const [editingDraft, setEditingDraft] = useState<Draft | null>(null);
@@ -342,19 +352,47 @@ export function EmailReaderConcept({
         {showCommands && (
           <CommandPalette
             onClose={() => setShowCommands(false)}
-            onReply={() => {
-              // Reply functionality - could open reply composer
-              // For now, this is a placeholder that can be connected to reply modal
-              console.log("Reply to:", selectedEmail?.subject);
-            }}
-            onReplyAll={() => {
-              // Reply all functionality
-              console.log("Reply all to:", selectedEmail?.subject);
-            }}
-            onForward={() => {
-              // Forward functionality
-              console.log("Forward:", selectedEmail?.subject);
-            }}
+            onReply={selectedEmail ? () => {
+              const lastMsg = selectedEmail.messages?.[selectedEmail.messages.length - 1];
+              const fromStr = lastMsg?.from?.email || selectedEmail.from.email;
+              setReplyContext({
+                mode: "reply",
+                threadId: selectedEmail.id,
+                from: fromStr,
+                subject: selectedEmail.subject,
+                body: lastMsg?.content || selectedEmail.preview,
+              });
+              setIsComposing(true);
+              setShowCommands(false);
+            } : undefined}
+            onReplyAll={selectedEmail ? () => {
+              const lastMsg = selectedEmail.messages?.[selectedEmail.messages.length - 1];
+              const fromStr = lastMsg?.from?.email || selectedEmail.from.email;
+              setReplyContext({
+                mode: "reply-all",
+                threadId: selectedEmail.id,
+                from: fromStr,
+                to: selectedEmail.to,
+                cc: selectedEmail.cc,
+                subject: selectedEmail.subject,
+                body: lastMsg?.content || selectedEmail.preview,
+              });
+              setIsComposing(true);
+              setShowCommands(false);
+            } : undefined}
+            onForward={selectedEmail ? () => {
+              const lastMsg = selectedEmail.messages?.[selectedEmail.messages.length - 1];
+              const fromStr = lastMsg?.from?.email || selectedEmail.from.email;
+              setReplyContext({
+                mode: "forward",
+                threadId: selectedEmail.id,
+                from: fromStr,
+                subject: selectedEmail.subject,
+                body: lastMsg?.content || selectedEmail.preview,
+              });
+              setIsComposing(true);
+              setShowCommands(false);
+            } : undefined}
             onArchive={
               selectedEmail
                 ? () => {
@@ -405,9 +443,11 @@ export function EmailReaderConcept({
             onClose={() => {
               setIsComposing(false);
               setEditingDraft(null);
+              setReplyContext(null);
             }}
             onSend={onSendNewEmail}
             initialDraft={editingDraft}
+            replyContext={replyContext}
           />
         )}
       </AnimatePresence>
