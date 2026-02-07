@@ -674,7 +674,9 @@ export function Sidebar({
                           ? t("common.connected")
                           : matrixLoading && bridgeType
                             ? "Connecting to messaging server..."
-                            : channel.description}
+                            : channel.id === "imessage"
+                              ? "Requires desktop app with Full Disk Access"
+                              : channel.description}
                       </p>
                     </TooltipContent>
                   )}

@@ -578,8 +578,6 @@ export function useBridgeBase({
 
                 if (sender !== botUserId) continue;
                 if (eventId === ourEventId) continue;
-                if (pendingEvents.has(eventId || "")) continue;
-
                 // For encrypted events, use getClearContent to get decrypted content
                 const isEncrypted = event.isEncrypted?.();
                 const content = isEncrypted

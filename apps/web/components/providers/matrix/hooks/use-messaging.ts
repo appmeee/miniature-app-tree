@@ -307,6 +307,24 @@ export function useMessaging({
           }
         }
 
+        // Handle M_NOT_FOUND - room was purged from server
+        if (errCode === "M_NOT_FOUND") {
+          console.log(`[Matrix] Room ${roomId} not found on server, cleaning up stale reference`);
+          try {
+            await fetch("/api/matrix/rooms", {
+              method: "DELETE",
+              headers: { "Content-Type": "application/json" },
+              credentials: "include",
+              body: JSON.stringify({ roomIds: [roomId] }),
+            });
+          } catch (cleanupErr) {
+            console.error(`[Matrix] Failed to cleanup stale room:`, cleanupErr);
+          }
+          throw new Error(
+            "This conversation is no longer available. The bridge will recreate it when new messages arrive.",
+          );
+        }
+
         throw err;
       }
     },

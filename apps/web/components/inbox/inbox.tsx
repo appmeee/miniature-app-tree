@@ -948,6 +948,10 @@ export const Inbox = React.memo(function Inbox({
         const bridgeType = msg.metadata?.bridgeType?.toLowerCase();
         if (!bridgeType || bridgeType === "matrix") return true; // Keep pure Matrix rooms
 
+        // iMessage bridge status can't be checked from browser -
+        // always show iMessage rooms since the desktop bridge manages them
+        if (bridgeType === "imessage") return true;
+
         // Check if this bridge type is connected
         const status =
           bridgeStatuses[bridgeType as keyof typeof bridgeStatuses];
