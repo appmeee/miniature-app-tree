@@ -1,7 +1,12 @@
 import { auth } from "@/auth";
 import { NextResponse } from "next/server";
+import { z } from "zod";
 
 export const dynamic = "force-dynamic";
+
+const simpleAutocompleteSchema = z.object({
+  text: z.string().min(3),
+});
 
 export async function POST(request: Request) {
   const session = await auth();
@@ -10,13 +15,12 @@ export async function POST(request: Request) {
   }
 
   const body = await request.json();
-  const text = body.text as string | undefined;
+  const parsed = simpleAutocompleteSchema.safeParse(body);
 
-  if (!text || text.trim().length < 3) {
+  if (!parsed.success) {
     return NextResponse.json({ completion: "" });
   }
 
   // TODO: Integrate with OpenAI for real ghost text completions
-  // For now, return empty to indicate no suggestion available
   return NextResponse.json({ completion: "" });
 }

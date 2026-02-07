@@ -1,7 +1,15 @@
 import { auth } from "@/auth";
 import { NextResponse } from "next/server";
+import { z } from "zod";
 
 export const dynamic = "force-dynamic";
+
+const completeAutocompleteSchema = z.object({
+  threadId: z.string(),
+  channel: z.string(),
+  recipientIds: z.array(z.string()).optional(),
+  worldState: z.unknown().optional(),
+});
 
 export async function POST(request: Request) {
   const session = await auth();
@@ -10,22 +18,16 @@ export async function POST(request: Request) {
   }
 
   const body = await request.json();
-  const { threadId, channel } = body as {
-    threadId?: string;
-    channel?: string;
-    recipientIds?: string[];
-    worldState?: unknown;
-  };
+  const parsed = completeAutocompleteSchema.safeParse(body);
 
-  if (!threadId || !channel) {
+  if (!parsed.success) {
     return NextResponse.json(
-      { error: "threadId and channel are required" },
+      { error: parsed.error.message },
       { status: 400 },
     );
   }
 
   // TODO: Integrate with OpenAI for real completion candidates
-  // Return "none" mode to indicate no suggestions available
   return NextResponse.json({
     result: {
       mode: { mode: "none" },
