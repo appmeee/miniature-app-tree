@@ -16,6 +16,7 @@ import { ContactsModal } from "@/components/header/contacts-modal";
 import { OmniSearch } from "@/components/search/omni-search";
 import { SettingsModal } from "@/components/settings/settings-modal";
 import { IntegrationsModal } from "@/components/integrations/integrations-modal";
+import { OnboardingGuide } from "@/components/onboarding/onboarding-guide";
 import { SnippetsPanel } from "@/components/snippets/snippets-panel";
 import { RecentOpens } from "@/components/inbox/recent-opens";
 import { AgentActivityFeed } from "@/components/agent/activity/agent-activity-feed";
@@ -185,6 +186,13 @@ export default function Home() {
   const [createEventOpen, setCreateEventOpen] = React.useState(false);
   const [calendarRefreshKey, setCalendarRefreshKey] = React.useState(0);
 
+  // Onboarding guide state (localStorage-backed)
+  const [hasSeenOnboarding, setHasSeenOnboarding] = React.useState(() => {
+    if (typeof window === "undefined") return true;
+    return localStorage.getItem("appmeee_onboarding_seen") === "true";
+  });
+  const [onboardingOpen, setOnboardingOpen] = React.useState(false);
+
   // Modal states for peek card "View all" actions
   const [calendarModalOpen, setCalendarModalOpen] = React.useState(false);
   const [contactsModalOpen, setContactsModalOpen] = React.useState(false);
@@ -319,6 +327,14 @@ export default function Home() {
   // Prevent hydration mismatch - only use theme after mount
   React.useEffect(() => setMounted(true), []);
   const isDark = mounted && resolvedTheme === "dark";
+
+  // Show onboarding guide on first visit (after brief delay for UI to render)
+  React.useEffect(() => {
+    if (!hasSeenOnboarding && mounted) {
+      const timer = setTimeout(() => setOnboardingOpen(true), 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [hasSeenOnboarding, mounted]);
 
   // Handler for opening settings from OmniSearch
   const handleOpenSettings = React.useCallback((tab?: string) => {
@@ -655,6 +671,7 @@ export default function Home() {
               onCreateEvent={handleCreateEvent}
               onOpenContacts={() => setContactsModalOpen(true)}
               onOpenSettings={handleOpenSettings}
+              onOpenHelp={() => setOnboardingOpen(true)}
               onNavigate={(path) => router.push(path)}
               locale={locale}
               // Email-specific props (only when Gmail channel and email selected)
@@ -730,6 +747,16 @@ export default function Home() {
                     ? "discord"
                     : undefined
               }
+            />
+
+            {/* Onboarding Guide */}
+            <OnboardingGuide
+              open={onboardingOpen}
+              onOpenChange={setOnboardingOpen}
+              onComplete={() => {
+                setHasSeenOnboarding(true);
+                localStorage.setItem("appmeee_onboarding_seen", "true");
+              }}
             />
 
             {/* Create Event Modal */}

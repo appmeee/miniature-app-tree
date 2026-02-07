@@ -26,7 +26,6 @@ import { StarLightHero } from "@/components/landing/hero-section";
 import { AnimatedInboxDemo } from "@/components/landing/animated-inbox-demo";
 import { StarLightTrust } from "@/components/landing/trust-section";
 import { ProblemSection } from "@/components/landing/problem-section";
-import { PositioningSection } from "@/components/landing/positioning-section";
 import { StarLightBento } from "@/components/landing/bento-grid";
 
 // Platforms for desktop landing page
@@ -171,7 +170,6 @@ function WebLandingPage() {
       <main>
         <StarLightHero />
         <ProblemSection />
-        <PositioningSection />
         <StarLightBento />
         {/* Animated Demo Section */}
         <section

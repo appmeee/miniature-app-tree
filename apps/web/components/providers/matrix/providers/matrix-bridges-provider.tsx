@@ -342,6 +342,11 @@ export function MatrixBridgesProvider({
           "linkedin",
         ];
         for (const bridgeType of bridgeTypes) {
+          // Skip iMessage - its status can only be verified from the desktop app.
+          // Browser has no way to check if the bridge is running, so we must
+          // never destroy rooms that the bridge may be actively managing.
+          if (bridgeType === "imessage") continue;
+
           // Use the returned statuses directly (not bridgeStatuses state which may not be updated yet)
           const status = loadedStatuses[bridgeType];
           if (!status?.connected) {

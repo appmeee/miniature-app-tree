@@ -78,6 +78,7 @@ interface OmniSearchProps {
   onOpenContacts?: () => void;
   onOpenSettings?: (tab?: string) => void;
   onNavigate?: (path: string) => void;
+  onOpenHelp?: () => void;
   locale?: string;
   // Email-specific props (only shown when email is selected)
   selectedEmail?: SelectedEmail;
@@ -198,6 +199,7 @@ export function OmniSearch({
   onOpenContacts,
   onOpenSettings,
   onNavigate,
+  onOpenHelp,
   locale = "en",
   // Email-specific props
   selectedEmail,
@@ -342,6 +344,18 @@ export function OmniSearch({
       });
     }
 
+    if (onOpenHelp) {
+      cmds.push({
+        id: "nav-help",
+        title: "Getting Started Guide",
+        description: "Learn how to connect your messaging platforms",
+        icon: CuteSparklesIcon,
+        action: () => onOpenHelp(),
+        category: "navigation",
+        keywords: ["help", "guide", "onboarding", "getting started", "how to", "connect", "setup"],
+      });
+    }
+
     return cmds;
   }, [
     onNavigate,
@@ -349,6 +363,7 @@ export function OmniSearch({
     onOpenCalendar,
     onCreateEvent,
     onOpenContacts,
+    onOpenHelp,
     locale,
     alt,
     t,
