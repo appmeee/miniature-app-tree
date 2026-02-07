@@ -782,10 +782,17 @@ export function ComposeEmailModal({
     const trimmedBody = body.trim();
     if (!selectedSignature) return trimmedBody;
 
-    const { body: messageBody } = extractBodyAndSignature(
+    const { body: messageBody, signatureFound } = extractBodyAndSignature(
       trimmedBody,
       selectedSignature.content,
     );
+
+    if (!signatureFound) {
+      // Signature was modified or can't be cleanly extracted.
+      // Body already contains it in some form — return as-is to avoid duplication.
+      return trimmedBody;
+    }
+
     return buildPlainTextWithSignature(messageBody, selectedSignature.content);
   }, [body, selectedSignature]);
 
@@ -793,10 +800,17 @@ export function ComposeEmailModal({
     if (!selectedSignature) return undefined;
 
     const trimmedBody = body.trim();
-    const { body: messageBody } = extractBodyAndSignature(
+    const { body: messageBody, signatureFound } = extractBodyAndSignature(
       trimmedBody,
       selectedSignature.content,
     );
+
+    if (!signatureFound) {
+      // Can't cleanly separate body from signature for HTML formatting.
+      // Skip HTML body — plain text part will be used by email client.
+      return undefined;
+    }
+
     return buildHtmlBody(messageBody, selectedSignature.content);
   }, [body, selectedSignature]);
 
