@@ -385,9 +385,23 @@ export function SnippetAutocomplete({
     [handleSnippetKeyDown, handleSelectSnippet, selectedIndex],
   );
 
+  // Merge refs so SnippetAutocomplete's internal ref and the parent's ref both work
+  const mergedRef = useCallback(
+    (node: HTMLTextAreaElement | HTMLInputElement | null) => {
+      (inputRef as React.MutableRefObject<typeof node>).current = node;
+      const childRef = children.props.ref;
+      if (typeof childRef === "function") {
+        childRef(node);
+      } else if (childRef && typeof childRef === "object") {
+        (childRef as React.MutableRefObject<typeof node>).current = node;
+      }
+    },
+    [children.props.ref],
+  );
+
   // Clone the child element with enhanced props
   const enhancedChild = React.cloneElement(children, {
-    ref: inputRef,
+    ref: mergedRef,
     onChange: (
       e: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>,
     ) => {

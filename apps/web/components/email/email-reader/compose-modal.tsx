@@ -1074,7 +1074,7 @@ export function ComposeEmailModal({
               {/* Header */}
               <div className="px-6 py-4 border-b border-gray-200 dark:border-white/5 flex items-center justify-between">
                 <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-                  {replyContext?.mode === "reply" ? "Reply" : replyContext?.mode === "reply-all" ? "Reply All" : replyContext?.mode === "forward" ? "Forward" : t("email.compose.newMessage")}
+                  {replyContext?.mode === "reply" ? t("email.reader.reply") : replyContext?.mode === "reply-all" ? t("email.reader.replyAll") : replyContext?.mode === "forward" ? t("email.reader.forward") : t("email.compose.newMessage")}
                 </h2>
                 <button
                   onClick={onClose}
