@@ -922,7 +922,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         // Save to server for cross-platform access
         const matrixUserId = client.getUserId();
         if (matrixUserId && recoveryKey.encodedPrivateKey) {
-          saveRecoveryKeyToServer(
+          await saveRecoveryKeyToServer(
             recoveryKey.encodedPrivateKey,
             passphrase,
             matrixUserId,
