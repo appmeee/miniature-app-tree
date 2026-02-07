@@ -455,7 +455,32 @@ export function useSecretStorageSetup(
           "[Matrix Crypto] Checking secret storage and key backup status...",
         );
 
-        const hasSecretStorage = await client.secretStorage.hasKey();
+        let hasSecretStorage = await client.secretStorage.hasKey();
+
+        // Before sync, the local account data cache is empty so hasKey() returns
+        // false even when secret storage exists on the server. Check directly via
+        // the Matrix REST API as a fallback.
+        if (!hasSecretStorage) {
+          try {
+            const baseUrl = client.getHomeserverUrl();
+            const accessToken = client.getAccessToken();
+            if (baseUrl && accessToken) {
+              const resp = await fetch(
+                `${baseUrl}/_matrix/client/v3/user/${encodeURIComponent(matrixUserId)}/account_data/m.secret_storage.default_key`,
+                { headers: { Authorization: `Bearer ${accessToken}` } },
+              );
+              if (resp.ok) {
+                hasSecretStorage = true;
+                console.log(
+                  "[Matrix Crypto] Secret storage found via direct API check (pre-sync)",
+                );
+              }
+            }
+          } catch {
+            // Non-fatal — proceed with hasSecretStorage = false
+          }
+        }
+
         // getCachedRecoveryKey() decrypts the stored key
         const cachedRecoveryKey = await getCachedRecoveryKey(matrixUserId);
 
