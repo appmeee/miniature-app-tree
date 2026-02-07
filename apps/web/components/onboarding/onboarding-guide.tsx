@@ -239,8 +239,8 @@ export function OnboardingGuide({ open, onOpenChange, onComplete }: OnboardingGu
                   <div>
                     <p className="text-sm font-medium">Need this guide again?</p>
                     <p className="text-xs text-muted-foreground">
-                      Press <kbd className="px-1.5 py-0.5 rounded bg-muted text-[10px] font-mono border">{cmd}K</kbd> and
-                      search <strong>&quot;help&quot;</strong> to reopen it anytime.
+                      Press <kbd className="px-1.5 py-0.5 rounded bg-muted text-[10px] font-mono border">{cmd}K</kbd> then
+                      type <kbd className="px-1.5 py-0.5 rounded bg-muted text-[10px] font-mono border">&gt;help</kbd> to reopen it anytime.
                     </p>
                   </div>
                 </div>
