@@ -25,6 +25,8 @@ import {
   GoogleMessagesIcon,
   GoogleVoiceIcon,
   LinkedInIcon,
+  SignalIcon,
+  TelegramIcon,
 } from "@/components/icons/channel-icons";
 import {
   PriorityPulseIcon,
@@ -111,6 +113,14 @@ const channels: ChannelConfig[] = [
     description: "WhatsApp integration",
   },
   {
+    id: "signal",
+    name: "Signal",
+    icon: SignalIcon,
+    count: 0,
+    bridgeType: "signal",
+    description: "Signal private messaging",
+  },
+  {
     id: "imessage",
     name: "iMessage",
     icon: IMessageIcon,
@@ -141,6 +151,14 @@ const channels: ChannelConfig[] = [
     count: 0,
     bridgeType: "linkedin",
     description: "LinkedIn messages",
+  },
+  {
+    id: "telegram",
+    name: "Telegram",
+    icon: TelegramIcon,
+    count: 0,
+    bridgeType: "telegram",
+    description: "Telegram messaging",
   },
 ];
 

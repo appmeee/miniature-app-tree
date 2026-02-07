@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -17,9 +17,12 @@ import {
   SlackIcon,
   DiscordIcon,
   WhatsAppIcon,
+  SignalIcon,
   IMessageIcon,
   GoogleMessagesIcon,
+  GoogleVoiceIcon,
   LinkedInIcon,
+  TelegramIcon,
   AppMeeeIcon,
 } from "@/components/icons/channel-icons";
 import {
@@ -49,6 +52,9 @@ const cloudChannels: ChannelInfo[] = [
   { name: "Discord", icon: DiscordIcon, method: "Sign in with Discord", color: "text-indigo-500" },
   { name: "Slack", icon: SlackIcon, method: "Sign in with Slack", color: "text-purple-500" },
   { name: "WhatsApp", icon: WhatsAppIcon, method: "Scan QR code", color: "text-green-500" },
+  { name: "Signal", icon: SignalIcon, method: "Scan QR code", color: "text-blue-500" },
+  { name: "Telegram", icon: TelegramIcon, method: "Scan QR code", color: "text-sky-500" },
+  { name: "Google Voice", icon: GoogleVoiceIcon, method: "Google OAuth", color: "text-green-600" },
   { name: "LinkedIn", icon: LinkedInIcon, method: "Sign in", color: "text-blue-600" },
 ];
 
@@ -80,6 +86,36 @@ export function OnboardingGuide({ open, onOpenChange, onComplete }: OnboardingGu
     onOpenChange(false);
     setStep(0);
   }, [onComplete, onOpenChange]);
+
+  // Keyboard navigation
+  useEffect(() => {
+    if (!open) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Don't intercept if user is in an input
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+
+      switch (e.key) {
+        case "Enter":
+        case "ArrowRight":
+          e.preventDefault();
+          handleNext();
+          break;
+        case "Backspace":
+        case "ArrowLeft":
+          e.preventDefault();
+          handleBack();
+          break;
+        case "Escape":
+          e.preventDefault();
+          handleClose();
+          break;
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open, handleNext, handleBack, handleClose]);
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) handleClose(); }}>
@@ -212,7 +248,7 @@ export function OnboardingGuide({ open, onOpenChange, onComplete }: OnboardingGu
                   Work faster with keyboard shortcuts and AI features.
                 </DialogDescription>
               </DialogHeader>
-              <div className="space-y-3 mt-2">
+              <div className="space-y-2.5 mt-2">
                 <div className="flex items-start gap-3 p-3 rounded-lg border border-border/50 bg-muted/30">
                   <CuteCommandIcon className="h-5 w-5 shrink-0 text-teal-500 mt-0.5" />
                   <div>
@@ -234,6 +270,29 @@ export function OnboardingGuide({ open, onOpenChange, onComplete }: OnboardingGu
                     </p>
                   </div>
                 </div>
+
+                {/* Essential keyboard shortcuts */}
+                <div className="rounded-lg border border-border/50 bg-muted/30 p-3">
+                  <p className="text-sm font-medium mb-2">Essential Shortcuts</p>
+                  <div className="grid grid-cols-2 gap-x-6 gap-y-1.5">
+                    {[
+                      { keys: `${cmd}K`, label: "Search / Commands" },
+                      { keys: "C", label: "Compose new" },
+                      { keys: "J / K", label: "Next / Previous" },
+                      { keys: "R", label: "Reply" },
+                      { keys: "E", label: "Archive" },
+                      { keys: `${cmd}Enter`, label: "Send" },
+                      { keys: `${cmd}L`, label: "All shortcuts" },
+                      { keys: `${cmd},`, label: "Settings" },
+                    ].map((s) => (
+                      <div key={s.keys} className="flex items-center justify-between gap-2">
+                        <span className="text-xs text-muted-foreground truncate">{s.label}</span>
+                        <kbd className="px-1.5 py-0.5 rounded bg-muted text-[10px] font-mono border shrink-0">{s.keys}</kbd>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
                 <div className="flex items-start gap-3 p-3 rounded-lg border border-border/50 bg-muted/30">
                   <span className="text-base mt-0.5 shrink-0 w-5 text-center">?</span>
                   <div>
