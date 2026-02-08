@@ -51,6 +51,8 @@ import {
   type CachedLabel,
 } from "@/hooks/use-gmail-threads";
 import { useEmailActions } from "@/hooks/use-email-actions";
+import { useGmailData } from "@/hooks/use-gmail-data";
+import { useEmailStore } from "@/stores/email-store";
 import { useAICommands } from "@/hooks/use-ai-commands";
 import {
   DiscordFilterPanel,
@@ -239,12 +241,16 @@ export default function Home() {
     batchReject,
   } = usePendingActions();
 
-  // Get real message stats from inbox store
+  // Get messaging stats from inbox store (messaging channels only)
   const inboxMessages = useInboxStore((state) => state.messages);
 
-  // Transform Gmail messages into EmailThread format with thread caching for full conversations
+  // Gmail data pipeline (separate from messaging inbox)
+  useGmailData();
+  const gmailMessages = useEmailStore((s) => s.gmail.messages);
+
+  // Transform Gmail messages into EmailThread format with thread caching
   const gmailEmailThreads = useGmailThreads({
-    inboxMessages,
+    messages: gmailMessages,
     threadMessagesCache,
     labelsCache,
   });

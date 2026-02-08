@@ -752,7 +752,6 @@ export const Inbox = React.memo(function Inbox({
         let platform:
           | "discord"
           | "slack"
-          | "gmail"
           | "imessage"
           | "whatsapp"
           | "signal"
@@ -767,11 +766,11 @@ export const Inbox = React.memo(function Inbox({
           else if (bridgeLower === "whatsapp") platform = "whatsapp";
           else if (bridgeLower === "signal") platform = "signal";
           else if (bridgeLower === "imessage") platform = "imessage";
-          else if (bridgeLower === "gmail") platform = "gmail";
           else if (bridgeLower === "linkedin") platform = "linkedin";
           else if (bridgeLower === "googlemessages")
             platform = "googlemessages";
           else if (bridgeLower === "googlevoice") platform = "googlevoice";
+          // gmail/outlook handled by email store, not inbox
         }
 
         const messageId = `matrix:${room.roomId}`;
