@@ -455,20 +455,41 @@ export const Inbox = React.memo(function Inbox({
     try {
       setLoading(true);
 
-      const response = await perf.timeAsync(
+      // Auto-paginate through all DB conversations
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const conversations: any[] = [];
+      let cursor: string | null = null;
+      let pageCount = 0;
+
+      const firstResponse = await perf.timeAsync(
         "fetch /api/conversations",
         "fetch",
-        () => fetch("/api/conversations"),
+        () => fetch("/api/conversations?limit=100"),
       );
 
-      if (!response.ok) {
+      if (!firstResponse.ok) {
         throw new Error("Failed to fetch conversations");
       }
 
-      const endParse = perf.startTiming("parse response JSON", "compute");
-      const data = await response.json();
-      const conversations = data.conversations || [];
-      endParse();
+      const firstData = await firstResponse.json();
+      conversations.push(...(firstData.conversations || []));
+      cursor = firstData.pagination?.hasMore
+        ? firstData.pagination.nextCursor
+        : null;
+      pageCount++;
+
+      while (cursor) {
+        const res = await fetch(
+          `/api/conversations?limit=100&cursor=${encodeURIComponent(cursor)}`,
+        );
+        if (!res.ok) break;
+        const data = await res.json();
+        conversations.push(...(data.conversations || []));
+        cursor = data.pagination?.hasMore
+          ? data.pagination.nextCursor
+          : null;
+        pageCount++;
+      }
 
       const endTransform = perf.startTiming(
         "transform conversations",
@@ -816,7 +837,6 @@ export const Inbox = React.memo(function Inbox({
         let platform:
           | "discord"
           | "slack"
-          | "gmail"
           | "imessage"
           | "whatsapp"
           | "signal"
@@ -831,11 +851,11 @@ export const Inbox = React.memo(function Inbox({
           else if (bridgeLower === "whatsapp") platform = "whatsapp";
           else if (bridgeLower === "signal") platform = "signal";
           else if (bridgeLower === "imessage") platform = "imessage";
-          else if (bridgeLower === "gmail") platform = "gmail";
           else if (bridgeLower === "linkedin") platform = "linkedin";
           else if (bridgeLower === "googlemessages")
             platform = "googlemessages";
           else if (bridgeLower === "googlevoice") platform = "googlevoice";
+          // gmail/outlook handled by email store, not inbox
         }
 
         const messageId = `matrix:${room.roomId}`;
@@ -1011,6 +1031,10 @@ export const Inbox = React.memo(function Inbox({
         // Filter out rooms from disconnected bridges
         const bridgeType = msg.metadata?.bridgeType?.toLowerCase();
         if (!bridgeType || bridgeType === "matrix") return true; // Keep pure Matrix rooms
+
+        // iMessage bridge status can't be checked from browser -
+        // always show iMessage rooms since the desktop bridge manages them
+        if (bridgeType === "imessage") return true;
 
         // Check if this bridge type is connected
         const status =

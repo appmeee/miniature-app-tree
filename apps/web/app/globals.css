@@ -596,23 +596,3 @@ nav.sidebar,
   transition: opacity 0.2s ease-out;
 }
 
-/* Focus mode visual indicator - subtle border glow */
-[data-focus-mode="true"] {
-  position: relative;
-}
-
-[data-focus-mode="true"]::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 9998;
-  border: 2px solid transparent;
-  border-image: linear-gradient(
-    135deg,
-    rgba(20, 184, 166, 0.2) 0%,
-    transparent 50%,
-    rgba(20, 184, 166, 0.2) 100%
-  ) 1;
-  opacity: 0.5;
-}

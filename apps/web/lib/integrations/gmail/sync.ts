@@ -3,6 +3,12 @@ import { prisma } from "@/lib/db/prisma";
 import { MessageDirection, ChannelType } from "@prisma/client";
 import { auditLogger } from "@/lib/monitoring/audit-logger";
 import {
+  encryptField,
+  encryptJsonField,
+  decryptField,
+  decryptJsonField,
+} from "./gmail-encryption";
+import {
   classifyEmail,
   isConfidentClassification,
   type EmailCategory,
@@ -215,7 +221,7 @@ export class GmailSyncService {
           userId: this.userId,
           channelId: channel.id,
           externalId: gmailMessage.threadId,
-          title: gmailMessage.subject,
+          title: encryptField(gmailMessage.subject),
           lastMessageAt: gmailMessage.date,
         },
       });
@@ -235,6 +241,8 @@ export class GmailSyncService {
 
     // Create message and update conversation in a single transaction
     // (we know message doesn't exist - already filtered in sync)
+    // NOTE: Email body/HTML is NOT stored — only metadata. Content is fetched
+    // live from Gmail API when the user opens a thread.
     await prisma.$transaction([
       prisma.message.create({
         data: {
@@ -242,20 +250,19 @@ export class GmailSyncService {
           channelId: channel.id,
           conversationId: conversation.id,
           externalId: gmailMessage.id,
-          from: gmailMessage.from,
-          content: gmailMessage.body,
-          htmlContent: gmailMessage.body,
-          attachments: gmailMessage.attachments,
+          from: encryptField(gmailMessage.from),
+          content: "",
+          attachments: encryptJsonField(gmailMessage.attachments) as unknown as undefined,
           direction,
-          isRead: isOutbound ? true : gmailIsRead, // Sent messages are always "read"
+          isRead: isOutbound ? true : gmailIsRead,
           platformIsRead: gmailIsRead,
           sentAt: gmailMessage.date,
-          metadata: {
+          metadata: encryptJsonField({
             to: gmailMessage.to,
             cc: gmailMessage.cc,
             subject: gmailMessage.subject,
             labels: gmailMessage.labels,
-          },
+          }) as unknown as undefined,
         },
       }),
       prisma.conversation.update({
@@ -580,33 +587,38 @@ export class GmailSyncService {
       throw new Error("Original message not found");
     }
 
-    const metadata = originalMessage.metadata as any;
-    const subject = metadata.subject || "No Subject";
-    const to = metadata.to || originalMessage.from;
+    // Decrypt original message fields (may be encrypted or plaintext)
+    const decryptedFrom = await decryptField(originalMessage.from);
+    const metadata = await decryptJsonField<{
+      subject?: string;
+      to?: string;
+    }>(originalMessage.metadata);
+    const subject = metadata?.subject || "No Subject";
+    const to = metadata?.to || decryptedFrom;
 
     // Send reply via Gmail
     const sentMessageId = await this.client.sendMessage(
-      originalMessage.from,
+      decryptedFrom,
       `Re: ${subject}`,
       replyContent,
     );
 
-    // Save sent message to database
+    // Save sent message to database (encrypt fields)
     await prisma.message.create({
       data: {
         userId: this.userId,
         channelId: originalMessage.channelId,
         conversationId: originalMessage.conversationId,
         externalId: sentMessageId,
-        from: to,
+        from: encryptField(typeof to === "string" ? to : decryptedFrom),
         content: replyContent,
         direction: MessageDirection.OUTBOUND,
         isRead: true,
         sentAt: new Date(),
-        metadata: {
+        metadata: encryptJsonField({
           inReplyTo: messageId,
           subject: `Re: ${subject}`,
-        },
+        }) as unknown as undefined,
       },
     });
   }

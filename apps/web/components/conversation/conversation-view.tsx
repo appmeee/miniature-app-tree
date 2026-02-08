@@ -162,6 +162,7 @@ interface ConversationViewProps {
   smartReplies?: SmartReply[];
   smartRepliesLoading?: boolean;
   onSmartReplyUsed?: () => void;
+  headerActions?: React.ReactNode;
 }
 
 const INITIAL_MESSAGE_LIMIT = 25; // Show last 25 messages initially
@@ -172,6 +173,7 @@ export function ConversationView({
   smartReplies = [],
   smartRepliesLoading = false,
   onSmartReplyUsed,
+  headerActions,
 }: ConversationViewProps) {
   // DEBUG: Log received conversationId
   console.log("[ConversationView] Render with conversationId:", conversationId);
@@ -2152,6 +2154,8 @@ export function ConversationView({
               className="h-8 w-8 text-muted-foreground hover:text-primary"
             />
           )}
+
+          {headerActions}
 
           <Button
             variant="ghost"

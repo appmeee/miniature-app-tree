@@ -14,7 +14,6 @@ export type UnifiedMessage = {
   platform:
     | "discord"
     | "slack"
-    | "gmail"
     | "imessage"
     | "whatsapp"
     | "signal"

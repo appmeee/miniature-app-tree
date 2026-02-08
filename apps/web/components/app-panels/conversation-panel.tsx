@@ -46,6 +46,30 @@ export function ConversationPanel({
     return null;
   }
 
+  const fullscreenToggle = !isMobile ? (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() =>
+            onSetConversationMaximized(!conversationMaximized)
+          }
+          className="h-8 w-8 text-muted-foreground hover:text-primary"
+        >
+          {conversationMaximized ? (
+            <CuteMinimize2Icon className="h-4 w-4" />
+          ) : (
+            <CuteMaximize2Icon className="h-4 w-4" />
+          )}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>
+        {conversationMaximized ? "Exit Full Screen" : "Full Screen"}
+      </TooltipContent>
+    </Tooltip>
+  ) : null;
+
   return (
     <motion.div
       layout="position"
@@ -65,39 +89,13 @@ export function ConversationPanel({
         </div>
       )}
 
-      {/* Desktop: Fullscreen toggle */}
-      {!isMobile && (
-        <div className="absolute top-4 right-4 z-10">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() =>
-                  onSetConversationMaximized(!conversationMaximized)
-                }
-                className="bg-gray-900/50 backdrop-blur-sm"
-              >
-                {conversationMaximized ? (
-                  <CuteMinimize2Icon className="h-4 w-4" />
-                ) : (
-                  <CuteMaximize2Icon className="h-4 w-4" />
-                )}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>
-              {conversationMaximized ? "Exit Full Screen" : "Full Screen"}
-            </TooltipContent>
-          </Tooltip>
-        </div>
-      )}
-
       <ConversationView
         className="h-full"
         conversationId={selectedConversation}
         smartReplies={smartReplies}
         smartRepliesLoading={smartRepliesLoading}
         onSmartReplyUsed={onSmartReplyUsed}
+        headerActions={fullscreenToggle}
       />
     </motion.div>
   );

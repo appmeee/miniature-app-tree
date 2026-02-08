@@ -1,11 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db/prisma";
+import { ChannelType } from "@prisma/client";
 import {
   createTracker,
   getPerformanceHeaders,
   saveTrackerMetrics,
 } from "@/lib/performance/tracker";
+import {
+  decryptField,
+  decryptJsonField,
+} from "@/lib/integrations/gmail/gmail-encryption";
 
 // Get all conversations for inbox view
 export async function GET(request: NextRequest) {
@@ -22,12 +27,16 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const includeMuted = searchParams.get("includeMuted") === "true";
 
+    // Optional channel type filter (e.g., ?channelType=GMAIL)
+    const channelTypeParam = searchParams.get("channelType");
+    const channelType =
+      channelTypeParam && channelTypeParam in ChannelType
+        ? (channelTypeParam as ChannelType)
+        : null;
+
     // Pagination parameters with validation
     const parsedLimit = parseInt(searchParams.get("limit") || "50", 10);
-    const limit = Math.min(
-      Math.max(Number.isFinite(parsedLimit) ? parsedLimit : 50, 1),
-      100,
-    ); // Min 1, Max 100
+    const limit = Math.max(Number.isFinite(parsedLimit) ? parsedLimit : 50, 1);
 
     const cursor = searchParams.get("cursor"); // lastMessageAt cursor for pagination
 
@@ -55,6 +64,7 @@ export async function GET(request: NextRequest) {
             userId: session.user.id,
             channel: {
               isActive: true,
+              ...(channelType ? { type: channelType } : {}),
             },
             // Cursor-based pagination: get conversations older than cursor
             ...(cursorDate ? { lastMessageAt: { lt: cursorDate } } : {}),
@@ -125,78 +135,91 @@ export async function GET(request: NextRequest) {
 
     // Time formatting
     const endFormat = perf.start("format.conversations", "api");
-    const formattedConversations = paginatedConversations.map(
-      (conv: (typeof paginatedConversations)[number]) => {
-        const metadata = conv.metadata as {
-          bridgeType?: string;
-          matrixRoomId?: string;
-          to?: string | string[];
-          cc?: string | string[];
-        } | null;
-        const bridgeType = metadata?.bridgeType?.toLowerCase();
-        const channel = bridgeType || conv.channel.type.toLowerCase();
 
-        // Ensure matrixRoomId is in metadata for message sending
-        // Use externalId as fallback for older conversations
-        const enrichedMetadata = {
-          ...metadata,
-          matrixRoomId:
-            metadata?.matrixRoomId ||
-            (conv.channel.type === "MATRIX" ? conv.externalId : undefined),
-        };
-
-        // Parse sender name and email from "Name <email@example.com>" format
-        const fromRaw = conv.messages[0]?.from || conv.title || "Unknown";
-        const parseEmailHeader = (
-          header: string,
-        ): { name: string; email: string } => {
-          // Match "Name <email@domain>" format
-          const match = header.match(/^(.+?)\s*<([^>]+)>$/);
-          if (match) {
-            return {
-              name: match[1].trim().replace(/^["']|["']$/g, ""),
-              email: match[2].trim(),
-            };
-          }
-          // Check if it's just an email address
-          if (header.includes("@")) {
-            return { name: header.split("@")[0], email: header };
-          }
-          return { name: header, email: "" };
-        };
-        const { name: fromName, email: fromEmail } = parseEmailHeader(fromRaw);
-
-        // Calculate mute status
-        const isMuted = conv.mutedUntil && conv.mutedUntil > now;
-        const isMutedPermanent =
-          conv.mutedUntil &&
-          (conv.mutedUntil.getFullYear() >= 9999 ||
-            conv.mutedUntil > new Date("2099-12-31"));
-
+    const parseEmailHeader = (
+      header: string,
+    ): { name: string; email: string } => {
+      const match = header.match(/^(.+?)\s*<([^>]+)>$/);
+      if (match) {
         return {
-          id: conv.id,
-          channel,
-          channelName: conv.channel.name,
-          from: fromName, // For backwards compatibility
-          email: fromEmail, // Sender email address
-          subject: conv.title,
-          preview: conv.messages[0]?.content || "No messages yet",
-          // htmlContent excluded to reduce bandwidth - fetch on demand via /api/messages
-          timestamp: conv.messages[0]?.sentAt || conv.createdAt,
-          unread: conv._count.messages > 0,
-          unreadCount: conv._count.messages,
-          isStarred: conv.isStarred,
-          isArchived: conv.isArchived,
-          // Mute status
-          isMuted: !!isMuted,
-          mutedUntil: isMutedPermanent ? null : conv.mutedUntil,
-          mutedType: conv.mutedType,
-          isMutedPermanent: !!isMutedPermanent,
-          aiCategory: conv.messages[0]?.aiCategory || null,
-          metadata: enrichedMetadata,
-          externalId: conv.externalId, // Include for direct access
+          name: match[1].trim().replace(/^["']|["']$/g, ""),
+          email: match[2].trim(),
         };
-      },
+      }
+      if (header.includes("@")) {
+        return { name: header.split("@")[0], email: header };
+      }
+      return { name: header, email: "" };
+    };
+
+    const formattedConversations = await Promise.all(
+      paginatedConversations.map(
+        async (conv: (typeof paginatedConversations)[number]) => {
+          const isGmail = conv.channel.type === "GMAIL";
+
+          // Decrypt Gmail fields; non-Gmail passes through unchanged
+          const title = isGmail
+            ? await decryptField(conv.title)
+            : conv.title;
+          const msgFrom = conv.messages[0]?.from
+            ? isGmail
+              ? await decryptField(conv.messages[0].from)
+              : conv.messages[0].from
+            : null;
+
+          type ConvMetadata = {
+            bridgeType?: string;
+            matrixRoomId?: string;
+            to?: string | string[];
+            cc?: string | string[];
+          };
+          const metadata: ConvMetadata | null = isGmail
+            ? await decryptJsonField<ConvMetadata>(conv.metadata)
+            : (conv.metadata as ConvMetadata | null);
+
+          const bridgeType = metadata?.bridgeType?.toLowerCase();
+          const channel = bridgeType || conv.channel.type.toLowerCase();
+
+          const enrichedMetadata = {
+            ...metadata,
+            matrixRoomId:
+              metadata?.matrixRoomId ||
+              (conv.channel.type === "MATRIX" ? conv.externalId : undefined),
+          };
+
+          const fromRaw = msgFrom || title || "Unknown";
+          const { name: fromName, email: fromEmail } =
+            parseEmailHeader(fromRaw);
+
+          const isMuted = conv.mutedUntil && conv.mutedUntil > now;
+          const isMutedPermanent =
+            conv.mutedUntil &&
+            (conv.mutedUntil.getFullYear() >= 9999 ||
+              conv.mutedUntil > new Date("2099-12-31"));
+
+          return {
+            id: conv.id,
+            channel,
+            channelName: conv.channel.name,
+            from: fromName,
+            email: fromEmail,
+            subject: title,
+            preview: conv.messages[0]?.content || "No messages yet",
+            timestamp: conv.messages[0]?.sentAt || conv.createdAt,
+            unread: conv._count.messages > 0,
+            unreadCount: conv._count.messages,
+            isStarred: conv.isStarred,
+            isArchived: conv.isArchived,
+            isMuted: !!isMuted,
+            mutedUntil: isMutedPermanent ? null : conv.mutedUntil,
+            mutedType: conv.mutedType,
+            isMutedPermanent: !!isMutedPermanent,
+            aiCategory: conv.messages[0]?.aiCategory || null,
+            metadata: enrichedMetadata,
+            externalId: conv.externalId,
+          };
+        },
+      ),
     );
     endFormat();
 

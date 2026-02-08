@@ -16,6 +16,7 @@ import { ContactsModal } from "@/components/header/contacts-modal";
 import { OmniSearch } from "@/components/search/omni-search";
 import { SettingsModal } from "@/components/settings/settings-modal";
 import { IntegrationsModal } from "@/components/integrations/integrations-modal";
+import { OnboardingGuide } from "@/components/onboarding/onboarding-guide";
 import { SnippetsPanel } from "@/components/snippets/snippets-panel";
 import { RecentOpens } from "@/components/inbox/recent-opens";
 import { AgentActivityFeed } from "@/components/agent/activity/agent-activity-feed";
@@ -50,6 +51,8 @@ import {
   type CachedLabel,
 } from "@/hooks/use-gmail-threads";
 import { useEmailActions } from "@/hooks/use-email-actions";
+import { useGmailData } from "@/hooks/use-gmail-data";
+import { useEmailStore } from "@/stores/email-store";
 import { useAICommands } from "@/hooks/use-ai-commands";
 import {
   DiscordFilterPanel,
@@ -185,6 +188,13 @@ export default function Home() {
   const [createEventOpen, setCreateEventOpen] = React.useState(false);
   const [calendarRefreshKey, setCalendarRefreshKey] = React.useState(0);
 
+  // Onboarding guide state (localStorage-backed)
+  const [hasSeenOnboarding, setHasSeenOnboarding] = React.useState(() => {
+    if (typeof window === "undefined") return true;
+    return localStorage.getItem("appmeee_onboarding_seen") === "true";
+  });
+  const [onboardingOpen, setOnboardingOpen] = React.useState(false);
+
   // Modal states for peek card "View all" actions
   const [calendarModalOpen, setCalendarModalOpen] = React.useState(false);
   const [contactsModalOpen, setContactsModalOpen] = React.useState(false);
@@ -231,12 +241,16 @@ export default function Home() {
     batchReject,
   } = usePendingActions();
 
-  // Get real message stats from inbox store
+  // Get messaging stats from inbox store (messaging channels only)
   const inboxMessages = useInboxStore((state) => state.messages);
 
-  // Transform Gmail messages into EmailThread format with thread caching for full conversations
+  // Gmail data pipeline (separate from messaging inbox)
+  useGmailData();
+  const gmailMessages = useEmailStore((s) => s.gmail.messages);
+
+  // Transform Gmail messages into EmailThread format with thread caching
   const gmailEmailThreads = useGmailThreads({
-    inboxMessages,
+    messages: gmailMessages,
     threadMessagesCache,
     labelsCache,
   });
@@ -249,17 +263,21 @@ export default function Home() {
         t.conversationId === selectedConversation ||
         t.id === selectedConversation,
     );
-    if (!thread?.conversationId) return;
+    if (!thread) return;
+    const cacheKey = thread.threadId || thread.conversationId || thread.id;
 
-    // Fetch thread messages if not cached
-    if (!threadMessagesCache[thread.conversationId]) {
-      fetch(`/api/conversations/${thread.conversationId}/messages`)
+    // Fetch thread messages live from Gmail API (not stored in DB)
+    if (!threadMessagesCache[cacheKey]) {
+      const threadId = thread.threadId || thread.conversationId || thread.id;
+      fetch(
+        `/api/integrations/gmail/threads/${encodeURIComponent(threadId)}/messages`,
+      )
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
           if (data?.messages?.length > 0) {
             setThreadMessagesCache((prev) => ({
               ...prev,
-              [thread.conversationId!]: data.messages.map((m: any) => ({
+              [cacheKey]: data.messages.map((m: any) => ({
                 id: m.id,
                 from: {
                   name: m.from.name,
@@ -279,15 +297,15 @@ export default function Home() {
         .catch((err) => console.error("Error fetching thread:", err));
     }
 
-    // Fetch labels if not cached
-    if (!labelsCache[thread.conversationId]) {
+    // Fetch labels if not cached (labels are stored in DB keyed by conversationId)
+    if (!labelsCache[cacheKey] && thread.conversationId) {
       fetch(`/api/conversations/${thread.conversationId}/labels`)
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
           if (data?.labels) {
             setLabelsCache((prev) => ({
               ...prev,
-              [thread.conversationId!]: data.labels.map((l: any) => ({
+              [cacheKey]: data.labels.map((l: any) => ({
                 id: l.id,
                 name: l.name,
                 color: l.color,
@@ -319,6 +337,14 @@ export default function Home() {
   // Prevent hydration mismatch - only use theme after mount
   React.useEffect(() => setMounted(true), []);
   const isDark = mounted && resolvedTheme === "dark";
+
+  // Show onboarding guide on first visit (after brief delay for UI to render)
+  React.useEffect(() => {
+    if (!hasSeenOnboarding && mounted) {
+      const timer = setTimeout(() => setOnboardingOpen(true), 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [hasSeenOnboarding, mounted]);
 
   // Handler for opening settings from OmniSearch
   const handleOpenSettings = React.useCallback((tab?: string) => {
@@ -655,6 +681,7 @@ export default function Home() {
               onCreateEvent={handleCreateEvent}
               onOpenContacts={() => setContactsModalOpen(true)}
               onOpenSettings={handleOpenSettings}
+              onOpenHelp={() => setOnboardingOpen(true)}
               onNavigate={(path) => router.push(path)}
               locale={locale}
               // Email-specific props (only when Gmail channel and email selected)
@@ -730,6 +757,16 @@ export default function Home() {
                     ? "discord"
                     : undefined
               }
+            />
+
+            {/* Onboarding Guide */}
+            <OnboardingGuide
+              open={onboardingOpen}
+              onOpenChange={setOnboardingOpen}
+              onComplete={() => {
+                setHasSeenOnboarding(true);
+                localStorage.setItem("appmeee_onboarding_seen", "true");
+              }}
             />
 
             {/* Create Event Modal */}

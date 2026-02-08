@@ -21,8 +21,7 @@ export type SettingsTab =
   | "security"
   | "passkeys"
   | "automation"
-  | "agent"
-  | "shortcuts";
+  | "agent";
 
 export interface ChannelConfig {
   id: string;
@@ -39,6 +38,7 @@ export interface ChannelConfig {
     | "googlemessages"
     | "googlevoice"
     | "linkedin"
+    | "telegram"
     | null;
   description: string;
 }

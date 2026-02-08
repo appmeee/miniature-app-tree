@@ -146,7 +146,7 @@ function createMockMessage(
   return {
     id: "msg-1",
     conversationId: "conv-1",
-    platform: "gmail",
+    platform: "slack",
     from: {
       name: "John Doe",
       email: "john@example.com",

@@ -27,6 +27,7 @@ import {
   SlackBridgeContext,
   SignalBridgeContext,
   IMessageBridgeContext,
+  TelegramBridgeContext,
 } from "../hooks/bridges";
 import {
   WHATSAPP_BRIDGE_CAPABILITIES,
@@ -37,6 +38,7 @@ import {
   LINKEDIN_BRIDGE_CAPABILITIES,
   GOOGLEMESSAGES_BRIDGE_CAPABILITIES,
   GOOGLEVOICE_BRIDGE_CAPABILITIES,
+  TELEGRAM_BRIDGE_CAPABILITIES,
 } from "@/lib/integrations/types";
 import { createDebugLogger } from "@/lib/debug";
 
@@ -52,6 +54,7 @@ const BRIDGE_CAPABILITIES: Record<BridgeType, BridgeCapabilities> = {
   googlemessages: GOOGLEMESSAGES_BRIDGE_CAPABILITIES,
   googlevoice: GOOGLEVOICE_BRIDGE_CAPABILITIES,
   linkedin: LINKEDIN_BRIDGE_CAPABILITIES,
+  telegram: TELEGRAM_BRIDGE_CAPABILITIES,
 };
 
 const log = createDebugLogger("MatrixBridges");
@@ -92,6 +95,7 @@ export function MatrixBridgesProvider({
     googlemessages: null,
     googlevoice: null,
     linkedin: null,
+    telegram: null,
   });
 
   // Track if we've already loaded statuses to prevent loops
@@ -194,6 +198,18 @@ export function MatrixBridgesProvider({
     reconnect,
   });
 
+  const telegramBridge = useBridgeBase({
+    bridge: "telegram",
+    client,
+    bridgeStatuses,
+    capabilities: BRIDGE_CAPABILITIES.telegram,
+    getOrCreateDMRoom,
+    ensureRoomCryptoRegistered,
+    loadSdk,
+    setBridgeStatuses,
+    reconnect,
+  });
+
   // Load stored bridge statuses from database
   // Returns the loaded statuses for immediate use (state update is async)
   const loadStoredBridgeStatuses = useCallback(async (): Promise<
@@ -208,6 +224,7 @@ export function MatrixBridgesProvider({
       googlemessages: null,
       googlevoice: null,
       linkedin: null,
+      telegram: null,
     };
 
     try {
@@ -245,6 +262,7 @@ export function MatrixBridgesProvider({
     googlemessages: googlemessagesBridge.refreshStatus,
     googlevoice: googlevoiceBridge.refreshStatus,
     linkedin: linkedinBridge.refreshStatus,
+    telegram: telegramBridge.refreshStatus,
   });
   bridgeRefreshRef.current = {
     whatsapp: whatsappBridge.refreshStatus,
@@ -255,6 +273,7 @@ export function MatrixBridgesProvider({
     googlemessages: googlemessagesBridge.refreshStatus,
     googlevoice: googlevoiceBridge.refreshStatus,
     linkedin: linkedinBridge.refreshStatus,
+    telegram: telegramBridge.refreshStatus,
   };
 
   // Clean up orphan rooms for bridges that are not connected
@@ -340,8 +359,14 @@ export function MatrixBridgesProvider({
           "googlemessages",
           "googlevoice",
           "linkedin",
+          "telegram",
         ];
         for (const bridgeType of bridgeTypes) {
+          // Skip iMessage - its status can only be verified from the desktop app.
+          // Browser has no way to check if the bridge is running, so we must
+          // never destroy rooms that the bridge may be actively managing.
+          if (bridgeType === "imessage") continue;
+
           // Use the returned statuses directly (not bridgeStatuses state which may not be updated yet)
           const status = loadedStatuses[bridgeType];
           if (!status?.connected) {
@@ -432,6 +457,8 @@ export function MatrixBridgesProvider({
           return googlevoiceBridge.sendCommand(command);
         case "linkedin":
           return linkedinBridge.sendCommand(command);
+        case "telegram":
+          return telegramBridge.sendCommand(command);
         default:
           throw new Error(`Unknown bridge type: ${bridge}`);
       }
@@ -445,6 +472,7 @@ export function MatrixBridgesProvider({
       googlemessagesBridge,
       googlevoiceBridge,
       linkedinBridge,
+      telegramBridge,
     ],
   );
 
@@ -467,6 +495,8 @@ export function MatrixBridgesProvider({
           return googlevoiceBridge.refreshStatus();
         case "linkedin":
           return linkedinBridge.refreshStatus();
+        case "telegram":
+          return telegramBridge.refreshStatus();
       }
     },
     [
@@ -478,6 +508,7 @@ export function MatrixBridgesProvider({
       googlemessagesBridge,
       googlevoiceBridge,
       linkedinBridge,
+      telegramBridge,
     ],
   );
 
@@ -500,6 +531,8 @@ export function MatrixBridgesProvider({
           return googlevoiceBridge.setConnected(connected, username);
         case "linkedin":
           return linkedinBridge.setConnected(connected, username);
+        case "telegram":
+          return telegramBridge.setConnected(connected, username);
       }
     },
     [
@@ -511,6 +544,7 @@ export function MatrixBridgesProvider({
       googlemessagesBridge,
       googlevoiceBridge,
       linkedinBridge,
+      telegramBridge,
     ],
   );
 
@@ -560,6 +594,8 @@ export function MatrixBridgesProvider({
           return googlevoiceBridge.disconnect();
         case "linkedin":
           return linkedinBridge.disconnect();
+        case "telegram":
+          return telegramBridge.disconnect();
         default:
           return false;
       }
@@ -573,6 +609,7 @@ export function MatrixBridgesProvider({
       googlemessagesBridge,
       googlevoiceBridge,
       linkedinBridge,
+      telegramBridge,
     ],
   );
 
@@ -595,6 +632,8 @@ export function MatrixBridgesProvider({
           return googlevoiceBridge.createDM();
         case "linkedin":
           return linkedinBridge.createDM();
+        case "telegram":
+          return telegramBridge.createDM();
         default:
           throw new Error(`Unknown bridge type: ${bridge}`);
       }
@@ -608,6 +647,7 @@ export function MatrixBridgesProvider({
       googlemessagesBridge,
       googlevoiceBridge,
       linkedinBridge,
+      telegramBridge,
     ],
   );
 
@@ -630,6 +670,8 @@ export function MatrixBridgesProvider({
           return googlevoiceBridge.recreateRoom();
         case "linkedin":
           return linkedinBridge.recreateRoom();
+        case "telegram":
+          return telegramBridge.recreateRoom();
         default:
           throw new Error(`Unknown bridge type: ${bridge}`);
       }
@@ -643,6 +685,7 @@ export function MatrixBridgesProvider({
       googlemessagesBridge,
       googlevoiceBridge,
       linkedinBridge,
+      telegramBridge,
     ],
   );
 
@@ -1116,7 +1159,9 @@ export function MatrixBridgesProvider({
           <SlackBridgeContext.Provider value={slackBridge}>
             <SignalBridgeContext.Provider value={signalBridge}>
               <IMessageBridgeContext.Provider value={imessageBridge}>
-                {children}
+                <TelegramBridgeContext.Provider value={telegramBridge}>
+                  {children}
+                </TelegramBridgeContext.Provider>
               </IMessageBridgeContext.Provider>
             </SignalBridgeContext.Provider>
           </SlackBridgeContext.Provider>

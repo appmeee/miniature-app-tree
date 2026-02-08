@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db/prisma";
 import type { Prisma } from "@prisma/client";
+import { decryptField } from "@/lib/integrations/gmail/gmail-encryption";
 
 // Rule interface
 interface FilterRule {
@@ -363,18 +364,30 @@ export async function GET(
         : null;
 
     return NextResponse.json({
-      conversations: conversations.map((conv) => ({
-        id: conv.id,
-        title: conv.title,
-        isStarred: conv.isStarred,
-        isRead: conv.isRead,
-        lastMessageAt: conv.lastMessageAt,
-        channel: {
-          type: conv.channel.type.toLowerCase(),
-          name: conv.channel.name,
-        },
-        lastMessage: conv.messages[0] || null,
-      })),
+      conversations: await Promise.all(
+        conversations.map(async (conv) => {
+          const isGmail = conv.channel.type === "GMAIL";
+          return {
+            id: conv.id,
+            title: isGmail ? await decryptField(conv.title) : conv.title,
+            isStarred: conv.isStarred,
+            isRead: conv.isRead,
+            lastMessageAt: conv.lastMessageAt,
+            channel: {
+              type: conv.channel.type.toLowerCase(),
+              name: conv.channel.name,
+            },
+            lastMessage: conv.messages[0]
+              ? {
+                  ...conv.messages[0],
+                  from: isGmail
+                    ? await decryptField(conv.messages[0].from)
+                    : conv.messages[0].from,
+                }
+              : null,
+          };
+        }),
+      ),
       nextCursor,
       section: {
         id: section.id,

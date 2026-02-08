@@ -1,30 +1,6 @@
 import React from "react";
 import { htmlToText } from "@/lib/utils";
-
-/**
- * Message structure from the inbox store
- */
-export interface InboxMessage {
-  id: string;
-  conversationId: string;
-  platform: string;
-  from: {
-    name: string;
-    email?: string;
-    avatar?: string;
-  };
-  to?: string[];
-  cc?: string[];
-  subject?: string;
-  content: string;
-  htmlContent?: string;
-  timestamp: string | Date;
-  isRead: boolean;
-  isStarred?: boolean;
-  isArchived?: boolean;
-  priority: number;
-  metadata?: Record<string, unknown>;
-}
+import type { EmailMessage } from "@/stores/email-store";
 
 /**
  * Cached thread message structure
@@ -86,26 +62,22 @@ export interface EmailThread {
 }
 
 interface UseGmailThreadsParams {
-  inboxMessages: InboxMessage[];
+  messages: EmailMessage[];
   threadMessagesCache: Record<string, CachedThreadMessage[]>;
   labelsCache: Record<string, CachedLabel[]>;
 }
 
 /**
- * Hook to transform inbox messages into Gmail email threads.
- * Groups messages by thread ID, sorts them chronologically,
- * and enriches with cached thread messages and labels.
+ * Pure transform hook: groups email messages into Gmail threads.
+ * Sorts chronologically and enriches with cached thread messages and labels.
  */
 export function useGmailThreads({
-  inboxMessages,
+  messages,
   threadMessagesCache,
   labelsCache,
 }: UseGmailThreadsParams): EmailThread[] {
   return React.useMemo(() => {
-    // Filter for Gmail messages that aren't archived/deleted
-    const gmailMessages = inboxMessages.filter(
-      (m) => m.platform.toLowerCase() === "gmail" && !m.isArchived,
-    );
+    const gmailMessages = messages.filter((m) => !m.isArchived);
     const threadMap = new Map<string, typeof gmailMessages>();
 
     gmailMessages.forEach((m) => {
@@ -118,8 +90,8 @@ export function useGmailThreads({
     });
 
     return Array.from(threadMap.entries())
-      .map(([, messages]) => {
-        const sortedMessages = [...messages].sort(
+      .map(([, msgs]) => {
+        const sortedMessages = [...msgs].sort(
           (a, b) =>
             new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(),
         );
@@ -127,8 +99,6 @@ export function useGmailThreads({
         const firstMessage = sortedMessages[0];
         const convId = latestMessage.conversationId;
         const cachedMessages = convId ? threadMessagesCache[convId] : null;
-
-        // Get cached labels for this conversation
         const cachedLabels = convId ? labelsCache[convId] : null;
 
         return {
@@ -157,7 +127,6 @@ export function useGmailThreads({
           category: (latestMessage.priority <= 2 ? "important" : "other") as
             | "important"
             | "other",
-          // Use cached full thread messages if available, otherwise use inbox messages
           messages:
             cachedMessages && cachedMessages.length > 1
               ? cachedMessages
@@ -179,5 +148,5 @@ export function useGmailThreads({
         };
       })
       .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
-  }, [inboxMessages, threadMessagesCache, labelsCache]);
+  }, [messages, threadMessagesCache, labelsCache]);
 }

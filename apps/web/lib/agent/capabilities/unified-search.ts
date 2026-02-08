@@ -514,20 +514,41 @@ Be thorough in extracting ALL relevant entities. Include synonyms and related te
         take: 100, // Get more results for better ranking
       });
 
+      const { decryptField, decryptJsonField } = await import(
+        "@/lib/integrations/gmail/gmail-encryption"
+      );
+
+      const results = await Promise.all(
+        messages.map(async (msg) => {
+          const isGmail = msg.conversation.channel.type === "GMAIL";
+          const sender = isGmail
+            ? await decryptField(msg.from)
+            : msg.from;
+          const conversationTitle = isGmail
+            ? await decryptField(msg.conversation.title)
+            : msg.conversation.title;
+          const attachmentData = isGmail
+            ? await decryptJsonField<unknown[]>(msg.attachments)
+            : (msg.attachments as unknown[] | null);
+
+          return {
+            id: msg.id,
+            content: msg.content,
+            sender,
+            timestamp: msg.sentAt,
+            conversationId: msg.conversationId,
+            conversationTitle: conversationTitle || undefined,
+            metadata: {
+              isRead: msg.isRead,
+              attachments: attachmentData?.length || 0,
+            },
+          };
+        }),
+      );
+
       return {
         platform: "database",
-        results: messages.map((msg) => ({
-          id: msg.id,
-          content: msg.content,
-          sender: msg.from,
-          timestamp: msg.sentAt,
-          conversationId: msg.conversationId,
-          conversationTitle: msg.conversation.title || undefined,
-          metadata: {
-            isRead: msg.isRead,
-            attachments: (msg.attachments as unknown[])?.length || 0,
-          },
-        })),
+        results,
       };
     } catch (error) {
       console.error("[UnifiedSearch] Database search failed:", error);

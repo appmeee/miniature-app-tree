@@ -2,12 +2,7 @@ import NextAuth from "next-auth";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { authConfig } from "./auth.config";
-
-// i18n Configuration (inline to avoid import issues in Edge runtime)
-// Note: Must match lib/i18n/config.ts - duplicated here because Edge runtime can't import
-const locales = ["en", "es", "fr", "de", "jpn", "zh", "hi"] as const;
-type Locale = (typeof locales)[number];
-const defaultLocale: Locale = "en";
+import { locales, defaultLocale, type Locale } from "@/lib/i18n/config";
 
 // Get locale from pathname (e.g., /en/app -> 'en')
 function getLocaleFromPathname(pathname: string): Locale | null {

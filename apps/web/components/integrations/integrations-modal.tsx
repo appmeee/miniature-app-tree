@@ -23,6 +23,8 @@ import {
   GoogleMessagesIcon,
   GoogleVoiceIcon,
   LinkedInIcon,
+  SignalIcon,
+  TelegramIcon,
 } from "@/components/icons/channel-icons";
 import {
   CuteCheckCircleIcon,
@@ -45,6 +47,10 @@ import { SlackLogin } from "@/components/integrations/slack-login";
 import { WhatsAppLogin } from "@/components/integrations/whatsapp-login";
 import { IMessageLogin } from "@/components/integrations/imessage-login";
 import { LinkedInLogin } from "@/components/integrations/linkedin-login";
+import { SignalLogin } from "@/components/integrations/signal-login";
+import { GoogleMessagesLogin } from "@/components/integrations/google-messages-login";
+import { GoogleVoiceLogin } from "@/components/integrations/google-voice-login";
+import { TelegramLogin } from "@/components/integrations/telegram-login";
 
 // Platform configuration
 interface Platform {
@@ -130,6 +136,18 @@ const platforms: Platform[] = [
       "This integration runs on the cloud. Your messages, contacts, and credentials are stored securely in our servers.",
   },
   {
+    id: "signal",
+    name: "Signal",
+    icon: SignalIcon,
+    description: "Connect your Signal account via QR code",
+    bridgeType: "signal",
+    authType: "qr",
+    color: "text-blue-600",
+    bgColor: "bg-blue-100",
+    cloudNote:
+      "This integration runs on the cloud. Your messages, contacts, and credentials are stored securely in our servers.",
+  },
+  {
     id: "imessage",
     name: "iMessage",
     icon: IMessageIcon,
@@ -172,6 +190,18 @@ const platforms: Platform[] = [
     authType: "oauth",
     color: "text-blue-700",
     bgColor: "bg-blue-100",
+    cloudNote:
+      "This integration runs on the cloud via Matrix bridge. Requires Pro plan or higher.",
+  },
+  {
+    id: "telegram",
+    name: "Telegram",
+    icon: TelegramIcon,
+    description: "Connect your Telegram account via QR code",
+    bridgeType: "telegram",
+    authType: "qr",
+    color: "text-sky-500",
+    bgColor: "bg-sky-100",
     cloudNote:
       "This integration runs on the cloud via Matrix bridge. Requires Pro plan or higher.",
   },
@@ -840,6 +870,70 @@ export function IntegrationsModal({
               />
             )}
 
+            {/* Signal uses QR code via Matrix bridge */}
+            {selectedPlatform.id === "signal" && (
+              <SignalLogin
+                onSuccess={() => {
+                  toast.success("Signal connected", {
+                    description: "Your account has been linked successfully.",
+                  });
+                  if (selectedPlatform.bridgeType) {
+                    refreshBridgeStatus(selectedPlatform.bridgeType);
+                  }
+                  setTimeout(() => onOpenChange(false), 1500);
+                }}
+                onError={(err) => setError(err)}
+              />
+            )}
+
+            {/* Google Messages uses QR code via Matrix bridge */}
+            {selectedPlatform.id === "googlemessages" && (
+              <GoogleMessagesLogin
+                onSuccess={() => {
+                  toast.success("Google Messages connected", {
+                    description: "Your messages are now syncing.",
+                  });
+                  if (selectedPlatform.bridgeType) {
+                    refreshBridgeStatus(selectedPlatform.bridgeType);
+                  }
+                  setTimeout(() => onOpenChange(false), 1500);
+                }}
+                onError={(err) => setError(err)}
+              />
+            )}
+
+            {/* Google Voice uses OAuth via Matrix bridge */}
+            {selectedPlatform.id === "googlevoice" && (
+              <GoogleVoiceLogin
+                onSuccess={() => {
+                  toast.success("Google Voice connected", {
+                    description: "Your calls and texts are now syncing.",
+                  });
+                  if (selectedPlatform.bridgeType) {
+                    refreshBridgeStatus(selectedPlatform.bridgeType);
+                  }
+                  setTimeout(() => onOpenChange(false), 1500);
+                }}
+                onError={(err) => setError(err)}
+              />
+            )}
+
+            {/* Telegram uses QR code via Matrix bridge */}
+            {selectedPlatform.id === "telegram" && (
+              <TelegramLogin
+                onSuccess={() => {
+                  toast.success("Telegram connected", {
+                    description: "Your account has been linked successfully.",
+                  });
+                  if (selectedPlatform.bridgeType) {
+                    refreshBridgeStatus(selectedPlatform.bridgeType);
+                  }
+                  setTimeout(() => onOpenChange(false), 1500);
+                }}
+                onError={(err) => setError(err)}
+              />
+            )}
+
             {/* Gmail uses OAuth redirect */}
             {selectedPlatform.id === "gmail" && (
               <Button
@@ -919,7 +1013,8 @@ export function IntegrationsModal({
               selectedPlatform.id !== "gmail" &&
               selectedPlatform.id !== "outlook" &&
               selectedPlatform.id !== "teams" &&
-              selectedPlatform.id !== "linkedin" && (
+              selectedPlatform.id !== "linkedin" &&
+              selectedPlatform.id !== "googlevoice" && (
                 <Button
                   className="w-full h-12 text-base"
                   onClick={() => handleOAuthLogin(selectedPlatform)}

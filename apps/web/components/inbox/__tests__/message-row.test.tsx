@@ -192,7 +192,7 @@ function createMockMessage(
   return {
     id: "msg-1",
     conversationId: "conv-1",
-    platform: "gmail",
+    platform: "slack",
     from: {
       name: "John Doe",
       email: "john@example.com",
@@ -432,11 +432,11 @@ describe("MessageRow", () => {
 
     it("displays platform icon badge on avatar", () => {
       const props = createDefaultProps({
-        message: createMockMessage({ platform: "gmail" }),
+        message: createMockMessage({ platform: "slack" }),
       });
       render(<MessageRow {...props} />);
 
-      expect(screen.getByTestId("gmail-icon")).toBeInTheDocument();
+      expect(screen.getByTestId("slack-icon")).toBeInTheDocument();
     });
   });
 
@@ -963,7 +963,6 @@ describe("MessageRow", () => {
 
   describe("platform-specific styling", () => {
     const platforms: Array<UnifiedMessage["platform"]> = [
-      "gmail",
       "slack",
       "discord",
       "imessage",
@@ -995,12 +994,12 @@ describe("MessageRow", () => {
 
     it("applies platform color to border when unread", () => {
       const props = createDefaultProps({
-        message: createMockMessage({ platform: "gmail", isRead: false }),
+        message: createMockMessage({ platform: "slack", isRead: false }),
       });
       render(<MessageRow {...props} />);
 
       const article = screen.getByRole("listitem");
-      expect(article).toHaveStyle({ borderLeftColor: "#ea4335" }); // Gmail red
+      expect(article).toHaveStyle({ borderLeftColor: "#4a154b" }); // Slack purple
     });
   });
 

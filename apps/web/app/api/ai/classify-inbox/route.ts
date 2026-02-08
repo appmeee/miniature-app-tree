@@ -9,12 +9,17 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/db/prisma";
 import { NextResponse } from "next/server";
 import {
+  decryptField,
+  decryptJsonField,
+} from "@/lib/integrations/gmail/gmail-encryption";
+import {
   classifyEmail,
   isConfidentClassification,
   type EmailCategory,
 } from "@/lib/ai/email-classifier";
 import { getUserLabels, createLabel } from "@/lib/labels";
 import { ChannelType, MessageDirection } from "@prisma/client";
+import { GmailClient } from "@/lib/integrations/gmail/client";
 
 const BATCH_SIZE = 10; // Process 10 emails at a time
 
@@ -134,6 +139,9 @@ export async function POST(request: Request) {
       [];
     const processedAt = new Date();
 
+    // Initialize Gmail client for live content fetching
+    const gmailClient = new GmailClient(userId);
+
     // Process in batches of 5 to respect API rate limits
     const AI_BATCH_SIZE = 5;
     for (let i = 0; i < unprocessedMessages.length; i += AI_BATCH_SIZE) {
@@ -141,16 +149,33 @@ export async function POST(request: Request) {
 
       const batchResults = await Promise.all(
         batch.map(async (message) => {
-          const metadata = message.metadata as { subject?: string } | null;
+          // Decrypt metadata and from (may be encrypted)
+          const metadata = await decryptJsonField<{ subject?: string }>(
+            message.metadata,
+          );
+          const sender = await decryptField(message.from || "unknown");
           const subject = metadata?.subject || "(no subject)";
 
           try {
             console.log(`[AI Classify] Processing: "${subject}"`);
 
+            // Fetch email body live from Gmail API (not stored in DB)
+            let body = "";
+            if (message.externalId) {
+              try {
+                const gmailMsg = await gmailClient.getMessage(
+                  message.externalId,
+                );
+                body = gmailMsg.body || gmailMsg.snippet || "";
+              } catch {
+                body = "";
+              }
+            }
+
             const classification = await classifyEmail({
               subject,
-              body: message.content || "",
-              sender: message.from || "unknown",
+              body,
+              sender,
             });
 
             console.log(

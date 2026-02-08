@@ -21,7 +21,6 @@ import {
   CuteZapIcon,
   CuteBotIcon,
   CuteKeyIcon,
-  CuteCommandIcon,
 } from "@/components/icons";
 import { useTranslation } from "@/lib/i18n";
 
@@ -35,7 +34,6 @@ import {
   PasskeysTab,
   AutomationTab,
   AgentTab,
-  ShortcutsTab,
 } from "./tabs";
 
 // Import types
@@ -145,10 +143,6 @@ export function SettingsModal({
                 <CuteBotIcon className="h-4 w-4" />
                 Agent
               </TabsTrigger>
-              <TabsTrigger value="shortcuts" className="gap-2 whitespace-nowrap">
-                <CuteCommandIcon className="h-4 w-4" />
-                Shortcuts
-              </TabsTrigger>
             </TabsList>
           </div>
 
@@ -162,7 +156,6 @@ export function SettingsModal({
               <PasskeysTab />
               <AutomationTab />
               <AgentTab />
-              <ShortcutsTab />
             </div>
           </ScrollArea>
         </Tabs>
