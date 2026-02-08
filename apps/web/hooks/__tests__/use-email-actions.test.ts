@@ -2,12 +2,12 @@
  * Tests for useEmailActions hook
  *
  * Covers email actions: star, archive, delete, mark unread, send reply, and send new email.
- * Mocks API calls and the inbox store for comprehensive testing.
+ * Mocks API calls and the email store for comprehensive testing.
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import type { UnifiedMessage } from "@/stores/inbox-store";
+import type { EmailMessage } from "@/stores/email-store";
 
 // =============================================================================
 // MOCK SETUP
@@ -25,16 +25,16 @@ vi.mock("sonner", () => ({
 }));
 
 // Mock store functions
-const mockUpdateMessage = vi.fn();
+const mockUpdateGmailMessage = vi.fn();
 const mockGetState = vi.fn();
 
 // Store messages for testing
-let storeMessages: UnifiedMessage[] = [];
+let storeMessages: EmailMessage[] = [];
 
-vi.mock("@/stores/inbox-store", () => ({
-  useInboxStore: Object.assign(
-    (selector: (state: { messages: UnifiedMessage[] }) => unknown) => {
-      return selector({ messages: storeMessages });
+vi.mock("@/stores/email-store", () => ({
+  useEmailStore: Object.assign(
+    (selector: (state: { gmail: { messages: EmailMessage[] } }) => unknown) => {
+      return selector({ gmail: { messages: storeMessages } });
     },
     {
       getState: () => mockGetState(),
@@ -55,8 +55,8 @@ import type { SendReplyParams, SendNewEmailParams } from "../use-email-actions";
 // =============================================================================
 
 function createMockMessage(
-  overrides: Partial<UnifiedMessage> = {},
-): UnifiedMessage {
+  overrides: Partial<EmailMessage> = {},
+): EmailMessage {
   return {
     id: "msg-1",
     conversationId: "conv-1",
@@ -65,7 +65,6 @@ function createMockMessage(
     content: "Test message content",
     timestamp: new Date("2024-01-15T10:00:00Z"),
     isRead: true,
-    category: "important",
     priority: 1,
     isStarred: false,
     isArchived: false,
@@ -73,11 +72,11 @@ function createMockMessage(
   };
 }
 
-function setupStoreMessages(messages: UnifiedMessage[]) {
+function setupStoreMessages(messages: EmailMessage[]) {
   storeMessages = messages;
   mockGetState.mockReturnValue({
-    messages,
-    updateMessage: mockUpdateMessage,
+    gmail: { messages },
+    updateGmailMessage: mockUpdateGmailMessage,
   });
 }
 
@@ -102,8 +101,8 @@ describe("useEmailActions", () => {
     vi.clearAllMocks();
     storeMessages = [];
     mockGetState.mockReturnValue({
-      messages: [],
-      updateMessage: mockUpdateMessage,
+      gmail: { messages: [] },
+      updateGmailMessage: mockUpdateGmailMessage,
     });
   });
 
@@ -170,7 +169,7 @@ describe("useEmailActions", () => {
         result.current.handleStarEmail("msg-1");
       });
 
-      expect(mockUpdateMessage).toHaveBeenCalledWith("msg-1", {
+      expect(mockUpdateGmailMessage).toHaveBeenCalledWith("msg-1", {
         isStarred: true,
       });
     });
@@ -185,7 +184,7 @@ describe("useEmailActions", () => {
         result.current.handleStarEmail("msg-2");
       });
 
-      expect(mockUpdateMessage).toHaveBeenCalledWith("msg-2", {
+      expect(mockUpdateGmailMessage).toHaveBeenCalledWith("msg-2", {
         isStarred: false,
       });
     });
@@ -204,7 +203,7 @@ describe("useEmailActions", () => {
         result.current.handleStarEmail("conv-lookup");
       });
 
-      expect(mockUpdateMessage).toHaveBeenCalledWith("msg-3", {
+      expect(mockUpdateGmailMessage).toHaveBeenCalledWith("msg-3", {
         isStarred: true,
       });
     });
@@ -218,7 +217,7 @@ describe("useEmailActions", () => {
         result.current.handleStarEmail("nonexistent-id");
       });
 
-      expect(mockUpdateMessage).not.toHaveBeenCalled();
+      expect(mockUpdateGmailMessage).not.toHaveBeenCalled();
     });
 
     it("should not show toast notification", () => {
@@ -251,7 +250,7 @@ describe("useEmailActions", () => {
         result.current.handleArchiveEmail("msg-1");
       });
 
-      expect(mockUpdateMessage).toHaveBeenCalledWith("msg-1", {
+      expect(mockUpdateGmailMessage).toHaveBeenCalledWith("msg-1", {
         isArchived: true,
       });
       expect(mockToastSuccess).toHaveBeenCalledWith("Email archived");
@@ -271,7 +270,7 @@ describe("useEmailActions", () => {
         result.current.handleArchiveEmail("conv-archive");
       });
 
-      expect(mockUpdateMessage).toHaveBeenCalledWith("msg-2", {
+      expect(mockUpdateGmailMessage).toHaveBeenCalledWith("msg-2", {
         isArchived: true,
       });
       expect(mockToastSuccess).toHaveBeenCalledWith("Email archived");
@@ -286,7 +285,7 @@ describe("useEmailActions", () => {
         result.current.handleArchiveEmail("nonexistent-id");
       });
 
-      expect(mockUpdateMessage).not.toHaveBeenCalled();
+      expect(mockUpdateGmailMessage).not.toHaveBeenCalled();
       expect(mockToastSuccess).not.toHaveBeenCalled();
     });
 
@@ -300,7 +299,7 @@ describe("useEmailActions", () => {
         result.current.handleArchiveEmail("msg-1");
       });
 
-      expect(mockUpdateMessage).toHaveBeenCalledWith("msg-1", {
+      expect(mockUpdateGmailMessage).toHaveBeenCalledWith("msg-1", {
         isArchived: true,
       });
       expect(mockToastSuccess).toHaveBeenCalledWith("Email archived");
@@ -322,7 +321,7 @@ describe("useEmailActions", () => {
         result.current.handleDeleteEmail("msg-1");
       });
 
-      expect(mockUpdateMessage).toHaveBeenCalledWith("msg-1", {
+      expect(mockUpdateGmailMessage).toHaveBeenCalledWith("msg-1", {
         isArchived: true,
         isRead: true,
       });
@@ -342,7 +341,7 @@ describe("useEmailActions", () => {
         result.current.handleDeleteEmail("conv-delete");
       });
 
-      expect(mockUpdateMessage).toHaveBeenCalledWith("msg-2", {
+      expect(mockUpdateGmailMessage).toHaveBeenCalledWith("msg-2", {
         isArchived: true,
         isRead: true,
       });
@@ -358,7 +357,7 @@ describe("useEmailActions", () => {
         result.current.handleDeleteEmail("nonexistent-id");
       });
 
-      expect(mockUpdateMessage).not.toHaveBeenCalled();
+      expect(mockUpdateGmailMessage).not.toHaveBeenCalled();
       expect(mockToastSuccess).not.toHaveBeenCalled();
     });
 
@@ -372,7 +371,7 @@ describe("useEmailActions", () => {
         result.current.handleDeleteEmail("msg-1");
       });
 
-      expect(mockUpdateMessage).toHaveBeenCalledWith("msg-1", {
+      expect(mockUpdateGmailMessage).toHaveBeenCalledWith("msg-1", {
         isArchived: true,
         isRead: true,
       });
@@ -397,7 +396,7 @@ describe("useEmailActions", () => {
         await result.current.handleMarkUnread("msg-1");
       });
 
-      expect(mockUpdateMessage).toHaveBeenCalledWith("msg-1", {
+      expect(mockUpdateGmailMessage).toHaveBeenCalledWith("msg-1", {
         isRead: false,
       });
       expect(mockFetch).toHaveBeenCalledWith(
@@ -457,11 +456,11 @@ describe("useEmailActions", () => {
 
       // First call: optimistic update to false
       // Second call: revert to true
-      expect(mockUpdateMessage).toHaveBeenCalledTimes(2);
-      expect(mockUpdateMessage).toHaveBeenNthCalledWith(1, "msg-1", {
+      expect(mockUpdateGmailMessage).toHaveBeenCalledTimes(2);
+      expect(mockUpdateGmailMessage).toHaveBeenNthCalledWith(1, "msg-1", {
         isRead: false,
       });
-      expect(mockUpdateMessage).toHaveBeenNthCalledWith(2, "msg-1", {
+      expect(mockUpdateGmailMessage).toHaveBeenNthCalledWith(2, "msg-1", {
         isRead: true,
       });
       expect(mockToastError).toHaveBeenCalledWith("Server error");
@@ -492,8 +491,8 @@ describe("useEmailActions", () => {
         await result.current.handleMarkUnread("msg-1");
       });
 
-      expect(mockUpdateMessage).toHaveBeenCalledTimes(2);
-      expect(mockUpdateMessage).toHaveBeenNthCalledWith(2, "msg-1", {
+      expect(mockUpdateGmailMessage).toHaveBeenCalledTimes(2);
+      expect(mockUpdateGmailMessage).toHaveBeenNthCalledWith(2, "msg-1", {
         isRead: true,
       });
       expect(mockToastError).toHaveBeenCalledWith("Failed to mark as unread");
@@ -508,7 +507,7 @@ describe("useEmailActions", () => {
         await result.current.handleMarkUnread("nonexistent-id");
       });
 
-      expect(mockUpdateMessage).not.toHaveBeenCalled();
+      expect(mockUpdateGmailMessage).not.toHaveBeenCalled();
       expect(mockFetch).not.toHaveBeenCalled();
     });
 
@@ -551,7 +550,7 @@ describe("useEmailActions", () => {
         await result.current.handleMarkUnread("conv-unread");
       });
 
-      expect(mockUpdateMessage).toHaveBeenCalledWith("msg-3", {
+      expect(mockUpdateGmailMessage).toHaveBeenCalledWith("msg-3", {
         isRead: false,
       });
     });
@@ -1106,7 +1105,7 @@ describe("useEmailActions", () => {
       act(() => {
         result.current.handleStarEmail("msg-2");
       });
-      expect(mockUpdateMessage).toHaveBeenCalledWith(
+      expect(mockUpdateGmailMessage).toHaveBeenCalledWith(
         "msg-2",
         expect.any(Object),
       );
@@ -1117,7 +1116,7 @@ describe("useEmailActions", () => {
       act(() => {
         result.current.handleStarEmail("conv-3");
       });
-      expect(mockUpdateMessage).toHaveBeenCalledWith(
+      expect(mockUpdateGmailMessage).toHaveBeenCalledWith(
         "msg-3",
         expect.any(Object),
       );
@@ -1137,7 +1136,7 @@ describe("useEmailActions", () => {
       });
 
       // Should match on id first (msg with id='shared-id')
-      expect(mockUpdateMessage).toHaveBeenCalledWith(
+      expect(mockUpdateGmailMessage).toHaveBeenCalledWith(
         "shared-id",
         expect.any(Object),
       );
@@ -1156,7 +1155,7 @@ describe("useEmailActions", () => {
         result.current.handleStarEmail("msg-1");
       });
 
-      expect(mockUpdateMessage).toHaveBeenCalledWith(
+      expect(mockUpdateGmailMessage).toHaveBeenCalledWith(
         "msg-1",
         expect.any(Object),
       );
@@ -1173,7 +1172,7 @@ describe("useEmailActions", () => {
       act(() => {
         result.current.handleStarEmail("msg-1");
       });
-      expect(mockUpdateMessage).toHaveBeenCalledWith("msg-1", {
+      expect(mockUpdateGmailMessage).toHaveBeenCalledWith("msg-1", {
         isStarred: true,
       });
 
@@ -1192,13 +1191,13 @@ describe("useEmailActions", () => {
       act(() => {
         result.current.handleStarEmail("msg-1");
       });
-      expect(mockUpdateMessage).not.toHaveBeenCalled();
+      expect(mockUpdateGmailMessage).not.toHaveBeenCalled();
 
       // New message should be found
       act(() => {
         result.current.handleStarEmail("msg-2");
       });
-      expect(mockUpdateMessage).toHaveBeenCalledWith("msg-2", {
+      expect(mockUpdateGmailMessage).toHaveBeenCalledWith("msg-2", {
         isStarred: true,
       });
     });
@@ -1220,7 +1219,7 @@ describe("useEmailActions", () => {
         result.current.handleDeleteEmail("any-id");
       });
 
-      expect(mockUpdateMessage).not.toHaveBeenCalled();
+      expect(mockUpdateGmailMessage).not.toHaveBeenCalled();
     });
 
     it("should handle special characters in message IDs", async () => {
@@ -1267,7 +1266,7 @@ describe("useEmailActions", () => {
         ]);
       });
 
-      expect(mockUpdateMessage).toHaveBeenCalled();
+      expect(mockUpdateGmailMessage).toHaveBeenCalled();
     });
 
     it("should handle rapid successive calls", () => {
@@ -1283,7 +1282,7 @@ describe("useEmailActions", () => {
       });
 
       // Each call should work independently
-      expect(mockUpdateMessage).toHaveBeenCalledTimes(3);
+      expect(mockUpdateGmailMessage).toHaveBeenCalledTimes(3);
     });
 
     it("should handle very long message content in replies", async () => {
@@ -1348,7 +1347,7 @@ describe("useEmailActions", () => {
       act(() => {
         result.current.handleStarEmail("msg-1");
       });
-      expect(mockUpdateMessage).toHaveBeenCalledWith("msg-1", {
+      expect(mockUpdateGmailMessage).toHaveBeenCalledWith("msg-1", {
         isStarred: true,
       });
 
@@ -1356,7 +1355,7 @@ describe("useEmailActions", () => {
       act(() => {
         result.current.handleArchiveEmail("msg-1");
       });
-      expect(mockUpdateMessage).toHaveBeenCalledWith("msg-1", {
+      expect(mockUpdateGmailMessage).toHaveBeenCalledWith("msg-1", {
         isArchived: true,
       });
 
@@ -1364,7 +1363,7 @@ describe("useEmailActions", () => {
       act(() => {
         result.current.handleDeleteEmail("msg-1");
       });
-      expect(mockUpdateMessage).toHaveBeenCalledWith("msg-1", {
+      expect(mockUpdateGmailMessage).toHaveBeenCalledWith("msg-1", {
         isArchived: true,
         isRead: true,
       });
@@ -1384,7 +1383,7 @@ describe("useEmailActions", () => {
         await result.current.handleMarkUnread("msg-1");
       });
 
-      expect(mockUpdateMessage).toHaveBeenCalledWith("msg-1", {
+      expect(mockUpdateGmailMessage).toHaveBeenCalledWith("msg-1", {
         isRead: false,
       });
       expect(mockToastSuccess).toHaveBeenCalledWith("Marked as unread");
@@ -1453,7 +1452,7 @@ describe("useEmailActions", () => {
       });
 
       // Should have reverted
-      expect(mockUpdateMessage).toHaveBeenLastCalledWith("msg-1", {
+      expect(mockUpdateGmailMessage).toHaveBeenLastCalledWith("msg-1", {
         isRead: true,
       });
       expect(mockToastError).toHaveBeenCalled();
@@ -1469,7 +1468,7 @@ describe("useEmailActions", () => {
         await result.current.handleMarkUnread("msg-1");
       });
 
-      expect(mockUpdateMessage).toHaveBeenCalledWith("msg-1", {
+      expect(mockUpdateGmailMessage).toHaveBeenCalledWith("msg-1", {
         isRead: false,
       });
       expect(mockToastSuccess).toHaveBeenCalledWith("Marked as unread");

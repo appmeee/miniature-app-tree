@@ -11,10 +11,11 @@ export interface GmailMessage {
   threadId: string;
   from: string;
   to: string;
-  cc?: string; // CC recipients
+  cc?: string;
   subject: string;
   snippet: string;
   body: string;
+  htmlBody?: string;
   date: Date;
   attachments: Array<{
     filename: string;
@@ -284,6 +285,57 @@ export class GmailClient {
     return results;
   }
 
+  async getThread(
+    threadId: string,
+    format: "metadata" | "full" = "full",
+  ): Promise<{ id: string; messages: GmailMessage[]; snippet: string }> {
+    await this.initialize();
+    const gmail = this.getGmail();
+
+    const response = await gmail.users.threads.get({
+      userId: "me",
+      id: threadId,
+      format,
+      ...(format === "metadata"
+        ? { metadataHeaders: ["From", "To", "Cc", "Subject", "Date"] }
+        : {}),
+    });
+
+    const thread = response.data;
+    const messages: GmailMessage[] = (thread.messages || []).map((msg: any) => {
+      const headers = msg.payload?.headers || [];
+      const getHeader = (name: string) =>
+        headers.find((h: any) => h.name === name)?.value || "";
+
+      const bodyParts =
+        format === "full"
+          ? this.extractBodyParts(msg.payload)
+          : { plainText: "", htmlContent: "" };
+
+      return {
+        id: msg.id || "",
+        threadId: msg.threadId || "",
+        from: getHeader("From"),
+        to: getHeader("To"),
+        cc: getHeader("Cc") || undefined,
+        subject: getHeader("Subject"),
+        snippet: msg.snippet || "",
+        body: bodyParts.htmlContent || bodyParts.plainText,
+        htmlBody: bodyParts.htmlContent || undefined,
+        date: new Date(parseInt(msg.internalDate || "0")),
+        attachments:
+          format === "full" ? this.extractAttachments(msg.payload) : [],
+        labels: msg.labelIds || [],
+      };
+    });
+
+    return {
+      id: thread.id || "",
+      messages,
+      snippet: thread.snippet || "",
+    };
+  }
+
   /**
    * @deprecated Use listMessageIds + getMessagesBatch for efficient sync
    * This method fetches EVERY message individually (N+1 pattern)
@@ -340,7 +392,10 @@ export class GmailClient {
     }
   }
 
-  private extractBody(payload: any): string {
+  private extractBodyParts(payload: any): {
+    plainText: string;
+    htmlContent: string;
+  } {
     let plainText = "";
     let htmlContent = "";
 
@@ -354,12 +409,10 @@ export class GmailClient {
       ) {
         htmlContent = this.decodeBase64(part.body.data);
       } else if (part.mimeType === "multipart/alternative" && part.parts) {
-        // Recursively check nested parts (common in emails)
         for (const nestedPart of part.parts) {
           extractFromPart(nestedPart);
         }
       } else if (part.parts) {
-        // Check other nested structures
         for (const nestedPart of part.parts) {
           extractFromPart(nestedPart);
         }
@@ -367,7 +420,6 @@ export class GmailClient {
     };
 
     if (payload.body?.data) {
-      // Simple message with body directly on payload
       const mimeType = payload.mimeType || "";
       if (mimeType.includes("html")) {
         htmlContent = this.decodeBase64(payload.body.data);
@@ -380,7 +432,11 @@ export class GmailClient {
       }
     }
 
-    // Prefer HTML content over plain text for proper email formatting
+    return { plainText, htmlContent };
+  }
+
+  private extractBody(payload: any): string {
+    const { plainText, htmlContent } = this.extractBodyParts(payload);
     return htmlContent || plainText;
   }
 
