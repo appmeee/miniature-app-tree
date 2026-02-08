@@ -16,7 +16,7 @@ export function encryptField(value: string): string {
 export async function decryptField(
   value: string | null | undefined,
 ): Promise<string> {
-  if (!value) return value ?? "";
+  if (!value) return "";
   return decryptAny(value);
 }
 
