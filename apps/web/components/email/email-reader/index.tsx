@@ -65,6 +65,7 @@ export { demoEmails } from "./demo-data";
 export function EmailReaderConcept({
   emails,
   selectedEmailId,
+  onSelectEmail,
   onStarEmail,
   onArchiveEmail,
   onDeleteEmail,
@@ -122,6 +123,13 @@ export function EmailReaderConcept({
       }
     }
   }, [emails.length, selectedEmailId, selectedIndex]);
+
+  // Notify parent when selected email changes (triggers on-demand content fetch)
+  useEffect(() => {
+    if (isReading && selectedEmail && onSelectEmail) {
+      onSelectEmail(selectedEmail.conversationId || selectedEmail.id);
+    }
+  }, [isReading, selectedIndex, selectedEmail, onSelectEmail]);
 
   // Mark email as read when selected for reading
   useEffect(() => {
@@ -271,6 +279,10 @@ export function EmailReaderConcept({
             onSelect={(i) => {
               setSelectedIndex(i);
               setIsReading(true);
+              const email = emails[i];
+              if (email && onSelectEmail) {
+                onSelectEmail(email.conversationId || email.id);
+              }
             }}
             onStar={onStarEmail}
             isCompact={isReading}

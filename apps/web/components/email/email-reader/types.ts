@@ -90,6 +90,7 @@ export interface SendNewEmailParams {
 export interface EmailReaderConceptProps {
   emails: EmailThread[];
   selectedEmailId?: string;
+  onSelectEmail?: (id: string) => void;
   onStarEmail: (id: string) => void;
   onArchiveEmail: (id: string) => void;
   onDeleteEmail: (id: string) => void;
