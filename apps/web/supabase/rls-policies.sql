@@ -24,6 +24,24 @@ ALTER TABLE "SmartReply" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "AuditLog" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "PerformanceMetric" ENABLE ROW LEVEL SECURITY;
 
+-- Smart Inbox & Email Productivity tables
+ALTER TABLE "SplitInboxSection" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Label" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "MutedSender" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Snippet" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "UserPreferences" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "GmailState" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "GmailThread" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "AutoBccRule" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "AutoArchiveRule" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "AutoReminder" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "EmailTemplate" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "EmailSignature" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "AgentSettings" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "ApiKey" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "SharedConversation" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "SharedAvailability" ENABLE ROW LEVEL SECURITY;
+
 -- ========================================
 -- 2. CHECK/CREATE AUTH HELPER FUNCTIONS
 -- ========================================
@@ -292,6 +310,202 @@ CREATE INDEX IF NOT EXISTS idx_auditlog_userid_timestamp ON "AuditLog"("userId",
 CREATE INDEX IF NOT EXISTS idx_auditlog_userid ON "AuditLog"("userId");
 CREATE INDEX IF NOT EXISTS idx_performancemetric_timestamp ON "PerformanceMetric"(timestamp);
 CREATE INDEX IF NOT EXISTS idx_performancemetric_endpoint_method ON "PerformanceMetric"(endpoint, method);
+
+-- ========================================
+-- 14. SMART INBOX & EMAIL PRODUCTIVITY POLICIES
+-- ========================================
+
+-- SplitInboxSection: User's custom inbox sections
+CREATE POLICY "split_inbox_select_own" ON "SplitInboxSection"
+    FOR SELECT
+    USING ("userId" = (SELECT auth.uid()));
+
+CREATE POLICY "split_inbox_insert_own" ON "SplitInboxSection"
+    FOR INSERT
+    WITH CHECK ("userId" = (SELECT auth.uid()));
+
+CREATE POLICY "split_inbox_update_own" ON "SplitInboxSection"
+    FOR UPDATE
+    USING ("userId" = (SELECT auth.uid()))
+    WITH CHECK ("userId" = (SELECT auth.uid()));
+
+CREATE POLICY "split_inbox_delete_own" ON "SplitInboxSection"
+    FOR DELETE
+    USING ("userId" = (SELECT auth.uid()));
+
+-- Label: User's message labels
+CREATE POLICY "labels_select_own" ON "Label"
+    FOR SELECT
+    USING ("userId" = (SELECT auth.uid()));
+
+CREATE POLICY "labels_insert_own" ON "Label"
+    FOR INSERT
+    WITH CHECK ("userId" = (SELECT auth.uid()));
+
+CREATE POLICY "labels_update_own" ON "Label"
+    FOR UPDATE
+    USING ("userId" = (SELECT auth.uid()))
+    WITH CHECK ("userId" = (SELECT auth.uid()));
+
+CREATE POLICY "labels_delete_own" ON "Label"
+    FOR DELETE
+    USING ("userId" = (SELECT auth.uid()));
+
+-- MutedSender: User's muted sender list
+CREATE POLICY "muted_senders_select_own" ON "MutedSender"
+    FOR SELECT
+    USING ("userId" = (SELECT auth.uid()));
+
+CREATE POLICY "muted_senders_insert_own" ON "MutedSender"
+    FOR INSERT
+    WITH CHECK ("userId" = (SELECT auth.uid()));
+
+CREATE POLICY "muted_senders_delete_own" ON "MutedSender"
+    FOR DELETE
+    USING ("userId" = (SELECT auth.uid()));
+
+-- Snippet: User's message templates
+CREATE POLICY "snippets_select_own" ON "Snippet"
+    FOR SELECT
+    USING ("userId" = (SELECT auth.uid()));
+
+CREATE POLICY "snippets_insert_own" ON "Snippet"
+    FOR INSERT
+    WITH CHECK ("userId" = (SELECT auth.uid()));
+
+CREATE POLICY "snippets_update_own" ON "Snippet"
+    FOR UPDATE
+    USING ("userId" = (SELECT auth.uid()))
+    WITH CHECK ("userId" = (SELECT auth.uid()));
+
+CREATE POLICY "snippets_delete_own" ON "Snippet"
+    FOR DELETE
+    USING ("userId" = (SELECT auth.uid()));
+
+-- UserPreferences: App preferences
+CREATE POLICY "user_prefs_select_own" ON "UserPreferences"
+    FOR SELECT
+    USING ("userId" = (SELECT auth.uid()));
+
+CREATE POLICY "user_prefs_insert_own" ON "UserPreferences"
+    FOR INSERT
+    WITH CHECK ("userId" = (SELECT auth.uid()));
+
+CREATE POLICY "user_prefs_update_own" ON "UserPreferences"
+    FOR UPDATE
+    USING ("userId" = (SELECT auth.uid()))
+    WITH CHECK ("userId" = (SELECT auth.uid()));
+
+-- GmailState: Gmail sync state
+CREATE POLICY "gmail_state_select_own" ON "GmailState"
+    FOR SELECT
+    USING ("userId" = (SELECT auth.uid()));
+
+CREATE POLICY "gmail_state_insert_own" ON "GmailState"
+    FOR INSERT
+    WITH CHECK ("userId" = (SELECT auth.uid()));
+
+CREATE POLICY "gmail_state_update_own" ON "GmailState"
+    FOR UPDATE
+    USING ("userId" = (SELECT auth.uid()))
+    WITH CHECK ("userId" = (SELECT auth.uid()));
+
+-- GmailThread: Gmail thread mapping
+CREATE POLICY "gmail_thread_select_own" ON "GmailThread"
+    FOR SELECT
+    USING ("userId" = (SELECT auth.uid()));
+
+CREATE POLICY "gmail_thread_insert_own" ON "GmailThread"
+    FOR INSERT
+    WITH CHECK ("userId" = (SELECT auth.uid()));
+
+CREATE POLICY "gmail_thread_update_own" ON "GmailThread"
+    FOR UPDATE
+    USING ("userId" = (SELECT auth.uid()))
+    WITH CHECK ("userId" = (SELECT auth.uid()));
+
+-- AutoBccRule, AutoArchiveRule, AutoReminder: Email automation rules
+CREATE POLICY "auto_bcc_select_own" ON "AutoBccRule"
+    FOR SELECT USING ("userId" = (SELECT auth.uid()));
+CREATE POLICY "auto_bcc_insert_own" ON "AutoBccRule"
+    FOR INSERT WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "auto_bcc_update_own" ON "AutoBccRule"
+    FOR UPDATE USING ("userId" = (SELECT auth.uid())) WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "auto_bcc_delete_own" ON "AutoBccRule"
+    FOR DELETE USING ("userId" = (SELECT auth.uid()));
+
+CREATE POLICY "auto_archive_select_own" ON "AutoArchiveRule"
+    FOR SELECT USING ("userId" = (SELECT auth.uid()));
+CREATE POLICY "auto_archive_insert_own" ON "AutoArchiveRule"
+    FOR INSERT WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "auto_archive_update_own" ON "AutoArchiveRule"
+    FOR UPDATE USING ("userId" = (SELECT auth.uid())) WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "auto_archive_delete_own" ON "AutoArchiveRule"
+    FOR DELETE USING ("userId" = (SELECT auth.uid()));
+
+CREATE POLICY "auto_reminder_select_own" ON "AutoReminder"
+    FOR SELECT USING ("userId" = (SELECT auth.uid()));
+CREATE POLICY "auto_reminder_insert_own" ON "AutoReminder"
+    FOR INSERT WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "auto_reminder_update_own" ON "AutoReminder"
+    FOR UPDATE USING ("userId" = (SELECT auth.uid())) WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "auto_reminder_delete_own" ON "AutoReminder"
+    FOR DELETE USING ("userId" = (SELECT auth.uid()));
+
+-- EmailTemplate, EmailSignature: User's email assets
+CREATE POLICY "email_template_select_own" ON "EmailTemplate"
+    FOR SELECT USING ("userId" = (SELECT auth.uid()));
+CREATE POLICY "email_template_insert_own" ON "EmailTemplate"
+    FOR INSERT WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "email_template_update_own" ON "EmailTemplate"
+    FOR UPDATE USING ("userId" = (SELECT auth.uid())) WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "email_template_delete_own" ON "EmailTemplate"
+    FOR DELETE USING ("userId" = (SELECT auth.uid()));
+
+CREATE POLICY "email_signature_select_own" ON "EmailSignature"
+    FOR SELECT USING ("userId" = (SELECT auth.uid()));
+CREATE POLICY "email_signature_insert_own" ON "EmailSignature"
+    FOR INSERT WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "email_signature_update_own" ON "EmailSignature"
+    FOR UPDATE USING ("userId" = (SELECT auth.uid())) WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "email_signature_delete_own" ON "EmailSignature"
+    FOR DELETE USING ("userId" = (SELECT auth.uid()));
+
+-- AgentSettings: AI agent configuration
+CREATE POLICY "agent_settings_select_own" ON "AgentSettings"
+    FOR SELECT USING ("userId" = (SELECT auth.uid()));
+CREATE POLICY "agent_settings_insert_own" ON "AgentSettings"
+    FOR INSERT WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "agent_settings_update_own" ON "AgentSettings"
+    FOR UPDATE USING ("userId" = (SELECT auth.uid())) WITH CHECK ("userId" = (SELECT auth.uid()));
+
+-- ApiKey: User's API keys
+CREATE POLICY "api_key_select_own" ON "ApiKey"
+    FOR SELECT USING ("userId" = (SELECT auth.uid()));
+CREATE POLICY "api_key_insert_own" ON "ApiKey"
+    FOR INSERT WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "api_key_update_own" ON "ApiKey"
+    FOR UPDATE USING ("userId" = (SELECT auth.uid())) WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "api_key_delete_own" ON "ApiKey"
+    FOR DELETE USING ("userId" = (SELECT auth.uid()));
+
+-- SharedConversation: Shared conversation links
+CREATE POLICY "shared_conv_select_own" ON "SharedConversation"
+    FOR SELECT USING ("sharedById" = (SELECT auth.uid()));
+CREATE POLICY "shared_conv_insert_own" ON "SharedConversation"
+    FOR INSERT WITH CHECK ("sharedById" = (SELECT auth.uid()));
+CREATE POLICY "shared_conv_delete_own" ON "SharedConversation"
+    FOR DELETE USING ("sharedById" = (SELECT auth.uid()));
+
+-- SharedAvailability: Scheduling availability links
+CREATE POLICY "shared_avail_select_own" ON "SharedAvailability"
+    FOR SELECT USING ("userId" = (SELECT auth.uid()));
+CREATE POLICY "shared_avail_insert_own" ON "SharedAvailability"
+    FOR INSERT WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "shared_avail_update_own" ON "SharedAvailability"
+    FOR UPDATE USING ("userId" = (SELECT auth.uid())) WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "shared_avail_delete_own" ON "SharedAvailability"
+    FOR DELETE USING ("userId" = (SELECT auth.uid()));
 
 -- ========================================
 -- 15. GRANT PERMISSIONS

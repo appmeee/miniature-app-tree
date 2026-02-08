@@ -103,6 +103,17 @@ export async function POST(request: NextRequest) {
 
     const { name, icon, color, rules, order, isVisible } = result.data;
 
+    // Enforce max sections per user to prevent abuse
+    const existingCount = await prisma.splitInboxSection.count({
+      where: { userId: session.user.id },
+    });
+    if (existingCount >= 50) {
+      return NextResponse.json(
+        { error: "Maximum of 50 sections allowed" },
+        { status: 400 },
+      );
+    }
+
     // Get the next order if not provided
     let sectionOrder = order;
     if (sectionOrder === undefined) {
@@ -152,7 +163,7 @@ export async function PUT(request: NextRequest) {
 
     const body = await request.json();
     const orderSchema = z.object({
-      order: z.array(z.string()),
+      order: z.array(z.string()).min(1).max(100),
     });
 
     const result = orderSchema.safeParse(body);

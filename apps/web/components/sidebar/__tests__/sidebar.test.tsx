@@ -37,6 +37,7 @@ const mockT = vi.fn((key: string) => {
   const translations: Record<string, string> = {
     "navigation.home": "Home",
     "navigation.allMessages": "All Messages",
+    "navigation.starred": "Starred",
     "sidebar.unifiedMessaging": "Unified Messaging",
     "sidebar.collapseSidebar": "Collapse Sidebar",
     "sidebar.expandSidebar": "Expand Sidebar",
@@ -244,6 +245,9 @@ vi.mock("@/components/icons/cute-icons", () => ({
   CuteLoaderIcon: ({ className }: { className?: string }) => (
     <span data-testid="loader-icon" className={className} />
   ),
+  CuteStarIcon: ({ className }: { className?: string }) => (
+    <span data-testid="star-icon" className={className} />
+  ),
 }));
 
 // Mock channel icons
@@ -277,6 +281,12 @@ vi.mock("@/components/icons/channel-icons", () => ({
   ),
   LinkedInIcon: ({ className }: { className?: string }) => (
     <span data-testid="linkedin-icon" className={className} />
+  ),
+  SignalIcon: ({ className }: { className?: string }) => (
+    <span data-testid="signal-icon" className={className} />
+  ),
+  TelegramIcon: ({ className }: { className?: string }) => (
+    <span data-testid="telegram-icon" className={className} />
   ),
 }));
 
@@ -445,11 +455,13 @@ describe("Sidebar", () => {
       // Check for platform channels (excluding Discord and Slack which are mocked sections)
       expect(screen.getByTestId("gmail-icon")).toBeInTheDocument();
       expect(screen.getByTestId("whatsapp-icon")).toBeInTheDocument();
+      expect(screen.getByTestId("signal-icon")).toBeInTheDocument();
       expect(screen.getByTestId("imessage-icon")).toBeInTheDocument();
       expect(screen.getByTestId("outlook-icon")).toBeInTheDocument();
       expect(screen.getByTestId("google-messages-icon")).toBeInTheDocument();
       expect(screen.getByTestId("google-voice-icon")).toBeInTheDocument();
       expect(screen.getByTestId("linkedin-icon")).toBeInTheDocument();
+      expect(screen.getByTestId("telegram-icon")).toBeInTheDocument();
     });
 
     it("renders Discord sidebar section", () => {

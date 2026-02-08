@@ -306,7 +306,8 @@ export async function GET(
 
     const { id } = await params;
     const { searchParams } = new URL(request.url);
-    const limit = Math.min(parseInt(searchParams.get("limit") || "50"), 100);
+    const parsedLimit = parseInt(searchParams.get("limit") || "50", 10);
+    const limit = Math.min(Math.max(Number.isFinite(parsedLimit) ? parsedLimit : 50, 1), 100);
     const cursor = searchParams.get("cursor");
 
     // Get the section

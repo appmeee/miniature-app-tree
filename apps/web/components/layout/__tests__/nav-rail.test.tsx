@@ -95,6 +95,12 @@ vi.mock("@/components/icons/channel-icons", () => ({
   LinkedInIcon: ({ className }: { className?: string }) => (
     <span data-testid="linkedin-icon" className={className} />
   ),
+  SignalIcon: ({ className }: { className?: string }) => (
+    <span data-testid="signal-icon" className={className} />
+  ),
+  TelegramIcon: ({ className }: { className?: string }) => (
+    <span data-testid="telegram-icon" className={className} />
+  ),
 }));
 
 vi.mock("@/components/icons/custom-icons", () => ({
@@ -151,10 +157,12 @@ describe("NavRail", () => {
       expect(screen.getByTestId("slack-icon")).toBeInTheDocument();
       expect(screen.getByTestId("discord-icon")).toBeInTheDocument();
       expect(screen.getByTestId("whatsapp-icon")).toBeInTheDocument();
+      expect(screen.getByTestId("signal-icon")).toBeInTheDocument();
       expect(screen.getByTestId("imessage-icon")).toBeInTheDocument();
       expect(screen.getByTestId("googlemessages-icon")).toBeInTheDocument();
       expect(screen.getByTestId("googlevoice-icon")).toBeInTheDocument();
       expect(screen.getByTestId("linkedin-icon")).toBeInTheDocument();
+      expect(screen.getByTestId("telegram-icon")).toBeInTheDocument();
     });
 
     it("renders all messages (workspace) icon", () => {
@@ -205,7 +213,7 @@ describe("NavRail", () => {
       expect(discordButton).toBeInTheDocument();
     });
 
-    it("renders all nine default channels", () => {
+    it("renders all eleven default channels", () => {
       render(<NavRail />);
       const channelNames = [
         "Gmail",
@@ -213,10 +221,12 @@ describe("NavRail", () => {
         "Slack",
         "Discord",
         "WhatsApp",
+        "Signal",
         "iMessage",
         "Messages",
         "Voice",
         "LinkedIn",
+        "Telegram",
       ];
       channelNames.forEach((name) => {
         expect(screen.getByRole("button", { name })).toBeInTheDocument();
@@ -660,7 +670,7 @@ describe("NavRail", () => {
       });
 
       // Tab through all nav items and then outside
-      for (let i = 0; i < 15; i++) {
+      for (let i = 0; i < 17; i++) {
         await user.tab();
       }
 
