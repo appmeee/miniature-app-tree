@@ -2,6 +2,9 @@ import type { NextAuthConfig } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import Discord from "next-auth/providers/discord";
+import { locales, defaultLocale } from "@/lib/i18n/config";
+
+const localePattern = locales.join("|");
 
 // Check if we're on a production HTTPS deployment (not localhost or local dev)
 // Uses URL parsing for proper hostname validation
@@ -108,7 +111,7 @@ export const authConfig: NextAuthConfig = {
       if (pathname.startsWith("/api/")) return true;
 
       // Extract locale from pathname
-      const localeMatch = pathname.match(/^\/(en|es|fr|de|jpn)/);
+      const localeMatch = pathname.match(new RegExp(`^/(${localePattern})`));
       const pathnameWithoutLocale = localeMatch
         ? pathname.replace(`/${localeMatch[1]}`, "") || "/"
         : pathname;
@@ -153,9 +156,8 @@ export const authConfig: NextAuthConfig = {
     },
     redirect({ url, baseUrl }) {
       // Extract locale from URL (handles both relative and absolute URLs)
-      const localeRegex = /\/(en|es|fr|de|jpn)(?:\/|$)/;
-      const localeMatch = url.match(localeRegex);
-      const locale = localeMatch ? localeMatch[1] : "en";
+      const localeMatch = url.match(new RegExp(`/(${localePattern})(?:/|$)`));
+      const locale = localeMatch ? localeMatch[1] : defaultLocale;
 
       // If relative path with locale, use it directly
       if (url.startsWith("/")) return `${baseUrl}${url}`;
