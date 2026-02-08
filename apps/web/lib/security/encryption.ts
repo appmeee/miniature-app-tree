@@ -216,10 +216,17 @@ function getKeyBuffer(): Buffer {
   const key = process.env.ENCRYPTION_KEY;
   if (!key) throw new Error("ENCRYPTION_KEY not configured");
   if (_cachedKeyBuffer && _cachedKeySource === key) return _cachedKeyBuffer;
-  const buf = Buffer.from(key, "hex");
+
+  let buf: Buffer;
+  if (/^[0-9a-fA-F]{64}$/.test(key)) {
+    buf = Buffer.from(key, "hex");
+  } else {
+    buf = Buffer.from(key, "base64");
+  }
+
   if (buf.length !== KEY_LENGTH) {
     throw new Error(
-      `ENCRYPTION_KEY must be ${KEY_LENGTH * 2} hex chars (${KEY_LENGTH} bytes)`,
+      `ENCRYPTION_KEY must decode to ${KEY_LENGTH} bytes (got ${buf.length}). Use 64 hex chars or 44 base64 chars.`,
     );
   }
   _cachedKeyBuffer = buf;
