@@ -267,9 +267,15 @@ export class GmailSyncService {
     let conversation = conversationMap.get(gmailMessage.threadId);
 
     if (!conversation) {
-      // Create new conversation and add to map for future messages in same thread
-      const newConversation = await prisma.conversation.create({
-        data: {
+      const newConversation = await prisma.conversation.upsert({
+        where: {
+          channelId_externalId: {
+            channelId: channel.id,
+            externalId: gmailMessage.threadId,
+          },
+        },
+        update: {},
+        create: {
           userId: this.userId,
           channelId: channel.id,
           externalId: gmailMessage.threadId,
@@ -291,31 +297,38 @@ export class GmailSyncService {
       ? MessageDirection.OUTBOUND
       : MessageDirection.INBOUND;
 
-    // Create message and update conversation in a single transaction
-    // (we know message doesn't exist - already filtered in sync)
     // NOTE: Email body/HTML is NOT stored — only metadata. Content is fetched
     // live from Gmail API when the user opens a thread.
+    const messageData = {
+      userId: this.userId,
+      channelId: channel.id,
+      conversationId: conversation.id,
+      externalId: gmailMessage.id,
+      from: encryptField(gmailMessage.from),
+      content: "",
+      attachments: encryptJsonField(gmailMessage.attachments) as unknown as undefined,
+      direction,
+      isRead: isOutbound ? true : gmailIsRead,
+      platformIsRead: gmailIsRead,
+      sentAt: gmailMessage.date,
+      metadata: encryptJsonField({
+        to: gmailMessage.to,
+        cc: gmailMessage.cc,
+        subject: gmailMessage.subject,
+        labels: gmailMessage.labels,
+      }) as unknown as undefined,
+    };
+
     await prisma.$transaction([
-      prisma.message.create({
-        data: {
-          userId: this.userId,
-          channelId: channel.id,
-          conversationId: conversation.id,
-          externalId: gmailMessage.id,
-          from: encryptField(gmailMessage.from),
-          content: "",
-          attachments: encryptJsonField(gmailMessage.attachments) as unknown as undefined,
-          direction,
-          isRead: isOutbound ? true : gmailIsRead,
-          platformIsRead: gmailIsRead,
-          sentAt: gmailMessage.date,
-          metadata: encryptJsonField({
-            to: gmailMessage.to,
-            cc: gmailMessage.cc,
-            subject: gmailMessage.subject,
-            labels: gmailMessage.labels,
-          }) as unknown as undefined,
+      prisma.message.upsert({
+        where: {
+          channelId_externalId: {
+            channelId: channel.id,
+            externalId: gmailMessage.id,
+          },
         },
+        update: {},
+        create: messageData,
       }),
       prisma.conversation.update({
         where: { id: conversation.id },
