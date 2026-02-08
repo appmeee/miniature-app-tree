@@ -35,6 +35,9 @@ const syncRoomSchema = z.object({
       "SIGNAL",
       "GMAIL",
       "TWITTER",
+      "GOOGLEMESSAGES",
+      "GOOGLEVOICE",
+      "LINKEDIN",
     ])
     .optional(),
   members: z
@@ -283,6 +286,9 @@ async function syncRoom(userId: string, data: unknown) {
       else if (member.userId.includes("signalbot")) bridgeType = "SIGNAL";
       else if (member.userId.includes("telegrambot")) bridgeType = "TELEGRAM";
       else if (member.userId.includes("imessagebot")) bridgeType = "IMESSAGE";
+      else if (member.userId.includes("googlemessagesbot")) bridgeType = "GOOGLEMESSAGES";
+      else if (member.userId.includes("googlevoicebot")) bridgeType = "GOOGLEVOICE";
+      else if (member.userId.includes("linkedinbot")) bridgeType = "LINKEDIN";
     }
   }
 
