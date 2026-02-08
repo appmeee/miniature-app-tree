@@ -98,8 +98,11 @@ export function useGmailThreads({
         const latestMessage = sortedMessages[sortedMessages.length - 1];
         const firstMessage = sortedMessages[0];
         const convId = latestMessage.conversationId;
-        const cachedMessages = convId ? threadMessagesCache[convId] : null;
-        const cachedLabels = convId ? labelsCache[convId] : null;
+        const threadIdKey = (latestMessage.metadata as Record<string, unknown>)
+          ?.threadId as string | undefined;
+        const cacheKey = threadIdKey || convId || latestMessage.id;
+        const cachedMessages = threadMessagesCache[cacheKey] || null;
+        const cachedLabels = labelsCache[cacheKey] || null;
 
         return {
           id: convId || latestMessage.id,
@@ -128,7 +131,7 @@ export function useGmailThreads({
             | "important"
             | "other",
           messages:
-            cachedMessages && cachedMessages.length > 1
+            cachedMessages && cachedMessages.length > 0
               ? cachedMessages
               : sortedMessages.map((m) => ({
                   id: m.id,
