@@ -204,7 +204,11 @@ export async function GET(request: NextRequest) {
             from: fromName,
             email: fromEmail,
             subject: title,
-            preview: conv.messages[0]?.content || "No messages yet",
+            preview: conv.messages[0]?.content
+              ? isGmail
+                ? await decryptField(conv.messages[0].content)
+                : conv.messages[0].content
+              : "No messages yet",
             timestamp: conv.messages[0]?.sentAt || conv.createdAt,
             unread: conv._count.messages > 0,
             unreadCount: conv._count.messages,

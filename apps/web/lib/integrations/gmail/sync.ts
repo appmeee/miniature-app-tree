@@ -139,15 +139,15 @@ export class GmailSyncService {
       );
 
       // Step 5: Pre-fetch all conversations we might need (bulk query)
-      const threadIds = [...new Set(newMessages.map((m) => m.threadId))];
+      const threadIds = Array.from(new Set(newMessages.map((m) => m.threadId)));
       const existingConversations = await prisma.conversation.findMany({
         where: {
           channelId: channel.id,
           externalId: { in: threadIds },
         },
       });
-      const conversationMap = new Map(
-        existingConversations.map((c) => [c.externalId, c]),
+      const conversationMap = new Map<string, { id: string; externalId: string | null }>(
+        existingConversations.map((c) => [c.externalId ?? "", c]),
       );
 
       // Get user's email from channel for direction detection
@@ -297,15 +297,15 @@ export class GmailSyncService {
       ? MessageDirection.OUTBOUND
       : MessageDirection.INBOUND;
 
-    // NOTE: Email body/HTML is NOT stored — only metadata. Content is fetched
-    // live from Gmail API when the user opens a thread.
+    // Full email body is fetched live from Gmail API when the user opens a thread.
+    // Only the snippet (short preview) is stored encrypted for inbox display.
     const messageData = {
       userId: this.userId,
       channelId: channel.id,
       conversationId: conversation.id,
       externalId: gmailMessage.id,
       from: encryptField(gmailMessage.from),
-      content: "",
+      content: encryptField(gmailMessage.snippet || ""),
       attachments: encryptJsonField(gmailMessage.attachments) as unknown as undefined,
       direction,
       isRead: isOutbound ? true : gmailIsRead,
@@ -546,7 +546,7 @@ export class GmailSyncService {
     const contacts = await prisma.contact.findMany({
       where: {
         userId: this.userId,
-        email: { in: [...addressRoles.keys()], mode: "insensitive" },
+        email: { in: Array.from(addressRoles.keys()), mode: "insensitive" },
       },
       select: { id: true, email: true },
     });
