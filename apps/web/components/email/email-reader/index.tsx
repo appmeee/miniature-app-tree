@@ -94,6 +94,19 @@ export function EmailReaderConcept({
   const [editingDraft, setEditingDraft] = useState<Draft | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
+  // Close drafts panel on Escape
+  useEffect(() => {
+    if (!showDrafts) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setShowDrafts(false);
+      }
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, [showDrafts]);
+
   const selectedEmail = emails[selectedIndex];
 
   // Calculate inbox statistics for empty state

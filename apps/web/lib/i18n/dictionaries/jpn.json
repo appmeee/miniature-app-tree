@@ -1998,7 +1998,8 @@
       "drafts": "下書き",
       "noDrafts": "下書きはありません",
       "deleteDraft": "下書きを削除",
-      "editDraft": "下書きを編集"
+      "editDraft": "下書きを編集",
+      "dropFilesHere": "Drop files here to attach"
     },
     "signature": {
       "title": "Signature",
@@ -2032,7 +2033,8 @@
       "writeYourReply": "Write your reply...",
       "pressRToReply": "Press r to reply...",
       "sendFunctionalityNotConfigured": "Send functionality not configured",
-      "failedToSendMessage": "Failed to send message"
+      "failedToSendMessage": "Failed to send message",
+      "enterForwardRecipient": "Please enter a recipient email address"
     },
     "actions": {
       "attachFile": "Attach file",

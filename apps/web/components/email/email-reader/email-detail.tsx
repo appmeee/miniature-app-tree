@@ -58,15 +58,23 @@ export function EmailReader({
     "reply",
   );
   const [replyText, setReplyText] = useState("");
+  const [forwardTo, setForwardTo] = useState("");
+  const [attachments, setAttachments] = useState<File[]>([]);
+  const [isDragging, setIsDragging] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const replyInputRef = useRef<HTMLTextAreaElement>(null);
+  const forwardToRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Handle sending the reply
   const handleSend = async () => {
     if (!replyText.trim() || isSending) return;
+    if (replyMode === "forward" && !forwardTo.trim()) {
+      setSendError(t("email.reader.enterForwardRecipient"));
+      return;
+    }
 
-    // Clear any previous errors
     setSendError(null);
 
     if (!onSendReply) {
@@ -84,11 +92,13 @@ export function EmailReader({
         platform: email.platform,
         body: replyText,
         mode: replyMode,
+        forwardTo: replyMode === "forward" ? forwardTo.trim() : undefined,
       });
 
       if (result.success) {
-        // Clear the reply text and close the reply area
         setReplyText("");
+        setForwardTo("");
+        setAttachments([]);
         setIsReplying(false);
       } else {
         setSendError(result.error || t("email.reader.failedToSendMessage"));
@@ -102,6 +112,39 @@ export function EmailReader({
     } finally {
       setIsSending(false);
     }
+  };
+
+  // Handle file selection from input or drag-and-drop
+  const handleFiles = (files: FileList | null) => {
+    if (!files) return;
+    const newFiles = Array.from(files).filter(
+      (f) => !attachments.some((a) => a.name === f.name && a.size === f.size),
+    );
+    setAttachments((prev) => [...prev, ...newFiles]);
+  };
+
+  const removeAttachment = (index: number) => {
+    setAttachments((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  // Drag-and-drop handlers
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    handleFiles(e.dataTransfer.files);
   };
 
   // Handle keyboard shortcut for reply
@@ -129,7 +172,7 @@ export function EmailReader({
         e.preventDefault();
         setReplyMode("forward");
         setIsReplying(true);
-        setTimeout(() => replyInputRef.current?.focus(), 50);
+        setTimeout(() => forwardToRef.current?.focus(), 50);
       }
     };
 
@@ -351,7 +394,7 @@ export function EmailReader({
               onClick={() => {
                 setReplyMode("forward");
                 setIsReplying(true);
-                setTimeout(() => replyInputRef.current?.focus(), 50);
+                setTimeout(() => forwardToRef.current?.focus(), 50);
               }}
             />
           </div>
@@ -371,10 +414,37 @@ export function EmailReader({
               )}
             >
               {isReplying ? (
-                <div className="p-4">
-                  <div className="text-xs text-[hsl(var(--muted-foreground))] mb-2 font-mono">
-                    {getReplyRecipientLabel()}
-                  </div>
+                <div
+                  className={cn("p-4", isDragging && "ring-2 ring-[hsl(var(--primary))] ring-inset rounded-xl")}
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
+                >
+                  {/* Forward recipient input */}
+                  {replyMode === "forward" ? (
+                    <div className="mb-3">
+                      <input
+                        ref={forwardToRef}
+                        type="email"
+                        value={forwardTo}
+                        onChange={(e) => setForwardTo(e.target.value)}
+                        placeholder={t("email.reader.forwardTo")}
+                        className="w-full bg-transparent text-[hsl(var(--foreground))] placeholder:text-[hsl(var(--muted-foreground)/0.6)] outline-none text-sm pb-2 border-b border-[hsl(var(--border))]"
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape") {
+                            setIsReplying(false);
+                          } else if (e.key === "Tab" && !e.shiftKey) {
+                            e.preventDefault();
+                            replyInputRef.current?.focus();
+                          }
+                        }}
+                      />
+                    </div>
+                  ) : (
+                    <div className="text-xs text-[hsl(var(--muted-foreground))] mb-2 font-mono">
+                      {getReplyRecipientLabel()}
+                    </div>
+                  )}
                   <textarea
                     ref={replyInputRef}
                     value={replyText}
@@ -391,15 +461,56 @@ export function EmailReader({
                       }
                     }}
                   />
+                  {/* Drag-and-drop overlay hint */}
+                  {isDragging && (
+                    <div className="flex items-center justify-center py-4 text-sm text-[hsl(var(--primary))] font-medium">
+                      {t("email.compose.dropFilesHere")}
+                    </div>
+                  )}
+                  {/* Attachment chips */}
+                  {attachments.length > 0 && (
+                    <div className="flex flex-wrap gap-2 mt-2 mb-1">
+                      {attachments.map((file, i) => (
+                        <span
+                          key={`${file.name}-${i}`}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[hsl(var(--muted))] text-xs text-[hsl(var(--foreground))]"
+                        >
+                          <CutePaperclipIcon className="w-3 h-3 text-[hsl(var(--muted-foreground))]" />
+                          <span className="max-w-[150px] truncate">{file.name}</span>
+                          <span className="text-[hsl(var(--muted-foreground))]">
+                            ({(file.size / 1024).toFixed(0)}KB)
+                          </span>
+                          <button
+                            onClick={() => removeAttachment(i)}
+                            className="ml-0.5 text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--destructive))] transition-colors"
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
                   {/* Error message */}
                   {sendError && (
                     <div className="mb-3 px-3 py-2 rounded-lg bg-[hsl(var(--destructive)/0.1)] border border-[hsl(var(--destructive)/0.2)] text-[hsl(var(--destructive))] text-sm">
                       {sendError}
                     </div>
                   )}
+                  {/* Hidden file input */}
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    multiple
+                    className="hidden"
+                    onChange={(e) => {
+                      handleFiles(e.target.files);
+                      e.target.value = "";
+                    }}
+                  />
                   <div className="flex items-center justify-between mt-4 pt-3 border-t border-[hsl(var(--border))]">
                     <div className="flex items-center gap-1">
                       <button
+                        onClick={() => fileInputRef.current?.click()}
                         className="p-2 rounded-lg hover:bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] transition-colors"
                         title={t("email.actions.attachFile")}
                       >
