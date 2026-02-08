@@ -102,11 +102,15 @@ export const authConfig: NextAuthConfig = {
       const isLoggedIn = !!auth?.user;
       const pathname = nextUrl.pathname;
 
+      // API routes handle their own auth — let them through to avoid
+      // redirect loops (the authorized callback runs before the
+      // middleware body's /api/ early-return)
+      if (pathname.startsWith("/api/")) return true;
+
       // Extract locale from pathname
       const localeMatch = pathname.match(/^\/(en|es|fr|de|jpn)/);
-      const locale = localeMatch ? localeMatch[1] : "en";
       const pathnameWithoutLocale = localeMatch
-        ? pathname.replace(`/${locale}`, "") || "/"
+        ? pathname.replace(`/${localeMatch[1]}`, "") || "/"
         : pathname;
 
       // Public paths that don't require authentication
