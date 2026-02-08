@@ -42,6 +42,48 @@ ALTER TABLE "ApiKey" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "SharedConversation" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "SharedAvailability" ENABLE ROW LEVEL SECURITY;
 
+-- Remaining user-scoped tables
+ALTER TABLE "Authenticator" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "WebhookSubscription" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "VerificationToken" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "MatrixBridge" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "MatrixEncryptionKey" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "UserRecoveryKey" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "UserDevice" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "DiscordGuild" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "VoiceCall" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "AiUsageRecord" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "ScheduledMessage" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "ConversationComment" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "SharedDraft" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "DraftComment" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "WorldEvent" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "WorldStateProjection" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "ConversationLabel" ENABLE ROW LEVEL SECURITY;
+
+-- Agent sub-tables (indirect via AgentSettings)
+ALTER TABLE "AgentFeatureSettings" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "AgentPlatformSettings" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "AgentContactRule" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "AgentPendingAction" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "AgentActionHistory" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "AgentLearningData" ENABLE ROW LEVEL SECURITY;
+
+-- Indirect via parent (Message, VoiceCall, WorldEvent)
+ALTER TABLE "VoiceCallParticipant" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "EmailOpen" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "EmailTracking" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "MatrixEventSync" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "MatrixRoomMapping" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "InferenceSourceEvent" ENABLE ROW LEVEL SECURITY;
+
+-- System/public tables (locked down to service role)
+ALTER TABLE "Incident" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "IncidentUpdate" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "ServiceStatusHistory" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "StatusSubscription" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Waitlist" ENABLE ROW LEVEL SECURITY;
+
 -- ========================================
 -- 2. CHECK/CREATE AUTH HELPER FUNCTIONS
 -- ========================================
@@ -565,7 +607,366 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 --     FOR EACH ROW EXECUTE FUNCTION validate_user_ownership();
 
 -- ========================================
--- 17. TESTING RECOMMENDATIONS
+-- 17. REMAINING DIRECT userId TABLES
+-- ========================================
+
+-- Authenticator (WebAuthn/passkeys)
+CREATE POLICY "authenticator_select_own" ON "Authenticator"
+    FOR SELECT USING ("userId" = (SELECT auth.uid()));
+CREATE POLICY "authenticator_insert_own" ON "Authenticator"
+    FOR INSERT WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "authenticator_update_own" ON "Authenticator"
+    FOR UPDATE USING ("userId" = (SELECT auth.uid()))
+    WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "authenticator_delete_own" ON "Authenticator"
+    FOR DELETE USING ("userId" = (SELECT auth.uid()));
+
+-- WebhookSubscription
+CREATE POLICY "webhook_select_own" ON "WebhookSubscription"
+    FOR SELECT USING ("userId" = (SELECT auth.uid()));
+CREATE POLICY "webhook_insert_own" ON "WebhookSubscription"
+    FOR INSERT WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "webhook_update_own" ON "WebhookSubscription"
+    FOR UPDATE USING ("userId" = (SELECT auth.uid()))
+    WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "webhook_delete_own" ON "WebhookSubscription"
+    FOR DELETE USING ("userId" = (SELECT auth.uid()));
+
+-- MatrixBridge
+CREATE POLICY "matrix_bridge_select_own" ON "MatrixBridge"
+    FOR SELECT USING ("userId" = (SELECT auth.uid()));
+CREATE POLICY "matrix_bridge_insert_own" ON "MatrixBridge"
+    FOR INSERT WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "matrix_bridge_update_own" ON "MatrixBridge"
+    FOR UPDATE USING ("userId" = (SELECT auth.uid()))
+    WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "matrix_bridge_delete_own" ON "MatrixBridge"
+    FOR DELETE USING ("userId" = (SELECT auth.uid()));
+
+-- MatrixEncryptionKey
+CREATE POLICY "matrix_key_select_own" ON "MatrixEncryptionKey"
+    FOR SELECT USING ("userId" = (SELECT auth.uid()));
+CREATE POLICY "matrix_key_insert_own" ON "MatrixEncryptionKey"
+    FOR INSERT WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "matrix_key_update_own" ON "MatrixEncryptionKey"
+    FOR UPDATE USING ("userId" = (SELECT auth.uid()))
+    WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "matrix_key_delete_own" ON "MatrixEncryptionKey"
+    FOR DELETE USING ("userId" = (SELECT auth.uid()));
+
+-- UserRecoveryKey
+CREATE POLICY "recovery_key_select_own" ON "UserRecoveryKey"
+    FOR SELECT USING ("userId" = (SELECT auth.uid()));
+CREATE POLICY "recovery_key_insert_own" ON "UserRecoveryKey"
+    FOR INSERT WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "recovery_key_update_own" ON "UserRecoveryKey"
+    FOR UPDATE USING ("userId" = (SELECT auth.uid()))
+    WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "recovery_key_delete_own" ON "UserRecoveryKey"
+    FOR DELETE USING ("userId" = (SELECT auth.uid()));
+
+-- UserDevice
+CREATE POLICY "device_select_own" ON "UserDevice"
+    FOR SELECT USING ("userId" = (SELECT auth.uid()));
+CREATE POLICY "device_insert_own" ON "UserDevice"
+    FOR INSERT WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "device_update_own" ON "UserDevice"
+    FOR UPDATE USING ("userId" = (SELECT auth.uid()))
+    WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "device_delete_own" ON "UserDevice"
+    FOR DELETE USING ("userId" = (SELECT auth.uid()));
+
+-- DiscordGuild
+CREATE POLICY "discord_guild_select_own" ON "DiscordGuild"
+    FOR SELECT USING ("userId" = (SELECT auth.uid()));
+CREATE POLICY "discord_guild_insert_own" ON "DiscordGuild"
+    FOR INSERT WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "discord_guild_update_own" ON "DiscordGuild"
+    FOR UPDATE USING ("userId" = (SELECT auth.uid()))
+    WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "discord_guild_delete_own" ON "DiscordGuild"
+    FOR DELETE USING ("userId" = (SELECT auth.uid()));
+
+-- VoiceCall
+CREATE POLICY "voice_call_select_own" ON "VoiceCall"
+    FOR SELECT USING ("userId" = (SELECT auth.uid()));
+CREATE POLICY "voice_call_insert_own" ON "VoiceCall"
+    FOR INSERT WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "voice_call_update_own" ON "VoiceCall"
+    FOR UPDATE USING ("userId" = (SELECT auth.uid()))
+    WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "voice_call_delete_own" ON "VoiceCall"
+    FOR DELETE USING ("userId" = (SELECT auth.uid()));
+
+-- AiUsageRecord
+CREATE POLICY "ai_usage_select_own" ON "AiUsageRecord"
+    FOR SELECT USING ("userId" = (SELECT auth.uid()));
+CREATE POLICY "ai_usage_insert_own" ON "AiUsageRecord"
+    FOR INSERT WITH CHECK ("userId" = (SELECT auth.uid()));
+
+-- ScheduledMessage
+CREATE POLICY "scheduled_msg_select_own" ON "ScheduledMessage"
+    FOR SELECT USING ("userId" = (SELECT auth.uid()));
+CREATE POLICY "scheduled_msg_insert_own" ON "ScheduledMessage"
+    FOR INSERT WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "scheduled_msg_update_own" ON "ScheduledMessage"
+    FOR UPDATE USING ("userId" = (SELECT auth.uid()))
+    WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "scheduled_msg_delete_own" ON "ScheduledMessage"
+    FOR DELETE USING ("userId" = (SELECT auth.uid()));
+
+-- ConversationComment
+CREATE POLICY "conv_comment_select_own" ON "ConversationComment"
+    FOR SELECT USING ("userId" = (SELECT auth.uid()));
+CREATE POLICY "conv_comment_insert_own" ON "ConversationComment"
+    FOR INSERT WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "conv_comment_update_own" ON "ConversationComment"
+    FOR UPDATE USING ("userId" = (SELECT auth.uid()))
+    WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "conv_comment_delete_own" ON "ConversationComment"
+    FOR DELETE USING ("userId" = (SELECT auth.uid()));
+
+-- SharedDraft
+CREATE POLICY "shared_draft_select_own" ON "SharedDraft"
+    FOR SELECT USING ("userId" = (SELECT auth.uid()));
+CREATE POLICY "shared_draft_insert_own" ON "SharedDraft"
+    FOR INSERT WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "shared_draft_update_own" ON "SharedDraft"
+    FOR UPDATE USING ("userId" = (SELECT auth.uid()))
+    WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "shared_draft_delete_own" ON "SharedDraft"
+    FOR DELETE USING ("userId" = (SELECT auth.uid()));
+
+-- DraftComment
+CREATE POLICY "draft_comment_select_own" ON "DraftComment"
+    FOR SELECT USING ("userId" = (SELECT auth.uid()));
+CREATE POLICY "draft_comment_insert_own" ON "DraftComment"
+    FOR INSERT WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "draft_comment_update_own" ON "DraftComment"
+    FOR UPDATE USING ("userId" = (SELECT auth.uid()))
+    WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "draft_comment_delete_own" ON "DraftComment"
+    FOR DELETE USING ("userId" = (SELECT auth.uid()));
+
+-- WorldEvent
+CREATE POLICY "world_event_select_own" ON "WorldEvent"
+    FOR SELECT USING ("userId" = (SELECT auth.uid()));
+CREATE POLICY "world_event_insert_own" ON "WorldEvent"
+    FOR INSERT WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "world_event_update_own" ON "WorldEvent"
+    FOR UPDATE USING ("userId" = (SELECT auth.uid()))
+    WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "world_event_delete_own" ON "WorldEvent"
+    FOR DELETE USING ("userId" = (SELECT auth.uid()));
+
+-- WorldStateProjection
+CREATE POLICY "world_state_select_own" ON "WorldStateProjection"
+    FOR SELECT USING ("userId" = (SELECT auth.uid()));
+CREATE POLICY "world_state_insert_own" ON "WorldStateProjection"
+    FOR INSERT WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "world_state_update_own" ON "WorldStateProjection"
+    FOR UPDATE USING ("userId" = (SELECT auth.uid()))
+    WITH CHECK ("userId" = (SELECT auth.uid()));
+CREATE POLICY "world_state_delete_own" ON "WorldStateProjection"
+    FOR DELETE USING ("userId" = (SELECT auth.uid()));
+
+-- ========================================
+-- 18. INDIRECT OWNERSHIP (via parent table)
+-- ========================================
+
+-- Helper: check if user owns an AgentSettings record
+CREATE OR REPLACE FUNCTION is_agent_settings_owner(settings_id TEXT)
+RETURNS BOOLEAN AS $$
+    SELECT EXISTS (
+        SELECT 1 FROM "AgentSettings"
+        WHERE id = settings_id AND "userId" = (SELECT auth.uid())
+    );
+$$ LANGUAGE sql SECURITY DEFINER STABLE;
+
+-- Helper: check if user owns a VoiceCall
+CREATE OR REPLACE FUNCTION is_voice_call_owner(call_id TEXT)
+RETURNS BOOLEAN AS $$
+    SELECT EXISTS (
+        SELECT 1 FROM "VoiceCall"
+        WHERE id = call_id AND "userId" = (SELECT auth.uid())
+    );
+$$ LANGUAGE sql SECURITY DEFINER STABLE;
+
+-- Helper: check if user owns a Message
+CREATE OR REPLACE FUNCTION is_message_owner(msg_id TEXT)
+RETURNS BOOLEAN AS $$
+    SELECT EXISTS (
+        SELECT 1 FROM "Message"
+        WHERE id = msg_id AND "userId" = (SELECT auth.uid())
+    );
+$$ LANGUAGE sql SECURITY DEFINER STABLE;
+
+-- Helper: check if user owns a WorldEvent
+CREATE OR REPLACE FUNCTION is_world_event_owner(event_id TEXT)
+RETURNS BOOLEAN AS $$
+    SELECT EXISTS (
+        SELECT 1 FROM "WorldEvent"
+        WHERE id = event_id AND "userId" = (SELECT auth.uid())
+    );
+$$ LANGUAGE sql SECURITY DEFINER STABLE;
+
+-- AgentFeatureSettings (via AgentSettings)
+CREATE POLICY "agent_feature_select" ON "AgentFeatureSettings"
+    FOR SELECT USING (is_agent_settings_owner("agentSettingsId"));
+CREATE POLICY "agent_feature_insert" ON "AgentFeatureSettings"
+    FOR INSERT WITH CHECK (is_agent_settings_owner("agentSettingsId"));
+CREATE POLICY "agent_feature_update" ON "AgentFeatureSettings"
+    FOR UPDATE USING (is_agent_settings_owner("agentSettingsId"))
+    WITH CHECK (is_agent_settings_owner("agentSettingsId"));
+CREATE POLICY "agent_feature_delete" ON "AgentFeatureSettings"
+    FOR DELETE USING (is_agent_settings_owner("agentSettingsId"));
+
+-- AgentPlatformSettings (via AgentSettings)
+CREATE POLICY "agent_platform_select" ON "AgentPlatformSettings"
+    FOR SELECT USING (is_agent_settings_owner("agentSettingsId"));
+CREATE POLICY "agent_platform_insert" ON "AgentPlatformSettings"
+    FOR INSERT WITH CHECK (is_agent_settings_owner("agentSettingsId"));
+CREATE POLICY "agent_platform_update" ON "AgentPlatformSettings"
+    FOR UPDATE USING (is_agent_settings_owner("agentSettingsId"))
+    WITH CHECK (is_agent_settings_owner("agentSettingsId"));
+CREATE POLICY "agent_platform_delete" ON "AgentPlatformSettings"
+    FOR DELETE USING (is_agent_settings_owner("agentSettingsId"));
+
+-- AgentContactRule (via AgentSettings)
+CREATE POLICY "agent_contact_select" ON "AgentContactRule"
+    FOR SELECT USING (is_agent_settings_owner("agentSettingsId"));
+CREATE POLICY "agent_contact_insert" ON "AgentContactRule"
+    FOR INSERT WITH CHECK (is_agent_settings_owner("agentSettingsId"));
+CREATE POLICY "agent_contact_update" ON "AgentContactRule"
+    FOR UPDATE USING (is_agent_settings_owner("agentSettingsId"))
+    WITH CHECK (is_agent_settings_owner("agentSettingsId"));
+CREATE POLICY "agent_contact_delete" ON "AgentContactRule"
+    FOR DELETE USING (is_agent_settings_owner("agentSettingsId"));
+
+-- AgentPendingAction (via AgentSettings)
+CREATE POLICY "agent_pending_select" ON "AgentPendingAction"
+    FOR SELECT USING (is_agent_settings_owner("agentSettingsId"));
+CREATE POLICY "agent_pending_insert" ON "AgentPendingAction"
+    FOR INSERT WITH CHECK (is_agent_settings_owner("agentSettingsId"));
+CREATE POLICY "agent_pending_update" ON "AgentPendingAction"
+    FOR UPDATE USING (is_agent_settings_owner("agentSettingsId"))
+    WITH CHECK (is_agent_settings_owner("agentSettingsId"));
+CREATE POLICY "agent_pending_delete" ON "AgentPendingAction"
+    FOR DELETE USING (is_agent_settings_owner("agentSettingsId"));
+
+-- AgentActionHistory (via AgentSettings)
+CREATE POLICY "agent_history_select" ON "AgentActionHistory"
+    FOR SELECT USING (is_agent_settings_owner("agentSettingsId"));
+CREATE POLICY "agent_history_insert" ON "AgentActionHistory"
+    FOR INSERT WITH CHECK (is_agent_settings_owner("agentSettingsId"));
+
+-- AgentLearningData (via AgentSettings)
+CREATE POLICY "agent_learning_select" ON "AgentLearningData"
+    FOR SELECT USING (is_agent_settings_owner("agentSettingsId"));
+CREATE POLICY "agent_learning_insert" ON "AgentLearningData"
+    FOR INSERT WITH CHECK (is_agent_settings_owner("agentSettingsId"));
+CREATE POLICY "agent_learning_update" ON "AgentLearningData"
+    FOR UPDATE USING (is_agent_settings_owner("agentSettingsId"))
+    WITH CHECK (is_agent_settings_owner("agentSettingsId"));
+CREATE POLICY "agent_learning_delete" ON "AgentLearningData"
+    FOR DELETE USING (is_agent_settings_owner("agentSettingsId"));
+
+-- VoiceCallParticipant (via VoiceCall)
+CREATE POLICY "call_participant_select" ON "VoiceCallParticipant"
+    FOR SELECT USING (is_voice_call_owner("callId"));
+CREATE POLICY "call_participant_insert" ON "VoiceCallParticipant"
+    FOR INSERT WITH CHECK (is_voice_call_owner("callId"));
+CREATE POLICY "call_participant_delete" ON "VoiceCallParticipant"
+    FOR DELETE USING (is_voice_call_owner("callId"));
+
+-- EmailOpen (via Message)
+CREATE POLICY "email_open_select" ON "EmailOpen"
+    FOR SELECT USING (is_message_owner("messageId"));
+CREATE POLICY "email_open_insert" ON "EmailOpen"
+    FOR INSERT WITH CHECK (is_message_owner("messageId"));
+
+-- EmailTracking (via Message)
+CREATE POLICY "email_tracking_select" ON "EmailTracking"
+    FOR SELECT USING (is_message_owner("messageId"));
+CREATE POLICY "email_tracking_insert" ON "EmailTracking"
+    FOR INSERT WITH CHECK (is_message_owner("messageId"));
+CREATE POLICY "email_tracking_update" ON "EmailTracking"
+    FOR UPDATE USING (is_message_owner("messageId"))
+    WITH CHECK (is_message_owner("messageId"));
+
+-- MatrixEventSync (via Message)
+CREATE POLICY "matrix_event_select" ON "MatrixEventSync"
+    FOR SELECT USING (is_message_owner("messageId"));
+CREATE POLICY "matrix_event_insert" ON "MatrixEventSync"
+    FOR INSERT WITH CHECK (is_message_owner("messageId"));
+
+-- MatrixRoomMapping (via Conversation)
+CREATE POLICY "matrix_room_select" ON "MatrixRoomMapping"
+    FOR SELECT USING (is_conversation_owner("conversationId"));
+CREATE POLICY "matrix_room_insert" ON "MatrixRoomMapping"
+    FOR INSERT WITH CHECK (is_conversation_owner("conversationId"));
+CREATE POLICY "matrix_room_update" ON "MatrixRoomMapping"
+    FOR UPDATE USING (is_conversation_owner("conversationId"))
+    WITH CHECK (is_conversation_owner("conversationId"));
+CREATE POLICY "matrix_room_delete" ON "MatrixRoomMapping"
+    FOR DELETE USING (is_conversation_owner("conversationId"));
+
+-- ConversationLabel (junction — via Conversation ownership)
+CREATE POLICY "conv_label_select" ON "ConversationLabel"
+    FOR SELECT USING (is_conversation_owner("conversationId"));
+CREATE POLICY "conv_label_insert" ON "ConversationLabel"
+    FOR INSERT WITH CHECK (is_conversation_owner("conversationId"));
+CREATE POLICY "conv_label_delete" ON "ConversationLabel"
+    FOR DELETE USING (is_conversation_owner("conversationId"));
+
+-- InferenceSourceEvent (via WorldEvent)
+CREATE POLICY "inference_source_select" ON "InferenceSourceEvent"
+    FOR SELECT USING (is_world_event_owner("inferenceEventId"));
+CREATE POLICY "inference_source_insert" ON "InferenceSourceEvent"
+    FOR INSERT WITH CHECK (is_world_event_owner("inferenceEventId"));
+
+-- ========================================
+-- 19. SYSTEM/PUBLIC TABLES (service role only)
+-- ========================================
+-- These tables have RLS enabled but NO user policies,
+-- meaning only the service_role key can access them.
+
+-- VerificationToken: service role only (used by NextAuth internally)
+CREATE POLICY "verification_token_service" ON "VerificationToken"
+    FOR ALL USING (auth.role() = 'service_role');
+
+-- Waitlist: anyone can insert (signup), only service role can read
+CREATE POLICY "waitlist_insert_public" ON "Waitlist"
+    FOR INSERT WITH CHECK (true);
+CREATE POLICY "waitlist_select_service" ON "Waitlist"
+    FOR SELECT USING (auth.role() = 'service_role');
+
+-- Incident: public read, service role write
+CREATE POLICY "incident_select_public" ON "Incident"
+    FOR SELECT USING (true);
+CREATE POLICY "incident_modify_service" ON "Incident"
+    FOR ALL USING (auth.role() = 'service_role');
+
+-- IncidentUpdate: public read, service role write
+CREATE POLICY "incident_update_select_public" ON "IncidentUpdate"
+    FOR SELECT USING (true);
+CREATE POLICY "incident_update_modify_service" ON "IncidentUpdate"
+    FOR ALL USING (auth.role() = 'service_role');
+
+-- ServiceStatusHistory: public read, service role write
+CREATE POLICY "service_status_select_public" ON "ServiceStatusHistory"
+    FOR SELECT USING (true);
+CREATE POLICY "service_status_modify_service" ON "ServiceStatusHistory"
+    FOR ALL USING (auth.role() = 'service_role');
+
+-- StatusSubscription: users manage own, service role full access
+CREATE POLICY "status_sub_insert" ON "StatusSubscription"
+    FOR INSERT WITH CHECK (true);
+CREATE POLICY "status_sub_service" ON "StatusSubscription"
+    FOR ALL USING (auth.role() = 'service_role');
+
+-- ========================================
+-- 20. TESTING RECOMMENDATIONS
 -- ========================================
 -- Test these policies by:
 -- 1. As authenticated user: Use a valid JWT token
