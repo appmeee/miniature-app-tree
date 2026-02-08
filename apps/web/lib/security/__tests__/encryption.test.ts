@@ -11,6 +11,9 @@ import {
   isMessageEncrypted,
   encryptMessage,
   decryptMessage,
+  encryptFast,
+  decryptFast,
+  decryptAny,
 } from "../encryption";
 
 // Store original env
@@ -693,6 +696,120 @@ describe("encryption", () => {
       );
 
       consoleSpy.mockRestore();
+    });
+  });
+
+  describe("encryptFast/decryptFast (enc:v2:)", () => {
+    const testKey = "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2";
+
+    beforeEach(() => {
+      process.env.ENCRYPTION_KEY = testKey;
+    });
+
+    it("should encrypt and decrypt text correctly", () => {
+      const plaintext = "Hello, fast encryption!";
+      const encrypted = encryptFast(plaintext);
+      const decrypted = decryptFast(encrypted);
+
+      expect(decrypted).toBe(plaintext);
+    });
+
+    it("should produce enc:v2: prefix", () => {
+      const encrypted = encryptFast("test");
+
+      expect(encrypted).toMatch(/^enc:v2:/);
+    });
+
+    it("should return empty/falsy values as-is", () => {
+      expect(encryptFast("")).toBe("");
+    });
+
+    it("should produce different ciphertext for same input (random IV)", () => {
+      const encrypted1 = encryptFast("Same text");
+      const encrypted2 = encryptFast("Same text");
+
+      expect(encrypted1).not.toBe(encrypted2);
+    });
+
+    it("should handle unicode characters", () => {
+      const plaintext = "Hello \u4F60\u597D \uD83D\uDE00";
+      const encrypted = encryptFast(plaintext);
+      const decrypted = decryptFast(encrypted);
+
+      expect(decrypted).toBe(plaintext);
+    });
+
+    it("should handle JSON strings", () => {
+      const obj = { to: "user@example.com", cc: "other@example.com", subject: "Test" };
+      const plaintext = JSON.stringify(obj);
+      const encrypted = encryptFast(plaintext);
+      const decrypted = decryptFast(encrypted);
+
+      expect(JSON.parse(decrypted)).toEqual(obj);
+    });
+
+    it("should throw on non-v2 data in decryptFast", () => {
+      expect(() => decryptFast("plaintext data")).toThrow("not enc:v2:");
+    });
+
+    it("should throw on corrupted v2 data", () => {
+      const encrypted = encryptFast("test");
+      const corrupted = encrypted.slice(0, 20) + "XXXXX" + encrypted.slice(25);
+
+      expect(() => decryptFast(corrupted)).toThrow();
+    });
+
+    it("should throw when ENCRYPTION_KEY is missing", () => {
+      delete process.env.ENCRYPTION_KEY;
+
+      expect(() => encryptFast("test")).toThrow("ENCRYPTION_KEY not configured");
+    });
+
+    it("should throw when ENCRYPTION_KEY is wrong length", () => {
+      process.env.ENCRYPTION_KEY = "tooshort";
+
+      expect(() => encryptFast("test")).toThrow("hex chars");
+    });
+
+    it("should fail with different key", () => {
+      const encrypted = encryptFast("secret");
+
+      process.env.ENCRYPTION_KEY = "b".repeat(64);
+
+      expect(() => decryptFast(encrypted)).toThrow();
+    });
+  });
+
+  describe("decryptAny", () => {
+    const testKey = "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2";
+
+    beforeEach(() => {
+      process.env.ENCRYPTION_KEY = testKey;
+    });
+
+    it("should decrypt enc:v2: data", async () => {
+      const encrypted = encryptFast("v2 message");
+      const decrypted = await decryptAny(encrypted);
+
+      expect(decrypted).toBe("v2 message");
+    });
+
+    it("should decrypt enc:v1: data", async () => {
+      const encrypted = await encryptMessageContent("v1 message");
+      const decrypted = await decryptAny(encrypted);
+
+      expect(decrypted).toBe("v1 message");
+    });
+
+    it("should return plaintext as-is", async () => {
+      const plaintext = "not encrypted";
+      const result = await decryptAny(plaintext);
+
+      expect(result).toBe(plaintext);
+    });
+
+    it("should return empty string as-is", async () => {
+      expect(await decryptAny("")).toBe("");
     });
   });
 

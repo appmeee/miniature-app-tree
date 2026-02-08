@@ -534,6 +534,19 @@ Be thorough - extract ALL people mentioned and relevant topics. Set high confide
       };
     }
 
+    const isGmail = message.conversation.channel.type === "GMAIL";
+
+    // Decrypt Gmail fields if needed
+    const { decryptField, decryptJsonField } = await import(
+      "@/lib/integrations/gmail/gmail-encryption"
+    );
+    const senderFrom = isGmail
+      ? await decryptField(message.from)
+      : message.from;
+    const convTitle = isGmail
+      ? await decryptField(message.conversation.title)
+      : message.conversation.title;
+
     // Get thread context (other messages in the conversation)
     const threadMessages = await prisma.message.findMany({
       where: {
@@ -544,41 +557,54 @@ Be thorough - extract ALL people mentioned and relevant topics. Set high confide
       take: 10,
     });
 
-    const threadContext = threadMessages
-      .filter((m) => m.id !== message.id)
-      .map((m) => ({
-        id: m.id,
-        content: m.content,
-        sender: m.from,
-        timestamp: m.sentAt,
-      }));
+    const threadContext = await Promise.all(
+      threadMessages
+        .filter((m) => m.id !== message.id)
+        .map(async (m) => ({
+          id: m.id,
+          content: m.content,
+          sender: isGmail ? await decryptField(m.from) : m.from,
+          timestamp: m.sentAt,
+        })),
+    );
 
     // Extract attachments if looking for them
     let attachments: BridgeSourceContent["attachments"];
     if (intent.contentType === "attachment" && message.attachments) {
-      const attachmentData = message.attachments as Array<{
-        filename?: string;
-        mimeType?: string;
-        size?: number;
-        attachmentId?: string;
-      }>;
-      attachments = attachmentData.map((att, idx) => ({
-        id: att.attachmentId || `att-${idx}`,
-        filename: att.filename || "attachment",
-        mimeType: att.mimeType || "application/octet-stream",
-        size: att.size || 0,
-        messageId: message.id,
-      }));
+      const rawAttachments = isGmail
+        ? await decryptJsonField<
+            Array<{
+              filename?: string;
+              mimeType?: string;
+              size?: number;
+              attachmentId?: string;
+            }>
+          >(message.attachments)
+        : (message.attachments as Array<{
+            filename?: string;
+            mimeType?: string;
+            size?: number;
+            attachmentId?: string;
+          }>);
+      if (rawAttachments) {
+        attachments = rawAttachments.map((att, idx) => ({
+          id: att.attachmentId || `att-${idx}`,
+          filename: att.filename || "attachment",
+          mimeType: att.mimeType || "application/octet-stream",
+          size: att.size || 0,
+          messageId: message.id,
+        }));
+      }
     }
 
     return {
       message: {
         id: message.id,
         content: message.content,
-        sender: message.from,
+        sender: senderFrom,
         platform: message.conversation.channel.type.toLowerCase(),
         conversationId: message.conversationId,
-        conversationTitle: message.conversation.title || undefined,
+        conversationTitle: convTitle || undefined,
         timestamp: message.sentAt,
         threadId: message.conversation.externalId,
       },

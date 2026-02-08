@@ -16,11 +16,25 @@ export function useGmailData() {
   const fetchGmail = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await fetch("/api/conversations");
-      if (!res.ok) return;
 
-      const data = await res.json();
-      const conversations = data.conversations || [];
+      // Auto-paginate through all Gmail conversations
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const conversations: any[] = [];
+      let nextCursor: string | null = null;
+      let fetchUrl = "/api/conversations?channelType=GMAIL&limit=100";
+
+      // eslint-disable-next-line no-constant-condition
+      while (true) {
+        const res: Response = await fetch(fetchUrl);
+        if (!res.ok) break;
+
+        const data: { conversations?: unknown[]; pagination?: { hasMore?: boolean; nextCursor?: string } } = await res.json();
+        conversations.push(...(data.conversations || []));
+
+        nextCursor = data.pagination?.hasMore ? (data.pagination.nextCursor ?? null) : null;
+        if (!nextCursor) break;
+        fetchUrl = `/api/conversations?channelType=GMAIL&limit=100&cursor=${encodeURIComponent(nextCursor)}`;
+      }
 
       const parseEmailList = (
         val: string | string[] | undefined,
@@ -35,7 +49,7 @@ export function useGmailData() {
 
       const gmailMessages: EmailMessage[] = conversations
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        .filter((c: any) => c.channel === "gmail" && !c.isArchived)
+        .filter((c: any) => !c.isArchived)
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         .map((conv: any) => {
           const metadata = conv.metadata || {};

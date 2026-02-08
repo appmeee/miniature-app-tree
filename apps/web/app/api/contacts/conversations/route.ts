@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db/prisma";
+import {
+  decryptField,
+  decryptJsonField,
+} from "@/lib/integrations/gmail/gmail-encryption";
 
 /**
  * GET /api/contacts/conversations?contactId=xxx
@@ -194,26 +198,30 @@ export async function GET(request: NextRequest) {
       : conversations;
 
     return NextResponse.json({
-      conversations: sortedConversations.map((conv) => {
-        const meta = conv.metadata as Record<string, unknown> | null;
-        const bridgeType = meta?.bridgeType as string | undefined;
-        return {
-          id: conv.id,
-          title: conv.title,
-          platform: conv.channel.type,
-          // For Matrix rooms, include the bridge type (DISCORD, SLACK, etc.)
-          bridgeType: conv.channel.type === "MATRIX" ? bridgeType : undefined,
-          // Effective platform for display (native or bridged)
-          effectivePlatform:
-            conv.channel.type === "MATRIX" && bridgeType
-              ? bridgeType.toUpperCase()
-              : conv.channel.type,
-          channelName: conv.channel.name,
-          messageCount: conv._count.messages,
-          lastMessageAt: conv.lastMessageAt,
-          metadata: conv.metadata,
-        };
-      }),
+      conversations: await Promise.all(
+        sortedConversations.map(async (conv) => {
+          const isGmail = conv.channel.type === "GMAIL";
+          const meta = isGmail
+            ? await decryptJsonField<Record<string, unknown>>(conv.metadata)
+            : (conv.metadata as Record<string, unknown> | null);
+          const bridgeType = meta?.bridgeType as string | undefined;
+          return {
+            id: conv.id,
+            title: isGmail ? await decryptField(conv.title) : conv.title,
+            platform: conv.channel.type,
+            bridgeType:
+              conv.channel.type === "MATRIX" ? bridgeType : undefined,
+            effectivePlatform:
+              conv.channel.type === "MATRIX" && bridgeType
+                ? bridgeType.toUpperCase()
+                : conv.channel.type,
+            channelName: conv.channel.name,
+            messageCount: conv._count.messages,
+            lastMessageAt: conv.lastMessageAt,
+            metadata: meta,
+          };
+        }),
+      ),
       contact: {
         id: contact.id,
         name: contact.name,

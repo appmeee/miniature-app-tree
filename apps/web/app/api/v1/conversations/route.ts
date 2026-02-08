@@ -10,6 +10,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db/prisma";
 import { withApiKey } from "@/lib/api/middleware/with-api-key";
+import { decryptField } from "@/lib/integrations/gmail/gmail-encryption";
 
 const listConversationsSchema = z.object({
   channelType: z
@@ -95,18 +96,23 @@ export const GET = withApiKey(
           ? conversations[conversations.length - 1]?.id
           : null;
 
-      // Transform to cleaner output
-      const data = conversations.map((conv) => ({
-        id: conv.id,
-        title: conv.title,
-        isRead: conv.isRead,
-        unreadCount: conv._count.messages,
-        lastMessageAt: conv.lastMessageAt,
-        lastMessagePreview:
-          conv.messages[0]?.content?.substring(0, 100) || null,
-        externalId: conv.externalId,
-        channel: conv.channel,
-      }));
+      // Transform to cleaner output (decrypt Gmail fields)
+      const data = await Promise.all(
+        conversations.map(async (conv) => ({
+          id: conv.id,
+          title:
+            conv.channel.type === "GMAIL"
+              ? await decryptField(conv.title)
+              : conv.title,
+          isRead: conv.isRead,
+          unreadCount: conv._count.messages,
+          lastMessageAt: conv.lastMessageAt,
+          lastMessagePreview:
+            conv.messages[0]?.content?.substring(0, 100) || null,
+          externalId: conv.externalId,
+          channel: conv.channel,
+        })),
+      );
 
       return NextResponse.json({
         data,

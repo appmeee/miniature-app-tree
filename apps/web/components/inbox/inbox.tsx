@@ -430,20 +430,41 @@ export const Inbox = React.memo(function Inbox({
     try {
       setLoading(true);
 
-      const response = await perf.timeAsync(
+      // Auto-paginate through all DB conversations
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const conversations: any[] = [];
+      let cursor: string | null = null;
+      let pageCount = 0;
+
+      const firstResponse = await perf.timeAsync(
         "fetch /api/conversations",
         "fetch",
-        () => fetch("/api/conversations"),
+        () => fetch("/api/conversations?limit=100"),
       );
 
-      if (!response.ok) {
+      if (!firstResponse.ok) {
         throw new Error("Failed to fetch conversations");
       }
 
-      const endParse = perf.startTiming("parse response JSON", "compute");
-      const data = await response.json();
-      const conversations = data.conversations || [];
-      endParse();
+      const firstData = await firstResponse.json();
+      conversations.push(...(firstData.conversations || []));
+      cursor = firstData.pagination?.hasMore
+        ? firstData.pagination.nextCursor
+        : null;
+      pageCount++;
+
+      while (cursor) {
+        const res = await fetch(
+          `/api/conversations?limit=100&cursor=${encodeURIComponent(cursor)}`,
+        );
+        if (!res.ok) break;
+        const data = await res.json();
+        conversations.push(...(data.conversations || []));
+        cursor = data.pagination?.hasMore
+          ? data.pagination.nextCursor
+          : null;
+        pageCount++;
+      }
 
       const endTransform = perf.startTiming(
         "transform conversations",
