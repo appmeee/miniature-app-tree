@@ -408,6 +408,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         await matrixClient.startClient({
           initialSyncLimit: 5,
           lazyLoadMembers: true,
+          pollTimeout: 30000,
           // Use 'detached' to allow getPendingEvents() calls (required for redactions)
           pendingEventOrdering: PendingEventOrdering.Detached,
         });
@@ -676,6 +677,32 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
     requestNewDevice,
     broadcastMessage,
   ]);
+
+  // Pause/resume sync on tab visibility change
+  // Browsers throttle background tabs, causing sync long-polls to hang
+  // and fire delayed AbortErrors. Stopping the client while hidden avoids this.
+  useEffect(() => {
+    if (!client) return;
+
+    const handleVisibility = () => {
+      if (document.hidden) {
+        log.log("[Visibility] Tab hidden — pausing sync");
+        client.stopClient();
+      } else {
+        log.log("[Visibility] Tab visible — resuming sync");
+        client.startClient({
+          initialSyncLimit: 0,
+          lazyLoadMembers: true,
+          pollTimeout: 30000,
+          pendingEventOrdering: PendingEventOrdering.Detached,
+        });
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () =>
+      document.removeEventListener("visibilitychange", handleVisibility);
+  }, [client]);
 
   // Reconnect
   const reconnect = useCallback(async () => {
