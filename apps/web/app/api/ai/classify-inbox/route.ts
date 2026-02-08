@@ -15,6 +15,7 @@ import {
 } from "@/lib/ai/email-classifier";
 import { getUserLabels, createLabel } from "@/lib/labels";
 import { ChannelType, MessageDirection } from "@prisma/client";
+import { GmailClient } from "@/lib/integrations/gmail/client";
 
 const BATCH_SIZE = 10; // Process 10 emails at a time
 
@@ -134,6 +135,9 @@ export async function POST(request: Request) {
       [];
     const processedAt = new Date();
 
+    // Initialize Gmail client for live content fetching
+    const gmailClient = new GmailClient(userId);
+
     // Process in batches of 5 to respect API rate limits
     const AI_BATCH_SIZE = 5;
     for (let i = 0; i < unprocessedMessages.length; i += AI_BATCH_SIZE) {
@@ -147,9 +151,22 @@ export async function POST(request: Request) {
           try {
             console.log(`[AI Classify] Processing: "${subject}"`);
 
+            // Fetch email body live from Gmail API (not stored in DB)
+            let body = "";
+            if (message.externalId) {
+              try {
+                const gmailMsg = await gmailClient.getMessage(
+                  message.externalId,
+                );
+                body = gmailMsg.body || gmailMsg.snippet || "";
+              } catch {
+                body = "";
+              }
+            }
+
             const classification = await classifyEmail({
               subject,
-              body: message.content || "",
+              body,
               sender: message.from || "unknown",
             });
 

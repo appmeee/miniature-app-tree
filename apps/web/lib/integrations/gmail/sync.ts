@@ -221,6 +221,8 @@ export class GmailSyncService {
 
     // Create message and update conversation in a single transaction
     // (we know message doesn't exist - already filtered in sync)
+    // NOTE: Email body/HTML is NOT stored — only metadata. Content is fetched
+    // live from Gmail API when the user opens a thread.
     await prisma.$transaction([
       prisma.message.create({
         data: {
@@ -229,11 +231,10 @@ export class GmailSyncService {
           conversationId: conversation.id,
           externalId: gmailMessage.id,
           from: gmailMessage.from,
-          content: gmailMessage.body,
-          htmlContent: gmailMessage.body,
+          content: "",
           attachments: gmailMessage.attachments,
           direction,
-          isRead: isOutbound ? true : gmailIsRead, // Sent messages are always "read"
+          isRead: isOutbound ? true : gmailIsRead,
           platformIsRead: gmailIsRead,
           sentAt: gmailMessage.date,
           metadata: {
