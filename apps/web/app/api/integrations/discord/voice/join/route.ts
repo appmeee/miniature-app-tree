@@ -108,6 +108,38 @@ export async function POST(request: Request) {
       );
     }
 
+    // Track voice call in database
+    if (voiceData.sessionId) {
+      await prisma.voiceCall
+        .create({
+          data: {
+            sessionId: voiceData.sessionId,
+            userId: session.user.id,
+            platform: "DISCORD",
+            platformCallId: channelId,
+            platformRoomId: `${guildId}:${channelId}`,
+            status: "ACTIVE",
+            direction: "OUTBOUND",
+            startedAt: new Date(),
+            metadata: {
+              connectionType: voiceData.connectionType || "bot",
+              guildId,
+            },
+            participants: {
+              create: {
+                platform: "DISCORD",
+                identifier: session.user.id,
+                name: session.user.name || undefined,
+                joinedAt: new Date(),
+              },
+            },
+          },
+        })
+        .catch((err) => {
+          console.error("[Voice Join] Failed to track call:", err);
+        });
+    }
+
     // Return LiveKit credentials to client
     return NextResponse.json({
       success: true,

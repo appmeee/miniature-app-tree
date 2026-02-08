@@ -38,6 +38,56 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Contact not found" }, { status: 404 });
     }
 
+    // Primary lookup: ConversationContact junction table
+    const linkedConversations = await prisma.conversation.findMany({
+      where: {
+        userId: session.user.id,
+        contacts: { some: { contactId: contact.id } },
+      },
+      include: {
+        channel: { select: { type: true, name: true } },
+        _count: { select: { messages: true } },
+      },
+      orderBy: { lastMessageAt: "desc" },
+      take: 10,
+    });
+
+    if (linkedConversations.length > 0) {
+      return NextResponse.json({
+        conversations: await Promise.all(
+          linkedConversations.map(async (conv) => {
+            const isGmail = conv.channel.type === "GMAIL";
+            const meta = isGmail
+              ? await decryptJsonField<Record<string, unknown>>(conv.metadata)
+              : (conv.metadata as Record<string, unknown> | null);
+            const bridgeType = meta?.bridgeType as string | undefined;
+            return {
+              id: conv.id,
+              title: isGmail ? await decryptField(conv.title) : conv.title,
+              platform: conv.channel.type,
+              bridgeType:
+                conv.channel.type === "MATRIX" ? bridgeType : undefined,
+              effectivePlatform:
+                conv.channel.type === "MATRIX" && bridgeType
+                  ? bridgeType.toUpperCase()
+                  : conv.channel.type,
+              channelName: conv.channel.name,
+              messageCount: conv._count.messages,
+              lastMessageAt: conv.lastMessageAt,
+              metadata: meta,
+            };
+          }),
+        ),
+        contact: {
+          id: contact.id,
+          name: contact.name,
+          phone: (contact.metadata as Record<string, unknown>)?.phone,
+          platforms: (contact.metadata as Record<string, unknown>)?.platforms,
+        },
+      });
+    }
+
+    // Fallback: string-matching for conversations not yet linked
     const phone = (contact.metadata as Record<string, unknown>)?.phone as
       | string
       | undefined;

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
 import { z } from "zod";
 
 const leaveSchema = z.object({
@@ -78,6 +79,58 @@ export async function POST(request: Request) {
         },
         { status: voiceResponse.status || 500 },
       );
+    }
+
+    // Update voice call record
+    if (sessionId) {
+      await prisma.voiceCall
+        .update({
+          where: { sessionId },
+          data: {
+            status: "ENDED",
+            endedAt: new Date(),
+            duration: await prisma.voiceCall
+              .findUnique({ where: { sessionId }, select: { startedAt: true } })
+              .then((call) =>
+                call?.startedAt
+                  ? Math.round((Date.now() - call.startedAt.getTime()) / 1000)
+                  : null,
+              ),
+          },
+        })
+        .catch((err) => {
+          console.error("[Voice Leave] Failed to update call record:", err);
+        });
+
+      // Mark participant as left
+      await prisma.voiceCallParticipant
+        .updateMany({
+          where: {
+            call: { sessionId },
+            identifier: session.user.id,
+            leftAt: null,
+          },
+          data: { leftAt: new Date() },
+        })
+        .catch((err) => {
+          console.error("[Voice Leave] Failed to update participant:", err);
+        });
+    } else if (forceCleanup) {
+      // End all active calls for this user
+      await prisma.voiceCall
+        .updateMany({
+          where: {
+            userId: session.user.id,
+            status: "ACTIVE",
+          },
+          data: {
+            status: "ENDED",
+            endedAt: new Date(),
+          },
+        })
+        .catch((err) => {
+          console.error("[Voice Leave] Force cleanup failed:", err);
+        });
     }
 
     return NextResponse.json({ success: true });
