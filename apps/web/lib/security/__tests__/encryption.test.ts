@@ -700,7 +700,7 @@ describe("encryption", () => {
   });
 
   describe("encryptFast/decryptFast (enc:v2:)", () => {
-    const testKey = "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2";
+    const testKey = "obLD1OX2obLD1OX2obLD1OX2obLD1OX2obLD1OX2obI=";
 
     beforeEach(() => {
       process.env.ENCRYPTION_KEY = testKey;
@@ -766,22 +766,22 @@ describe("encryption", () => {
     });
 
     it("should throw when ENCRYPTION_KEY is wrong length", () => {
-      process.env.ENCRYPTION_KEY = "tooshort";
+      process.env.ENCRYPTION_KEY = "dG9vc2hvcnQ="; // "tooshort" in base64 = 8 bytes, not 32
 
-      expect(() => encryptFast("test")).toThrow("hex chars");
+      expect(() => encryptFast("test")).toThrow("must decode to");
     });
 
     it("should fail with different key", () => {
       const encrypted = encryptFast("secret");
 
-      process.env.ENCRYPTION_KEY = "b".repeat(64);
+      process.env.ENCRYPTION_KEY = "u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7s=";
 
       expect(() => decryptFast(encrypted)).toThrow();
     });
   });
 
   describe("decryptAny", () => {
-    const testKey = "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2";
+    const testKey = "obLD1OX2obLD1OX2obLD1OX2obLD1OX2obLD1OX2obI=";
 
     beforeEach(() => {
       process.env.ENCRYPTION_KEY = testKey;

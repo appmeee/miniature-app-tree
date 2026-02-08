@@ -8,8 +8,7 @@ import {
   decryptGmailMessages,
 } from "../gmail-encryption";
 
-const TEST_KEY =
-  "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2";
+const TEST_KEY = "obLD1OX2obLD1OX2obLD1OX2obLD1OX2obLD1OX2obI=";
 const originalEnv = process.env;
 
 describe("gmail-encryption", () => {
