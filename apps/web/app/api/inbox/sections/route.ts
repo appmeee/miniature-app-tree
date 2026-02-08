@@ -6,13 +6,15 @@ import { z } from "zod";
 // Rule schema for filtering conversations
 const ruleSchema = z.object({
   field: z.enum([
-    "platform", // Filter by platform (GMAIL, SLACK, etc.)
-    "sender", // Filter by sender email/name pattern
-    "subject", // Filter by subject pattern
-    "label", // Filter by label/category
-    "starred", // Filter by starred status
-    "hasAttachment", // Filter by attachment presence
-    "isUnread", // Filter by read status
+    "platform",
+    "sender",
+    "subject",
+    "label",
+    "starred",
+    "hasAttachment",
+    "isUnread",
+    "aiCategory",
+    "priority",
   ]),
   operator: z.enum([
     "equals",

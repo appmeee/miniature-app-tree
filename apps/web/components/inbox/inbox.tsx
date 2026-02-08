@@ -63,6 +63,8 @@ import {
   SplitInboxTabs,
   useSplitInbox,
 } from "@/components/inbox/split-inbox-tabs";
+import { SectionEditor } from "@/components/inbox/section-editor";
+import { InboxZeroTracker } from "@/components/inbox/inbox-zero-tracker";
 
 // Translation function type for time formatting
 type TimeTranslator = (
@@ -378,6 +380,20 @@ export const Inbox = React.memo(function Inbox({
     deleteSection,
   } = useSplitInbox();
 
+  // Section editor state
+  const [editingSection, setEditingSection] = React.useState<string | null>(null);
+  const [showSectionEditor, setShowSectionEditor] = React.useState(false);
+
+  // Inbox stats for InboxZeroTracker
+  const [inboxStats, setInboxStats] = React.useState({ totalMessages: 0, unreadCount: 0, archivedToday: 0 });
+
+  React.useEffect(() => {
+    fetch("/api/inbox/stats")
+      .then((r) => r.ok ? r.json() : null)
+      .then((data) => data && setInboxStats(data))
+      .catch(() => {});
+  }, []);
+
   // Track locally marked-as-read conversations (persisted to localStorage)
   const locallyReadIdsRef = React.useRef<Set<string>>(new Set());
   const readIdsInitialized = React.useRef(false);
@@ -425,6 +441,15 @@ export const Inbox = React.memo(function Inbox({
     fetchMessages();
     fetchSections();
   }, []);
+
+  // Re-fetch when section tab changes
+  useEffect(() => {
+    if (activeSection) {
+      fetchSectionConversations(activeSection);
+    } else {
+      fetchMessages();
+    }
+  }, [activeSection]);
 
   const fetchMessages = async () => {
     try {
@@ -489,6 +514,7 @@ export const Inbox = React.memo(function Inbox({
             tags: extractTags(conv),
             isStarred: conv.isStarred ?? false,
             isArchived: conv.isArchived ?? false,
+            aiCategory: conv.aiCategory || undefined,
             attachments: conv.attachments || 0,
             metadata: {
               ...conv.metadata,
@@ -504,6 +530,44 @@ export const Inbox = React.memo(function Inbox({
       perf.printReport();
     } catch (error) {
       console.error("Error fetching messages:", error);
+      toast.error(t("errors.loadFailed"));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchSectionConversations = async (sectionId: string) => {
+    try {
+      setLoading(true);
+      const res = await fetch(
+        `/api/inbox/sections/${sectionId}/conversations?limit=50`,
+      );
+      if (!res.ok) throw new Error("Failed to fetch section conversations");
+
+      const data = await res.json();
+      const conversations = data.conversations || [];
+
+      const unifiedMessages: UnifiedMessage[] = conversations.map(
+        (conv: any) => ({
+          id: conv.id,
+          conversationId: conv.id,
+          platform: conv.channel?.type || "matrix",
+          from: {
+            name: conv.lastMessage?.from || conv.title || "Unknown",
+          },
+          subject: conv.title,
+          content: conv.lastMessage?.content || "No preview",
+          timestamp: new Date(conv.lastMessageAt || conv.lastMessage?.sentAt),
+          isRead: conv.isRead,
+          category: "updates" as const,
+          priority: 3 as const,
+          isStarred: conv.isStarred ?? false,
+        }),
+      );
+
+      setMessages(unifiedMessages);
+    } catch (error) {
+      console.error("Error fetching section conversations:", error);
       toast.error(t("errors.loadFailed"));
     } finally {
       setLoading(false);
@@ -1660,6 +1724,8 @@ export const Inbox = React.memo(function Inbox({
           onReorder={reorderSections}
           onToggleVisibility={toggleSectionVisibility}
           onDeleteSection={deleteSection}
+          onEditSection={(id) => { setEditingSection(id); setShowSectionEditor(true); }}
+          onAddSection={() => { setEditingSection(null); setShowSectionEditor(true); }}
         />
       )}
 
@@ -1806,6 +1872,46 @@ export const Inbox = React.memo(function Inbox({
           </AnimatePresence>
         </div>
       </ScrollArea>
+
+      {/* Inbox Zero Tracker */}
+      {inboxStats.totalMessages > 0 && (
+        <div className="border-t border-slate-100 dark:border-gray-900">
+          <InboxZeroTracker
+            totalMessages={inboxStats.totalMessages}
+            unreadCount={inboxStats.unreadCount}
+            archivedToday={inboxStats.archivedToday}
+          />
+        </div>
+      )}
+
+      {/* Section Editor Modal */}
+      <SectionEditor
+        open={showSectionEditor}
+        onClose={() => { setShowSectionEditor(false); setEditingSection(null); }}
+        initialData={editingSection ? inboxSections.find((s) => s.id === editingSection) as any : undefined}
+        onSave={async (data) => {
+          try {
+            if (data.id) {
+              await fetch(`/api/inbox/sections/${data.id}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(data),
+              });
+            } else {
+              await fetch("/api/inbox/sections", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(data),
+              });
+            }
+            setShowSectionEditor(false);
+            setEditingSection(null);
+            fetchSections();
+          } catch {
+            toast.error("Failed to save section");
+          }
+        }}
+      />
     </main>
   );
 });

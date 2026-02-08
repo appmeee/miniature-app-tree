@@ -104,6 +104,27 @@ interface AgentAnalysis {
   analyzedAt?: string;
 }
 
+const AI_CATEGORY_COLORS: Record<string, string> = {
+  Marketing: "#f59e0b",
+  News: "#3b82f6",
+  Pitch: "#8b5cf6",
+  Social: "#10b981",
+};
+
+function AiCategoryBadge({ category }: { category?: string }) {
+  if (!category || !AI_CATEGORY_COLORS[category]) return null;
+  const color = AI_CATEGORY_COLORS[category];
+
+  return (
+    <span
+      className="inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 rounded"
+      style={{ backgroundColor: `${color}20`, color }}
+    >
+      {category}
+    </span>
+  );
+}
+
 function AgentPriorityBadge({
   metadata,
 }: {
@@ -326,6 +347,7 @@ export function MessageRow({
               {categoryLabel}
             </span>
 
+            <AiCategoryBadge category={message.aiCategory} />
             <AgentPriorityBadge metadata={message.metadata} />
 
             {/* Rich labels (when available) */}

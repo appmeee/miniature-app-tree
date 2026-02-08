@@ -12,7 +12,9 @@ interface FilterRule {
     | "label"
     | "starred"
     | "hasAttachment"
-    | "isUnread";
+    | "isUnread"
+    | "aiCategory"
+    | "priority";
   operator:
     | "equals"
     | "notEquals"
@@ -87,6 +89,12 @@ function ruleToCondition(
 
     case "label":
       return labelCondition(operator, value as string);
+
+    case "aiCategory":
+      return aiCategoryCondition(operator, value as string | string[]);
+
+    case "priority":
+      return priorityCondition(operator, value as string | string[]);
 
     default:
       return null;
@@ -186,6 +194,72 @@ function subjectCondition(
       return { title: { endsWith: value, mode: "insensitive" } };
     case "notContains":
       return { NOT: { title: { contains: value, mode: "insensitive" } } };
+    default:
+      return {};
+  }
+}
+
+function aiCategoryCondition(
+  operator: string,
+  value: string | string[],
+): Prisma.ConversationWhereInput {
+  const categories = Array.isArray(value) ? value : [value];
+
+  switch (operator) {
+    case "equals":
+    case "in":
+      return {
+        messages: {
+          some: {
+            aiCategory: { in: categories },
+          },
+        },
+      };
+    case "notEquals":
+    case "notIn":
+      return {
+        messages: {
+          none: {
+            aiCategory: { in: categories },
+          },
+        },
+      };
+    default:
+      return {};
+  }
+}
+
+function priorityCondition(
+  operator: string,
+  value: string | string[],
+): Prisma.ConversationWhereInput {
+  // Priority is stored as JSON string in aiPriorityResult
+  // Filter by checking if aiPriorityResult contains the priority level
+  const levels = Array.isArray(value) ? value : [value];
+
+  switch (operator) {
+    case "equals":
+    case "in":
+      return {
+        messages: {
+          some: {
+            OR: levels.map((level) => ({
+              aiPriorityResult: { contains: `"priority":"${level}"` },
+            })),
+          },
+        },
+      };
+    case "notEquals":
+    case "notIn":
+      return {
+        messages: {
+          none: {
+            OR: levels.map((level) => ({
+              aiPriorityResult: { contains: `"priority":"${level}"` },
+            })),
+          },
+        },
+      };
     default:
       return {};
   }

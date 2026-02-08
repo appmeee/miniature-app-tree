@@ -16,6 +16,11 @@ import {
   getUserLabels,
   createLabel,
 } from "@/lib/labels";
+import {
+  prioritizeCapability,
+  type PrioritizeOutput,
+} from "@/lib/agent/capabilities/prioritize";
+import { ControlMode } from "@prisma/client";
 
 interface SyncResult {
   synced: number;
@@ -131,6 +136,15 @@ export class GmailSyncService {
             ).catch((err) => {
               console.error("[Gmail] Auto-labeling failed:", err);
             });
+
+            // Run priority scoring on inbound messages
+            const fromLower = gmailMessage.from.toLowerCase();
+            const isFromUser = userEmail && fromLower.includes(userEmail);
+            if (!isFromUser) {
+              await this.scorePriority(gmailMessage, channel).catch((err) => {
+                console.error("[Gmail] Priority scoring failed:", err);
+              });
+            }
           } catch (error) {
             const isTimeout =
               error instanceof Error &&
@@ -414,6 +428,79 @@ export class GmailSyncService {
     } catch (error) {
       console.error("[Gmail] Error applying custom labels:", error);
     }
+  }
+
+  /**
+   * Score priority on an inbound email using heuristic + AI analysis
+   */
+  private async scorePriority(
+    gmailMessage: GmailMessage,
+    channel: { id: string },
+  ): Promise<void> {
+    const content = `${gmailMessage.subject}\n\n${gmailMessage.body || gmailMessage.snippet}`;
+    if (content.trim().length < 10) return;
+
+    const event = {
+      id: gmailMessage.id,
+      type: "scheduled" as const,
+      source: {
+        platform: ChannelType.GMAIL,
+        channelId: channel.id,
+        conversationId: gmailMessage.threadId,
+      },
+      payload: {
+        messageId: gmailMessage.id,
+        content,
+        sender: {
+          id: gmailMessage.from,
+          name: gmailMessage.from.split("@")[0],
+          email: gmailMessage.from,
+        },
+        timestamp: gmailMessage.date,
+      },
+      userId: this.userId,
+    };
+
+    const now = new Date();
+    const context = {
+      settings: {} as any,
+      controlMode: ControlMode.SEMI_AUTO,
+      conversation: {
+        id: gmailMessage.threadId,
+        platform: ChannelType.GMAIL,
+        recentMessages: [],
+      },
+      user: { id: this.userId, name: "", email: "" },
+      time: {
+        current: now,
+        isWithinOperatingHours: true,
+        userLocalTime: now,
+      },
+      signals: {},
+    };
+
+    const result: PrioritizeOutput = await prioritizeCapability.execute(
+      { event },
+      context,
+    );
+
+    await prisma.message.updateMany({
+      where: {
+        channelId: channel.id,
+        externalId: gmailMessage.id,
+      },
+      data: {
+        aiPriorityResult: JSON.stringify({
+          priority: result.priority,
+          score: result.score,
+          reason: result.reasoning,
+        }),
+      },
+    });
+
+    console.log(
+      `[Gmail] Priority: "${gmailMessage.subject}" → ${result.priority} (${result.score})`,
+    );
   }
 
   /**
