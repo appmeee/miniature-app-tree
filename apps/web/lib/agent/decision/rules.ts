@@ -7,6 +7,7 @@
 
 import type { ControlMode, AgentAction } from "@prisma/client";
 import type { AgentContext, AgentEvent } from "../core/types";
+import type { AgentContactRule } from "@/types/agent";
 
 /**
  * Rule evaluation result
@@ -140,11 +141,14 @@ function evaluateFullAutoRules(
 }
 
 /**
- * Check contact rules for specific sender
+ * Check contact rules for specific sender.
+ * Uses the full AgentContactRule from the database if available,
+ * including action-specific permissions (allowAutoReply, allowAutoCalendar).
  */
 export function evaluateContactRules(
   context: AgentContext,
   event: AgentEvent,
+  action?: AgentAction,
 ): RuleResult {
   if (!context.contact?.ruleType) {
     return {
@@ -155,6 +159,32 @@ export function evaluateContactRules(
   }
 
   const ruleType = context.contact.ruleType;
+
+  // First check the DB-backed contact rule for action-specific overrides
+  const dbRule = findContactRule(context, event);
+  if (dbRule && action) {
+    if (action === "AUTO_REPLY" && !dbRule.allowAutoReply) {
+      return {
+        allowed: false,
+        requiresApproval: false,
+        reason: `Auto-reply disabled for this contact (${ruleType})`,
+      };
+    }
+    if (action === "AUTO_CALENDAR" && !dbRule.allowAutoCalendar) {
+      return {
+        allowed: false,
+        requiresApproval: false,
+        reason: `Auto-calendar disabled for this contact (${ruleType})`,
+      };
+    }
+    if (dbRule.requireApproval) {
+      return {
+        allowed: true,
+        requiresApproval: true,
+        reason: `Contact rule requires approval (${ruleType})`,
+      };
+    }
+  }
 
   switch (ruleType) {
     case "BLOCKED":
@@ -174,7 +204,7 @@ export function evaluateContactRules(
     case "VIP":
       return {
         allowed: true,
-        requiresApproval: true, // VIPs always need approval
+        requiresApproval: true,
         reason: "VIP contact - approval required",
       };
 
@@ -200,6 +230,37 @@ export function evaluateContactRules(
         reason: "Unknown rule type - allowing with standard rules",
       };
   }
+}
+
+/**
+ * Find the matching contact rule from settings (by contactId or emailPattern)
+ */
+function findContactRule(
+  context: AgentContext,
+  _event: AgentEvent,
+): AgentContactRule | undefined {
+  if (!context.contact) return undefined;
+
+  // Direct match by contactId
+  const directMatch = context.settings.contactRules.find(
+    (rule) => rule.contactId === context.contact!.id,
+  );
+  if (directMatch) return directMatch;
+
+  // Pattern match by email
+  if (context.contact.email) {
+    return context.settings.contactRules.find((rule) => {
+      if (!rule.emailPattern) return false;
+      if (rule.emailPattern.startsWith("*")) {
+        return context.contact!.email!.toLowerCase().endsWith(
+          rule.emailPattern.slice(1).toLowerCase(),
+        );
+      }
+      return context.contact!.email!.toLowerCase() === rule.emailPattern.toLowerCase();
+    });
+  }
+
+  return undefined;
 }
 
 /**

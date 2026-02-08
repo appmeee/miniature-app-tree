@@ -590,6 +590,79 @@ export class GmailClient {
     // Gmail Push Notifications (Pub/Sub) should be used for production real-time updates
   }
 
+  /**
+   * Fetch message changes since a given historyId (incremental sync).
+   * Returns new message IDs that were added to inbox/sent since the last sync.
+   */
+  async getHistory(
+    startHistoryId: string,
+    maxResults = 100,
+  ): Promise<{
+    messageIds: Array<{ id: string; threadId: string }>;
+    newHistoryId: string | null;
+  }> {
+    await this.initialize();
+    const gmail = this.getGmail();
+
+    const messageIds: Array<{ id: string; threadId: string }> = [];
+    let pageToken: string | undefined;
+    let latestHistoryId: string | null = null;
+
+    try {
+      do {
+        const response = await gmail.users.history.list({
+          userId: "me",
+          startHistoryId,
+          historyTypes: ["messageAdded"],
+          maxResults,
+          pageToken,
+        });
+
+        latestHistoryId = response.data.historyId || null;
+
+        if (response.data.history) {
+          for (const record of response.data.history) {
+            if (record.messagesAdded) {
+              for (const added of record.messagesAdded) {
+                if (added.message?.id && added.message?.threadId) {
+                  messageIds.push({
+                    id: added.message.id,
+                    threadId: added.message.threadId,
+                  });
+                }
+              }
+            }
+          }
+        }
+
+        pageToken = response.data.nextPageToken || undefined;
+      } while (pageToken);
+
+      return { messageIds, newHistoryId: latestHistoryId };
+    } catch (error: unknown) {
+      // If historyId is too old (404), caller should fall back to full sync
+      if (
+        error instanceof Error &&
+        "code" in error &&
+        (error as { code: number }).code === 404
+      ) {
+        return { messageIds: [], newHistoryId: null };
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Get the current profile historyId (used to seed GmailState on first sync)
+   */
+  async getProfileHistoryId(): Promise<string | null> {
+    await this.initialize();
+    const gmail = this.getGmail();
+
+    const profile = await gmail.users.getProfile({ userId: "me" });
+    return profile.data.historyId || null;
+  }
+
   async markAsRead(messageId: string): Promise<void> {
     await this.initialize();
     const gmail = this.getGmail();

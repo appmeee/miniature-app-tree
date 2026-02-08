@@ -6,13 +6,15 @@ import { z } from "zod";
 // Rule schema for filtering conversations
 const ruleSchema = z.object({
   field: z.enum([
-    "platform", // Filter by platform (GMAIL, SLACK, etc.)
-    "sender", // Filter by sender email/name pattern
-    "subject", // Filter by subject pattern
-    "label", // Filter by label/category
-    "starred", // Filter by starred status
-    "hasAttachment", // Filter by attachment presence
-    "isUnread", // Filter by read status
+    "platform",
+    "sender",
+    "subject",
+    "label",
+    "starred",
+    "hasAttachment",
+    "isUnread",
+    "aiCategory",
+    "priority",
   ]),
   operator: z.enum([
     "equals",
@@ -101,6 +103,17 @@ export async function POST(request: NextRequest) {
 
     const { name, icon, color, rules, order, isVisible } = result.data;
 
+    // Enforce max sections per user to prevent abuse
+    const existingCount = await prisma.splitInboxSection.count({
+      where: { userId: session.user.id },
+    });
+    if (existingCount >= 50) {
+      return NextResponse.json(
+        { error: "Maximum of 50 sections allowed" },
+        { status: 400 },
+      );
+    }
+
     // Get the next order if not provided
     let sectionOrder = order;
     if (sectionOrder === undefined) {
@@ -150,7 +163,7 @@ export async function PUT(request: NextRequest) {
 
     const body = await request.json();
     const orderSchema = z.object({
-      order: z.array(z.string()),
+      order: z.array(z.string()).min(1).max(100),
     });
 
     const result = orderSchema.safeParse(body);

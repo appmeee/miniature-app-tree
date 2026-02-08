@@ -13,7 +13,9 @@ interface FilterRule {
     | "label"
     | "starred"
     | "hasAttachment"
-    | "isUnread";
+    | "isUnread"
+    | "aiCategory"
+    | "priority";
   operator:
     | "equals"
     | "notEquals"
@@ -88,6 +90,12 @@ function ruleToCondition(
 
     case "label":
       return labelCondition(operator, value as string);
+
+    case "aiCategory":
+      return aiCategoryCondition(operator, value as string | string[]);
+
+    case "priority":
+      return priorityCondition(operator, value as string | string[]);
 
     default:
       return null;
@@ -192,6 +200,72 @@ function subjectCondition(
   }
 }
 
+function aiCategoryCondition(
+  operator: string,
+  value: string | string[],
+): Prisma.ConversationWhereInput {
+  const categories = Array.isArray(value) ? value : [value];
+
+  switch (operator) {
+    case "equals":
+    case "in":
+      return {
+        messages: {
+          some: {
+            aiCategory: { in: categories },
+          },
+        },
+      };
+    case "notEquals":
+    case "notIn":
+      return {
+        messages: {
+          none: {
+            aiCategory: { in: categories },
+          },
+        },
+      };
+    default:
+      return {};
+  }
+}
+
+function priorityCondition(
+  operator: string,
+  value: string | string[],
+): Prisma.ConversationWhereInput {
+  // Priority is stored as JSON string in aiPriorityResult
+  // Filter by checking if aiPriorityResult contains the priority level
+  const levels = Array.isArray(value) ? value : [value];
+
+  switch (operator) {
+    case "equals":
+    case "in":
+      return {
+        messages: {
+          some: {
+            OR: levels.map((level) => ({
+              aiPriorityResult: { contains: `"priority":"${level}"` },
+            })),
+          },
+        },
+      };
+    case "notEquals":
+    case "notIn":
+      return {
+        messages: {
+          none: {
+            OR: levels.map((level) => ({
+              aiPriorityResult: { contains: `"priority":"${level}"` },
+            })),
+          },
+        },
+      };
+    default:
+      return {};
+  }
+}
+
 function labelCondition(
   operator: string,
   value: string,
@@ -232,7 +306,8 @@ export async function GET(
 
     const { id } = await params;
     const { searchParams } = new URL(request.url);
-    const limit = Math.min(parseInt(searchParams.get("limit") || "50"), 100);
+    const parsedLimit = parseInt(searchParams.get("limit") || "50", 10);
+    const limit = Math.min(Math.max(Number.isFinite(parsedLimit) ? parsedLimit : 50, 1), 100);
     const cursor = searchParams.get("cursor");
 
     // Get the section

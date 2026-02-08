@@ -109,6 +109,7 @@ export async function GET(request: NextRequest) {
                 sentAt: true,
                 isRead: true,
                 direction: true,
+                aiCategory: true,
               },
             },
             _count: {
@@ -213,6 +214,7 @@ export async function GET(request: NextRequest) {
             mutedUntil: isMutedPermanent ? null : conv.mutedUntil,
             mutedType: conv.mutedType,
             isMutedPermanent: !!isMutedPermanent,
+            aiCategory: conv.messages[0]?.aiCategory || null,
             metadata: enrichedMetadata,
             externalId: conv.externalId,
           };

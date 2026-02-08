@@ -1,7 +1,15 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StickerPicker } from "../sticker-picker";
+
+// Override ResizeObserver with a proper class-based mock for ScrollArea compatibility
+class MockResizeObserver {
+  observe = vi.fn();
+  unobserve = vi.fn();
+  disconnect = vi.fn();
+}
+global.ResizeObserver = MockResizeObserver as unknown as typeof ResizeObserver;
 
 // Mock cute-icons
 vi.mock("@/components/icons/cute-icons", () => ({
@@ -87,36 +95,19 @@ describe("StickerPicker", () => {
     vi.useRealTimers();
   });
 
-  // NOTE: The component has STICKERS_ENABLED = false by default,
-  // so most tests will verify the "Coming Soon" state.
-  // Tests for the enabled state are commented with what they would test
-  // if the feature flag were true.
-
   // ==========================================
-  // SECTION 1: Coming Soon State (8 tests)
+  // SECTION 1: Enabled State Rendering (8 tests)
   // ==========================================
-  describe("coming soon state (feature flag disabled)", () => {
-    it("renders coming soon state when STICKERS_ENABLED is false", () => {
-      render(<StickerPicker {...defaultProps} />);
-
-      expect(screen.getByText("Stickers Coming Soon")).toBeInTheDocument();
-    });
-
-    it("displays the art emoji in coming soon state", () => {
-      render(<StickerPicker {...defaultProps} />);
-
-      expect(screen.getByText("🎨")).toBeInTheDocument();
-    });
-
-    it("shows descriptive message about upcoming feature", () => {
+  describe("enabled state rendering", () => {
+    it("renders the search input when stickers are enabled", () => {
       render(<StickerPicker {...defaultProps} />);
 
       expect(
-        screen.getByText(/working on bringing you awesome sticker packs/i),
+        screen.getByPlaceholderText("Search stickers..."),
       ).toBeInTheDocument();
     });
 
-    it("renders close button in coming soon state", () => {
+    it("renders the close button", () => {
       render(<StickerPicker {...defaultProps} />);
 
       expect(
@@ -124,39 +115,68 @@ describe("StickerPicker", () => {
       ).toBeInTheDocument();
     });
 
-    it("calls onClose when close button is clicked in coming soon state", async () => {
-      const onClose = vi.fn();
-      const user = userEvent.setup();
-
-      render(<StickerPicker onSelect={vi.fn()} onClose={onClose} />);
-
-      await user.click(
-        screen.getByRole("button", { name: /close sticker picker/i }),
-      );
-
-      expect(onClose).toHaveBeenCalled();
-    });
-
-    it('renders header with "Stickers" title in coming soon state', () => {
+    it("renders the upload custom sticker button", () => {
       render(<StickerPicker {...defaultProps} />);
 
-      expect(screen.getByText("Stickers")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /upload custom sticker/i }),
+      ).toBeInTheDocument();
     });
 
-    it("applies custom className in coming soon state", () => {
-      const { container } = render(
-        <StickerPicker {...defaultProps} className="custom-class" />,
-      );
+    it("renders pack tabs for all built-in packs", () => {
+      render(<StickerPicker {...defaultProps} />);
 
-      const picker = container.firstChild as HTMLElement;
-      expect(picker).toHaveClass("custom-class");
+      expect(
+        screen.getByRole("button", { name: /reactions sticker pack/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /cute animals sticker pack/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /work life sticker pack/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /celebrations sticker pack/i }),
+      ).toBeInTheDocument();
     });
 
-    it("has fixed width of 360px in coming soon state", () => {
-      const { container } = render(<StickerPicker {...defaultProps} />);
+    it("renders stickers from the default (first) pack", () => {
+      render(<StickerPicker {...defaultProps} />);
 
-      const picker = container.firstChild as HTMLElement;
-      expect(picker).toHaveClass("w-[360px]");
+      expect(
+        screen.getByRole("button", { name: /send thumbs up sticker/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /send fire sticker/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /send heart sticker/i }),
+      ).toBeInTheDocument();
+    });
+
+    it("renders all 12 stickers in the Reactions pack", () => {
+      render(<StickerPicker {...defaultProps} />);
+
+      const stickerButtons = screen.getAllByRole("button", {
+        name: /send .+ sticker/i,
+      });
+      expect(stickerButtons).toHaveLength(12);
+    });
+
+    it("renders sticker images with correct alt text", () => {
+      render(<StickerPicker {...defaultProps} />);
+
+      const images = screen.getAllByRole("img");
+      expect(images.length).toBeGreaterThan(0);
+      expect(images[0]).toHaveAttribute("alt", "Thumbs Up");
+    });
+
+    it("does not render coming soon state", () => {
+      render(<StickerPicker {...defaultProps} />);
+
+      expect(
+        screen.queryByText("Stickers Coming Soon"),
+      ).not.toBeInTheDocument();
     });
   });
 
@@ -214,47 +234,299 @@ describe("StickerPicker", () => {
   });
 
   // ==========================================
-  // SECTION 3: Header Section (5 tests)
+  // SECTION 3: Pack Switching (7 tests)
   // ==========================================
-  describe("header section", () => {
-    it("renders header with border bottom", () => {
-      const { container } = render(<StickerPicker {...defaultProps} />);
-
-      const header = container.querySelector(".border-b");
-      expect(header).toBeInTheDocument();
-    });
-
-    it("header has correct padding", () => {
-      const { container } = render(<StickerPicker {...defaultProps} />);
-
-      const header = container.querySelector(".p-3");
-      expect(header).toBeInTheDocument();
-    });
-
-    it("header displays stickers label", () => {
+  describe("pack switching", () => {
+    it("defaults to the Reactions pack", () => {
       render(<StickerPicker {...defaultProps} />);
 
-      expect(screen.getByText("Stickers")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /send thumbs up sticker/i }),
+      ).toBeInTheDocument();
     });
 
-    it("stickers label has correct styling", () => {
+    it("switches to Cute Animals pack when clicked", async () => {
+      const user = userEvent.setup();
       render(<StickerPicker {...defaultProps} />);
 
-      const label = screen.getByText("Stickers");
-      expect(label).toHaveClass("text-sm");
-      expect(label).toHaveClass("font-medium");
+      await user.click(
+        screen.getByRole("button", { name: /cute animals sticker pack/i }),
+      );
+
+      expect(
+        screen.getByRole("button", { name: /send happy cat sticker/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /send bunny sticker/i }),
+      ).toBeInTheDocument();
     });
 
-    it("header has flex layout", () => {
-      const { container } = render(<StickerPicker {...defaultProps} />);
+    it("switches to Work Life pack when clicked", async () => {
+      const user = userEvent.setup();
+      render(<StickerPicker {...defaultProps} />);
 
-      const header = container.querySelector(".flex");
-      expect(header).toBeInTheDocument();
+      await user.click(
+        screen.getByRole("button", { name: /work life sticker pack/i }),
+      );
+
+      expect(
+        screen.getByRole("button", { name: /send coffee sticker/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /send deadline sticker/i }),
+      ).toBeInTheDocument();
+    });
+
+    it("switches to Celebrations pack when clicked", async () => {
+      const user = userEvent.setup();
+      render(<StickerPicker {...defaultProps} />);
+
+      await user.click(
+        screen.getByRole("button", { name: /celebrations sticker pack/i }),
+      );
+
+      expect(
+        screen.getByRole("button", { name: /send party popper sticker/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /send cake sticker/i }),
+      ).toBeInTheDocument();
+    });
+
+    it("renders 8 stickers for Cute Animals pack", async () => {
+      const user = userEvent.setup();
+      render(<StickerPicker {...defaultProps} />);
+
+      await user.click(
+        screen.getByRole("button", { name: /cute animals sticker pack/i }),
+      );
+
+      const stickerButtons = screen.getAllByRole("button", {
+        name: /send .+ sticker/i,
+      });
+      expect(stickerButtons).toHaveLength(8);
+    });
+
+    it("removes previous pack stickers when switching", async () => {
+      const user = userEvent.setup();
+      render(<StickerPicker {...defaultProps} />);
+
+      expect(
+        screen.getByRole("button", { name: /send thumbs up sticker/i }),
+      ).toBeInTheDocument();
+
+      await user.click(
+        screen.getByRole("button", { name: /cute animals sticker pack/i }),
+      );
+
+      expect(
+        screen.queryByRole("button", { name: /send thumbs up sticker/i }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("can switch back to the original pack", async () => {
+      const user = userEvent.setup();
+      render(<StickerPicker {...defaultProps} />);
+
+      await user.click(
+        screen.getByRole("button", { name: /cute animals sticker pack/i }),
+      );
+      await user.click(
+        screen.getByRole("button", { name: /reactions sticker pack/i }),
+      );
+
+      expect(
+        screen.getByRole("button", { name: /send thumbs up sticker/i }),
+      ).toBeInTheDocument();
     });
   });
 
   // ==========================================
-  // SECTION 4: Close Button (6 tests)
+  // SECTION 4: Search Functionality (5 tests)
+  // ==========================================
+  describe("search functionality", () => {
+    it("filters stickers by name", async () => {
+      const user = userEvent.setup();
+      render(<StickerPicker {...defaultProps} />);
+
+      await user.type(
+        screen.getByPlaceholderText("Search stickers..."),
+        "fire",
+      );
+
+      expect(
+        screen.getByRole("button", { name: /send fire sticker/i }),
+      ).toBeInTheDocument();
+
+      const stickerButtons = screen.getAllByRole("button", {
+        name: /send .+ sticker/i,
+      });
+      expect(stickerButtons).toHaveLength(1);
+    });
+
+    it("search is case-insensitive", async () => {
+      const user = userEvent.setup();
+      render(<StickerPicker {...defaultProps} />);
+
+      await user.type(
+        screen.getByPlaceholderText("Search stickers..."),
+        "HEART",
+      );
+
+      expect(
+        screen.getByRole("button", { name: /send heart sticker/i }),
+      ).toBeInTheDocument();
+    });
+
+    it("shows 'No stickers found' when search has no results", async () => {
+      const user = userEvent.setup();
+      render(<StickerPicker {...defaultProps} />);
+
+      await user.type(
+        screen.getByPlaceholderText("Search stickers..."),
+        "xyznonexistent",
+      );
+
+      expect(screen.getByText("No stickers found")).toBeInTheDocument();
+    });
+
+    it("clears search and shows all stickers again", async () => {
+      const user = userEvent.setup();
+      render(<StickerPicker {...defaultProps} />);
+
+      const searchInput = screen.getByPlaceholderText("Search stickers...");
+      await user.type(searchInput, "fire");
+
+      expect(
+        screen.getAllByRole("button", { name: /send .+ sticker/i }),
+      ).toHaveLength(1);
+
+      await user.clear(searchInput);
+
+      expect(
+        screen.getAllByRole("button", { name: /send .+ sticker/i }),
+      ).toHaveLength(12);
+    });
+
+    it("search filters within the current pack only", async () => {
+      const user = userEvent.setup();
+      render(<StickerPicker {...defaultProps} />);
+
+      await user.click(
+        screen.getByRole("button", { name: /work life sticker pack/i }),
+      );
+      await user.type(
+        screen.getByPlaceholderText("Search stickers..."),
+        "coffee",
+      );
+
+      const stickerButtons = screen.getAllByRole("button", {
+        name: /send .+ sticker/i,
+      });
+      expect(stickerButtons).toHaveLength(1);
+      expect(
+        screen.getByRole("button", { name: /send coffee sticker/i }),
+      ).toBeInTheDocument();
+    });
+  });
+
+  // ==========================================
+  // SECTION 5: Sticker Selection (6 tests)
+  // ==========================================
+  describe("sticker selection", () => {
+    it("calls onSelect with the sticker URL when clicked", async () => {
+      const onSelect = vi.fn();
+      const user = userEvent.setup();
+
+      render(<StickerPicker onSelect={onSelect} onClose={vi.fn()} />);
+
+      await user.click(
+        screen.getByRole("button", { name: /send thumbs up sticker/i }),
+      );
+
+      expect(onSelect).toHaveBeenCalledWith(
+        "/stickers/reactions/thumbs-up.webp",
+      );
+    });
+
+    it("calls onSelect exactly once per click", async () => {
+      const onSelect = vi.fn();
+      const user = userEvent.setup();
+
+      render(<StickerPicker onSelect={onSelect} onClose={vi.fn()} />);
+
+      await user.click(
+        screen.getByRole("button", { name: /send fire sticker/i }),
+      );
+
+      expect(onSelect).toHaveBeenCalledTimes(1);
+    });
+
+    it("calls onSelect with different URL for different stickers", async () => {
+      const onSelect = vi.fn();
+      const user = userEvent.setup();
+
+      render(<StickerPicker onSelect={onSelect} onClose={vi.fn()} />);
+
+      await user.click(
+        screen.getByRole("button", { name: /send heart sticker/i }),
+      );
+
+      expect(onSelect).toHaveBeenCalledWith(
+        "/stickers/reactions/heart.webp",
+      );
+    });
+
+    it("calls onSelect for stickers in other packs", async () => {
+      const onSelect = vi.fn();
+      const user = userEvent.setup();
+
+      render(<StickerPicker onSelect={onSelect} onClose={vi.fn()} />);
+
+      await user.click(
+        screen.getByRole("button", { name: /cute animals sticker pack/i }),
+      );
+      await user.click(
+        screen.getByRole("button", { name: /send happy cat sticker/i }),
+      );
+
+      expect(onSelect).toHaveBeenCalledWith(
+        "/stickers/cute-animals/cat-happy.webp",
+      );
+    });
+
+    it("multiple sticker clicks call onSelect multiple times", async () => {
+      const onSelect = vi.fn();
+      const user = userEvent.setup();
+
+      render(<StickerPicker onSelect={onSelect} onClose={vi.fn()} />);
+
+      await user.click(
+        screen.getByRole("button", { name: /send thumbs up sticker/i }),
+      );
+      await user.click(
+        screen.getByRole("button", { name: /send fire sticker/i }),
+      );
+
+      expect(onSelect).toHaveBeenCalledTimes(2);
+    });
+
+    it("does not call onClose when a sticker is selected", async () => {
+      const onClose = vi.fn();
+      const user = userEvent.setup();
+
+      render(<StickerPicker onSelect={vi.fn()} onClose={onClose} />);
+
+      await user.click(
+        screen.getByRole("button", { name: /send thumbs up sticker/i }),
+      );
+
+      expect(onClose).not.toHaveBeenCalled();
+    });
+  });
+
+  // ==========================================
+  // SECTION 6: Close Button (6 tests)
   // ==========================================
   describe("close button", () => {
     it("renders close button", () => {
@@ -263,16 +535,6 @@ describe("StickerPicker", () => {
       expect(
         screen.getByRole("button", { name: /close sticker picker/i }),
       ).toBeInTheDocument();
-    });
-
-    it("close button has ghost variant styling", () => {
-      render(<StickerPicker {...defaultProps} />);
-
-      const closeButton = screen.getByRole("button", {
-        name: /close sticker picker/i,
-      });
-      // Ghost buttons don't have explicit background
-      expect(closeButton).toBeInTheDocument();
     });
 
     it("close button has correct size", () => {
@@ -300,119 +562,37 @@ describe("StickerPicker", () => {
     it("close button contains x icon", () => {
       render(<StickerPicker {...defaultProps} />);
 
-      expect(screen.getByTestId("x-icon")).toBeInTheDocument();
-    });
-
-    it("x icon has aria-hidden attribute", () => {
-      render(<StickerPicker {...defaultProps} />);
-
-      const xIcon = screen.getByTestId("x-icon");
-      // The parent button should have the accessible label
       const closeButton = screen.getByRole("button", {
         name: /close sticker picker/i,
       });
-      expect(closeButton).toContainElement(xIcon);
+      const xIcon = within(closeButton).getByTestId("x-icon");
+      expect(xIcon).toBeInTheDocument();
     });
-  });
 
-  // ==========================================
-  // SECTION 5: Coming Soon Content (7 tests)
-  // ==========================================
-  describe("coming soon content", () => {
-    it("displays coming soon section", () => {
+    it("close button is not disabled", () => {
       render(<StickerPicker {...defaultProps} />);
 
-      expect(screen.getByText("Stickers Coming Soon")).toBeInTheDocument();
+      const closeButton = screen.getByRole("button", {
+        name: /close sticker picker/i,
+      });
+      expect(closeButton).not.toBeDisabled();
     });
 
-    it("coming soon section has correct height", () => {
-      const { container } = render(<StickerPicker {...defaultProps} />);
+    it("multiple rapid clicks call onClose multiple times", async () => {
+      const onClose = vi.fn();
+      const user = userEvent.setup();
 
-      const comingSoonSection = container.querySelector(".h-\\[320px\\]");
-      expect(comingSoonSection).toBeInTheDocument();
-    });
+      render(<StickerPicker onSelect={vi.fn()} onClose={onClose} />);
 
-    it("coming soon section is flex centered", () => {
-      const { container } = render(<StickerPicker {...defaultProps} />);
+      const closeButton = screen.getByRole("button", {
+        name: /close sticker picker/i,
+      });
 
-      const comingSoonSection = container.querySelector(
-        ".flex.flex-col.items-center.justify-center",
-      );
-      expect(comingSoonSection).toBeInTheDocument();
-    });
+      await user.click(closeButton);
+      await user.click(closeButton);
+      await user.click(closeButton);
 
-    it("displays decorative art emoji", () => {
-      render(<StickerPicker {...defaultProps} />);
-
-      const emoji = screen.getByText("🎨");
-      expect(emoji).toBeInTheDocument();
-    });
-
-    it("art emoji has large text size", () => {
-      render(<StickerPicker {...defaultProps} />);
-
-      const emoji = screen.getByText("🎨");
-      expect(emoji).toHaveClass("text-6xl");
-    });
-
-    it("displays descriptive paragraph", () => {
-      render(<StickerPicker {...defaultProps} />);
-
-      const paragraph = screen.getByText(
-        /working on bringing you awesome sticker packs/i,
-      );
-      expect(paragraph).toBeInTheDocument();
-    });
-
-    it("paragraph has muted foreground color", () => {
-      render(<StickerPicker {...defaultProps} />);
-
-      const paragraph = screen.getByText(
-        /working on bringing you awesome sticker packs/i,
-      );
-      expect(paragraph).toHaveClass("text-muted-foreground");
-    });
-  });
-
-  // ==========================================
-  // SECTION 6: Title and Typography (5 tests)
-  // ==========================================
-  describe("title and typography", () => {
-    it("renders coming soon heading", () => {
-      render(<StickerPicker {...defaultProps} />);
-
-      const heading = screen.getByText("Stickers Coming Soon");
-      expect(heading.tagName.toLowerCase()).toBe("h3");
-    });
-
-    it("heading has large text size", () => {
-      render(<StickerPicker {...defaultProps} />);
-
-      const heading = screen.getByText("Stickers Coming Soon");
-      expect(heading).toHaveClass("text-lg");
-    });
-
-    it("heading has semibold font weight", () => {
-      render(<StickerPicker {...defaultProps} />);
-
-      const heading = screen.getByText("Stickers Coming Soon");
-      expect(heading).toHaveClass("font-semibold");
-    });
-
-    it("heading has bottom margin", () => {
-      render(<StickerPicker {...defaultProps} />);
-
-      const heading = screen.getByText("Stickers Coming Soon");
-      expect(heading).toHaveClass("mb-2");
-    });
-
-    it("description text has small size", () => {
-      render(<StickerPicker {...defaultProps} />);
-
-      const description = screen.getByText(
-        /working on bringing you awesome sticker packs/i,
-      );
-      expect(description).toHaveClass("text-sm");
+      expect(onClose).toHaveBeenCalledTimes(3);
     });
   });
 
@@ -426,18 +606,44 @@ describe("StickerPicker", () => {
       const closeButton = screen.getByRole("button", {
         name: /close sticker picker/i,
       });
-      expect(closeButton).toHaveAttribute("aria-label", "Close sticker picker");
+      expect(closeButton).toHaveAttribute(
+        "aria-label",
+        "Close sticker picker",
+      );
     });
 
-    it("close button is keyboard focusable", async () => {
-      const user = userEvent.setup();
+    it("upload button has aria-label", () => {
       render(<StickerPicker {...defaultProps} />);
 
-      await user.tab();
+      const uploadButton = screen.getByRole("button", {
+        name: /upload custom sticker/i,
+      });
+      expect(uploadButton).toHaveAttribute(
+        "aria-label",
+        "Upload custom sticker",
+      );
+    });
+
+    it("each sticker button has descriptive aria-label", () => {
+      render(<StickerPicker {...defaultProps} />);
 
       expect(
-        screen.getByRole("button", { name: /close sticker picker/i }),
-      ).toHaveFocus();
+        screen.getByRole("button", { name: "Send Thumbs Up sticker" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Send Fire sticker" }),
+      ).toBeInTheDocument();
+    });
+
+    it("pack tabs have descriptive aria-labels", () => {
+      render(<StickerPicker {...defaultProps} />);
+
+      expect(
+        screen.getByRole("button", { name: "Reactions sticker pack" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Cute Animals sticker pack" }),
+      ).toBeInTheDocument();
     });
 
     it("close button can be activated with Enter", async () => {
@@ -464,34 +670,22 @@ describe("StickerPicker", () => {
       expect(onClose).toHaveBeenCalled();
     });
 
-    it("component has semantic structure", () => {
+    it("sticker images have alt text matching their name", () => {
       render(<StickerPicker {...defaultProps} />);
 
-      // Has a heading
-      expect(screen.getByRole("heading", { level: 3 })).toBeInTheDocument();
-    });
-
-    it("decorative emoji does not interfere with screen readers", () => {
-      render(<StickerPicker {...defaultProps} />);
-
-      // The art emoji is decorative and should not have an accessible name
-      const emoji = screen.getByText("🎨");
-      expect(emoji).toBeInTheDocument();
+      const images = screen.getAllByRole("img");
+      const altTexts = images.map((img) => img.getAttribute("alt"));
+      expect(altTexts).toContain("Thumbs Up");
+      expect(altTexts).toContain("Fire");
+      expect(altTexts).toContain("Heart");
     });
 
     it("component renders buttons with proper role", () => {
       render(<StickerPicker {...defaultProps} />);
 
       const buttons = screen.getAllByRole("button");
+      // Pack tabs (4) + sticker buttons (12) + close + upload = 18
       expect(buttons.length).toBeGreaterThan(0);
-    });
-
-    it("text content is accessible", () => {
-      render(<StickerPicker {...defaultProps} />);
-
-      expect(screen.getByText("Stickers")).toBeInTheDocument();
-      expect(screen.getByText("Stickers Coming Soon")).toBeInTheDocument();
-      expect(screen.getByText(/Stay tuned!/i)).toBeInTheDocument();
     });
   });
 
@@ -499,78 +693,93 @@ describe("StickerPicker", () => {
   // SECTION 8: Keyboard Navigation (6 tests)
   // ==========================================
   describe("keyboard navigation", () => {
-    it("first tab focuses on close button", async () => {
+    it("search input is focusable via tab", async () => {
       const user = userEvent.setup();
       render(<StickerPicker {...defaultProps} />);
 
       await user.tab();
 
       expect(
+        screen.getByPlaceholderText("Search stickers..."),
+      ).toHaveFocus();
+    });
+
+    it("can tab through interactive elements", async () => {
+      const user = userEvent.setup();
+      render(<StickerPicker {...defaultProps} />);
+
+      await user.tab();
+      expect(
+        screen.getByPlaceholderText("Search stickers..."),
+      ).toHaveFocus();
+
+      await user.tab();
+      expect(
+        screen.getByRole("button", { name: /upload custom sticker/i }),
+      ).toHaveFocus();
+
+      await user.tab();
+      expect(
         screen.getByRole("button", { name: /close sticker picker/i }),
       ).toHaveFocus();
     });
 
-    it("escape key behavior is handled by parent", () => {
-      // The StickerPicker doesn't handle Escape internally
-      // This is typically handled by the parent component
-      render(<StickerPicker {...defaultProps} />);
-
-      expect(screen.getByText("Stickers Coming Soon")).toBeInTheDocument();
-    });
-
-    it("focus is contained within the picker", async () => {
+    it("shift+tab navigates backwards from close button", async () => {
       const user = userEvent.setup();
       render(<StickerPicker {...defaultProps} />);
 
-      await user.tab();
-      const closeButton = screen.getByRole("button", {
-        name: /close sticker picker/i,
-      });
-
-      expect(closeButton).toHaveFocus();
-    });
-
-    it("shift+tab navigates backwards", async () => {
-      const user = userEvent.setup();
-      render(<StickerPicker {...defaultProps} />);
-
-      await user.tab();
+      screen.getByRole("button", { name: /close sticker picker/i }).focus();
       await user.tab({ shift: true });
 
-      // Should cycle or exit focus
-      expect(document.activeElement).not.toBe(
-        screen.getByRole("button", { name: /close sticker picker/i }),
+      expect(
+        screen.getByRole("button", { name: /upload custom sticker/i }),
+      ).toHaveFocus();
+    });
+
+    it("sticker buttons are keyboard activatable with Enter", async () => {
+      const onSelect = vi.fn();
+      const user = userEvent.setup();
+
+      render(<StickerPicker onSelect={onSelect} onClose={vi.fn()} />);
+
+      screen
+        .getByRole("button", { name: /send thumbs up sticker/i })
+        .focus();
+      await user.keyboard("{Enter}");
+
+      expect(onSelect).toHaveBeenCalledWith(
+        "/stickers/reactions/thumbs-up.webp",
       );
     });
 
-    it("button click triggers callback", async () => {
-      const onClose = vi.fn();
+    it("sticker buttons are keyboard activatable with Space", async () => {
+      const onSelect = vi.fn();
       const user = userEvent.setup();
 
-      render(<StickerPicker onSelect={vi.fn()} onClose={onClose} />);
+      render(<StickerPicker onSelect={onSelect} onClose={vi.fn()} />);
 
-      await user.click(
-        screen.getByRole("button", { name: /close sticker picker/i }),
+      screen
+        .getByRole("button", { name: /send thumbs up sticker/i })
+        .focus();
+      await user.keyboard(" ");
+
+      expect(onSelect).toHaveBeenCalledWith(
+        "/stickers/reactions/thumbs-up.webp",
       );
-
-      expect(onClose).toHaveBeenCalled();
     });
 
-    it("multiple keyboard activations work correctly", async () => {
-      const onClose = vi.fn();
+    it("pack tab buttons are keyboard activatable", async () => {
       const user = userEvent.setup();
+      render(<StickerPicker {...defaultProps} />);
 
-      render(<StickerPicker onSelect={vi.fn()} onClose={onClose} />);
-
-      const closeButton = screen.getByRole("button", {
-        name: /close sticker picker/i,
-      });
-      closeButton.focus();
-
-      await user.keyboard("{Enter}");
+      screen
+        .getByRole("button", { name: /cute animals sticker pack/i })
+        .focus();
       await user.keyboard("{Enter}");
 
-      expect(onClose).toHaveBeenCalledTimes(2);
+      expect(
+        screen.getByRole("button", { name: /send happy cat sticker/i }),
+      ).toBeInTheDocument();
     });
   });
 
@@ -626,88 +835,7 @@ describe("StickerPicker", () => {
   });
 
   // ==========================================
-  // SECTION 10: Callback Props (6 tests)
-  // ==========================================
-  describe("callback props", () => {
-    it("onClose is called when close button is clicked", async () => {
-      const onClose = vi.fn();
-      const user = userEvent.setup();
-
-      render(<StickerPicker onSelect={vi.fn()} onClose={onClose} />);
-
-      await user.click(
-        screen.getByRole("button", { name: /close sticker picker/i }),
-      );
-
-      expect(onClose).toHaveBeenCalledTimes(1);
-    });
-
-    it("onClose is called once per click", async () => {
-      const onClose = vi.fn();
-      const user = userEvent.setup();
-
-      render(<StickerPicker onSelect={vi.fn()} onClose={onClose} />);
-
-      await user.click(
-        screen.getByRole("button", { name: /close sticker picker/i }),
-      );
-
-      expect(onClose).toHaveBeenCalledTimes(1);
-    });
-
-    it("onSelect is provided but not called in coming soon state", async () => {
-      const onSelect = vi.fn();
-      const user = userEvent.setup();
-
-      render(<StickerPicker onSelect={onSelect} onClose={vi.fn()} />);
-
-      // Try clicking around
-      await user.click(
-        screen.getByRole("button", { name: /close sticker picker/i }),
-      );
-
-      expect(onSelect).not.toHaveBeenCalled();
-    });
-
-    it("component renders without error with mock callbacks", () => {
-      expect(() => {
-        render(<StickerPicker onSelect={vi.fn()} onClose={vi.fn()} />);
-      }).not.toThrow();
-    });
-
-    it("component renders consistently with callback functions", () => {
-      const onClose = vi.fn();
-      const onSelect = vi.fn();
-
-      const { container } = render(
-        <StickerPicker onSelect={onSelect} onClose={onClose} />,
-      );
-
-      // Component should render without issues regardless of callback implementation
-      expect(container.firstChild).toBeInTheDocument();
-      expect(screen.getByText("Stickers Coming Soon")).toBeInTheDocument();
-    });
-
-    it("multiple rapid clicks call onClose multiple times", async () => {
-      const onClose = vi.fn();
-      const user = userEvent.setup();
-
-      render(<StickerPicker onSelect={vi.fn()} onClose={onClose} />);
-
-      const closeButton = screen.getByRole("button", {
-        name: /close sticker picker/i,
-      });
-
-      await user.click(closeButton);
-      await user.click(closeButton);
-      await user.click(closeButton);
-
-      expect(onClose).toHaveBeenCalledTimes(3);
-    });
-  });
-
-  // ==========================================
-  // SECTION 11: Dark Mode Styling (6 tests)
+  // SECTION 10: Dark Mode Styling (6 tests)
   // ==========================================
   describe("dark mode styling", () => {
     it("container has dark mode background class", () => {
@@ -755,49 +883,37 @@ describe("StickerPicker", () => {
   });
 
   // ==========================================
-  // SECTION 12: Layout and Spacing (5 tests)
+  // SECTION 11: Image Error Handling (3 tests)
   // ==========================================
-  describe("layout and spacing", () => {
-    it("coming soon section has proper padding", () => {
-      const { container } = render(<StickerPicker {...defaultProps} />);
-
-      const comingSoonSection = container.querySelector(".p-6");
-      expect(comingSoonSection).toBeInTheDocument();
-    });
-
-    it("emoji has bottom margin", () => {
+  describe("image error handling", () => {
+    it("renders images for stickers initially", () => {
       render(<StickerPicker {...defaultProps} />);
 
-      const emoji = screen.getByText("🎨");
-      expect(emoji).toHaveClass("mb-4");
+      const images = screen.getAllByRole("img");
+      expect(images.length).toBeGreaterThan(0);
     });
 
-    it("description has max width constraint", () => {
+    it("sticker images have correct src attributes", () => {
       render(<StickerPicker {...defaultProps} />);
 
-      const description = screen.getByText(
-        /working on bringing you awesome sticker packs/i,
-      );
-      expect(description).toHaveClass("max-w-[240px]");
+      const images = screen.getAllByRole("img");
+      const srcs = images.map((img) => img.getAttribute("src"));
+      expect(srcs).toContain("/stickers/reactions/thumbs-up.webp");
+      expect(srcs).toContain("/stickers/reactions/fire.webp");
     });
 
-    it("text is center aligned", () => {
-      const { container } = render(<StickerPicker {...defaultProps} />);
+    it("sticker images have lazy loading", () => {
+      render(<StickerPicker {...defaultProps} />);
 
-      const comingSoonSection = container.querySelector(".text-center");
-      expect(comingSoonSection).toBeInTheDocument();
-    });
-
-    it("header uses space-between for alignment", () => {
-      const { container } = render(<StickerPicker {...defaultProps} />);
-
-      const header = container.querySelector(".justify-between");
-      expect(header).toBeInTheDocument();
+      const images = screen.getAllByRole("img");
+      images.forEach((img) => {
+        expect(img).toHaveAttribute("loading", "lazy");
+      });
     });
   });
 
   // ==========================================
-  // SECTION 13: Edge Cases (6 tests)
+  // SECTION 12: Edge Cases (6 tests)
   // ==========================================
   describe("edge cases", () => {
     it("renders correctly with undefined className", () => {
@@ -832,8 +948,8 @@ describe("StickerPicker", () => {
         </div>,
       );
 
-      const comingSoonElements = screen.getAllByText("Stickers Coming Soon");
-      expect(comingSoonElements).toHaveLength(2);
+      const searchInputs = screen.getAllByPlaceholderText("Search stickers...");
+      expect(searchInputs).toHaveLength(2);
     });
 
     it("handles re-rendering with same props", () => {
@@ -843,7 +959,9 @@ describe("StickerPicker", () => {
         rerender(<StickerPicker {...defaultProps} />);
       }).not.toThrow();
 
-      expect(screen.getByText("Stickers Coming Soon")).toBeInTheDocument();
+      expect(
+        screen.getByPlaceholderText("Search stickers..."),
+      ).toBeInTheDocument();
     });
 
     it("handles re-rendering with different callbacks", () => {
@@ -852,12 +970,14 @@ describe("StickerPicker", () => {
       const newOnClose = vi.fn();
       rerender(<StickerPicker onSelect={vi.fn()} onClose={newOnClose} />);
 
-      expect(screen.getByText("Stickers Coming Soon")).toBeInTheDocument();
+      expect(
+        screen.getByPlaceholderText("Search stickers..."),
+      ).toBeInTheDocument();
     });
   });
 
   // ==========================================
-  // SECTION 14: Visual Consistency (5 tests)
+  // SECTION 13: Visual Consistency (5 tests)
   // ==========================================
   describe("visual consistency", () => {
     it("maintains consistent width", () => {
@@ -881,7 +1001,7 @@ describe("StickerPicker", () => {
       expect(picker).toHaveClass("shadow-xl");
     });
 
-    it("button size is consistent", () => {
+    it("close button size is consistent", () => {
       render(<StickerPicker {...defaultProps} />);
 
       const closeButton = screen.getByRole("button", {
@@ -890,61 +1010,69 @@ describe("StickerPicker", () => {
       expect(closeButton).toHaveClass("h-9", "w-9");
     });
 
-    it("emoji size is large for visibility", () => {
+    it("upload button size is consistent", () => {
       render(<StickerPicker {...defaultProps} />);
 
-      const emoji = screen.getByText("🎨");
-      expect(emoji).toHaveClass("text-6xl");
+      const uploadButton = screen.getByRole("button", {
+        name: /upload custom sticker/i,
+      });
+      expect(uploadButton).toHaveClass("h-9", "w-9");
     });
   });
 
   // ==========================================
-  // SECTION 15: Snapshot Testing (1 test)
+  // SECTION 14: Snapshot Testing (1 test)
   // ==========================================
   describe("snapshot testing", () => {
-    it("matches snapshot in coming soon state", () => {
+    it("matches expected structure in enabled state", () => {
       const { container } = render(<StickerPicker {...defaultProps} />);
 
-      // Basic structure verification instead of full snapshot
       expect(container.firstChild).toBeInTheDocument();
-      expect(screen.getByText("Stickers")).toBeInTheDocument();
-      expect(screen.getByText("Stickers Coming Soon")).toBeInTheDocument();
-      expect(screen.getByText("🎨")).toBeInTheDocument();
+      expect(
+        screen.getByPlaceholderText("Search stickers..."),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /close sticker picker/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /reactions sticker pack/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /send thumbs up sticker/i }),
+      ).toBeInTheDocument();
     });
   });
 
   // ==========================================
-  // SECTION 16: Icons and Images (5 tests)
+  // SECTION 15: Icons (5 tests)
   // ==========================================
-  describe("icons and images", () => {
+  describe("icons", () => {
+    it("renders search icon in header", () => {
+      render(<StickerPicker {...defaultProps} />);
+
+      expect(screen.getByTestId("search-icon")).toBeInTheDocument();
+    });
+
     it("renders X icon in close button", () => {
       render(<StickerPicker {...defaultProps} />);
 
       expect(screen.getByTestId("x-icon")).toBeInTheDocument();
     });
 
-    it("X icon has proper size class", () => {
+    it("renders plus icon in upload button", () => {
       render(<StickerPicker {...defaultProps} />);
 
-      const xIcon = screen.getByTestId("x-icon");
-      expect(xIcon).toHaveClass("h-4", "w-4");
+      expect(screen.getByTestId("plus-icon")).toBeInTheDocument();
     });
 
-    it("art emoji serves as placeholder illustration", () => {
+    it("search icon has proper size class", () => {
       render(<StickerPicker {...defaultProps} />);
 
-      const emoji = screen.getByText("🎨");
-      expect(emoji).toBeInTheDocument();
+      const searchIcon = screen.getByTestId("search-icon");
+      expect(searchIcon).toHaveClass("h-4", "w-4");
     });
 
-    it("no images are rendered in coming soon state", () => {
-      const { container } = render(<StickerPicker {...defaultProps} />);
-
-      const images = container.querySelectorAll("img");
-      expect(images).toHaveLength(0);
-    });
-
-    it("icon is contained within button", () => {
+    it("X icon is contained within close button", () => {
       render(<StickerPicker {...defaultProps} />);
 
       const closeButton = screen.getByRole("button", {
@@ -957,161 +1085,62 @@ describe("StickerPicker", () => {
   });
 
   // ==========================================
-  // SECTION 17: Text Content (5 tests)
+  // SECTION 16: Pack Tab Display (5 tests)
   // ==========================================
-  describe("text content", () => {
-    it("displays correct header text", () => {
+  describe("pack tab display", () => {
+    it("each pack tab shows its icon", () => {
       render(<StickerPicker {...defaultProps} />);
 
-      expect(screen.getByText("Stickers")).toBeInTheDocument();
+      expect(screen.getByText("👍")).toBeInTheDocument();
+      expect(screen.getByText("🐱")).toBeInTheDocument();
+      expect(screen.getByText("💼")).toBeInTheDocument();
+      expect(screen.getByText("🎉")).toBeInTheDocument();
     });
 
-    it("displays correct heading text", () => {
+    it("each pack tab shows its name", () => {
       render(<StickerPicker {...defaultProps} />);
 
-      expect(screen.getByText("Stickers Coming Soon")).toBeInTheDocument();
+      expect(screen.getByText("Reactions")).toBeInTheDocument();
+      expect(screen.getByText("Cute Animals")).toBeInTheDocument();
+      expect(screen.getByText("Work Life")).toBeInTheDocument();
+      expect(screen.getByText("Celebrations")).toBeInTheDocument();
     });
 
-    it("displays full description text", () => {
+    it("selected pack tab has active styling", () => {
       render(<StickerPicker {...defaultProps} />);
 
-      expect(
-        screen.getByText(
-          /We're working on bringing you awesome sticker packs. Stay tuned!/i,
-        ),
-      ).toBeInTheDocument();
+      const reactionsTab = screen.getByRole("button", {
+        name: /reactions sticker pack/i,
+      });
+      expect(reactionsTab).toHaveClass("bg-teal-500", "text-white");
     });
 
-    it("uses proper apostrophe in description", () => {
+    it("non-selected pack tabs have inactive styling", () => {
       render(<StickerPicker {...defaultProps} />);
 
-      // The component uses &apos; which renders as '
-      const description = screen.getByText(/working on bringing you/i);
-      expect(description).toBeInTheDocument();
+      const animalsTab = screen.getByRole("button", {
+        name: /cute animals sticker pack/i,
+      });
+      expect(animalsTab).toHaveClass("bg-slate-100");
     });
 
-    it("all text is visible and not hidden", () => {
-      render(<StickerPicker {...defaultProps} />);
-
-      expect(screen.getByText("Stickers")).toBeVisible();
-      expect(screen.getByText("Stickers Coming Soon")).toBeVisible();
-    });
-  });
-
-  // ==========================================
-  // SECTION 18: Component State (5 tests)
-  // ==========================================
-  describe("component state", () => {
-    it("is in coming soon state by default", () => {
-      render(<StickerPicker {...defaultProps} />);
-
-      expect(screen.getByText("Stickers Coming Soon")).toBeInTheDocument();
-    });
-
-    it("does not show search input in coming soon state", () => {
-      render(<StickerPicker {...defaultProps} />);
-
-      expect(
-        screen.queryByPlaceholderText("Search stickers..."),
-      ).not.toBeInTheDocument();
-    });
-
-    it("does not show sticker grid in coming soon state", () => {
-      const { container } = render(<StickerPicker {...defaultProps} />);
-
-      expect(container.querySelector('[role="grid"]')).not.toBeInTheDocument();
-    });
-
-    it("does not show pack tabs in coming soon state", () => {
-      render(<StickerPicker {...defaultProps} />);
-
-      expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
-    });
-
-    it("does not show upload button in coming soon state", () => {
-      render(<StickerPicker {...defaultProps} />);
-
-      expect(
-        screen.queryByRole("button", { name: /upload/i }),
-      ).not.toBeInTheDocument();
-    });
-  });
-
-  // ==========================================
-  // SECTION 19: Interaction Patterns (4 tests)
-  // ==========================================
-  describe("interaction patterns", () => {
-    it("close button responds to click", async () => {
-      const onClose = vi.fn();
+    it("clicking a pack tab changes active styling", async () => {
       const user = userEvent.setup();
-
-      render(<StickerPicker onSelect={vi.fn()} onClose={onClose} />);
+      render(<StickerPicker {...defaultProps} />);
 
       await user.click(
-        screen.getByRole("button", { name: /close sticker picker/i }),
+        screen.getByRole("button", { name: /cute animals sticker pack/i }),
       );
 
-      expect(onClose).toHaveBeenCalled();
-    });
-
-    it("close button responds to touch (via click)", async () => {
-      const onClose = vi.fn();
-      const user = userEvent.setup();
-
-      render(<StickerPicker onSelect={vi.fn()} onClose={onClose} />);
-
-      await user.click(
-        screen.getByRole("button", { name: /close sticker picker/i }),
-      );
-
-      expect(onClose).toHaveBeenCalled();
-    });
-
-    it("close button is not disabled", () => {
-      render(<StickerPicker {...defaultProps} />);
-
-      const closeButton = screen.getByRole("button", {
-        name: /close sticker picker/i,
+      const animalsTab = screen.getByRole("button", {
+        name: /cute animals sticker pack/i,
       });
-      expect(closeButton).not.toBeDisabled();
-    });
+      expect(animalsTab).toHaveClass("bg-teal-500", "text-white");
 
-    it("close button has correct cursor style", () => {
-      render(<StickerPicker {...defaultProps} />);
-
-      const closeButton = screen.getByRole("button", {
-        name: /close sticker picker/i,
+      const reactionsTab = screen.getByRole("button", {
+        name: /reactions sticker pack/i,
       });
-      // Buttons have pointer cursor by default
-      expect(closeButton).toBeInTheDocument();
-    });
-  });
-
-  // ==========================================
-  // SECTION 20: Responsive Behavior (3 tests)
-  // ==========================================
-  describe("responsive behavior", () => {
-    it("has fixed width regardless of viewport", () => {
-      const { container } = render(<StickerPicker {...defaultProps} />);
-
-      const picker = container.firstChild as HTMLElement;
-      expect(picker).toHaveClass("w-[360px]");
-    });
-
-    it("content section has fixed height", () => {
-      const { container } = render(<StickerPicker {...defaultProps} />);
-
-      const comingSoonSection = container.querySelector(".h-\\[320px\\]");
-      expect(comingSoonSection).toBeInTheDocument();
-    });
-
-    it("description has max-width for readability", () => {
-      render(<StickerPicker {...defaultProps} />);
-
-      const description = screen.getByText(
-        /working on bringing you awesome sticker packs/i,
-      );
-      expect(description).toHaveClass("max-w-[240px]");
+      expect(reactionsTab).toHaveClass("bg-slate-100");
     });
   });
 });

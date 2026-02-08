@@ -12,6 +12,8 @@ const ruleSchema = z.object({
     "starred",
     "hasAttachment",
     "isUnread",
+    "aiCategory",
+    "priority",
   ]),
   operator: z.enum([
     "equals",

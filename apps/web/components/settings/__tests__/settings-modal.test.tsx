@@ -43,8 +43,8 @@ vi.mock("../tabs", () => ({
   AgentTab: () => <div data-testid="agent-tab-content">Agent Tab Content</div>,
 }));
 
-// Mock cute icons
-vi.mock("@/components/icons/cute-icons", () => ({
+// Mock icons - source imports from @/components/icons (consolidated barrel)
+vi.mock("@/components/icons", () => ({
   CuteUserIcon: ({ className }: { className?: string }) => (
     <span data-testid="user-icon" className={className} />
   ),
@@ -66,8 +66,8 @@ vi.mock("@/components/icons/cute-icons", () => ({
   CuteBotIcon: ({ className }: { className?: string }) => (
     <span data-testid="bot-icon" className={className} />
   ),
-  CuteXIcon: ({ className }: { className?: string }) => (
-    <span data-testid="x-icon" className={className} />
+  CuteKeyIcon: ({ className }: { className?: string }) => (
+    <span data-testid="key-icon" className={className} />
   ),
 }));
 

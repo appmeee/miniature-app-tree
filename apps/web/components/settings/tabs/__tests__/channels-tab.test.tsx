@@ -24,6 +24,7 @@ const mockBridgeStatuses: Record<
   googlemessages: null,
   googlevoice: null,
   linkedin: null,
+  telegram: null,
 };
 const mockDisconnectBridge = vi.fn();
 const mockRefreshBridgeStatus = vi.fn();
@@ -98,6 +99,9 @@ vi.mock("@/components/icons/channel-icons", () => ({
   ),
   LinkedInIcon: ({ className }: { className?: string }) => (
     <span data-testid="linkedin-icon" className={className} />
+  ),
+  TelegramIcon: ({ className }: { className?: string }) => (
+    <span data-testid="telegram-icon" className={className} />
   ),
 }));
 
@@ -213,6 +217,7 @@ describe("ChannelsTab", () => {
       expect(screen.getByText("Google Messages")).toBeInTheDocument();
       expect(screen.getByText("Google Voice")).toBeInTheDocument();
       expect(screen.getByText("LinkedIn")).toBeInTheDocument();
+      expect(screen.getByText("Telegram")).toBeInTheDocument();
       expect(screen.getByText("Matrix")).toBeInTheDocument();
     });
 
@@ -235,6 +240,7 @@ describe("ChannelsTab", () => {
       ).toBeInTheDocument();
       expect(screen.getByText("Google email")).toBeInTheDocument();
       expect(screen.getByText("Microsoft email")).toBeInTheDocument();
+      expect(screen.getByText("Telegram messaging")).toBeInTheDocument();
       expect(screen.getByText("Direct Matrix protocol")).toBeInTheDocument();
     });
 
@@ -847,7 +853,7 @@ describe("ChannelsTab", () => {
       // When no channels are connected, the component shows "Connect" buttons
       // for each channel instead of "Not connected" text
       const connectButtons = screen.getAllByRole("button", { name: "Connect" });
-      // Should have "Connect" buttons for all channels (11 channels total)
+      // Should have "Connect" buttons for all channels (12 channels total)
       expect(connectButtons.length).toBeGreaterThanOrEqual(10);
 
       // Verify no "Connected" status is shown

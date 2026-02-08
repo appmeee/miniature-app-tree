@@ -82,6 +82,13 @@ export function AutomationTab() {
       return;
     }
     const current = (preferences?.customLabels as CustomLabel[] | null) || [];
+    const nameExists = current.some(
+      (l) => l.name.toLowerCase() === newLabel.name!.trim().toLowerCase(),
+    );
+    if (nameExists) {
+      toast.error("A label with this name already exists");
+      return;
+    }
     handleUpdate({
       customLabels: [
         ...current,

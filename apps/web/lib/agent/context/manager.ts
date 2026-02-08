@@ -185,10 +185,20 @@ export class ContextManager {
       return undefined;
     }
 
-    // Check for contact rules
-    const contactRule = settings.contactRules.find(
-      (rule) => rule.contactId === contact.id,
-    );
+    // Check for contact rules (by contactId or emailPattern)
+    const contactRule =
+      settings.contactRules.find(
+        (rule) => rule.contactId === contact.id,
+      ) ??
+      settings.contactRules.find((rule) => {
+        if (!rule.emailPattern || !contact.email) return false;
+        const pattern = rule.emailPattern;
+        // Support wildcard patterns like "*@company.com"
+        if (pattern.startsWith("*")) {
+          return contact.email.toLowerCase().endsWith(pattern.slice(1).toLowerCase());
+        }
+        return contact.email.toLowerCase() === pattern.toLowerCase();
+      });
 
     // Get message count for this contact
     const messageCount = await prisma.message.count({

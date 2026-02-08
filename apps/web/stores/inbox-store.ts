@@ -37,6 +37,7 @@ export type UnifiedMessage = {
   priority: 1 | 2 | 3 | 4 | 5;
   tags?: string[];
   labels?: MessageLabel[]; // Rich labels with colors (optional, for enhanced display)
+  aiCategory?: string; // AI-classified email category (Marketing, News, Pitch, Social)
   isStarred?: boolean;
   isArchived?: boolean;
   attachments?: number;

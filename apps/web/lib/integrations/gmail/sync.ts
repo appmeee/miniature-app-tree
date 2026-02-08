@@ -22,6 +22,11 @@ import {
   getUserLabels,
   createLabel,
 } from "@/lib/labels";
+import {
+  prioritizeCapability,
+  type PrioritizeOutput,
+} from "@/lib/agent/capabilities/prioritize";
+import { ControlMode, ContactRole } from "@prisma/client";
 
 interface SyncResult {
   synced: number;
@@ -56,15 +61,50 @@ export class GmailSyncService {
         throw new Error("Gmail channel not found");
       }
 
-      // Build query to include both inbox AND sent messages
-      let query = "in:inbox OR in:sent";
-      if (since) {
-        const dateString = since.toISOString().split("T")[0];
-        query = `(in:inbox OR in:sent) after:${dateString}`;
-      }
+      // Load or create GmailState for incremental sync tracking
+      const gmailState = await prisma.gmailState.upsert({
+        where: { userId: this.userId },
+        create: { userId: this.userId },
+        update: {},
+      });
 
-      // Step 1: Get message IDs only (1 API call)
-      const messageIds = await this.client.listMessageIds(query, 100);
+      // Try incremental sync via History API if we have a historyId
+      let messageIds: Array<{ id: string; threadId: string }>;
+      let newHistoryId: string | null = null;
+
+      if (gmailState.historyId && !since) {
+        const historyResult = await this.client.getHistory(
+          gmailState.historyId,
+        );
+
+        if (historyResult.newHistoryId) {
+          // Incremental sync succeeded
+          messageIds = historyResult.messageIds;
+          newHistoryId = historyResult.newHistoryId;
+          console.log(
+            `[Gmail] Incremental sync: ${messageIds.length} new messages since historyId ${gmailState.historyId}`,
+          );
+        } else {
+          // historyId expired (404) — fall back to full sync
+          console.log(
+            "[Gmail] HistoryId expired, falling back to full sync",
+          );
+          messageIds = await this.client.listMessageIds(
+            "in:inbox OR in:sent",
+            100,
+          );
+          newHistoryId = await this.client.getProfileHistoryId();
+        }
+      } else {
+        // No historyId yet or explicit date filter — use query-based sync
+        let query = "in:inbox OR in:sent";
+        if (since) {
+          const dateString = since.toISOString().split("T")[0];
+          query = `(in:inbox OR in:sent) after:${dateString}`;
+        }
+        messageIds = await this.client.listMessageIds(query, 100);
+        newHistoryId = await this.client.getProfileHistoryId();
+      }
 
       if (messageIds.length === 0) {
         return result;
@@ -129,6 +169,15 @@ export class GmailSyncService {
             result.synced++;
             saved = true;
 
+            // Link contacts to conversation
+            await this.linkContactsToConversation(
+              gmailMessage,
+              conversationMap,
+              userEmail,
+            ).catch((err) => {
+              console.error("[Gmail] Contact linking failed:", err);
+            });
+
             // Apply AI auto-labeling if enabled
             await this.applyAutoLabels(
               gmailMessage,
@@ -137,6 +186,15 @@ export class GmailSyncService {
             ).catch((err) => {
               console.error("[Gmail] Auto-labeling failed:", err);
             });
+
+            // Run priority scoring on inbound messages
+            const fromLower = gmailMessage.from.toLowerCase();
+            const isFromUser = userEmail && fromLower.includes(userEmail);
+            if (!isFromUser) {
+              await this.scorePriority(gmailMessage, channel).catch((err) => {
+                console.error("[Gmail] Priority scoring failed:", err);
+              });
+            }
           } catch (error) {
             const isTimeout =
               error instanceof Error &&
@@ -156,7 +214,15 @@ export class GmailSyncService {
         }
       }
 
-      // Update last sync timestamp (reuse channel from earlier)
+      // Update sync state: historyId for incremental sync + lastSyncAt
+      await prisma.gmailState.update({
+        where: { userId: this.userId },
+        data: {
+          historyId: newHistoryId ?? gmailState.historyId,
+          lastSyncAt: new Date(),
+        },
+      });
+
       await prisma.channel.update({
         where: { id: channel.id },
         data: { lastSyncAt: new Date() },
@@ -421,6 +487,147 @@ export class GmailSyncService {
     } catch (error) {
       console.error("[Gmail] Error applying custom labels:", error);
     }
+  }
+
+  /**
+   * Link email participants to the conversation via ConversationContact.
+   * Resolves from/to/cc addresses to existing Contact records.
+   */
+  private async linkContactsToConversation(
+    gmailMessage: GmailMessage,
+    conversationMap: Map<string, { id: string; externalId: string | null }>,
+    userEmail: string,
+  ): Promise<void> {
+    const conversation = conversationMap.get(gmailMessage.threadId);
+    if (!conversation) return;
+
+    // Extract email addresses from From, To, CC
+    const extractEmail = (field: string): string[] => {
+      if (!field) return [];
+      // Match email inside angle brackets or bare email
+      const matches = field.match(/[\w.+-]+@[\w.-]+\.\w+/g);
+      return matches ? matches.map((e) => e.toLowerCase()) : [];
+    };
+
+    const fromEmails = extractEmail(gmailMessage.from);
+    const toEmails = extractEmail(gmailMessage.to);
+    const ccEmails = extractEmail(gmailMessage.cc || "");
+
+    // Collect all unique addresses with their roles (exclude user's own email)
+    const addressRoles = new Map<string, ContactRole>();
+    for (const email of fromEmails) {
+      if (email !== userEmail) addressRoles.set(email, ContactRole.SENDER);
+    }
+    for (const email of toEmails) {
+      if (email !== userEmail && !addressRoles.has(email))
+        addressRoles.set(email, ContactRole.RECIPIENT);
+    }
+    for (const email of ccEmails) {
+      if (email !== userEmail && !addressRoles.has(email))
+        addressRoles.set(email, ContactRole.CC);
+    }
+
+    if (addressRoles.size === 0) return;
+
+    // Find existing contacts matching these emails
+    const contacts = await prisma.contact.findMany({
+      where: {
+        userId: this.userId,
+        email: { in: [...addressRoles.keys()], mode: "insensitive" },
+      },
+      select: { id: true, email: true },
+    });
+
+    if (contacts.length === 0) return;
+
+    // Create ConversationContact records (skip duplicates)
+    const data = contacts
+      .filter((c) => c.email)
+      .map((c) => ({
+        conversationId: conversation.id,
+        contactId: c.id,
+        role: addressRoles.get(c.email!.toLowerCase()) || ContactRole.PARTICIPANT,
+      }));
+
+    if (data.length > 0) {
+      await prisma.conversationContact.createMany({
+        data,
+        skipDuplicates: true,
+      });
+    }
+  }
+
+  /**
+   * Score priority on an inbound email using heuristic + AI analysis
+   */
+  private async scorePriority(
+    gmailMessage: GmailMessage,
+    channel: { id: string },
+  ): Promise<void> {
+    const content = `${gmailMessage.subject}\n\n${gmailMessage.body || gmailMessage.snippet}`;
+    if (content.trim().length < 10) return;
+
+    const event = {
+      id: gmailMessage.id,
+      type: "scheduled" as const,
+      source: {
+        platform: ChannelType.GMAIL,
+        channelId: channel.id,
+        conversationId: gmailMessage.threadId,
+      },
+      payload: {
+        messageId: gmailMessage.id,
+        content,
+        sender: {
+          id: gmailMessage.from,
+          name: gmailMessage.from.split("@")[0],
+          email: gmailMessage.from,
+        },
+        timestamp: gmailMessage.date,
+      },
+      userId: this.userId,
+    };
+
+    const now = new Date();
+    const context = {
+      settings: {} as any,
+      controlMode: ControlMode.SEMI_AUTO,
+      conversation: {
+        id: gmailMessage.threadId,
+        platform: ChannelType.GMAIL,
+        recentMessages: [],
+      },
+      user: { id: this.userId, name: "", email: "" },
+      time: {
+        current: now,
+        isWithinOperatingHours: true,
+        userLocalTime: now,
+      },
+      signals: {},
+    };
+
+    const result: PrioritizeOutput = await prioritizeCapability.execute(
+      { event },
+      context,
+    );
+
+    await prisma.message.updateMany({
+      where: {
+        channelId: channel.id,
+        externalId: gmailMessage.id,
+      },
+      data: {
+        aiPriorityResult: JSON.stringify({
+          priority: result.priority,
+          score: result.score,
+          reason: result.reasoning,
+        }),
+      },
+    });
+
+    console.log(
+      `[Gmail] Priority: "${gmailMessage.subject}" → ${result.priority} (${result.score})`,
+    );
   }
 
   /**
