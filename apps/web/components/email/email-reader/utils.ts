@@ -65,5 +65,14 @@ export function cleanEmailContent(content: string | undefined): string {
   // Remove excessive whitespace created by stripping headers
   cleaned = cleaned.replace(/\n{3,}/g, "\n\n").trim();
 
+  // Decode HTML entities (Gmail snippets contain entities like &#39;)
+  cleaned = cleaned
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, " ");
+
   return cleaned;
 }

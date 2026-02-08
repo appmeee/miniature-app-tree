@@ -1998,7 +1998,8 @@
       "drafts": "Brouillons",
       "noDrafts": "Aucun brouillon",
       "deleteDraft": "Supprimer le brouillon",
-      "editDraft": "Modifier le brouillon"
+      "editDraft": "Modifier le brouillon",
+      "dropFilesHere": "Drop files here to attach"
     },
     "signature": {
       "title": "Signature",
@@ -2032,7 +2033,8 @@
       "writeYourReply": "Write your reply...",
       "pressRToReply": "Press r to reply...",
       "sendFunctionalityNotConfigured": "Send functionality not configured",
-      "failedToSendMessage": "Failed to send message"
+      "failedToSendMessage": "Failed to send message",
+      "enterForwardRecipient": "Please enter a recipient email address"
     },
     "actions": {
       "attachFile": "Attach file",

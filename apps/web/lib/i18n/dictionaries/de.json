@@ -1997,7 +1997,8 @@
       "drafts": "Entwürfe",
       "noDrafts": "Noch keine Entwürfe",
       "deleteDraft": "Entwurf löschen",
-      "editDraft": "Entwurf bearbeiten"
+      "editDraft": "Entwurf bearbeiten",
+      "dropFilesHere": "Drop files here to attach"
     },
     "signature": {
       "title": "Signatur",
@@ -2031,7 +2032,8 @@
       "writeYourReply": "Schreiben Sie Ihre Antwort...",
       "pressRToReply": "Drücken Sie r zum Antworten...",
       "sendFunctionalityNotConfigured": "Sendefunktion nicht konfiguriert",
-      "failedToSendMessage": "Nachricht konnte nicht gesendet werden"
+      "failedToSendMessage": "Nachricht konnte nicht gesendet werden",
+      "enterForwardRecipient": "Please enter a recipient email address"
     },
     "actions": {
       "attachFile": "Datei anhängen",

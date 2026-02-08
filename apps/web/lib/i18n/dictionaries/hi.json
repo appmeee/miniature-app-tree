@@ -1997,7 +1997,8 @@
       "drafts": "ड्राफ्ट",
       "noDrafts": "कोई ड्राफ्ट नहीं",
       "deleteDraft": "ड्राफ्ट हटाएं",
-      "editDraft": "ड्राफ्ट संपादित करें"
+      "editDraft": "ड्राफ्ट संपादित करें",
+      "dropFilesHere": "Drop files here to attach"
     },
     "signature": {
       "title": "हस्ताक्षर",
@@ -2031,7 +2032,8 @@
       "writeYourReply": "अपना जवाब लिखें...",
       "pressRToReply": "जवाब देने के लिए r दबाएं...",
       "sendFunctionalityNotConfigured": "भेजने की कार्यक्षमता कॉन्फ़िगर नहीं है",
-      "failedToSendMessage": "संदेश भेजने में विफल"
+      "failedToSendMessage": "संदेश भेजने में विफल",
+      "enterForwardRecipient": "Please enter a recipient email address"
     },
     "actions": {
       "attachFile": "फ़ाइल अटैच करें",

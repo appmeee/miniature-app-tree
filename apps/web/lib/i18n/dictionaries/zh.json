@@ -1997,7 +1997,8 @@
       "drafts": "草稿",
       "noDrafts": "暂无草稿",
       "deleteDraft": "删除草稿",
-      "editDraft": "编辑草稿"
+      "editDraft": "编辑草稿",
+      "dropFilesHere": "Drop files here to attach"
     },
     "signature": {
       "title": "签名",
@@ -2031,7 +2032,8 @@
       "writeYourReply": "撰写您的回复...",
       "pressRToReply": "按 r 回复...",
       "sendFunctionalityNotConfigured": "发送功能未配置",
-      "failedToSendMessage": "发送消息失败"
+      "failedToSendMessage": "发送消息失败",
+      "enterForwardRecipient": "Please enter a recipient email address"
     },
     "actions": {
       "attachFile": "添加附件",

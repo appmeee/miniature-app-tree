@@ -546,6 +546,7 @@ export default function Home() {
                   className="flex-1"
                   emails={gmailEmailThreads}
                   selectedEmailId={selectedConversation}
+                  onSelectEmail={selectConversation}
                   onStarEmail={handleStarEmail}
                   onArchiveEmail={handleArchiveEmail}
                   onDeleteEmail={handleDeleteEmail}

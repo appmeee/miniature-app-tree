@@ -65,6 +65,7 @@ export { demoEmails } from "./demo-data";
 export function EmailReaderConcept({
   emails,
   selectedEmailId,
+  onSelectEmail,
   onStarEmail,
   onArchiveEmail,
   onDeleteEmail,
@@ -92,6 +93,19 @@ export function EmailReaderConcept({
   const [showDrafts, setShowDrafts] = useState(false);
   const [editingDraft, setEditingDraft] = useState<Draft | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // Close drafts panel on Escape
+  useEffect(() => {
+    if (!showDrafts) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setShowDrafts(false);
+      }
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, [showDrafts]);
 
   const selectedEmail = emails[selectedIndex];
 
@@ -122,6 +136,13 @@ export function EmailReaderConcept({
       }
     }
   }, [emails.length, selectedEmailId, selectedIndex]);
+
+  // Notify parent when selected email changes (triggers on-demand content fetch)
+  useEffect(() => {
+    if (isReading && selectedEmail && onSelectEmail) {
+      onSelectEmail(selectedEmail.conversationId || selectedEmail.id);
+    }
+  }, [isReading, selectedIndex, selectedEmail, onSelectEmail]);
 
   // Mark email as read when selected for reading
   useEffect(() => {
@@ -271,6 +292,10 @@ export function EmailReaderConcept({
             onSelect={(i) => {
               setSelectedIndex(i);
               setIsReading(true);
+              const email = emails[i];
+              if (email && onSelectEmail) {
+                onSelectEmail(email.conversationId || email.id);
+              }
             }}
             onStar={onStarEmail}
             isCompact={isReading}
