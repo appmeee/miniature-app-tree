@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db/prisma";
+import { decryptField } from "@/lib/integrations/gmail/gmail-encryption";
 
 /**
  * GET /api/conversations/snoozed
@@ -47,38 +48,42 @@ export async function GET(_request: NextRequest) {
       orderBy: { snoozedUntil: "asc" },
     });
 
-    // Transform for response
-    const conversations = snoozedConversations.map((conv) => {
-      // Check if a reply was received after snooze (for NO_REPLY indicator)
-      const snoozeStartTime = conv.snoozedAt ?? conv.snoozedUntil;
-      const hasReplyAfterSnooze =
-        conv.reminderType === "NO_REPLY" &&
-        conv.lastMessageAt &&
-        snoozeStartTime &&
-        conv.lastMessageAt > snoozeStartTime;
+    // Transform for response (decrypt Gmail fields)
+    const conversations = await Promise.all(
+      snoozedConversations.map(async (conv) => {
+        const isGmail = conv.channel.type === "GMAIL";
+        const snoozeStartTime = conv.snoozedAt ?? conv.snoozedUntil;
+        const hasReplyAfterSnooze =
+          conv.reminderType === "NO_REPLY" &&
+          conv.lastMessageAt &&
+          snoozeStartTime &&
+          conv.lastMessageAt > snoozeStartTime;
 
-      return {
-        id: conv.id,
-        title: conv.title,
-        snoozedUntil: conv.snoozedUntil,
-        snoozedAt: conv.snoozedAt,
-        reminderType: conv.reminderType,
-        lastMessageAt: conv.lastMessageAt,
-        hasReplyAfterSnooze, // UI can show indicator that snooze will be skipped
-        channel: {
-          type: conv.channel.type.toLowerCase(),
-          name: conv.channel.name,
-        },
-        lastMessage: conv.messages[0]
-          ? {
-              id: conv.messages[0].id,
-              content: conv.messages[0].content,
-              from: conv.messages[0].from,
-              sentAt: conv.messages[0].sentAt,
-            }
-          : null,
-      };
-    });
+        return {
+          id: conv.id,
+          title: isGmail ? await decryptField(conv.title) : conv.title,
+          snoozedUntil: conv.snoozedUntil,
+          snoozedAt: conv.snoozedAt,
+          reminderType: conv.reminderType,
+          lastMessageAt: conv.lastMessageAt,
+          hasReplyAfterSnooze,
+          channel: {
+            type: conv.channel.type.toLowerCase(),
+            name: conv.channel.name,
+          },
+          lastMessage: conv.messages[0]
+            ? {
+                id: conv.messages[0].id,
+                content: conv.messages[0].content,
+                from: isGmail
+                  ? await decryptField(conv.messages[0].from)
+                  : conv.messages[0].from,
+                sentAt: conv.messages[0].sentAt,
+              }
+            : null,
+        };
+      }),
+    );
 
     // Group by time category for UI (single pass)
     const now = new Date();

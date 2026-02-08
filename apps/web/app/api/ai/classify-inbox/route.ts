@@ -9,6 +9,10 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/db/prisma";
 import { NextResponse } from "next/server";
 import {
+  decryptField,
+  decryptJsonField,
+} from "@/lib/integrations/gmail/gmail-encryption";
+import {
   classifyEmail,
   isConfidentClassification,
   type EmailCategory,
@@ -145,7 +149,11 @@ export async function POST(request: Request) {
 
       const batchResults = await Promise.all(
         batch.map(async (message) => {
-          const metadata = message.metadata as { subject?: string } | null;
+          // Decrypt metadata and from (may be encrypted)
+          const metadata = await decryptJsonField<{ subject?: string }>(
+            message.metadata,
+          );
+          const sender = await decryptField(message.from || "unknown");
           const subject = metadata?.subject || "(no subject)";
 
           try {
@@ -167,7 +175,7 @@ export async function POST(request: Request) {
             const classification = await classifyEmail({
               subject,
               body,
-              sender: message.from || "unknown",
+              sender,
             });
 
             console.log(

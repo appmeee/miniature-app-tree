@@ -173,6 +173,16 @@ VPS access details in `.claude/.rules` (never commit).
 
 Keep all sensitive info in `.claude/.rules` (gitignored). If accidentally committed, use `git filter-repo` to purge history.
 
+## Test-Driven Development
+
+**TDD is mandatory.** Always write tests before or alongside implementation, never as an afterthought.
+
+- Write tests for new functions/modules BEFORE considering the feature complete
+- Run tests after every meaningful change — don't rely on type checks alone
+- Test the integration, not just the units: verify that encrypted data flows through write → store → read → decrypt correctly
+- When modifying existing code, run its existing tests first to establish a baseline, then add tests for new behavior
+- A feature without tests is not done
+
 ## Code Style
 
 - Only add comments that explain WHY, not WHAT

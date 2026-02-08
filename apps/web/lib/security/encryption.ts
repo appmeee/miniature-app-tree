@@ -202,3 +202,84 @@ export async function decryptMessage(message: {
       : null,
   };
 }
+
+// ============================================
+// FAST ENCRYPTION (enc:v2: — no scrypt, direct AES key)
+// ============================================
+
+const FAST_ENCRYPTION_PREFIX = "enc:v2:";
+
+let _cachedKeyBuffer: Buffer | null = null;
+let _cachedKeySource: string | null = null;
+
+function getKeyBuffer(): Buffer {
+  const key = process.env.ENCRYPTION_KEY;
+  if (!key) throw new Error("ENCRYPTION_KEY not configured");
+  if (_cachedKeyBuffer && _cachedKeySource === key) return _cachedKeyBuffer;
+  const buf = Buffer.from(key, "hex");
+  if (buf.length !== KEY_LENGTH) {
+    throw new Error(
+      `ENCRYPTION_KEY must be ${KEY_LENGTH * 2} hex chars (${KEY_LENGTH} bytes)`,
+    );
+  }
+  _cachedKeyBuffer = buf;
+  _cachedKeySource = key;
+  return _cachedKeyBuffer;
+}
+
+/**
+ * Fast synchronous encryption using ENCRYPTION_KEY directly as AES-256 key.
+ * ~200x faster than encrypt() which uses scrypt key derivation.
+ * Returns: enc:v2:<iv_base64>:<ciphertext+tag_base64>
+ */
+export function encryptFast(plaintext: string): string {
+  if (!plaintext) return plaintext;
+  const key = getKeyBuffer();
+  const iv = randomBytes(IV_LENGTH);
+  const cipher = createCipheriv(ALGORITHM, key, iv);
+  const encrypted = Buffer.concat([
+    cipher.update(plaintext, "utf8"),
+    cipher.final(),
+  ]);
+  const tag = cipher.getAuthTag();
+  const payload = Buffer.concat([encrypted, tag]);
+  return `${FAST_ENCRYPTION_PREFIX}${iv.toString("base64")}:${payload.toString("base64")}`;
+}
+
+/**
+ * Fast synchronous decryption for enc:v2: data.
+ * Throws if the data is not enc:v2: prefixed — use decryptAny() for mixed data.
+ */
+export function decryptFast(encrypted: string): string {
+  if (!encrypted) return encrypted;
+  if (!encrypted.startsWith(FAST_ENCRYPTION_PREFIX)) {
+    throw new Error("decryptFast: data is not enc:v2: encrypted");
+  }
+  const key = getKeyBuffer();
+  const rest = encrypted.slice(FAST_ENCRYPTION_PREFIX.length);
+  const colonIdx = rest.indexOf(":");
+  if (colonIdx === -1) throw new Error("decryptFast: malformed enc:v2: data");
+  const iv = Buffer.from(rest.slice(0, colonIdx), "base64");
+  const payload = Buffer.from(rest.slice(colonIdx + 1), "base64");
+  const ciphertext = payload.slice(0, payload.length - TAG_LENGTH);
+  const tag = payload.slice(payload.length - TAG_LENGTH);
+  const decipher = createDecipheriv(ALGORITHM, key, iv);
+  decipher.setAuthTag(tag);
+  const decrypted = Buffer.concat([
+    decipher.update(ciphertext),
+    decipher.final(),
+  ]);
+  return decrypted.toString("utf8");
+}
+
+/**
+ * Decrypt any value: handles enc:v2: (fast), enc:v1: (scrypt), or plaintext.
+ * Use this when reading data that may be encrypted with either scheme or unencrypted.
+ */
+export async function decryptAny(value: string): Promise<string> {
+  if (!value) return value;
+  if (value.startsWith(FAST_ENCRYPTION_PREFIX)) return decryptFast(value);
+  if (value.startsWith(MESSAGE_ENCRYPTION_PREFIX))
+    return decryptMessageContent(value);
+  return value;
+}

@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/db/prisma";
 import { getMutedSenders, unmuteSender } from "@/lib/email/mute";
 import { z } from "zod";
+import { decryptField } from "@/lib/integrations/gmail/gmail-encryption";
 
 /**
  * GET /api/conversations/muted
@@ -56,35 +57,40 @@ export async function GET(_request: NextRequest) {
     // Get muted senders
     const mutedSenders = await getMutedSenders(session.user.id);
 
-    // Transform conversations for response
-    const conversations = mutedConversations.map((conv) => {
-      const isPermanent =
-        conv.mutedUntil &&
-        (conv.mutedUntil.getFullYear() >= 9999 ||
-          conv.mutedUntil > new Date("2099-12-31"));
+    // Transform conversations for response (decrypt Gmail fields)
+    const conversations = await Promise.all(
+      mutedConversations.map(async (conv) => {
+        const isGmail = conv.channel.type === "GMAIL";
+        const isPermanent =
+          conv.mutedUntil &&
+          (conv.mutedUntil.getFullYear() >= 9999 ||
+            conv.mutedUntil > new Date("2099-12-31"));
 
-      return {
-        id: conv.id,
-        title: conv.title,
-        mutedUntil: isPermanent ? null : conv.mutedUntil,
-        mutedType: conv.mutedType,
-        mutedAt: conv.mutedAt,
-        isPermanent,
-        lastMessageAt: conv.lastMessageAt,
-        channel: {
-          type: conv.channel.type.toLowerCase(),
-          name: conv.channel.name,
-        },
-        lastMessage: conv.messages[0]
-          ? {
-              id: conv.messages[0].id,
-              content: conv.messages[0].content,
-              from: conv.messages[0].from,
-              sentAt: conv.messages[0].sentAt,
-            }
-          : null,
-      };
-    });
+        return {
+          id: conv.id,
+          title: isGmail ? await decryptField(conv.title) : conv.title,
+          mutedUntil: isPermanent ? null : conv.mutedUntil,
+          mutedType: conv.mutedType,
+          mutedAt: conv.mutedAt,
+          isPermanent,
+          lastMessageAt: conv.lastMessageAt,
+          channel: {
+            type: conv.channel.type.toLowerCase(),
+            name: conv.channel.name,
+          },
+          lastMessage: conv.messages[0]
+            ? {
+                id: conv.messages[0].id,
+                content: conv.messages[0].content,
+                from: isGmail
+                  ? await decryptField(conv.messages[0].from)
+                  : conv.messages[0].from,
+                sentAt: conv.messages[0].sentAt,
+              }
+            : null,
+        };
+      }),
+    );
 
     // Single-pass categorization by mute type and expiration
     const weekFromNow = new Date();

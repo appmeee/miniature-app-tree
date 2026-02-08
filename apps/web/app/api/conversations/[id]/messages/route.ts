@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db/prisma";
+import {
+  decryptField,
+  decryptJsonField,
+} from "@/lib/integrations/gmail/gmail-encryption";
 
 // Get all messages in a conversation (for threaded email view)
 // Note: This endpoint is designed for full email viewing where htmlContent is needed
@@ -68,51 +72,70 @@ export async function GET(
       },
     });
 
-    // Format messages for the email reader
-    const formattedMessages = messages.map((msg) => {
-      // Parse sender name and email from "Name <email@example.com>" format
-      const fromRaw = msg.from || "Unknown";
-      const parseEmailHeader = (
-        header: string,
-      ): { name: string; email: string } => {
-        const match = header.match(/^(.+?)\s*<([^>]+)>$/);
-        if (match) {
-          return {
-            name: match[1].trim().replace(/^["']|["']$/g, ""),
-            email: match[2].trim(),
-          };
-        }
-        if (header.includes("@")) {
-          return { name: header.split("@")[0], email: header };
-        }
-        return { name: header, email: "" };
-      };
-      const { name: fromName, email: fromEmail } = parseEmailHeader(fromRaw);
+    const isGmail = conversation.channel.type === "GMAIL";
 
-      const metadata = msg.metadata as Record<string, unknown> | null;
+    const parseEmailHeader = (
+      header: string,
+    ): { name: string; email: string } => {
+      const match = header.match(/^(.+?)\s*<([^>]+)>$/);
+      if (match) {
+        return {
+          name: match[1].trim().replace(/^["']|["']$/g, ""),
+          email: match[2].trim(),
+        };
+      }
+      if (header.includes("@")) {
+        return { name: header.split("@")[0], email: header };
+      }
+      return { name: header, email: "" };
+    };
 
-      return {
-        id: msg.id,
-        externalId: msg.externalId,
-        from: {
-          name: fromName,
-          email: fromEmail,
-        },
-        to: metadata?.to as string[] | undefined,
-        cc: metadata?.cc as string[] | undefined,
-        content: msg.content,
-        // Only include htmlContent if requested (defaults to true for this endpoint)
-        ...(includeHtml && { htmlContent: msg.htmlContent }),
-        timestamp: msg.sentAt,
-        isRead: msg.isRead,
-        direction: msg.direction,
-      };
-    });
+    // Decrypt Gmail fields; non-Gmail passes through unchanged
+    const formattedMessages = await Promise.all(
+      messages.map(async (msg) => {
+        const fromRaw = isGmail
+          ? await decryptField(msg.from || "Unknown")
+          : msg.from || "Unknown";
+
+        const { name: fromName, email: fromEmail } =
+          parseEmailHeader(fromRaw);
+
+        type MsgMetadata = {
+          to?: string[] | string;
+          cc?: string[] | string;
+          [key: string]: unknown;
+        };
+        const metadata: MsgMetadata | null = isGmail
+          ? await decryptJsonField<MsgMetadata>(msg.metadata)
+          : (msg.metadata as MsgMetadata | null);
+
+        return {
+          id: msg.id,
+          externalId: msg.externalId,
+          from: {
+            name: fromName,
+            email: fromEmail,
+          },
+          to: metadata?.to as string[] | undefined,
+          cc: metadata?.cc as string[] | undefined,
+          content: msg.content,
+          ...(includeHtml && { htmlContent: msg.htmlContent }),
+          timestamp: msg.sentAt,
+          isRead: msg.isRead,
+          direction: msg.direction,
+        };
+      }),
+    );
+
+    // Decrypt conversation title for Gmail
+    const subject = isGmail
+      ? await decryptField(conversation.title)
+      : conversation.title;
 
     return NextResponse.json({
       conversationId,
-      threadId: conversation.externalId, // Gmail thread ID
-      subject: conversation.title,
+      threadId: conversation.externalId,
+      subject,
       messageCount: formattedMessages.length,
       messages: formattedMessages,
     });

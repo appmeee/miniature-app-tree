@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db/prisma";
+import { decryptField } from "@/lib/integrations/gmail/gmail-encryption";
 
 export async function GET(request: Request) {
   try {
@@ -139,27 +140,52 @@ export async function GET(request: Request) {
       }),
     ]);
 
-    // Transform results for the frontend
-    const formattedMessages = messages.map((msg) => ({
-      id: msg.id,
-      content: msg.content,
-      author: msg.from || "Unknown",
-      channel: msg.conversation.channel.type.toLowerCase(),
-      channelName:
-        msg.conversation.title || msg.conversation.channel.name || "Unknown",
-      conversationId: msg.conversationId,
-      timestamp: msg.createdAt,
-      hasAttachment: typeof msg.attachments === "number" && msg.attachments > 0,
-    }));
+    // Transform results for the frontend (decrypt Gmail fields)
+    const formattedMessages = await Promise.all(
+      messages.map(async (msg) => {
+        const isGmail = msg.conversation.channel.type === "GMAIL";
+        const author = isGmail
+          ? await decryptField(msg.from || "Unknown")
+          : msg.from || "Unknown";
+        const channelName = isGmail
+          ? await decryptField(
+              msg.conversation.title ||
+                msg.conversation.channel.name ||
+                "Unknown",
+            )
+          : msg.conversation.title ||
+            msg.conversation.channel.name ||
+            "Unknown";
+        return {
+          id: msg.id,
+          content: msg.content,
+          author,
+          channel: msg.conversation.channel.type.toLowerCase(),
+          channelName,
+          conversationId: msg.conversationId,
+          timestamp: msg.createdAt,
+          hasAttachment:
+            typeof msg.attachments === "number" && msg.attachments > 0,
+        };
+      }),
+    );
 
-    const formattedConversations = conversations.map((conv) => ({
-      id: conv.id,
-      title: conv.title || "Untitled",
-      platform: conv.channel.type.toLowerCase(),
-      description: `${conv._count.messages} messages`,
-      lastActivity: conv.updatedAt,
-      externalId: conv.externalId,
-    }));
+    const formattedConversations = await Promise.all(
+      conversations.map(async (conv) => {
+        const isGmail = conv.channel.type === "GMAIL";
+        const title = isGmail
+          ? await decryptField(conv.title || "Untitled")
+          : conv.title || "Untitled";
+        return {
+          id: conv.id,
+          title,
+          platform: conv.channel.type.toLowerCase(),
+          description: `${conv._count.messages} messages`,
+          lastActivity: conv.updatedAt,
+          externalId: conv.externalId,
+        };
+      }),
+    );
 
     const formattedContacts = contacts.map((contact) => {
       // Extract phone from metadata if available
