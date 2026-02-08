@@ -260,28 +260,22 @@ export class GmailBridge {
     console.log(`[GmailBridge] Matrix client ready for ${this.userId}`);
   }
 
-  /**
-   * Execute a Matrix operation with automatic token refresh on auth errors
-   */
-  private async withAuthRetry<T>(
-    operation: () => Promise<T>,
-    retryCount = 0,
-  ): Promise<T> {
-    try {
-      return await operation();
-    } catch (error) {
-      if (isAuthError(error) && retryCount < 1) {
-        console.log(
-          "[GmailBridge] Auth error detected, refreshing token and retrying...",
-        );
-        const refreshed = await this.refreshMatrixCredentials();
-        if (refreshed) {
-          return this.withAuthRetry(operation, retryCount + 1);
-        }
-      }
-      throw error;
-    }
-  }
+  // private async withAuthRetry<T>(
+  //   operation: () => Promise<T>,
+  //   retryCount = 0,
+  // ): Promise<T> {
+  //   try {
+  //     return await operation();
+  //   } catch (error) {
+  //     if (isAuthError(error) && retryCount < 1) {
+  //       const refreshed = await this.refreshMatrixCredentials();
+  //       if (refreshed) {
+  //         return this.withAuthRetry(operation, retryCount + 1);
+  //       }
+  //     }
+  //     throw error;
+  //   }
+  // }
 
   async initialize() {
     // 1. Get Matrix Credentials for the user
@@ -371,13 +365,12 @@ export class GmailBridge {
   async sync() {
     console.log("[GmailBridge] Syncing Gmail...");
     try {
-      // 1. Sync from Gmail to DB
-      // We need to modify GmailSyncService to return the IDs of what it synced,
-      // OR we just query the DB for un-bridged messages.
       await this.gmailSync.syncMessages();
 
-      // 2. Bridge DB -> Matrix
-      await this.bridgeToMatrix();
+      // Matrix bridging disabled — emails are handled by the direct Gmail OAuth
+      // integration (EmailReader). Bridging to Matrix created duplicate rooms
+      // with no bridge state, causing emails to leak into "All Messages".
+      // await this.bridgeToMatrix();
     } catch (e) {
       console.error("[GmailBridge] Sync failed", e);
     }
@@ -387,107 +380,77 @@ export class GmailBridge {
     await this.sync();
   }
 
-  private async bridgeToMatrix() {
-    // Find messages in Gmail channels that don't have a MatrixEventSync entry
-    // and aren't outbound (we don't need to bridge our own sent emails back to Matrix if we sent them FROM Matrix)
-    // But we DO need to bridge them if we sent them from Gmail web UI.
+  // --- Matrix bridging disabled ---
+  // Emails are handled by the direct Gmail OAuth integration (EmailReader).
+  // Bridging to Matrix created duplicate rooms with no bridge state events,
+  // causing emails to leak into "All Messages" as platform "matrix".
+  // To re-enable, uncomment bridgeToMatrix() call in sync() and methods below.
 
-    const unbridgedMessages = await prisma.message.findMany({
-      where: {
-        channel: { type: ChannelType.GMAIL, userId: this.userId },
-        matrixEventSync: { is: null },
-        // Safety: limit batch size
-        createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) }, // Last 24h only
-      },
-      include: { conversation: true },
-      take: 50,
-    });
+  // private async bridgeToMatrix() {
+  //   const unbridgedMessages = await prisma.message.findMany({
+  //     where: {
+  //       channel: { type: ChannelType.GMAIL, userId: this.userId },
+  //       matrixEventSync: { is: null },
+  //       createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+  //     },
+  //     include: { conversation: true },
+  //     take: 50,
+  //   });
+  //
+  //   for (const msg of unbridgedMessages) {
+  //     try {
+  //       await this.processMessage(msg);
+  //     } catch (e) {
+  //       console.error(`[GmailBridge] Failed to bridge message ${msg.id}`, e);
+  //     }
+  //   }
+  // }
 
-    for (const msg of unbridgedMessages) {
-      try {
-        await this.processMessage(msg);
-      } catch (e) {
-        console.error(`[GmailBridge] Failed to bridge message ${msg.id}`, e);
-      }
-    }
-  }
+  // private async processMessage(msg: any) {
+  //   if (!this.matrixClient) return;
+  //   await this.withAuthRetry(async () => {
+  //     const roomId = await this.getOrCreateMatrixRoom(msg.conversation);
+  //     const senderName = msg.from;
+  //     const content = `**${senderName}**: ${msg.content}`;
+  //     const event = await this.matrixClient!.sendHtmlMessage(roomId, content, content);
+  //     await prisma.matrixEventSync.create({
+  //       data: {
+  //         matrixEventId: event.event_id,
+  //         messageId: msg.id,
+  //         roomId: roomId,
+  //         eventType: "m.room.message",
+  //       },
+  //     });
+  //     console.log(`[GmailBridge] Bridged message ${msg.id} to room ${roomId}`);
+  //   });
+  // }
 
-  private async processMessage(msg: any) {
-    if (!this.matrixClient) return;
-
-    // Use withAuthRetry to handle token expiration
-    await this.withAuthRetry(async () => {
-      // 1. Ensure Room exists
-      const roomId = await this.getOrCreateMatrixRoom(msg.conversation);
-
-      // 2. Send Message to Matrix
-      // We simply use the user's client to send it.
-      // In a full bridge, we'd use a "Ghost" user (e.g. @gmail_sender:server)
-      // but for this "Double Puppeting" style personal bridge, we send as the user
-      // or (better) we just post it.
-
-      // Wait: If I send it as ME, it looks like I said it.
-      // If the email is FROM someone else, I should realistically receive it.
-      // Since this is a Personal Bridge (not an AS with virtual users),
-      // it's tricky to make it look like "Sender Name".
-      // Usually, we just format it: "[Sender Name]: Body"
-
-      const senderName = msg.from;
-      const content = `**${senderName}**: ${msg.content}`;
-
-      const event = await this.matrixClient!.sendHtmlMessage(
-        roomId,
-        content,
-        content,
-      ); // Simplified
-
-      // 3. Mark as bridged
-      await prisma.matrixEventSync.create({
-        data: {
-          matrixEventId: event.event_id,
-          messageId: msg.id,
-          roomId: roomId,
-          eventType: "m.room.message",
-        },
-      });
-
-      console.log(`[GmailBridge] Bridged message ${msg.id} to room ${roomId}`);
-    });
-  }
-
-  private async getOrCreateMatrixRoom(conversation: any): Promise<string> {
-    // Check GmailThread mapping
-    const mapping = await prisma.gmailThread.findUnique({
-      where: {
-        userId_gmailThreadId: {
-          userId: this.userId,
-          gmailThreadId: conversation.externalId,
-        },
-      },
-    });
-
-    if (mapping) return mapping.matrixRoomId;
-
-    // Create Room with auth retry wrapper
-    const room = await this.withAuthRetry(async () => {
-      return this.matrixClient!.createRoom({
-        name: conversation.title || "Gmail Thread",
-        topic: `Gmail Thread: ${conversation.title}`,
-        visibility: "private" as any, // sdk.Visibility.Private
-        preset: "private_chat" as any, // sdk.Preset.PrivateChat
-      });
-    });
-
-    // Save Mapping
-    await prisma.gmailThread.create({
-      data: {
-        userId: this.userId,
-        gmailThreadId: conversation.externalId,
-        matrixRoomId: room.room_id,
-        subject: conversation.title,
-      },
-    });
-
-    return room.room_id;
-  }
+  // private async getOrCreateMatrixRoom(conversation: any): Promise<string> {
+  //   const mapping = await prisma.gmailThread.findUnique({
+  //     where: {
+  //       userId_gmailThreadId: {
+  //         userId: this.userId,
+  //         gmailThreadId: conversation.externalId,
+  //       },
+  //     },
+  //   });
+  //   if (mapping) return mapping.matrixRoomId;
+  //   const room = await this.withAuthRetry(async () => {
+  //     return this.matrixClient!.createRoom({
+  //       name: conversation.title || "Gmail Thread",
+  //       topic: `Gmail Thread: ${conversation.title}`,
+  //       visibility: "private" as any,
+  //       preset: "private_chat" as any,
+  //     });
+  //   });
+  //   await prisma.gmailThread.create({
+  //     data: {
+  //       userId: this.userId,
+  //       gmailThreadId: conversation.externalId,
+  //       matrixRoomId: room.room_id,
+  //       subject: conversation.title,
+  //     },
+  //   });
+  //   return room.room_id;
+  // }
 }
