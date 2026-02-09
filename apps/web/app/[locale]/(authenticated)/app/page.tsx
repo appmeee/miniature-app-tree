@@ -108,6 +108,7 @@ export default function Home() {
   const {
     selectChannel,
     selectConversation,
+    navigateToConversation,
     togglePriorityPanel,
     toggleContactsPanel,
     openModal,
@@ -677,6 +678,10 @@ export default function Home() {
                 setOmniSearchOpen(false);
               }}
               onSelectChannel={(channel) => selectChannel(channel)}
+              onNavigateToConversation={(channel, conversationId) => {
+                navigateToConversation(channel, conversationId);
+                setOmniSearchOpen(false);
+              }}
               onAICommand={handleAICommand}
               onOpenCalendar={handleOpenCalendar}
               onCreateEvent={handleCreateEvent}

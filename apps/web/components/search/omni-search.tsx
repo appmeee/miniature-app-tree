@@ -53,6 +53,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 // import { useMatrixCore } from '@/components/providers/matrix/core-provider'
 import { useModifierSymbol } from "@/hooks/use-keyboard-navigation";
 import { useInboxStore } from "@/stores/inbox-store";
+import { useEmailStore } from "@/stores/email-store";
 import { formatDistanceToNow } from "date-fns";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useTranslation } from "@/lib/i18n/context";
@@ -72,6 +73,7 @@ interface OmniSearchProps {
   onOpenChange: (open: boolean) => void;
   onSelectConversation?: (conversationId: string) => void;
   onSelectChannel?: (channel: string) => void; // Switch to a specific channel
+  onNavigateToConversation?: (channel: string, conversationId: string) => void;
   onAICommand?: (command: string, args: string) => Promise<void>;
   onOpenCalendar?: (view: "day" | "week") => void;
   onCreateEvent?: () => void;
@@ -193,6 +195,7 @@ export function OmniSearch({
   onOpenChange,
   onSelectConversation,
   onSelectChannel,
+  onNavigateToConversation,
   onAICommand,
   onOpenCalendar,
   onCreateEvent,
@@ -227,6 +230,7 @@ export function OmniSearch({
   // Matrix disabled until bridge issues are resolved
   // const { rooms, isConnected: matrixConnected } = useMatrixCore()
   const inboxMessages = useInboxStore((state) => state.messages);
+  const gmailMessages = useEmailStore((s) => s.gmail.messages);
 
   // Gmail API search results (supplements local search with full DB results)
   const [gmailApiResults, setGmailApiResults] = useState<SearchResult[]>([]);
@@ -530,9 +534,8 @@ export function OmniSearch({
     const query = debouncedSearch.toLowerCase();
     const results: SearchResult[] = [];
 
-    // Search emails from inbox store
-    const emailResults = inboxMessages
-      .filter((m) => m.platform.toLowerCase() === "gmail")
+    // Search emails from email store (Gmail data lives here, not inbox store)
+    const emailResults = gmailMessages
       .filter(
         (m) =>
           m.subject?.toLowerCase().includes(query) ||
@@ -577,7 +580,7 @@ export function OmniSearch({
         icon: getChannelIcon(m.platform),
         platform: m.platform.toLowerCase(),
         timestamp: new Date(m.timestamp),
-        conversationId: m.conversationId || m.id,
+        conversationId: m.id,
       }));
 
     results.push(...messageResults);
@@ -602,7 +605,7 @@ export function OmniSearch({
       }
       return 0;
     });
-  }, [mode, debouncedSearch, inboxMessages, gmailApiResults]);
+  }, [mode, debouncedSearch, inboxMessages, gmailMessages, gmailApiResults]);
 
   // ============================================
   // Filtered Commands
@@ -692,11 +695,14 @@ export function OmniSearch({
             if ("action" in item && item.action) {
               item.action();
             } else if ("conversationId" in item && item.conversationId) {
-              // Switch to the appropriate channel first (e.g., Gmail for emails)
-              if ("platform" in item && item.platform && onSelectChannel) {
-                onSelectChannel(item.platform);
+              if ("platform" in item && item.platform && onNavigateToConversation) {
+                onNavigateToConversation(item.platform, item.conversationId);
+              } else {
+                if ("platform" in item && item.platform && onSelectChannel) {
+                  onSelectChannel(item.platform);
+                }
+                onSelectConversation?.(item.conversationId);
               }
-              onSelectConversation?.(item.conversationId);
               onOpenChange(false);
             }
           }
@@ -716,6 +722,7 @@ export function OmniSearch({
     selectedIndex,
     onSelectConversation,
     onSelectChannel,
+    onNavigateToConversation,
     onOpenChange,
   ]);
 
@@ -932,11 +939,14 @@ export function OmniSearch({
                     innerRef={index === selectedIndex ? selectedRef : undefined}
                     onClick={() => {
                       if (result.conversationId) {
-                        // Switch to the appropriate channel first (e.g., Gmail for emails)
-                        if (result.platform && onSelectChannel) {
-                          onSelectChannel(result.platform);
+                        if (result.platform && onNavigateToConversation) {
+                          onNavigateToConversation(result.platform, result.conversationId);
+                        } else {
+                          if (result.platform && onSelectChannel) {
+                            onSelectChannel(result.platform);
+                          }
+                          onSelectConversation?.(result.conversationId);
                         }
-                        onSelectConversation?.(result.conversationId);
                         onOpenChange(false);
                       }
                     }}
