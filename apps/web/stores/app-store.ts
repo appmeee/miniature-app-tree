@@ -101,6 +101,7 @@ interface AppActions {
     filter?: DiscordFilter | SlackFilter,
   ) => void;
   selectConversation: (id: string | null) => void;
+  navigateToConversation: (channelId: string, conversationId: string) => void;
   setMobileTab: (tab: MobileTab) => void;
 
   // UI Panels
@@ -182,6 +183,17 @@ export const useAppStore = create<AppState & AppActions>()((set) => ({
     set({
       selectedConversation: id,
       activeView: id ? "conversation" : "inbox",
+    }),
+
+  navigateToConversation: (channelId, conversationId) =>
+    set({
+      selectedChannel: channelId,
+      selectedConversation: conversationId,
+      discordFilter:
+        channelId === "discord" ? null : null,
+      slackFilter:
+        channelId === "slack" ? null : null,
+      activeView: "conversation",
     }),
 
   setMobileTab: (tab) => {
@@ -351,6 +363,7 @@ export const useAppActions = () =>
     useShallow((s) => ({
       selectChannel: s.selectChannel,
       selectConversation: s.selectConversation,
+      navigateToConversation: s.navigateToConversation,
       togglePriorityPanel: s.togglePriorityPanel,
       toggleContactsPanel: s.toggleContactsPanel,
       openModal: s.openModal,
