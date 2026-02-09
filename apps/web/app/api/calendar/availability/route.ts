@@ -98,11 +98,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors }, { status: 400 });
     }
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Failed to create shared availability";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: "Failed to create shared availability" }, { status: 500 });
   }
 }
 
@@ -216,11 +212,7 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("Get shared availability error:", error);
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Failed to get shared availability";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: "Failed to get shared availability" }, { status: 500 });
   }
 }
 
@@ -319,9 +311,7 @@ export async function PUT(request: NextRequest) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors }, { status: 400 });
     }
-    const message =
-      error instanceof Error ? error.message : "Failed to book slot";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: "Failed to book slot" }, { status: 500 });
   }
 }
 
@@ -366,10 +356,6 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Delete shared availability error:", error);
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Failed to delete shared availability";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: "Failed to delete shared availability" }, { status: 500 });
   }
 }

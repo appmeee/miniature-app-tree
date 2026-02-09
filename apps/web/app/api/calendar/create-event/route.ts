@@ -153,23 +153,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const message =
-      error instanceof Error ? error.message : "Failed to create event";
-
-    // Handle specific error cases
-    if (message.includes("not connected") || message.includes("Gmail")) {
-      return NextResponse.json(
-        {
-          error: "Calendar not connected",
-          details:
-            "Please connect your Gmail account to use calendar features.",
-          code: "CALENDAR_NOT_CONNECTED",
-        },
-        { status: 400 },
-      );
-    }
-
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: "Failed to create event" }, { status: 500 });
   }
 }
 
@@ -244,8 +228,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("[Check Availability] Error:", error);
-    const message =
-      error instanceof Error ? error.message : "Failed to check availability";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: "Failed to check availability" }, { status: 500 });
   }
 }

@@ -10,6 +10,10 @@ import {
   differenceInMinutes,
 } from "date-fns";
 import { usePerformance } from "@/hooks/use-performance";
+import {
+  isDecryptionError,
+  sanitizeMessagePreview,
+} from "@/lib/utils/message-sanitize";
 import { isOverlayOpen } from "@/hooks/use-keyboard-shortcuts";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -157,31 +161,6 @@ const categoryConfig = {
 
 // Alias for backwards compatibility - uses safe DOM-based HTML stripping from utils
 const stripHtmlForPreview = htmlToText;
-
-// Patterns for detecting decryption errors in message content
-const DECRYPTION_ERROR_PATTERNS = [
-  /\*{0,2}\s*Unable to decrypt/i,
-  /DecryptionError/i,
-  /\[Unable to decrypt.*?\]/i,
-  /\[Encrypted message\]/i,
-  /encryption keys unavailable/i,
-  /This message was sent when we were not a member/i,
-];
-
-// Check if message content contains a decryption error
-function isDecryptionError(content: string): boolean {
-  if (!content || typeof content !== "string") return false;
-  return DECRYPTION_ERROR_PATTERNS.some((pattern) => pattern.test(content));
-}
-
-// Sanitize message content to replace technical decryption errors with user-friendly text
-function sanitizeMessagePreview(content: string): string {
-  if (!content || typeof content !== "string") return content;
-  if (isDecryptionError(content)) {
-    return "Message unavailable";
-  }
-  return content;
-}
 
 // Contextual time formatting with i18n support
 function getContextualTime(date: Date | string, t: TimeTranslator): string {
@@ -900,6 +879,7 @@ export const Inbox = React.memo(function Inbox({
         let contactMemberId: string | undefined;
         let contactDisplayName: string | undefined;
         let otherContactCount = 0;
+        let isBridgeBotOnly = false;
         let bridgeBotMember:
           | { userId: string; name?: string; rawDisplayName?: string }
           | undefined;
@@ -943,8 +923,8 @@ export const Inbox = React.memo(function Inbox({
             }
           }
           // If no contact found but there's a bridge bot, this is a bridge management room
-          // Use the bot's userId directly (e.g., "@linkedinbot:appmeee.com")
           if (!contactMemberId && bridgeBotMember) {
+            isBridgeBotOnly = true;
             const botName =
               bridgeBotMember.name || bridgeBotMember.rawDisplayName;
             if (botName && isValidDisplayName(botName)) {
@@ -1024,6 +1004,7 @@ export const Inbox = React.memo(function Inbox({
             categoryId: bridgeState.categoryId,
             categoryName: bridgeState.categoryName,
             contactMemberId, // For deduplication
+            isBridgeBotOnly,
           },
         };
       })
@@ -1267,8 +1248,9 @@ export const Inbox = React.memo(function Inbox({
 
     // Bridge bot duplicates and admin rooms - only show in Matrix channel
     const bridgeBotPatterns = [
-      /and\s+(imessage|whatsapp|discord|slack|signal|telegram|linkedin|googlemessages|googlevoice)\s*bridge/i, // Duplicates like "+1234 and iMessage bridge bot"
-      /^(imessage|whatsapp|discord|slack|signal|telegram|linkedin|googlemessages|googlevoice)\s*bridge\s*bot/i, // Admin rooms like "iMessage bridge bot" or "iMessage bridge bot and 2 others"
+      /and\s+(imessage|whatsapp|discord|slack|signal|telegram|linkedin|googlemessages|googlevoice)\s*bridge/i,
+      /^(imessage|whatsapp|discord|slack|signal|telegram|linkedin|googlemessages|googlevoice)\s*bridge\s*bot/i,
+      /^@(discord|whatsapp|slack|signal|telegram|imessage|linkedin|googlemessages|googlevoice)bot:/i,
     ];
     const isBridgeBotRoom = (name: string) =>
       bridgeBotPatterns.some((pattern) => pattern.test(name));
@@ -1276,6 +1258,8 @@ export const Inbox = React.memo(function Inbox({
     // If not viewing Matrix channel, filter out bridge bot rooms
     if (selectedChannel !== "matrix") {
       filtered = filtered.filter((m) => {
+        const meta = m.metadata as Record<string, unknown> | undefined;
+        if (meta?.isBridgeBotOnly) return false;
         const name = m.from?.name || "";
         return !isBridgeBotRoom(name);
       });

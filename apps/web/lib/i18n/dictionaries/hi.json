@@ -53,7 +53,9 @@
     "processing": "प्रोसेस हो रहा है...",
     "notifications": "सूचनाएं",
     "toggleTheme": "थीम बदलें",
-    "commandPalette": "कमांड पैलेट"
+    "commandPalette": "कमांड पैलेट",
+    "focusMode": "फोकस मोड",
+    "menu": "मेनू"
   },
   "navigation": {
     "home": "होम",

@@ -98,12 +98,14 @@ export async function GET() {
     }
 
     // Call voice server to fetch user's voice states using their client
+    const voiceServerSecret = process.env.VOICE_SERVER_SECRET;
     const voiceResponse = await fetch(
       `${voiceServerUrl}/api/voice/user/states?userId=${encodeURIComponent(session.user.id)}&matrixUserId=${encodeURIComponent(matrixChannel.matrixUserId)}`,
       {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
+          ...(voiceServerSecret && { Authorization: `Bearer ${voiceServerSecret}` }),
         },
       },
     );

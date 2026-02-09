@@ -53,7 +53,9 @@
     "processing": "処理中...",
     "notifications": "通知",
     "toggleTheme": "テーマを切り替える",
-    "commandPalette": "コマンドパレット"
+    "commandPalette": "コマンドパレット",
+    "focusMode": "フォーカスモード",
+    "menu": "メニュー"
   },
   "navigation": {
     "home": "ホーム",

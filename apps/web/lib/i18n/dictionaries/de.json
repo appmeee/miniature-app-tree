@@ -53,7 +53,9 @@
     "processing": "Wird verarbeitet...",
     "notifications": "Benachrichtigungen",
     "toggleTheme": "Thema wechseln",
-    "commandPalette": "Befehlspalette"
+    "commandPalette": "Befehlspalette",
+    "focusMode": "Fokusmodus",
+    "menu": "Menü"
   },
   "navigation": {
     "home": "Startseite",

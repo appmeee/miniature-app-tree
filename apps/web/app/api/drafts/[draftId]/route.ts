@@ -83,7 +83,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   } catch (error) {
     console.error("Draft get error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Failed to get draft" },
+      { error: "Failed to get draft" },
       { status: 500 },
     );
   }
@@ -143,8 +143,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     console.error("Draft update error:", error);
     return NextResponse.json(
       {
-        error:
-          error instanceof Error ? error.message : "Failed to update draft",
+        error: "Failed to update draft",
       },
       { status: 500 },
     );
@@ -185,8 +184,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     console.error("Draft delete error:", error);
     return NextResponse.json(
       {
-        error:
-          error instanceof Error ? error.message : "Failed to delete draft",
+        error: "Failed to delete draft",
       },
       { status: 500 },
     );

@@ -107,7 +107,10 @@ export async function GET(request: NextRequest) {
       // Create state parameter
       const stateData = {
         userId: session.user.id,
-        returnUrl: searchParams.get("returnUrl") || "/app?success=gmail",
+        returnUrl: (() => {
+          const url = searchParams.get("returnUrl") || "/app?success=gmail";
+          return url.startsWith("/") && !url.startsWith("//") ? url : "/app?success=gmail";
+        })(),
       };
 
       const authUrl = await gmailClient.getAuthUrl(
@@ -231,20 +234,19 @@ export async function GET(request: NextRequest) {
 
         // Redirect to app on success
         return NextResponse.redirect(
-          new URL(stateData.returnUrl || "/app?success=gmail", request.url),
+          new URL(
+            stateData.returnUrl && stateData.returnUrl.startsWith("/") && !stateData.returnUrl.startsWith("//")
+              ? stateData.returnUrl
+              : "/app?success=gmail",
+            request.url,
+          ),
         );
       } catch (error) {
-        const errorMessage =
-          error instanceof Error ? error.message : "Unknown error";
-        const errorStack = error instanceof Error ? error.stack : "";
-        console.error("[Gmail OAuth] Callback error:", errorMessage);
-        console.error("[Gmail OAuth] Stack:", errorStack);
+        console.error("[Gmail OAuth] Callback error:", error);
 
-        // Include error details in redirect for debugging
-        const encodedError = encodeURIComponent(errorMessage.substring(0, 100));
         return NextResponse.redirect(
           new URL(
-            `/app?error=oauth_failed&details=${encodedError}`,
+            `/app?error=oauth_failed&details=connection_failed`,
             request.url,
           ),
         );

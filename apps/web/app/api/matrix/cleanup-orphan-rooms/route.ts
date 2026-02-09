@@ -219,7 +219,7 @@ export async function POST(request: NextRequest) {
       } catch (err) {
         console.error(`[Matrix Cleanup] Error leaving room ${roomId}:`, err);
         errors.push(
-          `Error leaving ${roomId}: ${err instanceof Error ? err.message : "Unknown"}`,
+          `Error leaving ${roomId}`,
         );
       }
     }
@@ -271,7 +271,7 @@ export async function POST(request: NextRequest) {
       } catch (dbErr) {
         console.error("[Matrix Cleanup] Database cleanup error:", dbErr);
         errors.push(
-          `Database cleanup error: ${dbErr instanceof Error ? dbErr.message : "Unknown"}`,
+          `Database cleanup error`,
         );
       }
     }
@@ -293,7 +293,7 @@ export async function POST(request: NextRequest) {
     }
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : "Internal server error",
+        error: "Internal server error",
       },
       { status: 500 },
     );

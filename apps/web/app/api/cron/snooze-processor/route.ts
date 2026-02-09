@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
+import { verifyCronSecret } from "@/lib/security/cron-auth";
 
 /**
  * POST /api/cron/snooze-processor
@@ -17,18 +18,16 @@ import { prisma } from "@/lib/db/prisma";
  */
 export async function POST(request: NextRequest) {
   // Verify cron secret (skip in development for testing)
-  const authHeader = request.headers.get("authorization");
-  const cronSecret = process.env.CRON_SECRET;
-
   if (process.env.NODE_ENV !== "development") {
-    if (!cronSecret) {
+    const authHeader = request.headers.get("authorization");
+    if (!process.env.CRON_SECRET) {
       console.error("[SnoozeProcessor] CRON_SECRET not configured");
       return NextResponse.json(
         { error: "Server misconfiguration" },
         { status: 500 },
       );
     }
-    if (authHeader !== `Bearer ${cronSecret}`) {
+    if (!verifyCronSecret(authHeader)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
   }
@@ -163,7 +162,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : "Processing failed",
+        error: "Processing failed",
         durationMs: duration,
       },
       { status: 500 },
@@ -180,10 +179,9 @@ export async function POST(request: NextRequest) {
  */
 export async function GET(request: NextRequest) {
   const authHeader = request.headers.get("authorization");
-  const cronSecret = process.env.CRON_SECRET;
 
   // If valid auth header, run the processor
-  if (cronSecret && authHeader === `Bearer ${cronSecret}`) {
+  if (verifyCronSecret(authHeader)) {
     return POST(request);
   }
 
@@ -192,41 +190,6 @@ export async function GET(request: NextRequest) {
     return POST(request);
   }
 
-  // Otherwise return health info
-  try {
-    const now = new Date();
-    const pendingCount = await prisma.conversation.count({
-      where: {
-        snoozedUntil: {
-          lte: now,
-          not: null,
-        },
-      },
-    });
-
-    const upcomingCount = await prisma.conversation.count({
-      where: {
-        snoozedUntil: {
-          gt: now,
-          not: null,
-        },
-      },
-    });
-
-    return NextResponse.json({
-      status: "healthy",
-      pending: pendingCount,
-      upcoming: upcomingCount,
-      timestamp: now.toISOString(),
-    });
-  } catch (error) {
-    console.error("[SnoozeProcessor] Health check error:", error);
-    return NextResponse.json(
-      {
-        status: "error",
-        error: error instanceof Error ? error.message : "Unknown error",
-      },
-      { status: 500 },
-    );
-  }
+  // Unauthenticated requests get only a generic status
+  return NextResponse.json({ status: "ok" });
 }

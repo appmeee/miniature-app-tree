@@ -34,8 +34,10 @@ const batchSchema = z.object({
 export async function POST(request: NextRequest) {
   try {
     const session = await auth();
-    // Allow anonymous metrics but prefer authenticated
-    const userId = session?.user?.id || null;
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const userId = session.user.id;
 
     const body = await request.json();
 

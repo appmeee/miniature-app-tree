@@ -126,8 +126,7 @@ export async function POST() {
     console.error("[Discord QR] Error:", error);
     return NextResponse.json(
       {
-        error:
-          error instanceof Error ? error.message : "Failed to initiate login",
+        error: "Failed to initiate login",
       },
       { status: 500 },
     );

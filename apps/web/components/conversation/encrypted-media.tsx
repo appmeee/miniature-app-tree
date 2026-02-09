@@ -93,7 +93,7 @@ export function ImagePreviewModal({
 
 interface EncryptedMediaProps {
   mxcUrl: string;
-  encryptionInfo: EncryptionInfo;
+  encryptionInfo?: EncryptionInfo | null;
   mimeType?: string;
   alt?: string;
   matrixClient: unknown;
@@ -296,15 +296,17 @@ export function EncryptedMedia({
           throw new Error(`Failed to fetch media: ${response.status}`);
         }
 
-        const encryptedData = await response.arrayBuffer();
+        const rawData = await response.arrayBuffer();
 
-        // Decrypt the media
-        const decryptedData = await decryptMedia(encryptedData, encryptionInfo);
+        // Decrypt if encryption info is provided, otherwise use raw data
+        const displayData = encryptionInfo
+          ? await decryptMedia(rawData, encryptionInfo)
+          : rawData;
 
         if (cancelled) return;
 
         // Create blob URL for display
-        const blob = new Blob([decryptedData], { type: mimeType });
+        const blob = new Blob([displayData], { type: mimeType });
         objectUrl = URL.createObjectURL(blob);
         setBlobUrl(objectUrl);
         // Mark this URL as successfully decrypted

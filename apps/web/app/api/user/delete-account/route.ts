@@ -13,6 +13,11 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db/prisma";
 import { auditLogger } from "@/lib/monitoring/audit-logger";
+import { z } from "zod";
+
+const deleteAccountSchema = z.object({
+  confirmation: z.string(),
+});
 
 const DELETION_GRACE_PERIOD_DAYS = 15;
 const RATE_LIMIT_HOURS = 1;
@@ -32,7 +37,16 @@ export async function POST(request: Request) {
   try {
     // Parse and validate request
     const body = await request.json();
-    const { confirmation } = body;
+    const parsed = deleteAccountSchema.safeParse(body);
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Invalid request" },
+        { status: 400 },
+      );
+    }
+
+    const { confirmation } = parsed.data;
 
     if (confirmation !== "DELETE MY ACCOUNT") {
       return NextResponse.json(
@@ -120,7 +134,7 @@ export async function POST(request: Request) {
       userId,
       action: "SUSPICIOUS_ACTIVITY",
       level: "ERROR",
-      message: `Account deletion scheduling failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+      message: "Account deletion scheduling failed",
     });
 
     return NextResponse.json(
@@ -193,7 +207,7 @@ export async function DELETE() {
       userId,
       action: "SUSPICIOUS_ACTIVITY",
       level: "ERROR",
-      message: `Account deletion cancellation failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+      message: "Account deletion cancellation failed",
     });
 
     return NextResponse.json(

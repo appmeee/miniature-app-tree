@@ -16,7 +16,7 @@ export async function POST() {
   } catch (error) {
     console.error("Outlook disconnect error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Disconnect failed" },
+      { error: "Disconnect failed" },
       { status: 500 },
     );
   }

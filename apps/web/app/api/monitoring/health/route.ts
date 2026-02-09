@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
       {
         status: "error",
         database: "unknown",
-        error: error instanceof Error ? error.message : "Health check failed",
+        error: "Health check failed",
       },
       { status: 503 },
     );

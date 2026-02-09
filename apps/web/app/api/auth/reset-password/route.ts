@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { Resend } from "resend";
 import { z } from "zod";
-import { randomBytes } from "crypto";
+import { randomBytes, timingSafeEqual } from "crypto";
 import bcrypt from "bcryptjs";
 import {
   passwordResetEmail,
@@ -141,17 +141,36 @@ export async function PUT(request: NextRequest) {
 
     const { email, token, password } = validation.data;
 
-    // Find the token
+    // Find the token by email and type, then verify token value with constant-time comparison
     const resetToken = await prisma.verificationToken.findFirst({
       where: {
         email,
-        token,
         type: "PASSWORD_RESET",
         expires: { gt: new Date() },
       },
     });
 
-    if (!resetToken) {
+    if (
+      !resetToken ||
+      token.length !== resetToken.token.length ||
+      !timingSafeEqual(
+        Buffer.from(token),
+        Buffer.from(resetToken.token),
+      )
+    ) {
+      return NextResponse.json(
+        { error: "Invalid or expired reset link" },
+        { status: 400 },
+      );
+    }
+
+    // Look up user by the verified token's email, then update by ID
+    const user = await prisma.user.findUnique({
+      where: { email: resetToken.email },
+      select: { id: true },
+    });
+
+    if (!user) {
       return NextResponse.json(
         { error: "Invalid or expired reset link" },
         { status: 400 },
@@ -161,9 +180,9 @@ export async function PUT(request: NextRequest) {
     // Hash new password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Update user's password
+    // Update user's password by ID (not by user-supplied email)
     await prisma.user.update({
-      where: { email },
+      where: { id: user.id },
       data: { password: hashedPassword },
     });
 

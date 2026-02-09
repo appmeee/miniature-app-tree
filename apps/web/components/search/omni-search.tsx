@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import {
   Dialog,
   DialogContent,
@@ -227,6 +227,73 @@ export function OmniSearch({
   // Matrix disabled until bridge issues are resolved
   // const { rooms, isConnected: matrixConnected } = useMatrixCore()
   const inboxMessages = useInboxStore((state) => state.messages);
+
+  // Gmail API search results (supplements local search with full DB results)
+  const [gmailApiResults, setGmailApiResults] = useState<SearchResult[]>([]);
+  const [gmailSearching, setGmailSearching] = useState(false);
+  const gmailAbortRef = useRef<AbortController | null>(null);
+
+  const fetchGmailResults = useCallback(
+    async (query: string) => {
+      gmailAbortRef.current?.abort();
+      if (!query.trim()) {
+        setGmailApiResults([]);
+        setGmailSearching(false);
+        return;
+      }
+
+      const controller = new AbortController();
+      gmailAbortRef.current = controller;
+      setGmailSearching(true);
+
+      try {
+        const res = await fetch(
+          `/api/integrations/gmail/search?q=${encodeURIComponent(query)}&limit=10`,
+          { signal: controller.signal },
+        );
+        if (!res.ok) throw new Error("Search failed");
+        const data = await res.json();
+        if (controller.signal.aborted) return;
+
+        const results: SearchResult[] = (data.results || []).map(
+          (r: {
+            id: string;
+            conversationId: string;
+            from: string;
+            subject: string;
+            snippet: string;
+            timestamp: string;
+          }) => ({
+            id: `gmail-api-${r.id}`,
+            type: "email" as const,
+            title: r.subject || "No Subject",
+            subtitle: r.from || "Unknown",
+            content: r.snippet || undefined,
+            icon: GmailIcon,
+            platform: "gmail",
+            timestamp: new Date(r.timestamp),
+            conversationId: r.conversationId,
+          }),
+        );
+        setGmailApiResults(results);
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        setGmailApiResults([]);
+      } finally {
+        if (!controller.signal.aborted) setGmailSearching(false);
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (mode === "search" && debouncedSearch.trim()) {
+      fetchGmailResults(debouncedSearch);
+    } else {
+      setGmailApiResults([]);
+      setGmailSearching(false);
+    }
+  }, [mode, debouncedSearch, fetchGmailResults]);
 
   // ============================================
   // Detect mode from input
@@ -515,27 +582,18 @@ export function OmniSearch({
 
     results.push(...messageResults);
 
-    // Matrix search disabled until bridge issues are resolved
-    // TODO: Re-enable when Matrix Gmail bridge is working properly
-    // if (matrixConnected && rooms?.length > 0) {
-    //   const roomResults = rooms
-    //     .filter(room => {
-    //       const name = room.name?.toLowerCase() || ''
-    //       const roomId = room.roomId?.toLowerCase() || ''
-    //       return name.includes(query) || roomId.includes(query)
-    //     })
-    //     .slice(0, 3)
-    //     .map(room => ({
-    //       id: `room-${room.roomId}`,
-    //       type: 'conversation' as const,
-    //       title: room.name || 'Matrix Room',
-    //       subtitle: `${room.getJoinedMembers?.()?.length || 0} members`,
-    //       icon: CuteHashIcon,
-    //       platform: 'matrix',
-    //       conversationId: `matrix:${room.roomId}`,
-    //     }))
-    //   results.push(...roomResults)
-    // }
+    // Merge Gmail API results (deep search), deduplicating by conversationId
+    if (gmailApiResults.length > 0) {
+      const existingConvIds = new Set(
+        results
+          .filter((r) => r.platform === "gmail")
+          .map((r) => r.conversationId),
+      );
+      const newApiResults = gmailApiResults.filter(
+        (r) => !existingConvIds.has(r.conversationId),
+      );
+      results.push(...newApiResults);
+    }
 
     // Sort by timestamp (most recent first)
     return results.sort((a, b) => {
@@ -544,7 +602,7 @@ export function OmniSearch({
       }
       return 0;
     });
-  }, [mode, debouncedSearch, inboxMessages]); // Matrix deps removed: matrixConnected, rooms
+  }, [mode, debouncedSearch, inboxMessages, gmailApiResults]);
 
   // ============================================
   // Filtered Commands
@@ -888,8 +946,24 @@ export function OmniSearch({
               </div>
             )}
 
+            {/* Gmail searching indicator */}
+            {mode === "search" && gmailSearching && searchResults.length > 0 && (
+              <div className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground">
+                <CuteLoaderIcon className="h-3 w-3 animate-spin" />
+                Searching Gmail...
+              </div>
+            )}
+
+            {/* Gmail searching (no local results yet) */}
+            {mode === "search" && search && searchResults.length === 0 && gmailSearching && (
+              <div className="py-12 text-center text-sm text-muted-foreground">
+                <CuteLoaderIcon className="h-5 w-5 animate-spin mx-auto mb-2" />
+                <p>Searching Gmail...</p>
+              </div>
+            )}
+
             {/* No Search Results */}
-            {mode === "search" && search && searchResults.length === 0 && (
+            {mode === "search" && search && searchResults.length === 0 && !gmailSearching && (
               <div className="py-12 text-center text-sm text-muted-foreground">
                 <p>{t("search.noResultsFor", { query: search })}</p>
                 <p className="mt-2 text-xs">

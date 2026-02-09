@@ -62,10 +62,7 @@ export async function GET(
     console.error("Gmail thread messages error:", error);
     return NextResponse.json(
       {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Failed to fetch thread messages",
+        error: "Failed to fetch thread messages",
       },
       { status: 500 },
     );

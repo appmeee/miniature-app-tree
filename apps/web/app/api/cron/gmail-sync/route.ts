@@ -2,23 +2,22 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { ChannelType } from "@prisma/client";
 import { GmailBridge } from "@/lib/matrix/bridge/gmail-bridge";
+import { verifyCronSecret } from "@/lib/security/cron-auth";
 
 export const dynamic = "force-dynamic"; // Prevent caching
 
 export async function GET(request: NextRequest) {
   // Verify cron secret (skip in development for testing)
-  const authHeader = request.headers.get("authorization");
-  const cronSecret = process.env.CRON_SECRET;
-
   if (process.env.NODE_ENV !== "development") {
-    if (!cronSecret) {
+    const authHeader = request.headers.get("authorization");
+    if (!process.env.CRON_SECRET) {
       console.error("[GmailSync] CRON_SECRET not configured");
       return NextResponse.json(
         { error: "Server misconfiguration" },
         { status: 500 },
       );
     }
-    if (authHeader !== `Bearer ${cronSecret}`) {
+    if (!verifyCronSecret(authHeader)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
   }
@@ -62,7 +61,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error("Gmail Cron Sync Error:", error);
     return NextResponse.json(
-      { success: false, error: String(error) },
+      { success: false, error: "Gmail sync failed" },
       { status: 500 },
     );
   }

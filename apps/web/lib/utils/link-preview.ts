@@ -195,12 +195,13 @@ export function parseMetadata(html: string, url: string): LinkPreviewData {
 /**
  * Decode HTML entities
  */
-function decodeHtmlEntities(text: string): string {
+export function decodeHtmlEntities(text: string): string {
   const entities: Record<string, string> = {
     "&amp;": "&",
     "&lt;": "<",
     "&gt;": ">",
     "&quot;": '"',
+    "&apos;": "'",
     "&#39;": "'",
     "&nbsp;": " ",
     "&#x27;": "'",
@@ -208,7 +209,7 @@ function decodeHtmlEntities(text: string): string {
   };
 
   return text.replace(
-    /&(?:amp|lt|gt|quot|nbsp|#39|#x27|#x2F);/g,
+    /&(?:amp|lt|gt|quot|apos|nbsp|#39|#x27|#x2F);/g,
     (match) => entities[match] || match,
   );
 }

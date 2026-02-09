@@ -39,10 +39,12 @@ export async function GET(request: Request) {
     }
 
     // Proxy request to voice server
+    const voiceServerSecret = process.env.VOICE_SERVER_SECRET;
     const response = await fetch(url.toString(), {
       method: "GET",
       headers: {
         "Content-Type": "application/json",
+        ...(voiceServerSecret && { Authorization: `Bearer ${voiceServerSecret}` }),
       },
     });
 

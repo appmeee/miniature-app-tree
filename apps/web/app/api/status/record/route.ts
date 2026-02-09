@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { ServiceStatusType } from "@prisma/client";
+import { verifyCronSecret } from "@/lib/security/cron-auth";
 
 // This endpoint is called by a cron job to record service status
 // It should be protected by a secret key in production
@@ -66,10 +67,8 @@ export async function POST(request: NextRequest) {
   try {
     // Verify the request is from an authorized source
     const authHeader = request.headers.get("authorization");
-    const cronSecret = process.env.CRON_SECRET;
 
-    // In production, validate the cron secret
-    if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+    if (!verifyCronSecret(authHeader)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -177,25 +176,14 @@ export async function POST(request: NextRequest) {
     console.error("Status recording error:", error);
     return NextResponse.json(
       {
-        error:
-          error instanceof Error ? error.message : "Failed to record status",
+        error: "Failed to record status",
       },
       { status: 500 },
     );
   }
 }
 
-// Also support GET for manual triggering with query param
+// GET delegates to POST — both use Authorization header for auth
 export async function GET(request: NextRequest) {
-  const { searchParams } = new URL(request.url);
-  const secret = searchParams.get("secret");
-  const cronSecret = process.env.CRON_SECRET;
-
-  // Allow manual triggering with secret
-  if (cronSecret && secret !== cronSecret) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  // Delegate to POST handler
   return POST(request);
 }

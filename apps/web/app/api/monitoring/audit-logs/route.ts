@@ -40,35 +40,20 @@ export async function GET(request: NextRequest) {
         break;
 
       case "security":
-        // Only admins can view security logs
-        // TODO: Add admin role check
-        logs = await auditLogger.getSecurityLogs(params.limit || 100);
-        break;
-
       case "error":
-        logs = await auditLogger.getErrorLogs(params.limit || 100);
-        break;
-
       case "recent":
-        logs = await auditLogger.getRecentActivity(
-          params.hours || 24,
-          params.limit || 500,
+        // These types expose cross-user data — restrict to user's own logs
+        logs = await auditLogger.getUserLogs(
+          session.user.id,
+          params.limit || 100,
         );
         break;
 
       default:
-        if (params.resource) {
-          logs = await auditLogger.getLogsByResource(
-            params.resource,
-            params.resourceId,
-            params.limit || 100,
-          );
-        } else {
-          logs = await auditLogger.getUserLogs(
-            session.user.id,
-            params.limit || 100,
-          );
-        }
+        logs = await auditLogger.getUserLogs(
+          session.user.id,
+          params.limit || 100,
+        );
     }
 
     return NextResponse.json({ logs });
@@ -76,7 +61,7 @@ export async function GET(request: NextRequest) {
     console.error("Error fetching audit logs:", error);
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : "Failed to fetch logs",
+        error: "Failed to fetch logs",
       },
       { status: 500 },
     );

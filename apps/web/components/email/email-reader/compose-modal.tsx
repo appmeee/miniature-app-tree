@@ -17,7 +17,7 @@ import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
 import DOMPurify from "dompurify";
-import { cn } from "@/lib/utils";
+import { cn, htmlToText } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n/context";
 import {
   CuteFileTextIcon,
@@ -729,7 +729,8 @@ export function ComposeEmailModal({
   useEffect(() => {
     const SIGNATURE_SEPARATOR = "\n\n--\n";
     const previousContent = previousSignatureRef.current;
-    const newContent = selectedSignature?.content ?? null;
+    const rawContent = selectedSignature?.content ?? null;
+    const newContent = rawContent ? htmlToText(rawContent) : null;
 
     // Update ref first
     previousSignatureRef.current = newContent;
@@ -767,7 +768,7 @@ export function ComposeEmailModal({
       setSubject(templateSubject);
       // If a signature is selected, append it to the template body
       if (selectedSignature) {
-        setBody(templateBody.trim() + "\n\n--\n" + selectedSignature.content);
+        setBody(templateBody.trim() + "\n\n--\n" + htmlToText(selectedSignature.content));
       } else {
         setBody(templateBody);
       }

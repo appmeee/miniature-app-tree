@@ -16,7 +16,9 @@ import { prisma } from "@/lib/db/prisma";
 const API_KEY_SECRET =
   process.env.API_KEY_HMAC_SECRET ||
   process.env.ENCRYPTION_KEY ||
-  "default-dev-secret";
+  (process.env.NODE_ENV === "production"
+    ? (() => { throw new Error("API_KEY_HMAC_SECRET or ENCRYPTION_KEY must be set in production"); })()
+    : "dev-only-insecure-key");
 
 /**
  * Available API scopes for granular permissions

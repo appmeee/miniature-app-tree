@@ -333,7 +333,7 @@ export async function POST() {
           name: guild.name,
           success: false,
           error:
-            error instanceof Error ? error.message : "Bridge command failed",
+            "Bridge command failed",
         });
       }
     }

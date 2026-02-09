@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
       if (!user || user.authenticators.length === 0) {
         // Don't reveal if user exists - return generic error
         return NextResponse.json(
-          { error: "No passkeys found for this account" },
+          { error: "Authentication failed" },
           { status: 400 },
         );
       }

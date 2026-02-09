@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db/prisma";
 import { z } from "zod";
 import { getUserPlanId } from "@/lib/billing/subscription";
 import type { PlanId } from "@/lib/billing/plans";
+import { rateLimiters, rateLimitResponse } from "@/lib/security/rate-limit";
 
 /**
  * Check if user has Pro+ tier access (message scheduling feature)
@@ -82,6 +83,11 @@ export async function POST(request: NextRequest) {
     const session = await auth();
     if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const rateLimit = await rateLimiters.apiWrite.check(session.user.id);
+    if (!rateLimit.allowed) {
+      return rateLimitResponse(rateLimit.resetAt);
     }
 
     // Check Pro+ subscription for message scheduling

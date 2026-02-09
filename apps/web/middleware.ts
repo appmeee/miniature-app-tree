@@ -121,10 +121,7 @@ export default auth(async function middleware(request) {
   // - Redirects to signIn page if returns false
   //
   // We can access the session via request.auth (injected by NextAuth)
-  if (request.auth?.user) {
-    response.headers.set("X-User-Id", request.auth.user.id || "");
-    response.headers.set("X-User-Email", request.auth.user.email || "");
-  }
+  // User identity available via session API, not exposed in HTTP headers
 
   return response;
 });

@@ -33,9 +33,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Summarization error:", error);
     return NextResponse.json(
-      {
-        error: error instanceof Error ? error.message : "Summarization failed",
-      },
+      { error: "Summarization failed" },
       { status: 500 },
     );
   }

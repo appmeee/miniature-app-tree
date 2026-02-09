@@ -107,7 +107,10 @@ export async function GET(request: NextRequest) {
       // Create state parameter
       const stateData = {
         userId: session.user.id,
-        returnUrl: searchParams.get("returnUrl") || "/app?success=outlook",
+        returnUrl: (() => {
+          const url = searchParams.get("returnUrl") || "/app?success=outlook";
+          return url.startsWith("/") && !url.startsWith("//") ? url : "/app?success=outlook";
+        })(),
       };
 
       const authUrl = outlookClient.getAuthUrl(
@@ -212,17 +215,19 @@ export async function GET(request: NextRequest) {
         // Redirect to app on success - use NEXTAUTH_URL to ensure correct domain
         const baseUrl = process.env.NEXTAUTH_URL || request.nextUrl.origin;
         return NextResponse.redirect(
-          new URL(stateData.returnUrl || "/app?success=outlook", baseUrl),
+          new URL(
+            stateData.returnUrl && stateData.returnUrl.startsWith("/") && !stateData.returnUrl.startsWith("//")
+              ? stateData.returnUrl
+              : "/app?success=outlook",
+            baseUrl,
+          ),
         );
       } catch (error) {
-        const errorMessage =
-          error instanceof Error ? error.message : "Unknown error";
-        console.error("[Outlook OAuth] Callback error:", errorMessage);
+        console.error("[Outlook OAuth] Callback error:", error);
 
-        const encodedError = encodeURIComponent(errorMessage.substring(0, 100));
         return NextResponse.redirect(
           new URL(
-            `/app?error=oauth_failed&details=${encodedError}`,
+            `/app?error=oauth_failed&details=connection_failed`,
             request.url,
           ),
         );

@@ -95,7 +95,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Smart send time error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Analysis failed" },
+      { error: "Analysis failed" },
       { status: 500 },
     );
   }
@@ -152,7 +152,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error("Activity analysis error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Analysis failed" },
+      { error: "Analysis failed" },
       { status: 500 },
     );
   }

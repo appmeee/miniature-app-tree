@@ -16,8 +16,6 @@ export async function GET() {
     return NextResponse.json({ calendars });
   } catch (error) {
     console.error("List calendars error:", error);
-    const message =
-      error instanceof Error ? error.message : "Failed to fetch calendars";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: "Failed to fetch calendars" }, { status: 500 });
   }
 }

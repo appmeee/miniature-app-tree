@@ -42,9 +42,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors }, { status: 400 });
     }
-    const message =
-      error instanceof Error ? error.message : "Failed to find availability";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: "Failed to find availability" }, { status: 500 });
   }
 }
 
@@ -96,8 +94,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ freeBusy: freeBusyObj });
   } catch (error) {
     console.error("Get free/busy error:", error);
-    const message =
-      error instanceof Error ? error.message : "Failed to get availability";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: "Failed to get availability" }, { status: 500 });
   }
 }

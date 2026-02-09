@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db/prisma";
+import { decryptAny } from "@/lib/security/encryption";
 import { z } from "zod";
 
 // Input validation schemas
@@ -67,17 +68,33 @@ export async function GET(request: NextRequest) {
       prisma.contact.count({ where }),
     ]);
 
-    // Format response
-    const formattedContacts = contacts.map((contact) => ({
-      id: contact.id,
-      name: contact.name,
-      email: contact.email,
-      avatarUrl: contact.avatarUrl,
-      metadata: contact.metadata,
-      conversationCount: contact._count.conversations,
-      createdAt: contact.createdAt,
-      updatedAt: contact.updatedAt,
-    }));
+    // Format response — decrypt encrypted fields
+    const formattedContacts = await Promise.all(
+      contacts.map(async (contact) => {
+        let name = contact.name;
+        let email = contact.email;
+        try {
+          if (name) name = await decryptAny(name);
+        } catch {
+          name = null;
+        }
+        try {
+          if (email) email = await decryptAny(email);
+        } catch {
+          email = null;
+        }
+        return {
+          id: contact.id,
+          name,
+          email,
+          avatarUrl: contact.avatarUrl,
+          metadata: contact.metadata,
+          conversationCount: contact._count.conversations,
+          createdAt: contact.createdAt,
+          updatedAt: contact.updatedAt,
+        };
+      }),
+    );
 
     return NextResponse.json({
       contacts: formattedContacts,

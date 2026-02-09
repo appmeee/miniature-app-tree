@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Action items extraction error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Extraction failed" },
+      { error: "Extraction failed" },
       { status: 500 },
     );
   }

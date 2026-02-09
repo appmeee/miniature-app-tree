@@ -46,6 +46,7 @@ export async function GET(
       where: {
         id,
         isTeam: true,
+        userId: session.user.id,
       },
       include: {
         user: {
@@ -116,11 +117,12 @@ export async function PATCH(
       );
     }
 
-    // Find the snippet
+    // Find the snippet - scoped to user
     const existing = await prisma.snippet.findFirst({
       where: {
         id,
         isTeam: true,
+        userId: session.user.id,
       },
     });
 
@@ -130,10 +132,6 @@ export async function PATCH(
         { status: 404 },
       );
     }
-
-    // Check permission (creator or any team member for now)
-    // TODO: Add proper team admin check when Team model is added
-    // For now, anyone can edit team snippets
 
     const { shortcut } = result.data;
 
@@ -216,11 +214,12 @@ export async function DELETE(
 
     const { id } = await params;
 
-    // Find the snippet
+    // Find the snippet - scoped to user (creator can delete)
     const existing = await prisma.snippet.findFirst({
       where: {
         id,
         isTeam: true,
+        userId: session.user.id,
       },
     });
 
@@ -228,15 +227,6 @@ export async function DELETE(
       return NextResponse.json(
         { error: "Team snippet not found" },
         { status: 404 },
-      );
-    }
-
-    // Check permission (creator can always delete)
-    if (existing.userId !== session.user.id) {
-      // TODO: Check if user is team admin when Team model exists
-      return NextResponse.json(
-        { error: "Only the creator can delete this snippet" },
-        { status: 403 },
       );
     }
 
@@ -276,6 +266,22 @@ export async function POST(
     }
 
     const { id } = await params;
+
+    // Verify the snippet exists and is a team snippet the user has access to
+    const existing = await prisma.snippet.findFirst({
+      where: {
+        id,
+        isTeam: true,
+        userId: session.user.id,
+      },
+    });
+
+    if (!existing) {
+      return NextResponse.json(
+        { error: "Team snippet not found" },
+        { status: 404 },
+      );
+    }
 
     // Increment usage count
     const snippet = await prisma.snippet.update({

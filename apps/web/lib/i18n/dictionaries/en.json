@@ -53,7 +53,9 @@
     "processing": "Processing...",
     "notifications": "Notifications",
     "toggleTheme": "Toggle theme",
-    "commandPalette": "Command palette"
+    "commandPalette": "Command palette",
+    "focusMode": "Focus Mode",
+    "menu": "Menu"
   },
   "navigation": {
     "home": "Home",

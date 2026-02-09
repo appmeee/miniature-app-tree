@@ -87,10 +87,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error("Incidents fetch error:", error);
     return NextResponse.json(
-      {
-        error:
-          error instanceof Error ? error.message : "Failed to fetch incidents",
-      },
+      { error: "Failed to fetch incidents" },
       { status: 500 },
     );
   }
@@ -105,8 +102,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // TODO: Add admin role check when role system is implemented
-    // For now, any authenticated user can create incidents
+    // Restrict to admin users via ADMIN_EMAILS env var
+    const adminEmails = (process.env.ADMIN_EMAILS || "").split(",").filter(Boolean);
+    if (!session.user.email || !adminEmails.includes(session.user.email)) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
 
     const body = await request.json();
 
@@ -209,10 +209,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Incident creation error:", error);
     return NextResponse.json(
-      {
-        error:
-          error instanceof Error ? error.message : "Failed to create incident",
-      },
+      { error: "Failed to process incident" },
       { status: 500 },
     );
   }

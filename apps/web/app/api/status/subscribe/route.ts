@@ -89,10 +89,7 @@ export async function POST(request: NextRequest) {
     console.error("Subscription error:", error);
     return NextResponse.json(
       {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Failed to create subscription",
+        error: "Failed to create subscription",
       },
       { status: 500 },
     );
@@ -151,10 +148,7 @@ export async function GET(request: NextRequest) {
     console.error("Verification error:", error);
     return NextResponse.json(
       {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Failed to verify subscription",
+        error: "Failed to verify subscription",
       },
       { status: 500 },
     );
@@ -194,7 +188,7 @@ export async function DELETE(request: NextRequest) {
     console.error("Unsubscribe error:", error);
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : "Failed to unsubscribe",
+        error: "Failed to unsubscribe",
       },
       { status: 500 },
     );

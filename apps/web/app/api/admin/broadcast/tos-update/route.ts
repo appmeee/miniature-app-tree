@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { timingSafeEqual } from "crypto";
 import { Resend } from "resend";
 import { z } from "zod";
 import { tosUpdateBroadcastEmail } from "@/lib/emails/templates";
@@ -22,11 +23,26 @@ const requestSchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
-    // Authenticate via Bearer token (for CI/CD)
+    // Fail-closed if token is not configured
+    if (!BROADCAST_API_TOKEN) {
+      return NextResponse.json(
+        { error: "Service unavailable" },
+        { status: 503 },
+      );
+    }
+
+    // Authenticate via Bearer token (for CI/CD) using constant-time comparison
     const authHeader = request.headers.get("Authorization");
     const token = authHeader?.replace("Bearer ", "");
 
-    if (!token || token !== BROADCAST_API_TOKEN) {
+    if (
+      !token ||
+      token.length !== BROADCAST_API_TOKEN.length ||
+      !timingSafeEqual(
+        Buffer.from(token),
+        Buffer.from(BROADCAST_API_TOKEN),
+      )
+    ) {
       console.error("[ToS Broadcast] Invalid or missing token");
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }

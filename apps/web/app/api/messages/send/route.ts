@@ -3,6 +3,11 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/db/prisma";
 import { applyAutoBccRules } from "@/lib/email/send-helpers";
 import { z } from "zod";
+import {
+  rateLimiters,
+  getClientIP,
+  rateLimitResponse,
+} from "@/lib/security/rate-limit";
 
 const sendMessageSchema = z.object({
   channelId: z.string(),
@@ -27,6 +32,12 @@ const sendMessageSchema = z.object({
  * Set undoDelay: 0 to send immediately without undo capability.
  */
 export async function POST(request: NextRequest) {
+  const ip = getClientIP(request);
+  const rateLimit = await rateLimiters.apiWrite.check(ip);
+  if (!rateLimit.allowed) {
+    return rateLimitResponse(rateLimit.resetAt);
+  }
+
   try {
     const session = await auth();
     if (!session?.user?.id) {

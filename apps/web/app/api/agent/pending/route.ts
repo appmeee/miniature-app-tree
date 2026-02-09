@@ -108,6 +108,7 @@ export async function GET(request: Request) {
     if (messageIds.length > 0) {
       const messages = await prisma.message.findMany({
         where: {
+          conversation: { userId: session.user.id },
           OR: [{ id: { in: messageIds } }, { externalId: { in: messageIds } }],
         },
         select: {
@@ -133,7 +134,7 @@ export async function GET(request: Request) {
     >();
     if (conversationIds.length > 0) {
       const conversations = await prisma.conversation.findMany({
-        where: { id: { in: conversationIds } },
+        where: { id: { in: conversationIds }, userId: session.user.id },
         select: {
           id: true,
           title: true,
@@ -329,7 +330,7 @@ export async function PATCH(request: Request) {
           executionResults.push({
             id: action.id,
             success: false,
-            error: error instanceof Error ? error.message : "Unknown error",
+            error: "Execution failed",
           });
         }
       }
