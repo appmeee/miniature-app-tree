@@ -53,7 +53,9 @@
     "processing": "处理中...",
     "notifications": "通知",
     "toggleTheme": "切换主题",
-    "commandPalette": "命令面板"
+    "commandPalette": "命令面板",
+    "focusMode": "专注模式",
+    "menu": "菜单"
   },
   "navigation": {
     "home": "首页",

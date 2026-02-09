@@ -99,6 +99,7 @@ export function EmailReader({
         setReplyText("");
         setForwardTo("");
         setAttachments([]);
+        setReplyMode("reply");
         setIsReplying(false);
       } else {
         setSendError(result.error || t("email.reader.failedToSendMessage"));

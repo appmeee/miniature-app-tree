@@ -39,15 +39,31 @@ export async function GET(request: NextRequest) {
         }
       : {};
 
-    // Get users that can be mentioned
-    // For now, we'll return all users except the current user
-    // In a team-based system, this would filter by team membership
+    // Get users that the current user has shared drafts with or are reviewers
+    // This prevents arbitrary user enumeration
+    const sharedDraftUserIds = await prisma.sharedDraft.findMany({
+      where: {
+        OR: [
+          { userId: session.user.id },
+          { reviewers: { has: session.user.id } },
+        ],
+      },
+      select: { userId: true, reviewers: true },
+    });
+
+    const knownUserIds = new Set<string>();
+    for (const draft of sharedDraftUserIds) {
+      knownUserIds.add(draft.userId);
+      for (const r of draft.reviewers) {
+        knownUserIds.add(r);
+      }
+    }
+    knownUserIds.delete(session.user.id);
+
     const members = await prisma.user.findMany({
       where: {
         ...whereCondition,
-        // Exclude current user from suggestions
-        NOT: { id: session.user.id },
-        // Only include users with verified emails (optional but recommended)
+        id: { in: [...knownUserIds] },
         email: { not: null },
       },
       select: {
@@ -58,7 +74,6 @@ export async function GET(request: NextRequest) {
       },
       take: limit,
       orderBy: [
-        // Prioritize users with names
         { name: "asc" },
         { email: "asc" },
       ],

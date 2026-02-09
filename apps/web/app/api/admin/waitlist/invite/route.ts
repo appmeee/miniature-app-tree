@@ -92,7 +92,7 @@ export async function POST(request: Request) {
       }
     } else {
       return NextResponse.json(
-        { error: "Email service not configured (RESEND_API_KEY missing)" },
+        { error: "Email service not configured" },
         { status: 500 },
       );
     }

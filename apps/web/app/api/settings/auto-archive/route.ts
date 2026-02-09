@@ -146,14 +146,29 @@ export async function PUT(request: Request) {
       );
     }
 
-    const rules = body.rules.map((r: any) => ({
+    const ruleSchema = createRuleSchema.extend({
+      id: z.string().optional(),
+      createdAt: z.string().or(z.date()).optional(),
+      lastRunAt: z.string().or(z.date()).nullable().optional(),
+      archivedCount: z.number().optional(),
+    });
+    const parsed = z.array(ruleSchema).safeParse(body.rules);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Invalid rule data" },
+        { status: 400 },
+      );
+    }
+    const rules = parsed.data.map((r) => ({
       ...r,
-      createdAt: new Date(r.createdAt),
+      id: r.id || crypto.randomUUID(),
+      createdAt: r.createdAt ? new Date(r.createdAt) : new Date(),
       updatedAt: new Date(),
       lastRunAt: r.lastRunAt ? new Date(r.lastRunAt) : undefined,
+      archivedCount: r.archivedCount || 0,
     }));
 
-    await saveAutoArchiveRules(session.user.id, rules);
+    await saveAutoArchiveRules(session.user.id, rules as Parameters<typeof saveAutoArchiveRules>[1]);
 
     return NextResponse.json({
       rules,

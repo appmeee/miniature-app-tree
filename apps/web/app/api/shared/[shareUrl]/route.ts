@@ -76,10 +76,12 @@ export async function GET(
       );
     }
 
-    // Check team access if teamId is set
+    // Deny access to team-restricted shares until team membership verification is built
     if (share.teamId) {
-      // TODO: When Team model is added, verify user is in team
-      // For now, anyone authenticated can view
+      return NextResponse.json(
+        { error: "Team-restricted shares require team membership" },
+        { status: 403 },
+      );
     }
 
     // Get the original conversation

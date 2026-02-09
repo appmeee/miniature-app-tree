@@ -349,16 +349,23 @@ export async function getSyncStatus(
     }
   }
 
-  // Build status array
+  // Build status array, deduplicated by platform type
   const syncingSet = syncingPlatforms.get(userId) || new Set();
+  const seen = new Set<string>();
 
-  return channels.map((channel) => ({
-    platform: channel.type,
-    lastSyncAt: channel.lastSyncAt,
-    contactCount: platformCounts.get(channel.type) || 0,
-    isConnected: channel.isActive,
-    isSyncing: syncingSet.has(channel.type),
-  }));
+  return channels
+    .filter((channel) => {
+      if (seen.has(channel.type)) return false;
+      seen.add(channel.type);
+      return true;
+    })
+    .map((channel) => ({
+      platform: channel.type,
+      lastSyncAt: channel.lastSyncAt,
+      contactCount: platformCounts.get(channel.type) || 0,
+      isConnected: channel.isActive,
+      isSyncing: syncingSet.has(channel.type),
+    }));
 }
 
 /**

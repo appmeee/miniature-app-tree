@@ -340,8 +340,7 @@ export async function GET(request: Request) {
           accessToken: deviceInfo.accessToken,
           deviceId: deviceInfo.deviceId,
           clientType,
-          password: storedCreds.password,
-        });
+          });
       }
 
       // Token expired - re-login with same device ID
@@ -385,8 +384,7 @@ export async function GET(request: Request) {
           accessToken: loginResult.accessToken,
           deviceId: loginResult.deviceId,
           clientType,
-          password: storedCreds.password,
-        });
+          });
       } catch (loginErr) {
         console.error(
           `[Matrix API] Re-login failed for ${clientType}:`,
@@ -450,7 +448,6 @@ export async function GET(request: Request) {
         accessToken: loginResult.accessToken,
         deviceId: loginResult.deviceId,
         clientType,
-        password: storedCreds.password,
       });
     } catch (err) {
       console.error(`[Matrix API] Failed to create ${clientType} device:`, err);
@@ -579,8 +576,7 @@ export async function POST(request: Request) {
               auth: {
                 type: "m.login.password",
                 identifier: { type: "m.id.user", user: username },
-                password: storedCreds.password,
-              },
+                      },
             }),
           },
         );
@@ -638,7 +634,6 @@ export async function POST(request: Request) {
       accessToken: loginResult.accessToken,
       deviceId: loginResult.deviceId,
       clientType,
-      password: storedCreds.password,
     });
   } catch (error) {
     console.error("[Matrix API] Error creating new device:", error);
@@ -743,8 +738,7 @@ async function handleResetDevice(request: Request, clientType: ClientType) {
             auth: {
               type: "m.login.password",
               identifier: { type: "m.id.user", user: username },
-              password: storedCreds.password,
-            },
+                  },
           }),
         },
       );
@@ -812,7 +806,6 @@ async function handleResetDevice(request: Request, clientType: ClientType) {
         accessToken: loginResult.accessToken,
         deviceId: loginResult.deviceId,
         clientType,
-        password: storedCreds.password,
         wasReset: true, // Flag to indicate device was reset
       });
     } catch (loginErr) {

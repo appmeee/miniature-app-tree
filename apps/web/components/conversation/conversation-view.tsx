@@ -26,6 +26,7 @@ import {
   CuteTrashIcon,
   CuteVideoIcon,
   CuteCallIcon,
+  CuteLockIcon,
 } from "@/components/icons/cute-icons";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -40,6 +41,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   DisappearingMessagesSettings,
   formatDisappearingTimer,
@@ -68,11 +75,35 @@ import type { Label } from "@/lib/labels/types";
 import { MeetingAction } from "@/components/conversation/meeting-action";
 import { PopOutButton } from "@/components/conversation/pop-out-button";
 import { LinkPreviews } from "@/components/messages/link-preview";
+import {
+  stripMatrixQuotePrefix,
+  cleanMatrixUrls,
+} from "@/lib/utils/message-sanitize";
 import type { DetectedMeeting } from "@/lib/agent/capabilities/meeting-detector";
 import { ConversationInsights } from "@/components/agent/insights/conversation-insights";
 import type { PrioritizeOutput } from "@/lib/agent/capabilities/prioritize";
 import type { SummarizeOutput } from "@/lib/agent/capabilities/summarize";
 import { useSimpleAutocomplete } from "@/hooks/use-autocomplete";
+
+class InsightsErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <p className="text-xs text-muted-foreground p-2">
+          Could not load insights.
+        </p>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 interface ReplyInfo {
   eventId: string;
@@ -556,7 +587,8 @@ export function ConversationView({
           const isEncrypted = event.isEncrypted?.();
           const isDecryptionFailure = event.isDecryptionFailure?.();
 
-          const isOutbound = sender === myUserId;
+          const isOutbound =
+            sender === myUserId || sender?.startsWith("@appmeee_");
           log.log(" Processing event:", {
             eventId: event.getId?.(),
             type: eventType,
@@ -737,13 +769,16 @@ export function ConversationView({
               // Resolve reply sender to display name (not raw Matrix puppet ID like @discord_123:server)
               const replySenderId = replyEvent.getSender?.() || "";
               const replyMember = currentRoom.getMember?.(replySenderId);
+              const rawFallback = replySenderId
+                ?.split(":")[0]
+                ?.replace("@", "");
+              const isBridgePuppet =
+                /^(discord|slack|whatsapp|signal|imessage|telegram|googlemessages)_/i.test(rawFallback || "") ||
+                /^appmeee_[a-f0-9]+$/i.test(rawFallback || "");
               const replySenderName =
                 replyMember?.name ||
                 replyMember?.rawDisplayName ||
-                replySenderId
-                  ?.split(":")[0]
-                  ?.replace("@", "")
-                  .replace(/^(discord|slack|whatsapp|signal)_\d+$/i, "User") ||
+                (isBridgePuppet ? "User" : rawFallback) ||
                 "Unknown";
 
               // Also replace mentions in reply body
@@ -2157,26 +2192,66 @@ export function ConversationView({
 
           {headerActions}
 
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            aria-label={t("conversation.messageActions.moreOptions")}
-          >
-            <CuteMoreHorizontalIcon className="h-4 w-4" aria-hidden="true" />
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                aria-label={t("conversation.messageActions.moreOptions")}
+              >
+                <CuteMoreHorizontalIcon
+                  className="h-4 w-4"
+                  aria-hidden="true"
+                />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuItem
+                onClick={() => {
+                  if (!conversationId) return;
+                  const matrixRoomId = conversationId.replace("matrix:", "");
+                  const lastInbound = [...messages]
+                    .reverse()
+                    .find(
+                      (msg) =>
+                        msg.direction === "INBOUND" && msg.matrixEventId,
+                    );
+                  if (lastInbound?.matrixEventId) {
+                    sendReadReceipt(matrixRoomId, lastInbound.matrixEventId);
+                    toast.success("Marked as read");
+                  }
+                }}
+              >
+                <CuteCheckCheckIcon className="h-4 w-4 mr-2" />
+                Mark as read
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => {
+                  const id = conversationId || "";
+                  navigator.clipboard.writeText(id);
+                  toast.success("Conversation ID copied");
+                }}
+              >
+                <CuteFileIcon className="h-4 w-4 mr-2" />
+                Copy ID
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
       {/* AI Insights Panel */}
       {showInsights && (
         <div className="flex-shrink-0 border-b border-border/50 p-3 bg-muted/20">
-          <ConversationInsights
-            priority={insightsPriority}
-            summary={insightsSummary}
-            isLoading={insightsLoading}
-            compact={true}
-          />
+          <InsightsErrorBoundary>
+            <ConversationInsights
+              priority={insightsPriority}
+              summary={insightsSummary}
+              isLoading={insightsLoading}
+              compact={true}
+            />
+          </InsightsErrorBoundary>
         </div>
       )}
 
@@ -2299,7 +2374,7 @@ export function ConversationView({
                       {msg.replyTo && (
                         <div
                           className={cn(
-                            "flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs mb-1 overflow-hidden",
+                            "flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs mb-1 overflow-hidden max-w-full",
                             isOutbound
                               ? "bg-primary/80 text-primary-foreground/80"
                               : "bg-muted/80",
@@ -2361,36 +2436,16 @@ export function ConversationView({
                                 );
                               }
 
-                              // Use Matrix SDK's built-in mxcUrlToHttp method for unencrypted media
-                              const mxcToHttp = (matrixClient as any)
-                                ?.mxcUrlToHttp;
-                              if (
-                                mxcToHttp &&
-                                typeof mxcToHttp === "function"
-                              ) {
-                                const httpUrl = mxcToHttp.call(
-                                  matrixClient,
-                                  msg.mediaUrl,
-                                  800,
-                                  800,
-                                  "scale",
+                              // Unencrypted mxc:// URLs - use authenticated fetch
+                              if (msg.mediaUrl.startsWith("mxc://")) {
+                                return (
+                                  <EncryptedMedia
+                                    mxcUrl={msg.mediaUrl}
+                                    mimeType={msg.mediaMimeType}
+                                    alt={msg.content || "Image"}
+                                    matrixClient={matrixClient}
+                                  />
                                 );
-                                if (httpUrl) {
-                                  return (
-                                    <img
-                                      src={httpUrl}
-                                      alt={msg.content || "Image"}
-                                      className="max-w-[280px] max-h-[280px] rounded-lg object-contain cursor-pointer hover:opacity-90 transition-opacity"
-                                      onClick={() =>
-                                        setPreviewImage({
-                                          src: httpUrl,
-                                          alt: msg.content || "Image",
-                                        })
-                                      }
-                                      loading="lazy"
-                                    />
-                                  );
-                                }
                               }
 
                               // External HTTP/HTTPS URLs (Discord CDN, etc.)
@@ -2411,7 +2466,6 @@ export function ConversationView({
                                     }
                                     loading="lazy"
                                     onError={(e) => {
-                                      // If image fails to load, hide it and show the URL as text
                                       const target =
                                         e.target as HTMLImageElement;
                                       target.style.display = "none";
@@ -2432,39 +2486,16 @@ export function ConversationView({
                                 );
                               }
 
-                              // Fallback: manual URL conversion for mxc:// URLs
-                              const mxcMatch = msg.mediaUrl.match(
-                                /^mxc:\/\/([^/]+)\/(.+)$/,
-                              );
-                              if (mxcMatch) {
-                                const [, serverName, mediaId] = mxcMatch;
-                                const baseUrl =
-                                  (matrixClient as any)?.baseUrl ||
-                                  process.env
-                                    .NEXT_PUBLIC_MATRIX_HOMESERVER_URL ||
-                                  "https://matrix.appmeee.com";
-                                const httpUrl = `${baseUrl}/_matrix/media/v3/download/${serverName}/${mediaId}`;
-                                return (
-                                  <img
-                                    src={httpUrl}
-                                    alt={msg.content || "Image"}
-                                    className="max-w-[280px] max-h-[280px] rounded-lg object-contain cursor-pointer hover:opacity-90 transition-opacity"
-                                    onClick={() =>
-                                      setPreviewImage({
-                                        src: httpUrl,
-                                        alt: msg.content || "Image",
-                                      })
-                                    }
-                                    loading="lazy"
-                                  />
-                                );
-                              }
-
-                              // Final fallback - show filename
+                              // Final fallback - show download link
                               return (
-                                <span className="text-xs opacity-70">
-                                  {msg.content}
-                                </span>
+                                <a
+                                  href={msg.mediaUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-xs text-blue-500 underline break-all"
+                                >
+                                  {msg.content || "Download attachment"}
+                                </a>
                               );
                             })()}
                           </div>
@@ -2484,9 +2515,14 @@ export function ConversationView({
                               __html: sanitizeHtmlContent(msg.content),
                             }}
                           />
+                        ) : msg.content === "Message unavailable" ? (
+                          <span className="flex items-center gap-1.5 text-muted-foreground italic text-xs">
+                            <CuteLockIcon className="h-3 w-3 flex-shrink-0" />
+                            Message unavailable (encrypted)
+                          </span>
                         ) : (
                           <span className="break-all [word-break:break-all] whitespace-pre-wrap text-inherit">
-                            {msg.content}
+                            {cleanMatrixUrls(stripMatrixQuotePrefix(msg.content))}
                           </span>
                         )}
 

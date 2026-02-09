@@ -40,7 +40,7 @@ export async function POST(_request: NextRequest) {
   } catch (error) {
     console.error("iMessage disconnect error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Disconnect failed" },
+      { error: "Disconnect failed" },
       { status: 500 },
     );
   }

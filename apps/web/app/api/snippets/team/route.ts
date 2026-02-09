@@ -183,11 +183,18 @@ export async function GET(request: NextRequest) {
     }
 
     if (search) {
-      where.OR = [
-        { name: { contains: search, mode: "insensitive" } },
-        { content: { contains: search, mode: "insensitive" } },
-        { shortcut: { contains: search, mode: "insensitive" } },
+      const accessFilter = where.OR;
+      where.AND = [
+        ...(accessFilter ? [{ OR: accessFilter }] : []),
+        {
+          OR: [
+            { name: { contains: search, mode: "insensitive" } },
+            { content: { contains: search, mode: "insensitive" } },
+            { shortcut: { contains: search, mode: "insensitive" } },
+          ],
+        },
       ];
+      delete where.OR;
     }
 
     // Sort order

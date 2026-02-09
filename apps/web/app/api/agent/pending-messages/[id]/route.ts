@@ -1,6 +1,13 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db/prisma";
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+
+const updatePendingMessageSchema = z.object({
+  sent: z.boolean().optional(),
+  error: z.string().max(500).optional(),
+  matrixEventId: z.string().max(500).optional(),
+});
 
 /**
  * PATCH - Update a pending message after it's been sent (or failed)
@@ -17,11 +24,16 @@ export async function PATCH(
   try {
     const { id } = await params;
     const body = await request.json();
-    const { sent, error, matrixEventId } = body as {
-      sent?: boolean;
-      error?: string;
-      matrixEventId?: string;
-    };
+    const result = updatePendingMessageSchema.safeParse(body);
+
+    if (!result.success) {
+      return NextResponse.json(
+        { error: "Invalid request", details: result.error.errors },
+        { status: 400 },
+      );
+    }
+
+    const { sent, error, matrixEventId } = result.data;
 
     // Find the message and verify ownership
     const message = await prisma.message.findFirst({

@@ -172,10 +172,7 @@ export async function GET(request: NextRequest) {
     console.error("Status history error:", error);
     return NextResponse.json(
       {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Failed to fetch status history",
+        error: "Failed to fetch status history",
       },
       { status: 500 },
     );

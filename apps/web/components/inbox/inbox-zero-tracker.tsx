@@ -35,6 +35,9 @@ export function InboxZeroTracker({
     return Math.min(((totalMessages - unreadCount) / totalMessages) * 100, 100);
   }, [totalMessages, unreadCount]);
 
+  // Hide tracker when there are no messages in the current view
+  if (totalMessages <= 0) return null;
+
   const isComplete = progress >= 100;
   const statusText = getStatusText(progress);
 

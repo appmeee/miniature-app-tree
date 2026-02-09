@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { GmailClient } from "@/lib/integrations/gmail/client";
 import { applyAutoBccRules } from "@/lib/email/send-helpers";
+import { verifyCronSecret } from "@/lib/security/cron-auth";
 
 export const dynamic = "force-dynamic"; // Prevent caching
 
@@ -47,19 +48,16 @@ async function sendViaGmail(message: {
  */
 export async function GET(request: NextRequest) {
   // Verify cron secret (Vercel sends Authorization header for crons)
-  const authHeader = request.headers.get("authorization");
-  const cronSecret = process.env.CRON_SECRET;
-
-  // In production, require auth
   if (process.env.NODE_ENV !== "development") {
-    if (!cronSecret) {
+    const authHeader = request.headers.get("authorization");
+    if (!process.env.CRON_SECRET) {
       console.error("[SendScheduled] CRON_SECRET not configured");
       return NextResponse.json(
         { error: "Server misconfiguration" },
         { status: 500 },
       );
     }
-    if (authHeader !== `Bearer ${cronSecret}`) {
+    if (!verifyCronSecret(authHeader)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
   }
@@ -76,7 +74,15 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   // Verify cron secret
   const authHeader = request.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+
+  if (!process.env.CRON_SECRET) {
+    console.error("[SendScheduled] CRON_SECRET not configured");
+    return NextResponse.json(
+      { error: "Server misconfiguration" },
+      { status: 500 },
+    );
+  }
+  if (!verifyCronSecret(authHeader)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -188,7 +194,7 @@ async function runSendScheduled() {
   } catch (error) {
     console.error("[SendScheduled] Error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Processing failed" },
+      { error: "Processing failed" },
       { status: 500 },
     );
   }

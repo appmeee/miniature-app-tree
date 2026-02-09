@@ -202,8 +202,13 @@ export function NotificationsPeek({
     setIsLoading(true);
 
     // Convert recent unread messages to notifications
+    // Filter out internal Matrix room metadata entries
     const unreadMessages = messages
       .filter((m) => !m.isRead)
+      .filter((m) => {
+        const name = m.from?.name || "";
+        return !name.startsWith("Empty room") && !name.includes("(was ");
+      })
       .slice(0, 10)
       .map(
         (msg): Notification => ({

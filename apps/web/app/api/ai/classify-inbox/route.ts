@@ -20,6 +20,7 @@ import {
 import { getUserLabels, createLabel } from "@/lib/labels";
 import { ChannelType, MessageDirection } from "@prisma/client";
 import { GmailClient } from "@/lib/integrations/gmail/client";
+import { rateLimiters, rateLimitResponse } from "@/lib/security/rate-limit";
 
 const BATCH_SIZE = 10; // Process 10 emails at a time
 
@@ -27,6 +28,11 @@ export async function POST(request: Request) {
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const rateLimit = await rateLimiters.ai.check(session.user.id);
+  if (!rateLimit.allowed) {
+    return rateLimitResponse(rateLimit.resetAt);
   }
 
   const userId = session.user.id;

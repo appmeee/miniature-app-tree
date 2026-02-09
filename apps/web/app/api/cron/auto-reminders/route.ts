@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/db/prisma";
 import { processDueReminders } from "@/lib/email/auto-reminders";
+import { verifyCronSecret } from "@/lib/security/cron-auth";
 
 /**
  * POST /api/cron/auto-reminders
@@ -16,18 +16,16 @@ import { processDueReminders } from "@/lib/email/auto-reminders";
  */
 export async function POST(request: NextRequest) {
   // Verify cron secret (skip in development for testing)
-  const authHeader = request.headers.get("authorization");
-  const cronSecret = process.env.CRON_SECRET;
-
   if (process.env.NODE_ENV !== "development") {
-    if (!cronSecret) {
+    const authHeader = request.headers.get("authorization");
+    if (!process.env.CRON_SECRET) {
       console.error("[AutoReminders] CRON_SECRET not configured");
       return NextResponse.json(
         { error: "Server misconfiguration" },
         { status: 500 },
       );
     }
-    if (authHeader !== `Bearer ${cronSecret}`) {
+    if (!verifyCronSecret(authHeader)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
   }
@@ -54,7 +52,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : "Processing failed",
+        error: "Processing failed",
         durationMs: duration,
       },
       { status: 500 },
@@ -71,10 +69,9 @@ export async function POST(request: NextRequest) {
  */
 export async function GET(request: NextRequest) {
   const authHeader = request.headers.get("authorization");
-  const cronSecret = process.env.CRON_SECRET;
 
   // If valid auth header, run the processor
-  if (cronSecret && authHeader === `Bearer ${cronSecret}`) {
+  if (verifyCronSecret(authHeader)) {
     return POST(request);
   }
 
@@ -83,52 +80,6 @@ export async function GET(request: NextRequest) {
     return POST(request);
   }
 
-  // Otherwise return health info
-  try {
-    const now = new Date();
-
-    const [pendingCount, dueCount, triggeredTodayCount] = await Promise.all([
-      // Total pending reminders
-      prisma.autoReminder.count({
-        where: {
-          status: "PENDING",
-        },
-      }),
-      // Due reminders (should be processed)
-      prisma.autoReminder.count({
-        where: {
-          status: "PENDING",
-          remindAt: {
-            lte: now,
-          },
-        },
-      }),
-      // Reminders triggered today
-      prisma.autoReminder.count({
-        where: {
-          status: "TRIGGERED",
-          remindAt: {
-            gte: new Date(now.getFullYear(), now.getMonth(), now.getDate()),
-          },
-        },
-      }),
-    ]);
-
-    return NextResponse.json({
-      status: "healthy",
-      pending: pendingCount,
-      due: dueCount,
-      triggeredToday: triggeredTodayCount,
-      timestamp: now.toISOString(),
-    });
-  } catch (error) {
-    console.error("[AutoReminders] Health check error:", error);
-    return NextResponse.json(
-      {
-        status: "error",
-        error: error instanceof Error ? error.message : "Unknown error",
-      },
-      { status: 500 },
-    );
-  }
+  // Unauthenticated requests get only a generic status
+  return NextResponse.json({ status: "ok" });
 }

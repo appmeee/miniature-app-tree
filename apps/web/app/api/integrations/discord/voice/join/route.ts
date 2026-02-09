@@ -5,8 +5,8 @@ import { ChannelType } from "@prisma/client";
 import { z } from "zod";
 
 const joinSchema = z.object({
-  guildId: z.string().min(1),
-  channelId: z.string().min(1),
+  guildId: z.string().regex(/^\d{1,20}$/),
+  channelId: z.string().regex(/^\d{1,20}$/),
 });
 
 /**
@@ -82,10 +82,12 @@ export async function POST(request: Request) {
     });
 
     // Forward request to voice server with Matrix MXID for token lookup
+    const voiceServerSecret = process.env.VOICE_SERVER_SECRET;
     const voiceResponse = await fetch(`${voiceServerUrl}/api/voice/join`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        ...(voiceServerSecret && { Authorization: `Bearer ${voiceServerSecret}` }),
       },
       body: JSON.stringify({
         userId: session.user.id,

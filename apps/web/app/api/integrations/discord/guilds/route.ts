@@ -348,9 +348,9 @@ export async function PATCH(request: NextRequest) {
     const body = await request.json();
     const { guildId, syncEnabled, name } = body;
 
-    if (!guildId) {
+    if (!guildId || !/^\d{1,20}$/.test(guildId)) {
       return NextResponse.json(
-        { error: "guildId is required" },
+        { error: "Valid guildId is required" },
         { status: 400 },
       );
     }
@@ -546,6 +546,16 @@ export async function POST(request: NextRequest) {
         { error: "Could not connect to Discord bridge" },
         { status: 500 },
       );
+    }
+
+    // Validate all guild IDs are numeric before sending commands
+    for (const guild of guilds) {
+      if (!guild.id || !/^\d{1,20}$/.test(guild.id)) {
+        return NextResponse.json(
+          { error: `Invalid guild ID: ${guild.id}` },
+          { status: 400 },
+        );
+      }
     }
 
     // Send bridge/unbridge commands for each guild

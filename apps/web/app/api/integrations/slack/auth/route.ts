@@ -98,7 +98,10 @@ export async function GET(request: NextRequest) {
       // Create state parameter
       const stateData = {
         userId: session.user.id,
-        returnUrl: searchParams.get("returnUrl") || "/integrations",
+        returnUrl: (() => {
+          const url = searchParams.get("returnUrl") || "/integrations";
+          return url.startsWith("/") && !url.startsWith("//") ? url : "/integrations";
+        })(),
       };
 
       const authUrl = slackClient.getAuthUrl(
@@ -184,7 +187,7 @@ export async function GET(request: NextRequest) {
         // Redirect to success page
         return NextResponse.redirect(
           new URL(
-            `${stateData.returnUrl}?success=slack&team=${encodeURIComponent(teamName)}`,
+            `${stateData.returnUrl && stateData.returnUrl.startsWith("/") && !stateData.returnUrl.startsWith("//") ? stateData.returnUrl : "/integrations"}?success=slack&team=${encodeURIComponent(teamName)}`,
             request.url,
           ),
         );

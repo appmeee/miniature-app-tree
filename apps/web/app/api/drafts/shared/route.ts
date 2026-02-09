@@ -8,6 +8,7 @@
 import { auth } from "@/auth";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { prisma } from "@/lib/db/prisma";
 import { getSharedDrafts, createSharedDraft } from "@/lib/email/shared-drafts";
 
 // Schema for creating a new shared draft
@@ -70,6 +71,22 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: "Invalid request", details: result.error.format() },
         { status: 400 },
+      );
+    }
+
+    // Verify channel belongs to the user
+    const channel = await prisma.channel.findFirst({
+      where: {
+        id: result.data.channelId,
+        userId: session.user.id,
+      },
+      select: { id: true },
+    });
+
+    if (!channel) {
+      return NextResponse.json(
+        { error: "Channel not found" },
+        { status: 404 },
       );
     }
 

@@ -10,10 +10,6 @@ import {
 } from "@/lib/billing/subscription";
 import { getMatrixAccessTokenFromCredentials } from "@/lib/matrix/client";
 
-const DISCORD_REDIRECT_URI =
-  process.env.DISCORD_REDIRECT_URI ||
-  "https://localhost:3000/api/integrations/discord/auth";
-
 const stateSchema = z.object({
   userId: z.string(),
   returnUrl: z.string().optional(),
@@ -113,17 +109,14 @@ export async function GET(request: NextRequest) {
       // Create state parameter
       const stateData = {
         userId: session.user.id,
-        returnUrl: searchParams.get("returnUrl") || "/app",
+        returnUrl: (() => {
+          const url = searchParams.get("returnUrl") || "/app";
+          return url.startsWith("/") && !url.startsWith("//") ? url : "/app";
+        })(),
       };
 
       const state = Buffer.from(JSON.stringify(stateData)).toString("base64");
       const authUrl = discordClient.getAuthUrl(state);
-
-      console.log("Discord OAuth URL:", authUrl);
-      console.log("State being sent:", state);
-      console.log("Environment variables check:");
-      console.log("DISCORD_CLIENT_ID:", process.env.DISCORD_CLIENT_ID);
-      console.log("DISCORD_REDIRECT_URI:", DISCORD_REDIRECT_URI);
 
       return NextResponse.redirect(authUrl);
     }
@@ -248,7 +241,7 @@ export async function GET(request: NextRequest) {
         // Redirect to success page
         return NextResponse.redirect(
           new URL(
-            `${stateData.returnUrl || "/"}?success=discord${username ? `&username=${encodeURIComponent(username)}` : ""}${guildName ? `&guild=${encodeURIComponent(guildName)}` : ""}`,
+            `${stateData.returnUrl && stateData.returnUrl.startsWith("/") && !stateData.returnUrl.startsWith("//") ? stateData.returnUrl : "/app"}?success=discord${username ? `&username=${encodeURIComponent(username)}` : ""}${guildName ? `&guild=${encodeURIComponent(guildName)}` : ""}`,
             request.url,
           ),
         );

@@ -41,7 +41,7 @@ export async function GET(request: Request) {
 
     if (!params.success) {
       return NextResponse.json(
-        { error: params.error.message },
+        { error: "Invalid query parameters" },
         { status: 400 },
       );
     }

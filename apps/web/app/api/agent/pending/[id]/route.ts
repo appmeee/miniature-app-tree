@@ -72,7 +72,7 @@ export async function PUT(
         action: { id, status: "APPROVED" },
         executed: executeResult.success,
         messageId: executeResult.platformMessageId,
-        error: executeResult.error,
+        error: executeResult.error ? "Execution failed" : undefined,
       });
     } else {
       // Reject the action - just update status

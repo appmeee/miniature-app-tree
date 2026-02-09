@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { TeamsSyncService } from "@/lib/integrations/teams";
 import { z } from "zod";
+import { rateLimiters, rateLimitResponse } from "@/lib/security/rate-limit";
 
 const sendMessageSchema = z.object({
   conversationId: z.string(),
@@ -15,6 +16,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    const rateLimit = await rateLimiters.apiWrite.check(session.user.id);
+    if (!rateLimit.allowed) {
+      return rateLimitResponse(rateLimit.resetAt);
+    }
+
     const body = await request.json();
     const { conversationId, text } = sendMessageSchema.parse(body);
 
@@ -26,8 +32,7 @@ export async function POST(request: NextRequest) {
     console.error("Teams send message error:", error);
     return NextResponse.json(
       {
-        error:
-          error instanceof Error ? error.message : "Failed to send message",
+        error: "Failed to send message",
       },
       { status: 500 },
     );

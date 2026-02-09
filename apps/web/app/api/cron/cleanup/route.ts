@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cleanupOldLogs, cleanupCriticalLogs } from "@/lib/monitoring/cleanup";
+import { verifyCronSecret } from "@/lib/security/cron-auth";
 
 export const dynamic = "force-dynamic"; // Prevent caching
 
@@ -23,18 +24,16 @@ export async function POST(request: NextRequest) {
 
 async function runCleanup(request: NextRequest) {
   // Verify this is from a trusted source (e.g., Vercel Cron, GitHub Actions)
-  const authHeader = request.headers.get("authorization");
-  const cronSecret = process.env.CRON_SECRET;
-
   if (process.env.NODE_ENV !== "development") {
-    if (!cronSecret) {
+    const authHeader = request.headers.get("authorization");
+    if (!process.env.CRON_SECRET) {
       console.error("[Cleanup] CRON_SECRET not configured");
       return NextResponse.json(
         { error: "Server misconfiguration" },
         { status: 500 },
       );
     }
-    if (authHeader !== `Bearer ${cronSecret}`) {
+    if (!verifyCronSecret(authHeader)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
   }
@@ -51,7 +50,7 @@ async function runCleanup(request: NextRequest) {
   } catch (error) {
     console.error("Cron cleanup error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Cleanup failed" },
+      { error: "Cleanup failed" },
       { status: 500 },
     );
   }

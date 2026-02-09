@@ -283,7 +283,11 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
               timestamp: event.getTs(),
               isEncrypted: wasEncrypted || event.isEncrypted?.() || false,
               eventType: wasEncrypted ? "m.room.encrypted" : eventType,
-              direction: sender === client.getUserId() ? "OUTBOUND" : "INBOUND",
+              direction:
+                sender === client.getUserId() ||
+                sender?.startsWith("@appmeee_")
+                  ? "OUTBOUND"
+                  : "INBOUND",
             },
             {
               matrixRoomId: roomId,
@@ -578,7 +582,11 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
               timestamp: decryptedEvent.getTs?.() || Date.now(),
               isEncrypted: true,
               eventType: "m.room.encrypted",
-              direction: sender === client.getUserId() ? "OUTBOUND" : "INBOUND",
+              direction:
+                sender === client.getUserId() ||
+                sender?.startsWith("@appmeee_")
+                  ? "OUTBOUND"
+                  : "INBOUND",
             },
             {
               matrixRoomId: roomId,

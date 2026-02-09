@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { OutlookClient } from "@/lib/integrations/outlook/client";
 import { z } from "zod";
+import { rateLimiters, rateLimitResponse } from "@/lib/security/rate-limit";
 
 // Schema for new email
 const sendEmailSchema = z.object({
@@ -23,6 +24,11 @@ export async function POST(request: NextRequest) {
     const session = await auth();
     if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const rateLimit = await rateLimiters.apiWrite.check(session.user.id);
+    if (!rateLimit.allowed) {
+      return rateLimitResponse(rateLimit.resetAt);
     }
 
     const body = await request.json();
@@ -79,7 +85,7 @@ export async function POST(request: NextRequest) {
     console.error("Outlook send error:", error);
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : "Failed to send email",
+        error: "Failed to send email",
       },
       { status: 500 },
     );

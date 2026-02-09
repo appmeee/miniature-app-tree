@@ -57,10 +57,12 @@ export async function POST(request: Request) {
     // Forward request to voice server with both sessionId and userId
     // This allows cleanup of both bot relay sessions and user token connections
     // forceCleanup=true cleans up all sessions for this user (used before joining to clear stale sessions)
+    const voiceServerSecret = process.env.VOICE_SERVER_SECRET;
     const voiceResponse = await fetch(`${voiceServerUrl}/api/voice/leave`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        ...(voiceServerSecret && { Authorization: `Bearer ${voiceServerSecret}` }),
       },
       body: JSON.stringify({
         sessionId,

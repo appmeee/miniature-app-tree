@@ -27,7 +27,7 @@ export async function POST() {
   } catch (error) {
     console.error("Discord sync error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Sync failed" },
+      { error: "Sync failed" },
       { status: 500 },
     );
   }

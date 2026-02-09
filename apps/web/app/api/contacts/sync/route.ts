@@ -8,6 +8,7 @@ import {
   getSyncStatus,
   isPlatformSyncing,
 } from "@/lib/contacts/sync";
+import { rateLimiters, rateLimitResponse } from "@/lib/security/rate-limit";
 
 // Validation schemas
 const SyncRequestSchema = z.object({
@@ -31,6 +32,11 @@ export async function POST(request: NextRequest) {
     const session = await auth();
     if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const rateLimit = await rateLimiters.apiWrite.check(session.user.id);
+    if (!rateLimit.allowed) {
+      return rateLimitResponse(rateLimit.resetAt);
     }
 
     // Parse and validate request body

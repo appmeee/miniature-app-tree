@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/db/prisma";
 import { GmailClient } from "@/lib/integrations/gmail/client";
 import { ChannelType } from "@prisma/client";
+import { rateLimiters, rateLimitResponse } from "@/lib/security/rate-limit";
 
 type RouteContext = {
   params: Promise<{ draftId: string }>;
@@ -14,6 +15,11 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const session = await auth();
     if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const rateLimit = await rateLimiters.apiWrite.check(session.user.id);
+    if (!rateLimit.allowed) {
+      return rateLimitResponse(rateLimit.resetAt);
     }
 
     const { draftId } = await context.params;
@@ -42,7 +48,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     console.error("Draft send error:", error);
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : "Failed to send draft",
+        error: "Failed to send draft",
       },
       { status: 500 },
     );

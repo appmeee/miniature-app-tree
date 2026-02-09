@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { runAutoArchiveRules } from "@/lib/email/auto-archive";
+import { verifyCronSecret } from "@/lib/security/cron-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -9,18 +10,16 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const authHeader = request.headers.get("authorization");
-  const cronSecret = process.env.CRON_SECRET;
-
   if (process.env.NODE_ENV !== "development") {
-    if (!cronSecret) {
+    const authHeader = request.headers.get("authorization");
+    if (!process.env.CRON_SECRET) {
       console.error("[AutoArchive] CRON_SECRET not configured");
       return NextResponse.json(
         { error: "Server misconfiguration" },
         { status: 500 },
       );
     }
-    if (authHeader !== `Bearer ${cronSecret}`) {
+    if (!verifyCronSecret(authHeader)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
   }
@@ -61,7 +60,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("[AutoArchive] Fatal error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Processing failed" },
+      { error: "Processing failed" },
       { status: 500 },
     );
   }

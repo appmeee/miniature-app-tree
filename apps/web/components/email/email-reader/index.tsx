@@ -167,13 +167,17 @@ export function EmailReaderConcept({
       switch (e.key) {
         case "j":
         case "ArrowDown":
-          e.preventDefault();
-          setSelectedIndex((i) => Math.min(i + 1, emails.length - 1));
+          if (!e.metaKey && !e.ctrlKey) {
+            e.preventDefault();
+            setSelectedIndex((i) => Math.min(i + 1, emails.length - 1));
+          }
           break;
         case "k":
         case "ArrowUp":
-          e.preventDefault();
-          setSelectedIndex((i) => Math.max(i - 1, 0));
+          if (!e.metaKey && !e.ctrlKey) {
+            e.preventDefault();
+            setSelectedIndex((i) => Math.max(i - 1, 0));
+          }
           break;
         case "Enter":
         case "o":

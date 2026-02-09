@@ -53,7 +53,9 @@
     "processing": "Traitement...",
     "notifications": "Notifications",
     "toggleTheme": "Changer de thème",
-    "commandPalette": "Palette de commandes"
+    "commandPalette": "Palette de commandes",
+    "focusMode": "Mode Focus",
+    "menu": "Menu"
   },
   "navigation": {
     "home": "Accueil",

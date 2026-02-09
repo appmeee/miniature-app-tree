@@ -85,7 +85,7 @@ export async function GET(request: Request) {
         include: {
           conversation: {
             include: {
-              channel: true,
+              channel: { select: { id: true, type: true, name: true } },
             },
           },
         },
@@ -116,7 +116,7 @@ export async function GET(request: Request) {
           ],
         },
         include: {
-          channel: true,
+          channel: { select: { id: true, type: true, name: true } },
           _count: {
             select: { messages: true },
           },

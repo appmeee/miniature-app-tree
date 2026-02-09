@@ -112,7 +112,7 @@ export async function GET(request: NextRequest) {
     console.error("Drafts list error:", error);
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : "Failed to list drafts",
+        error: "Failed to list drafts",
       },
       { status: 500 },
     );
@@ -170,8 +170,7 @@ export async function POST(request: NextRequest) {
     console.error("Draft create error:", error);
     return NextResponse.json(
       {
-        error:
-          error instanceof Error ? error.message : "Failed to create draft",
+        error: "Failed to create draft",
       },
       { status: 500 },
     );

@@ -14,12 +14,29 @@ import { getSignatures, createSignature } from "@/lib/email/signatures";
 // VALIDATION SCHEMAS
 // ═══════════════════════════════════════════════════════════════════════════
 
+// Strip dangerous HTML tags/attributes to prevent stored XSS
+function sanitizeSignatureHtml(html: string): string {
+  return html
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
+    .replace(/<iframe\b[^>]*>.*?<\/iframe>/gi, "")
+    .replace(/<object\b[^>]*>.*?<\/object>/gi, "")
+    .replace(/<embed\b[^>]*\/?>/gi, "")
+    .replace(/<form\b[^>]*>.*?<\/form>/gi, "")
+    .replace(/\bon\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]*)/gi, "")
+    .replace(/javascript\s*:/gi, "")
+    .replace(/data\s*:\s*text\/html/gi, "");
+}
+
 const createSignatureSchema = z.object({
   name: z
     .string()
     .min(1, "Signature name is required")
     .max(100, "Name too long"),
-  content: z.string().min(1, "Signature content is required"),
+  content: z
+    .string()
+    .min(1, "Signature content is required")
+    .max(50000)
+    .transform(sanitizeSignatureHtml),
   isDefault: z.boolean().default(false),
   channelId: z.string().nullable().optional(),
 });

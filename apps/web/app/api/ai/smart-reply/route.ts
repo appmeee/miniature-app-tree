@@ -104,7 +104,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Smart reply error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Generation failed" },
+      { error: "Generation failed" },
       { status: 500 },
     );
   }
@@ -126,7 +126,7 @@ export async function PUT(request: NextRequest) {
   } catch (error) {
     console.error("Mark reply as used error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Update failed" },
+      { error: "Update failed" },
       { status: 500 },
     );
   }
