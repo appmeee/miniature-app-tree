@@ -576,7 +576,8 @@ export async function POST(request: Request) {
               auth: {
                 type: "m.login.password",
                 identifier: { type: "m.id.user", user: username },
-                      },
+                password: storedCreds.password,
+              },
             }),
           },
         );
@@ -738,7 +739,8 @@ async function handleResetDevice(request: Request, clientType: ClientType) {
             auth: {
               type: "m.login.password",
               identifier: { type: "m.id.user", user: username },
-                  },
+              password: storedCreds.password,
+            },
           }),
         },
       );
