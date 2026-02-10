@@ -340,7 +340,8 @@ export async function GET(request: Request) {
           accessToken: deviceInfo.accessToken,
           deviceId: deviceInfo.deviceId,
           clientType,
-          });
+          password: storedCreds.password,
+        });
       }
 
       // Token expired - re-login with same device ID
@@ -384,7 +385,8 @@ export async function GET(request: Request) {
           accessToken: loginResult.accessToken,
           deviceId: loginResult.deviceId,
           clientType,
-          });
+          password: storedCreds.password,
+        });
       } catch (loginErr) {
         console.error(
           `[Matrix API] Re-login failed for ${clientType}:`,
@@ -448,6 +450,7 @@ export async function GET(request: Request) {
         accessToken: loginResult.accessToken,
         deviceId: loginResult.deviceId,
         clientType,
+        password: storedCreds.password,
       });
     } catch (err) {
       console.error(`[Matrix API] Failed to create ${clientType} device:`, err);
@@ -635,6 +638,7 @@ export async function POST(request: Request) {
       accessToken: loginResult.accessToken,
       deviceId: loginResult.deviceId,
       clientType,
+      password: storedCreds.password,
     });
   } catch (error) {
     console.error("[Matrix API] Error creating new device:", error);
@@ -808,7 +812,8 @@ async function handleResetDevice(request: Request, clientType: ClientType) {
         accessToken: loginResult.accessToken,
         deviceId: loginResult.deviceId,
         clientType,
-        wasReset: true, // Flag to indicate device was reset
+        password: storedCreds.password,
+        wasReset: true,
       });
     } catch (loginErr) {
       console.error(`[Matrix API] Re-login after reset failed:`, loginErr);
