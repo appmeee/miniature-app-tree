@@ -206,8 +206,7 @@ export function ConversationView({
   onSmartReplyUsed,
   headerActions,
 }: ConversationViewProps) {
-  // DEBUG: Log received conversationId
-  console.log("[ConversationView] Render with conversationId:", conversationId);
+  log.log("Render:", conversationId);
 
   const { t } = useTranslation();
   const [message, setMessage] = useState("");
@@ -335,12 +334,16 @@ export function ConversationView({
   // Typing debounce ref
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
+  // Debounce for Matrix message loading (persists across effect re-runs)
+  const matrixLoadTimeRef = useRef(0);
+
   useEffect(() => {
     // CRITICAL: Clear stale state immediately when conversation changes
     // This prevents showing messages from the previous conversation
     setMessages([]);
     setConversation(null);
     setDisplayLimit(INITIAL_MESSAGE_LIMIT); // Reset pagination
+    matrixLoadTimeRef.current = 0; // Reset debounce so new conversation loads immediately
 
     if (conversationId) {
       // For Matrix rooms: Skip API calls - data comes from Matrix SDK
@@ -451,69 +454,29 @@ export function ConversationView({
   // For Matrix rooms, load messages directly from Matrix timeline (decrypted)
   // This bypasses the Prisma database which may have encrypted/error content
   useEffect(() => {
-    console.log("[ConversationView DEBUG] Matrix useEffect triggered", {
-      conversationId,
-      hasMatrixClient: !!matrixClient,
-      startsWithMatrix: conversationId?.startsWith("matrix:"),
-    });
-
-    if (!conversationId?.startsWith("matrix:") || !matrixClient) {
-      console.log(
-        "[ConversationView DEBUG] Early return - missing conversationId or matrixClient",
-      );
-      return;
-    }
+    if (!conversationId?.startsWith("matrix:") || !matrixClient) return;
 
     const matrixRoomId = conversationId.replace("matrix:", "");
-
-    // Debug: List all known rooms
-    const allRooms = matrixClient.getRooms?.() || [];
-    console.log(
-      "[ConversationView DEBUG] All rooms known to SDK:",
-      allRooms.length,
-    );
-    console.log("[ConversationView DEBUG] Looking for room:", matrixRoomId);
-    console.log(
-      "[ConversationView DEBUG] Known room IDs:",
-      allRooms.slice(0, 10).map((r: any) => r.roomId),
-    );
-    log.log(" All rooms known to SDK:", allRooms.length);
-    log.log(" Looking for room:", matrixRoomId);
-    log.log(
-      " Known room IDs:",
-      allRooms.slice(0, 10).map((r: any) => r.roomId),
-    );
-
-    // Get room directly from client to avoid stale references from rooms state
     const room = matrixClient.getRoom?.(matrixRoomId);
 
     if (!room) {
-      console.log(
-        "[ConversationView DEBUG] Room NOT found in SDK:",
-        matrixRoomId,
-      );
-      log.log(" Room NOT found in SDK, cannot load messages");
+      log.log("Room not yet available in SDK:", matrixRoomId);
       return;
     }
 
-    console.log("[ConversationView DEBUG] Room FOUND:", {
-      name: room.name,
-      roomId: room.roomId,
-    });
-    log.log("Found room", { name: room.name, roomId: room.roomId });
+    log.log("Loading messages for", { name: room.name, roomId: room.roomId });
 
-    // Debounce tracking to prevent multiple rapid loads
-    let lastLoadTime = 0;
     const MIN_LOAD_INTERVAL = 300; // ms - minimum time between loads
+    let cancelled = false;
 
     const loadMatrixMessages = async () => {
-      // Debounce: skip if called too recently
+      // Debounce: skip if called too recently (ref persists across effect re-runs)
       const now = Date.now();
-      if (now - lastLoadTime < MIN_LOAD_INTERVAL) {
+      if (now - matrixLoadTimeRef.current < MIN_LOAD_INTERVAL) {
         log.log(" Skipping load - debounced (too soon after last load)");
         return;
       }
-      lastLoadTime = now;
+      matrixLoadTimeRef.current = now;
       // Re-fetch room to ensure we have latest state
       const currentRoom = matrixClient.getRoom?.(matrixRoomId);
       if (!currentRoom) {
@@ -850,6 +813,9 @@ export function ConversationView({
         log.log(" Last message:", matrixMessages[matrixMessages.length - 1]);
       }
 
+      // Don't update state if effect was cleaned up (conversation changed)
+      if (cancelled) return;
+
       // Merge with existing messages to preserve optimistic messages
       // Only replace optimistic messages when real Matrix event has valid content
       setMessages((prev) => {
@@ -1039,7 +1005,7 @@ export function ConversationView({
     }
 
     return () => {
-      // Clear the refresh timeout
+      cancelled = true;
       clearTimeout(refreshTimeout);
 
       if (listenersAttached && offFn) {
@@ -1052,7 +1018,8 @@ export function ConversationView({
         }
       }
     };
-  }, [conversationId, matrixClient]);
+    // rooms: re-run when sync populates rooms (initial load may fail if room not yet synced)
+  }, [conversationId, matrixClient, rooms]);
 
   // Scroll to bottom when messages change
   useEffect(() => {

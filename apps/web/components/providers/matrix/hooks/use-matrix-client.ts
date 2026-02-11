@@ -664,30 +664,12 @@ export function useMatrixClient(): UseMatrixClientReturn {
       console.log("[Matrix] Initializing Rust crypto for E2E encryption...");
       await matrixClient.initRustCrypto({ storagePassword });
 
-      // Patch receiveSyncChanges to catch DehydratedDevices null pointer crash.
-      // The WASM OlmMachine has a bug where receiveSyncChanges accesses a
-      // DehydratedDevices struct with a null Device reference, causing an
-      // unrecoverable "null pointer passed to rust" error that kills the client.
-      // This wraps the call to return empty results on that specific failure.
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const crypto = matrixClient.getCrypto() as any;
-      if (crypto?.receiveSyncChanges) {
-        const original = crypto.receiveSyncChanges.bind(crypto);
-        crypto.receiveSyncChanges = async (args: unknown) => {
-          try {
-            return await original(args);
-          } catch (err: unknown) {
-            const msg = err instanceof Error ? err.message : String(err);
-            if (msg.includes("null pointer")) {
-              console.warn(
-                "[Matrix] Caught DehydratedDevices null pointer in receiveSyncChanges — skipping",
-              );
-              return [];
-            }
-            throw err;
-          }
-        };
-      }
+      // No monkey-patching of receiveSyncChanges.
+      // The DehydratedDevices null pointer crash (in processDeviceLists) is
+      // caught by the SDK's own sync error handler (Caught /sync error) which
+      // logs the error, emits SyncUnexpectedError, and continues the sync loop.
+      // Monkey-patching receiveSyncChanges risks silently dropping room key
+      // shares if the patch intercepts the wrong call.
 
       // Mark crypto as successfully initialized
       // This is used to detect if IndexedDB is cleared later
