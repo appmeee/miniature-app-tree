@@ -103,7 +103,7 @@ export function SubscribeToUpdates() {
               className={cn(
                 "flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
                 subscriptionType === "email"
-                  ? "bg-teal-100 dark:bg-indigo-900/50 text-teal-700 dark:text-indigo-300"
+                  ? "bg-brand-100 dark:bg-indigo-900/50 text-brand-700 dark:text-indigo-300"
                   : "bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-400 hover:bg-slate-200 dark:hover:bg-gray-700",
               )}
             >
@@ -116,7 +116,7 @@ export function SubscribeToUpdates() {
               className={cn(
                 "flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
                 subscriptionType === "webhook"
-                  ? "bg-teal-100 dark:bg-indigo-900/50 text-teal-700 dark:text-indigo-300"
+                  ? "bg-brand-100 dark:bg-indigo-900/50 text-brand-700 dark:text-indigo-300"
                   : "bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-400 hover:bg-slate-200 dark:hover:bg-gray-700",
               )}
             >

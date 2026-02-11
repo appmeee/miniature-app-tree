@@ -159,8 +159,8 @@ describe("MobileNav", () => {
       render(<MobileNav />);
 
       const nav = screen.getByRole("navigation");
-      expect(nav).toHaveClass("backdrop-blur-xl");
-      expect(nav).toHaveClass("bg-white/80");
+      expect(nav).toHaveClass("backdrop-blur-sm");
+      expect(nav).toHaveClass("bg-white/90");
     });
 
     it("renders border styling", () => {
@@ -168,7 +168,7 @@ describe("MobileNav", () => {
 
       const nav = screen.getByRole("navigation");
       expect(nav).toHaveClass("border-t");
-      expect(nav).toHaveClass("border-slate-200");
+      expect(nav).toHaveClass("border-black/5");
     });
 
     it("has safe-area-bottom class for mobile devices", () => {
@@ -484,7 +484,7 @@ describe("MobileNav", () => {
       await user.click(screen.getByRole("button", { name: "Channels" }));
 
       const allButton = screen.getByText("All").closest("button");
-      expect(allButton).toHaveClass("text-teal-500");
+      expect(allButton).toHaveClass("text-brand-600");
     });
   });
 
@@ -670,7 +670,7 @@ describe("MobileNav", () => {
       await user.click(screen.getByRole("button", { name: "Channels" }));
 
       const nav = screen.getByRole("navigation");
-      expect(nav).toHaveClass("backdrop-blur-xl");
+      expect(nav).toHaveClass("backdrop-blur-sm");
     });
 
     it("channel buttons have flex-1 for equal spacing", async () => {
@@ -830,14 +830,14 @@ describe("MobileNav", () => {
       render(<MobileNav />);
 
       const nav = screen.getByRole("navigation");
-      expect(nav).toHaveClass("dark:bg-gray-950/80");
+      expect(nav).toHaveClass("bg-background/95");
     });
 
     it("has dark mode border class", () => {
       render(<MobileNav />);
 
       const nav = screen.getByRole("navigation");
-      expect(nav).toHaveClass("dark:border-gray-800");
+      expect(nav).toHaveClass("dark:border-white/5");
     });
 
     it("has dark mode text color classes on buttons", () => {
@@ -845,7 +845,7 @@ describe("MobileNav", () => {
 
       // Inactive button should have dark mode text color
       const inboxButton = screen.getByRole("button", { name: "Inbox" });
-      expect(inboxButton).toHaveClass("dark:text-gray-400");
+      expect(inboxButton).toHaveClass("text-muted-foreground");
     });
 
     it("has dark mode active text color", () => {

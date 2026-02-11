@@ -136,7 +136,7 @@ function ContactItem({
       onClick={onClick}
       className={cn(
         "w-full flex items-center gap-3 p-2.5 rounded-xl",
-        "hover:bg-gradient-to-r hover:from-teal-500/10 hover:to-transparent",
+        "hover:bg-gradient-to-r hover:from-brand-500/10 hover:to-transparent",
         "transition-all duration-200 text-left group",
       )}
     >
@@ -144,7 +144,7 @@ function ContactItem({
       <div className="relative flex-shrink-0">
         <Avatar className="h-10 w-10 ring-2 ring-background">
           {contact.avatarUrl && <AvatarImage src={contact.avatarUrl} alt="" />}
-          <AvatarFallback className="bg-muted text-muted-foreground text-xs font-medium">
+          <AvatarFallback size="md">
             {getInitials(contact.name, contact.email)}
           </AvatarFallback>
         </Avatar>

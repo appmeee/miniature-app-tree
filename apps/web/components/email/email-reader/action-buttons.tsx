@@ -58,7 +58,7 @@ export function ReplyModeButton({
       className={cn(
         "flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-all duration-150",
         isActive
-          ? "bg-teal-500/15 text-teal-600 dark:text-teal-400 border border-teal-500/30"
+          ? "bg-brand-500/15 text-brand-600 dark:text-brand-400 border border-brand-500/30"
           : "text-gray-700 dark:text-white/50 hover:text-gray-900 dark:hover:text-white/70 hover:bg-gray-100 dark:hover:bg-white/5 border border-gray-200 dark:border-transparent",
       )}
     >

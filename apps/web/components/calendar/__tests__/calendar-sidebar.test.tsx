@@ -1215,7 +1215,7 @@ describe("CalendarSidebar", () => {
       });
 
       render(<CalendarSidebar isOpen={true} onClose={vi.fn()} />);
-      const tealText = document.querySelector(".text-teal-400");
+      const tealText = document.querySelector(".text-brand-400");
       expect(tealText).toBeInTheDocument();
     });
   });
@@ -1444,7 +1444,7 @@ describe("CalendarSidebar", () => {
 
       render(<CalendarSidebar isOpen={true} onClose={vi.fn()} />);
       // Should have dots for days with events
-      const dots = document.querySelectorAll(".bg-teal-500");
+      const dots = document.querySelectorAll(".bg-brand-500");
       expect(dots.length).toBeGreaterThan(0);
     });
   });

@@ -382,8 +382,8 @@ export function InstantIntroDialog({
       <DialogContent className="sm:max-w-2xl bg-white dark:bg-zinc-900 border-gray-200 dark:border-zinc-800 max-h-[90vh] overflow-hidden flex flex-col z-[10001]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-gray-900 dark:text-zinc-100">
-            <div className="p-1.5 rounded-lg bg-teal-500/10">
-              <CuteUsersIcon className="w-5 h-5 text-teal-500" />
+            <div className="p-1.5 rounded-lg bg-brand-500/10">
+              <CuteUsersIcon className="w-5 h-5 text-brand-500" />
             </div>
             {t("compose.instantIntro.title")}
           </DialogTitle>
@@ -422,8 +422,8 @@ export function InstantIntroDialog({
 
                   {/* Arrow */}
                   <div className="hidden sm:flex items-center justify-center absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
-                    <div className="w-10 h-10 rounded-full bg-teal-500/10 flex items-center justify-center">
-                      <CuteArrowRightIcon className="w-5 h-5 text-teal-500" />
+                    <div className="w-10 h-10 rounded-full bg-brand-500/10 flex items-center justify-center">
+                      <CuteArrowRightIcon className="w-5 h-5 text-brand-500" />
                     </div>
                   </div>
 
@@ -499,20 +499,20 @@ export function InstantIntroDialog({
                                   };
                                   handleSelectContact(manualContact);
                                 }}
-                                className="w-full flex items-center gap-3 p-3 hover:bg-teal-50 dark:hover:bg-teal-500/10 transition-colors text-left border-b border-gray-100 dark:border-zinc-800 bg-teal-50/50 dark:bg-teal-500/5"
+                                className="w-full flex items-center gap-3 p-3 hover:bg-brand-50 dark:hover:bg-brand-500/10 transition-colors text-left border-b border-gray-100 dark:border-zinc-800 bg-brand-50/50 dark:bg-brand-500/5"
                               >
-                                <div className="h-9 w-9 rounded-full bg-teal-100 dark:bg-teal-500/20 flex items-center justify-center">
-                                  <Mail className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                                <div className="h-9 w-9 rounded-full bg-brand-100 dark:bg-brand-500/20 flex items-center justify-center">
+                                  <Mail className="w-4 h-4 text-brand-600 dark:text-brand-400" />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                  <p className="text-sm font-medium text-teal-700 dark:text-teal-300">
+                                  <p className="text-sm font-medium text-brand-700 dark:text-brand-300">
                                     {t("compose.instantIntro.useEmail")}
                                   </p>
-                                  <p className="text-xs text-teal-600 dark:text-teal-400 truncate">
+                                  <p className="text-xs text-brand-600 dark:text-brand-400 truncate">
                                     {searchQuery.trim()}
                                   </p>
                                 </div>
-                                <CuteArrowRightIcon className="w-4 h-4 text-teal-500" />
+                                <CuteArrowRightIcon className="w-4 h-4 text-brand-500" />
                               </button>
                             );
                           }
@@ -557,7 +557,7 @@ export function InstantIntroDialog({
                                       alt={contact.name || ""}
                                     />
                                   )}
-                                  <AvatarFallback className="bg-teal-100 dark:bg-teal-500/20 text-teal-600 dark:text-teal-400 text-xs">
+                                  <AvatarFallback className="bg-brand-100 dark:bg-brand-500/20 text-brand-600 dark:text-brand-400 text-xs">
                                     {getInitials(contact.name, contact.email)}
                                   </AvatarFallback>
                                 </Avatar>
@@ -880,12 +880,12 @@ function ContactSelector({
         {label}
       </label>
       {contact ? (
-        <div className="flex items-center gap-3 p-3 rounded-lg border border-teal-200 dark:border-teal-500/30 bg-teal-50/50 dark:bg-teal-500/10">
+        <div className="flex items-center gap-3 p-3 rounded-lg border border-brand-200 dark:border-brand-500/30 bg-brand-50/50 dark:bg-brand-500/10">
           <Avatar className="h-10 w-10">
             {contact.avatarUrl && (
               <AvatarImage src={contact.avatarUrl} alt={contact.name || ""} />
             )}
-            <AvatarFallback className="bg-teal-100 dark:bg-teal-500/20 text-teal-600 dark:text-teal-400">
+            <AvatarFallback className="bg-brand-100 dark:bg-brand-500/20 text-brand-600 dark:text-brand-400">
               {getInitials(contact.name, contact.email)}
             </AvatarFallback>
           </Avatar>
@@ -899,7 +899,7 @@ function ContactSelector({
           </div>
           <button
             onClick={onClear}
-            className="p-1 rounded hover:bg-teal-100 dark:hover:bg-teal-500/20 transition-colors"
+            className="p-1 rounded hover:bg-brand-100 dark:hover:bg-brand-500/20 transition-colors"
           >
             <CuteXIcon className="w-4 h-4 text-gray-400" />
           </button>
@@ -910,7 +910,7 @@ function ContactSelector({
           className={cn(
             "w-full flex items-center justify-center gap-2 p-4 rounded-lg border-2 border-dashed transition-colors",
             isSelecting
-              ? "border-teal-500 bg-teal-50/50 dark:bg-teal-500/10"
+              ? "border-brand-500 bg-brand-50/50 dark:bg-brand-500/10"
               : "border-gray-200 dark:border-zinc-700 hover:border-gray-300 dark:hover:border-zinc-600",
           )}
         >
@@ -941,7 +941,7 @@ function ContactBadge({
         {contact.avatarUrl && (
           <AvatarImage src={contact.avatarUrl} alt={contact.name || ""} />
         )}
-        <AvatarFallback className="bg-teal-100 dark:bg-teal-500/20 text-teal-600 dark:text-teal-400 text-xs">
+        <AvatarFallback className="bg-brand-100 dark:bg-brand-500/20 text-brand-600 dark:text-brand-400 text-xs">
           {getInitials(contact.name, contact.email)}
         </AvatarFallback>
       </Avatar>

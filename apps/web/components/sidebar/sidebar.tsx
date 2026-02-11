@@ -270,10 +270,8 @@ export function Sidebar({
       <aside
         className={cn(
           "flex flex-col h-full transition-all duration-300 border-r",
-          // Light mode: clean slate/blue tones
-          "bg-slate-50 border-slate-200 text-slate-900",
-          // Dark mode: rich dark tones matching inbox
-          "dark:bg-gray-950 dark:border-gray-800 dark:text-gray-100",
+          "bg-muted border-border text-foreground",
+          "dark:bg-background dark:border-border dark:text-foreground",
           collapsed ? "w-16" : "w-64",
           className,
         )}
@@ -282,8 +280,8 @@ export function Sidebar({
         {/* Logo and Brand - with macOS traffic light padding in Electron */}
         <div
           className={cn(
-            "px-4 pb-4 border-b border-slate-200 dark:border-gray-800",
-            isMacElectron ? "pt-14" : "pt-4", // macOS traffic lights need ~56px safe zone (positioned at y:20 + 12px height + 24px buffer)
+            "px-3 pb-2 border-b border-border",
+            isMacElectron ? "pt-14" : "pt-3", // macOS traffic lights need ~56px safe zone (positioned at y:20 + 12px height + 24px buffer)
           )}
         >
           <div className="flex items-center justify-between">
@@ -336,8 +334,8 @@ export function Sidebar({
         {/* User Profile Section */}
         <div
           className={cn(
-            "p-4 border-b border-slate-200 dark:border-gray-800",
-            collapsed && "border-b-0 pb-2",
+            "px-3 py-2 border-b border-border",
+            collapsed && "border-b-0 pb-1",
           )}
         >
           <div
@@ -361,12 +359,12 @@ export function Sidebar({
             </Avatar>
             {!collapsed && (
               <div className="flex-1 animate-in slide-in-from-left duration-300">
-                <p className="text-sm font-medium text-slate-900 dark:text-gray-100">
+                <p className="text-sm font-medium text-foreground">
                   {session?.user?.name ||
                     session?.user?.email?.split("@")[0] ||
                     "User"}
                 </p>
-                <p className="text-xs text-slate-500 dark:text-gray-400">
+                <p className="text-xs text-muted-foreground">
                   {session?.user?.email || "Loading..."}
                 </p>
               </div>
@@ -411,7 +409,7 @@ export function Sidebar({
 
         {/* Sign Out Button */}
         {!collapsed && (
-          <div className="px-4 pb-2 animate-in slide-in-from-left duration-300">
+          <div className="px-3 pb-1 animate-in slide-in-from-left duration-300">
             <Button
               variant="ghost"
               size="sm"
@@ -426,10 +424,10 @@ export function Sidebar({
         )}
 
         {/* Channels Section */}
-        <ScrollArea className="flex-1">
-          <div className={cn("p-4", collapsed && "p-2 py-4")}>
+        <ScrollArea className="flex-1 [&>div]:!overflow-x-hidden">
+          <div className={cn("px-3 py-1", collapsed && "p-2 py-4")}>
             {!collapsed && (
-              <div className="flex items-center justify-between mb-4 animate-in slide-in-from-left duration-300">
+              <div className="flex items-center justify-between mb-2 animate-in slide-in-from-left duration-300">
                 <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
                   {t("common.channels")}
                 </h2>
@@ -451,7 +449,7 @@ export function Sidebar({
                 <Button
                   variant={selectedChannel === "all" ? "secondary" : "ghost"}
                   className={cn(
-                    "w-full justify-start mb-2 group relative",
+                    "w-full justify-start h-8 group relative",
                     collapsed && "justify-center px-0 h-10 w-10 mx-auto",
                     collapsed && selectedChannel === "all" && "bg-accent/50",
                   )}
@@ -466,14 +464,14 @@ export function Sidebar({
                         {t("navigation.allMessages")}
                       </span>
                       {totalCount > 0 && (
-                        <Badge className="ml-auto bg-teal-500/10 text-teal-600 dark:bg-teal-500/20 dark:text-teal-400 border-0 font-medium tabular-nums">
+                        <Badge className="ml-auto bg-brand-500/10 text-brand-600 dark:bg-brand-500/20 dark:text-brand-400 border-0 font-medium tabular-nums">
                           {totalCount}
                         </Badge>
                       )}
                     </>
                   ) : (
                     totalCount > 0 && (
-                      <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-[10px] font-bold rounded-full bg-teal-500 text-white tabular-nums">
+                      <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-[10px] font-bold rounded-full bg-brand-500 text-white tabular-nums">
                         {totalCount > 99 ? "99+" : totalCount}
                       </span>
                     )
@@ -496,7 +494,7 @@ export function Sidebar({
                 <Button
                   variant={selectedChannel === "starred" ? "secondary" : "ghost"}
                   className={cn(
-                    "w-full justify-start mb-2 group relative",
+                    "w-full justify-start h-8 group relative",
                     collapsed && "justify-center px-0 h-10 w-10 mx-auto",
                     collapsed && selectedChannel === "starred" && "bg-accent/50",
                   )}
@@ -602,7 +600,7 @@ export function Sidebar({
                     <Button
                       variant={isSelected ? "secondary" : "ghost"}
                       className={cn(
-                        "w-full justify-start mb-1 group relative",
+                        "w-full justify-start h-8 group relative",
                         collapsed && "justify-center px-0 h-10 w-10 mx-auto",
                         collapsed && isSelected && "bg-accent/50",
                       )}
@@ -641,8 +639,8 @@ export function Sidebar({
                                 className={cn(
                                   "ml-auto font-medium tabular-nums border-0",
                                   isSelected
-                                    ? "bg-teal-500 text-white"
-                                    : "bg-teal-500/10 text-teal-600 dark:bg-teal-500/20 dark:text-teal-400",
+                                    ? "bg-brand-500 text-white"
+                                    : "bg-brand-500/10 text-brand-600 dark:bg-brand-500/20 dark:text-brand-400",
                                 )}
                               >
                                 {unreadCount}
@@ -675,7 +673,7 @@ export function Sidebar({
                         /* Show badge in collapsed state */
                         isChannelConnected &&
                         unreadCount > 0 && (
-                          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-[10px] font-bold rounded-full bg-teal-500 text-white tabular-nums">
+                          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-[10px] font-bold rounded-full bg-brand-500 text-white tabular-nums">
                             {unreadCount > 99 ? "99+" : unreadCount}
                           </span>
                         )
@@ -708,7 +706,7 @@ export function Sidebar({
         {/* Add Channel Button */}
         <div
           className={cn(
-            "p-4 border-t",
+            "px-3 py-2 border-t",
             collapsed && "flex justify-center p-2 border-t-0",
           )}
         >

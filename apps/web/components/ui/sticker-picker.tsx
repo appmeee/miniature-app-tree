@@ -276,9 +276,9 @@ export function StickerPicker({
             key={pack.id}
             onClick={() => setSelectedPack(pack.id)}
             className={cn(
-              "px-3 py-1.5 text-sm rounded-full transition-colors whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-teal-500/50",
+              "px-3 py-1.5 text-sm rounded-full transition-colors whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-brand-500/50",
               selectedPack === pack.id
-                ? "bg-teal-500 text-white"
+                ? "bg-brand-500 text-white"
                 : "bg-slate-100 dark:bg-gray-800 hover:bg-slate-200 dark:hover:bg-gray-700",
             )}
             aria-label={`${pack.name} sticker pack`}
@@ -314,7 +314,7 @@ export function StickerPicker({
               <button
                 key={sticker.id}
                 onClick={() => onSelect(sticker.url)}
-                className="relative overflow-hidden rounded-lg hover:bg-slate-100 dark:hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500/50 p-2 transition-all aspect-square"
+                className="relative overflow-hidden rounded-lg hover:bg-slate-100 dark:hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-brand-500/50 p-2 transition-all aspect-square"
                 aria-label={`Send ${sticker.name} sticker`}
               >
                 {imageErrors.has(sticker.id) ? (

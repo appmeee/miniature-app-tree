@@ -323,7 +323,7 @@ describe("GifPicker", () => {
       const happyButton = screen.getByRole("button", { name: "happy" });
       await user.click(happyButton);
 
-      expect(happyButton).toHaveClass("bg-teal-500");
+      expect(happyButton).toHaveClass("bg-brand-500");
       expect(happyButton).toHaveClass("text-white");
     });
 
@@ -341,7 +341,7 @@ describe("GifPicker", () => {
       const trendingButton = screen.getByRole("button", { name: "trending" });
       expect(trendingButton).toHaveClass("focus:outline-none");
       expect(trendingButton).toHaveClass("focus:ring-2");
-      expect(trendingButton).toHaveClass("focus:ring-teal-500/50");
+      expect(trendingButton).toHaveClass("focus:ring-brand-500/50");
     });
   });
 

@@ -119,6 +119,14 @@ describe("Button", () => {
       expect(button).toHaveClass("px-8");
     });
 
+    it("renders xs size with correct styles", () => {
+      render(<Button size="xs">Extra Small</Button>);
+      const button = screen.getByRole("button");
+      expect(button).toHaveClass("h-8");
+      expect(button).toHaveClass("px-2");
+      expect(button).not.toHaveClass("min-h-[44px]");
+    });
+
     it("renders icon size with correct styles", () => {
       render(<Button size="icon">Icon</Button>);
       const button = screen.getByRole("button");
@@ -305,6 +313,7 @@ describe("Button", () => {
     it("generates correct class string for all sizes", () => {
       expect(buttonVariants({ size: "default" })).toContain("h-11");
       expect(buttonVariants({ size: "sm" })).toContain("px-3");
+      expect(buttonVariants({ size: "xs" })).toContain("h-8");
       expect(buttonVariants({ size: "lg" })).toContain("h-12");
       expect(buttonVariants({ size: "icon" })).toContain("w-11");
     });

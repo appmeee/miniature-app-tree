@@ -349,7 +349,7 @@ describe("AmbientModeSwitcher", () => {
       renderAmbientModeSwitcher();
 
       const sparklesIcon = screen.getByTestId("sparkles-icon");
-      expect(sparklesIcon).toHaveClass("text-teal-500");
+      expect(sparklesIcon).toHaveClass("text-brand-500");
     });
 
     it("shows purple sparkles icon in zen mode", () => {
@@ -473,7 +473,7 @@ describe("AmbientModeSwitcher", () => {
       await waitFor(() => {
         const flowButton = screen.getByText("Flow").closest("button");
         const iconContainer = flowButton?.querySelector(".bg-gradient-to-br");
-        expect(iconContainer).toHaveClass("from-teal-500");
+        expect(iconContainer).toHaveClass("from-brand-500");
         expect(iconContainer).toHaveClass("to-cyan-500");
       });
     });

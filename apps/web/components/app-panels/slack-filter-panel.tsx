@@ -26,8 +26,8 @@ export function SlackFilterPanel({
       className={cn(
         "w-64 h-full border-r flex-shrink-0 overflow-hidden",
         isDark
-          ? "border-gray-800 bg-gray-900/50"
-          : "border-gray-200 bg-gray-50",
+          ? "border-border bg-transparent"
+          : "border-border bg-muted",
       )}
     >
       <SlackSidebarSection

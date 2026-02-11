@@ -8,6 +8,9 @@ import { useShallow } from "zustand/react/shallow";
 // - No localStorage/sessionStorage (XSS attack surface)
 // - No URL params (server log/referrer leakage)
 // - State cleared on page close (no residual data)
+//
+// Exception: sidebarCollapsed is persisted to localStorage
+// via use-sidebar-preference.ts (non-sensitive UI preference).
 // ============================================
 
 // ============================================
@@ -84,6 +87,9 @@ interface AppState {
   // View Preferences
   ambientMode: AmbientMode;
 
+  // Sidebar
+  sidebarCollapsed: boolean;
+
   // Channel Connection Status (cached)
   channelConnected: Record<string, boolean>;
   channelCounts: Record<string, number>;
@@ -125,6 +131,10 @@ interface AppActions {
   // View Preferences
   setAmbientMode: (mode: AmbientMode) => void;
 
+  // Sidebar
+  toggleSidebar: () => void;
+  setSidebarCollapsed: (collapsed: boolean) => void;
+
   // Channel Status
   setChannelConnected: (channelId: string, connected: boolean) => void;
   setChannelCount: (channelId: string, count: number) => void;
@@ -153,6 +163,7 @@ const initialState: AppState = {
   agentProcessing: false,
   pendingActions: [],
   ambientMode: "none",
+  sidebarCollapsed: false,
   channelConnected: {},
   channelCounts: {},
 };
@@ -283,6 +294,10 @@ export const useAppStore = create<AppState & AppActions>()((set) => ({
   // View Preferences
   setAmbientMode: (mode) => set({ ambientMode: mode }),
 
+  // Sidebar
+  toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
+  setSidebarCollapsed: (collapsed) => set({ sidebarCollapsed: collapsed }),
+
   // Channel Status
   setChannelConnected: (channelId, connected) =>
     set((state) => ({
@@ -316,6 +331,8 @@ export const usePriorityPanelOpen = () =>
   useAppStore((s) => s.priorityPanelOpen);
 export const useContactsPanelOpen = () =>
   useAppStore((s) => s.contactsPanelOpen);
+export const useSidebarCollapsed = () =>
+  useAppStore((s) => s.sidebarCollapsed);
 
 // Object selectors (useShallow prevents re-renders from new references)
 export const useAgentState = () =>
@@ -369,6 +386,8 @@ export const useAppActions = () =>
       openModal: s.openModal,
       closeModal: s.closeModal,
       setChannelCounts: s.setChannelCounts,
+      toggleSidebar: s.toggleSidebar,
+      setSidebarCollapsed: s.setSidebarCollapsed,
       reset: s.reset,
     })),
   );

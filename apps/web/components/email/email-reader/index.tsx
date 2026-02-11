@@ -273,12 +273,12 @@ export function EmailReaderConcept({
       className={cn(
         "relative h-full w-full overflow-hidden",
         // Theme-aware background
-        "bg-white dark:bg-[#0a0a0b]",
+        "bg-white dark:bg-background",
         className,
       )}
     >
       {/* Ambient gradient background */}
-      <div className="absolute inset-0 bg-gradient-to-br from-teal-100/30 via-transparent to-purple-100/20 dark:from-teal-950/20 dark:via-transparent dark:to-purple-950/10 pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-br from-brand-100/30 via-transparent to-purple-100/20 dark:from-brand-950/20 dark:via-transparent dark:to-purple-950/10 pointer-events-none" />
 
       {/* Main content area */}
       <div className="relative h-full flex">
@@ -506,7 +506,7 @@ export function EmailReaderConcept({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
               transition={{ duration: 0.2 }}
-              className="w-full max-w-md max-h-[70vh] bg-white dark:bg-[#1a1a1b] rounded-xl shadow-2xl overflow-hidden"
+              className="w-full max-w-md max-h-[70vh] bg-white dark:bg-card rounded-xl shadow-2xl overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
               <DraftsList

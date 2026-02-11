@@ -49,21 +49,23 @@ export function MobileNav({
       <nav
         className={cn(
           "lg:hidden fixed bottom-0 inset-x-0 z-50",
-          "bg-white/95 dark:bg-gray-950/95 backdrop-blur-xl",
-          "border-t border-slate-200 dark:border-gray-800",
+          "bg-background/95 backdrop-blur-sm",
+          "border-t border-black/5 dark:border-white/5",
           "safe-area-bottom",
           className,
         )}
       >
-        <div className="flex items-center h-16 px-2">
+        <div className="flex items-center h-14 px-2">
           {/* Back button */}
           <button
             onClick={() => setShowChannels(false)}
             className={cn(
               "flex flex-col items-center justify-center h-full px-3 gap-1",
-              "text-slate-500 dark:text-gray-400",
+              "text-muted-foreground",
               "active:scale-95 active:opacity-70",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:rounded-lg",
             )}
+            aria-label="Back to navigation"
           >
             <CuteChevronLeftIcon className="h-5 w-5" />
             <span className="text-[10px] font-medium">Back</span>
@@ -78,10 +80,12 @@ export function MobileNav({
             className={cn(
               "flex flex-col items-center justify-center flex-1 h-full gap-1",
               "transition-colors active:scale-95 active:opacity-70",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:rounded-lg",
               selectedChannel === "all"
-                ? "text-teal-500"
-                : "text-slate-500 dark:text-gray-400",
+                ? "text-brand-600 dark:text-brand-400"
+                : "text-muted-foreground",
             )}
+            aria-label="All messages"
           >
             <CuteInboxIcon className="h-5 w-5" />
             <span className="text-[10px] font-medium">All</span>
@@ -103,10 +107,12 @@ export function MobileNav({
                 className={cn(
                   "flex flex-col items-center justify-center flex-1 h-full gap-1",
                   "transition-colors active:scale-95 active:opacity-70",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:rounded-lg",
                 )}
                 style={{
                   color: isActive ? platform.color : undefined,
                 }}
+                aria-label={`${platform.label} channel`}
               >
                 <PlatformIcon className="h-5 w-5" />
                 <span className="text-[10px] font-medium">
@@ -149,14 +155,14 @@ export function MobileNav({
     <nav
       className={cn(
         "lg:hidden fixed bottom-0 inset-x-0 z-50",
-        "bg-white/80 dark:bg-gray-950/80 backdrop-blur-xl",
-        "border-t border-slate-200 dark:border-gray-800",
+        "bg-background/90 backdrop-blur-sm",
+        "border-t border-black/5 dark:border-white/5",
         "safe-area-bottom",
         className,
       )}
       aria-label={t("navigation.mobile") || "Mobile navigation"}
     >
-      <div className="flex items-center justify-around h-16 px-2">
+      <div className="flex items-center justify-around h-14 px-2">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive =
@@ -178,9 +184,10 @@ export function MobileNav({
                 "flex flex-col items-center justify-center flex-1 h-full gap-1 relative",
                 "transition-colors touch-manipulation",
                 "active:scale-95 active:opacity-70",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:rounded-lg",
                 isActive
                   ? "text-brand-600 dark:text-brand-400"
-                  : "text-slate-500 dark:text-gray-400",
+                  : "text-muted-foreground",
               )}
               style={{
                 color:

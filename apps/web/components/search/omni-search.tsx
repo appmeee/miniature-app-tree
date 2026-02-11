@@ -756,7 +756,7 @@ export function OmniSearch({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="w-[95vw] max-w-2xl p-0 overflow-hidden mx-auto"
+        className="w-[95vw] max-w-2xl p-0 overflow-hidden mx-auto bg-background/70 backdrop-blur-2xl border-white/20 dark:border-white/10 shadow-2xl shadow-black/30"
         aria-label="Search and commands"
         hideCloseButton
       >
@@ -766,7 +766,7 @@ export function OmniSearch({
         </DialogDescription>
 
         {/* Search Input */}
-        <div className="flex items-center px-4 py-3 border-b border-border/50">
+        <div className="flex items-center px-4 py-3 border-b border-white/10 dark:border-white/5">
           {mode === "ai" ? (
             <CuteBotIcon className="mr-3 h-5 w-5 text-primary flex-shrink-0" />
           ) : mode === "commands" ? (
@@ -793,7 +793,7 @@ export function OmniSearch({
             <CuteLoaderIcon className="h-4 w-4 animate-spin text-primary ml-2" />
           )}
           <div className="hidden md:flex items-center gap-2 text-xs text-muted-foreground ml-4">
-            <kbd className="px-1.5 py-0.5 bg-muted/80 rounded text-[10px] font-mono">
+            <kbd className="px-1.5 py-0.5 bg-white/10 dark:bg-white/5 rounded text-[10px] font-mono border border-white/10">
               {cmd}K
             </kbd>
           </div>
@@ -801,7 +801,7 @@ export function OmniSearch({
 
         {/* Mode Indicator */}
         {mode !== "search" && (
-          <div className="px-4 py-2 bg-muted/30 border-b border-border/50 text-xs text-muted-foreground">
+          <div className="px-4 py-2 bg-white/5 dark:bg-white/5 border-b border-white/10 dark:border-white/5 text-xs text-muted-foreground">
             {mode === "ai" ? (
               <span className="flex items-center gap-2">
                 <CuteBotIcon className="h-3.5 w-3.5 text-primary" />
@@ -863,7 +863,7 @@ export function OmniSearch({
                             key={action.command}
                             type="button"
                             onClick={() => executeEmailAction(action.command)}
-                            className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium bg-background border border-border/60 rounded-lg hover:border-red-500/60 hover:text-red-500 transition-all focus:outline-none focus:border-red-500/60 focus:text-red-500"
+                            className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium bg-white/10 dark:bg-white/5 border border-white/15 dark:border-white/10 rounded-lg hover:border-red-500/60 hover:text-red-500 transition-all focus:outline-none focus:border-red-500/60 focus:text-red-500"
                           >
                             <ActionIcon className="h-3.5 w-3.5" />
                             {action.label}
@@ -911,7 +911,7 @@ export function OmniSearch({
                         key={cmd.command}
                         type="button"
                         onClick={() => setSearch(`/${cmd.command}`)}
-                        className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium bg-background border border-border/60 rounded-lg hover:border-primary/60 hover:text-primary transition-all focus:outline-none focus:border-primary/60 focus:text-primary"
+                        className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium bg-white/10 dark:bg-white/5 border border-white/15 dark:border-white/10 rounded-lg hover:border-brand-400/60 hover:text-brand-400 transition-all focus:outline-none focus:border-brand-400/60 focus:text-brand-400"
                       >
                         <CuteBotIcon className="h-3.5 w-3.5" />/{cmd.command}
                       </button>
@@ -1008,23 +1008,23 @@ export function OmniSearch({
         </ScrollArea>
 
         {/* Footer */}
-        <div className="px-4 py-2 border-t border-border/50 bg-muted/20">
+        <div className="px-4 py-2 border-t border-white/10 dark:border-white/5 bg-white/5 dark:bg-white/3">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <div className="flex items-center gap-4">
               <span className="flex items-center gap-1">
-                <kbd className="px-1.5 py-0.5 bg-background border rounded text-[10px]">
+                <kbd className="px-1.5 py-0.5 bg-white/10 dark:bg-white/5 border border-white/10 rounded text-[10px]">
                   ↑↓
                 </kbd>
                 {t("search.keyboard.navigate")}
               </span>
               <span className="flex items-center gap-1">
-                <kbd className="px-1.5 py-0.5 bg-background border rounded text-[10px]">
+                <kbd className="px-1.5 py-0.5 bg-white/10 dark:bg-white/5 border border-white/10 rounded text-[10px]">
                   ↵
                 </kbd>
                 {t("search.keyboard.select")}
               </span>
               <span className="flex items-center gap-1">
-                <kbd className="px-1.5 py-0.5 bg-background border rounded text-[10px]">
+                <kbd className="px-1.5 py-0.5 bg-white/10 dark:bg-white/5 border border-white/10 rounded text-[10px]">
                   Esc
                 </kbd>
                 {t("search.keyboard.close")}
@@ -1112,9 +1112,9 @@ function SearchResultItem({
       )}
     >
       {result.avatar ? (
-        <Avatar className="h-8 w-8">
+        <Avatar size="sm">
           <AvatarImage src={result.avatar} alt={result.title || ""} />
-          <AvatarFallback>
+          <AvatarFallback size="sm">
             <Icon className="h-4 w-4" />
           </AvatarFallback>
         </Avatar>

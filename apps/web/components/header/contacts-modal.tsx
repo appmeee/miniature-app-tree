@@ -166,7 +166,7 @@ function ContactItem({
       <div className="relative flex-shrink-0">
         <Avatar className="h-12 w-12 ring-2 ring-background">
           {contact.avatarUrl && <AvatarImage src={contact.avatarUrl} alt="" />}
-          <AvatarFallback className="bg-muted text-muted-foreground text-sm font-medium">
+          <AvatarFallback size="lg">
             {getInitials(contact.name, contact.email)}
           </AvatarFallback>
         </Avatar>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { Inter_Tight } from "next/font/google";
 import "./globals.css";
 import { BaseProviders } from "@/components/providers/base-providers";
 import { Analytics } from "@vercel/analytics/react";
@@ -12,10 +13,10 @@ const baseUrl = process.env.NEXTAUTH_URL || "https://local.appmeee.com:3000";
 // Only load Vercel Analytics in production on Vercel
 const isVercel = process.env.VERCEL === "1";
 
-const geistSans = localFont({
-  src: "./fonts/GeistVF.woff",
-  variable: "--font-geist-sans",
-  weight: "100 900",
+const interTight = Inter_Tight({
+  subsets: ["latin"],
+  variable: "--font-inter-tight",
+  weight: ["100", "200", "300", "400", "500", "600", "700", "800", "900"],
 });
 const geistMono = localFont({
   src: "./fonts/GeistMonoVF.woff",
@@ -139,7 +140,7 @@ export default async function RootLayout({
         <HomeStructuredData />
       </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}
+        className={`${interTight.variable} ${geistMono.variable} font-sans antialiased`}
       >
         {/* Skip link for keyboard accessibility - Section 508 compliance */}
         <a

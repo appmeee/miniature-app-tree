@@ -166,9 +166,9 @@ export function GifPicker({
             key={category}
             onClick={() => handleCategoryClick(category)}
             className={cn(
-              "px-2 py-1 text-xs rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-teal-500/50",
+              "px-2 py-1 text-xs rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500/50",
               search === category
-                ? "bg-teal-500 text-white"
+                ? "bg-brand-500 text-white"
                 : "bg-slate-100 dark:bg-gray-800 hover:bg-slate-200 dark:hover:bg-gray-700",
             )}
           >

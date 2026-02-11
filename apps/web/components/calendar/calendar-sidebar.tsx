@@ -98,11 +98,11 @@ function EventCard({
       onClick={onClick}
       className={cn(
         "absolute left-1 right-1 rounded-lg cursor-pointer overflow-hidden",
-        "bg-gradient-to-br from-teal-500/90 to-cyan-600/90",
-        "border border-teal-400/30",
-        "shadow-lg shadow-teal-500/20",
+        "bg-gradient-to-br from-brand-500/90 to-cyan-600/90",
+        "border border-brand-400/30",
+        "shadow-lg shadow-brand-500/20",
         "backdrop-blur-sm",
-        "transition-shadow hover:shadow-xl hover:shadow-teal-500/30",
+        "transition-shadow hover:shadow-xl hover:shadow-brand-500/30",
         compact ? "px-2 py-1" : "px-3 py-2",
       )}
     >
@@ -216,8 +216,8 @@ function DayView({
                 onClick={() => onEventClick?.(event)}
                 className={cn(
                   "px-2 py-1.5 rounded-md cursor-pointer text-xs font-medium",
-                  "bg-teal-500/20 text-teal-300 border border-teal-500/30",
-                  "hover:bg-teal-500/30 transition-colors",
+                  "bg-brand-500/20 text-brand-300 border border-brand-500/30",
+                  "hover:bg-brand-500/30 transition-colors",
                 )}
               >
                 {event.title}
@@ -329,13 +329,13 @@ function WeekView({
               className={cn(
                 "p-2 text-center cursor-pointer transition-colors",
                 "hover:bg-muted/30",
-                today && "bg-teal-500/10",
+                today && "bg-brand-500/10",
               )}
             >
               <div
                 className={cn(
                   "text-[10px] uppercase tracking-wider",
-                  today ? "text-teal-400" : "text-muted-foreground",
+                  today ? "text-brand-400" : "text-muted-foreground",
                 )}
               >
                 {format(day, "EEE")}
@@ -343,7 +343,7 @@ function WeekView({
               <div
                 className={cn(
                   "text-lg font-semibold mt-0.5",
-                  today ? "text-teal-400" : "text-foreground",
+                  today ? "text-brand-400" : "text-foreground",
                 )}
               >
                 {format(day, "d")}
@@ -351,7 +351,7 @@ function WeekView({
               {dayEvents.length > 0 && (
                 <div className="flex justify-center gap-0.5 mt-1">
                   {dayEvents.slice(0, 3).map((_, i) => (
-                    <div key={i} className="w-1 h-1 rounded-full bg-teal-500" />
+                    <div key={i} className="w-1 h-1 rounded-full bg-brand-500" />
                   ))}
                 </div>
               )}
@@ -373,7 +373,7 @@ function WeekView({
                 key={day.toISOString()}
                 className={cn(
                   "p-1 min-h-[100px]",
-                  isToday(day) && "bg-teal-500/5",
+                  isToday(day) && "bg-brand-500/5",
                 )}
               >
                 <AnimatePresence mode="popLayout">
@@ -387,8 +387,8 @@ function WeekView({
                       onClick={() => onEventClick?.(event)}
                       className={cn(
                         "mb-1 px-1.5 py-1 rounded text-[10px] cursor-pointer",
-                        "bg-teal-500/20 text-teal-300 border border-teal-500/20",
-                        "hover:bg-teal-500/30 transition-colors",
+                        "bg-brand-500/20 text-brand-300 border border-brand-500/20",
+                        "hover:bg-brand-500/30 transition-colors",
                         "truncate",
                       )}
                     >
@@ -521,7 +521,7 @@ export function CalendarSidebar({
           {/* Header */}
           <div className="flex items-center justify-between px-4 h-14 border-b border-border/30">
             <div className="flex items-center gap-2">
-              <CuteCalendarIcon className="h-5 w-5 text-teal-500" />
+              <CuteCalendarIcon className="h-5 w-5 text-brand-500" />
               <h2 className="font-semibold text-sm">Calendar</h2>
             </div>
 
@@ -612,7 +612,7 @@ export function CalendarSidebar({
           <div className="flex-1 overflow-hidden">
             {isLoading ? (
               <div className="flex items-center justify-center h-full">
-                <CuteLoaderIcon className="h-6 w-6 animate-spin text-teal-500" />
+                <CuteLoaderIcon className="h-6 w-6 animate-spin text-brand-500" />
               </div>
             ) : error ? (
               <div className="flex flex-col items-center justify-center h-full text-center px-4">

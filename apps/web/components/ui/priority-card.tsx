@@ -25,8 +25,8 @@ interface PriorityCardProps {
 const priorityConfig = {
   urgent: {
     icon: CuteAlertIcon,
-    color: "bg-teal-500/10 border-teal-500/20 hover:border-teal-500/40",
-    iconColor: "text-teal-500",
+    color: "bg-brand-500/10 border-brand-500/20 hover:border-brand-500/40",
+    iconColor: "text-brand-500",
     label: "Urgent",
   },
   high: {
@@ -44,8 +44,8 @@ const priorityConfig = {
   },
   starred: {
     icon: CuteStarIcon,
-    color: "bg-teal-400/10 border-teal-400/20 hover:border-teal-400/40",
-    iconColor: "text-teal-400",
+    color: "bg-brand-400/10 border-brand-400/20 hover:border-brand-400/40",
+    iconColor: "text-brand-400",
     label: "Starred",
   },
 };

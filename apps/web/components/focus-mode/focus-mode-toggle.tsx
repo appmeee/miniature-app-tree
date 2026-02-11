@@ -63,7 +63,7 @@ export function FocusModeToggle({
               "relative transition-all duration-200",
               isFocusMode &&
                 isAvailable &&
-                "bg-teal-500/20 text-teal-500 hover:bg-teal-500/30",
+                "bg-brand-500/20 text-brand-500 hover:bg-brand-500/30",
               !isAvailable && "opacity-50 cursor-not-allowed",
               className,
             )}
@@ -79,7 +79,7 @@ export function FocusModeToggle({
                 size={iconSize}
                 className={cn(
                   "transition-colors",
-                  isFocusMode ? "text-teal-500" : "text-muted-foreground",
+                  isFocusMode ? "text-brand-500" : "text-muted-foreground",
                 )}
               />
             )}
@@ -89,7 +89,7 @@ export function FocusModeToggle({
               </span>
             )}
             {isFocusMode && isAvailable && (
-              <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-teal-500 animate-pulse" />
+              <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-brand-500 animate-pulse" />
             )}
           </Button>
         </TooltipTrigger>

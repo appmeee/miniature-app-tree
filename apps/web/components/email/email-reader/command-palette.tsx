@@ -242,7 +242,7 @@ export function CommandPalette({
         transition={{ duration: 0.15 }}
         className="absolute top-1/4 left-1/2 -translate-x-1/2 w-full max-w-md z-50"
       >
-        <div className="bg-[#1a1a1c] border border-white/10 rounded-xl shadow-2xl overflow-hidden">
+        <div className="bg-card border border-white/10 rounded-xl shadow-2xl overflow-hidden">
           {/* Search input */}
           <div className="px-4 py-3 border-b border-white/5">
             <input

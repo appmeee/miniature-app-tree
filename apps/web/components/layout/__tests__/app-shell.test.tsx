@@ -451,8 +451,7 @@ describe("AppShell", () => {
     it("applies background styling classes", () => {
       const { container } = render(<AppShell>Content</AppShell>);
       const shellContainer = container.firstChild as HTMLElement;
-      expect(shellContainer).toHaveClass("bg-slate-50");
-      expect(shellContainer).toHaveClass("dark:bg-gray-950");
+      expect(shellContainer).toHaveClass("bg-background");
     });
   });
 
@@ -1365,13 +1364,13 @@ describe("AppShell", () => {
     it("has light mode background classes", () => {
       const { container } = render(<AppShell>Content</AppShell>);
       const shellContainer = container.firstChild as HTMLElement;
-      expect(shellContainer).toHaveClass("bg-slate-50");
+      expect(shellContainer).toHaveClass("bg-white");
     });
 
     it("has dark mode background classes", () => {
       const { container } = render(<AppShell>Content</AppShell>);
       const shellContainer = container.firstChild as HTMLElement;
-      expect(shellContainer).toHaveClass("dark:bg-gray-950");
+      expect(shellContainer).toHaveClass("bg-background");
     });
 
     it("merges custom className with base classes", () => {

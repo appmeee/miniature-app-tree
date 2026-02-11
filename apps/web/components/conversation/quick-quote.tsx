@@ -262,7 +262,7 @@ export function QuickQuote({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-8 px-3 gap-1.5 text-sm font-medium hover:bg-teal-500/10 hover:text-teal-600"
+                  className="h-8 px-3 gap-1.5 text-sm font-medium hover:bg-brand-500/10 hover:text-brand-600"
                   onClick={handleQuote}
                 >
                   <CuteReplyIcon className="h-4 w-4" />

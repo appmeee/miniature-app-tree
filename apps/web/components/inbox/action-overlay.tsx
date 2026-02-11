@@ -48,7 +48,7 @@ export function ActionOverlay() {
           <div className="flex items-center justify-between mb-8">
             <div>
               <h2 className="text-3xl font-bold text-white mb-2 flex items-center gap-3">
-                <span className="bg-teal-500/20 text-teal-400 p-2 rounded-lg">
+                <span className="bg-brand-500/20 text-brand-400 p-2 rounded-lg">
                   <CuteCheckIcon className="h-6 w-6" />
                 </span>
                 {t("inbox.actionOverlay.title")}
@@ -108,7 +108,7 @@ export function ActionOverlay() {
 
                   {item.assignee && (
                     <div className="flex items-center gap-2 text-sm text-gray-400 mb-6 bg-gray-800/50 p-2 rounded-lg">
-                      <CuteUserIcon className="h-4 w-4 text-teal-500" />
+                      <CuteUserIcon className="h-4 w-4 text-brand-500" />
                       <span>
                         {t("inbox.actionOverlay.assignee", {
                           name: item.assignee,
@@ -118,7 +118,7 @@ export function ActionOverlay() {
                   )}
 
                   <div className="flex items-center gap-3 pt-4 border-t border-gray-800/50 mt-auto">
-                    <Button className="flex-1 bg-teal-600 hover:bg-teal-500 text-white font-medium">
+                    <Button className="flex-1 bg-brand-600 hover:bg-brand-500 text-white font-medium">
                       {t("inbox.actionOverlay.accept")}
                     </Button>
                     <Button

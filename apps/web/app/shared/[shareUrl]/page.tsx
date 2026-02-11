@@ -136,7 +136,7 @@ function getPlatformColor(platform: string) {
     case "imessage":
       return "bg-green-500/10 text-green-600 dark:text-green-400";
     default:
-      return "bg-teal-500/10 text-teal-600 dark:text-teal-400";
+      return "bg-brand-500/10 text-brand-600 dark:text-brand-400";
   }
 }
 
@@ -221,8 +221,8 @@ export default function SharedConversationPage() {
           animate={{ opacity: 1, scale: 1 }}
           className="flex flex-col items-center gap-4"
         >
-          <div className="w-16 h-16 rounded-full bg-teal-500/10 flex items-center justify-center">
-            <Loader2 className="w-8 h-8 text-teal-500 animate-spin" />
+          <div className="w-16 h-16 rounded-full bg-brand-500/10 flex items-center justify-center">
+            <Loader2 className="w-8 h-8 text-brand-500 animate-spin" />
           </div>
           <p className="text-gray-600 dark:text-zinc-400">
             Loading shared conversation...
@@ -479,7 +479,7 @@ export default function SharedConversationPage() {
                           className={cn(
                             "px-4 py-2.5 rounded-2xl text-sm",
                             message.direction === "OUTBOUND"
-                              ? "bg-teal-500 text-white rounded-br-md"
+                              ? "bg-brand-500 text-white rounded-br-md"
                               : "bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100 rounded-bl-md border border-gray-200 dark:border-zinc-700",
                           )}
                         >

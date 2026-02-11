@@ -184,7 +184,7 @@ describe("TrackingIndicator", () => {
       render(<TrackingIndicator messageId="msg-1" initialStats={stats} />);
 
       const indicator = screen.getByRole("status");
-      expect(indicator).toHaveClass("text-teal-600");
+      expect(indicator).toHaveClass("text-brand-600");
     });
   });
 
@@ -422,7 +422,7 @@ describe("TrackingIndicator", () => {
       render(<TrackingIndicator messageId="msg-1" initialStats={stats} />);
 
       const indicator = screen.getByRole("status");
-      expect(indicator.className).toMatch(/text-teal-600/);
+      expect(indicator.className).toMatch(/text-brand-600/);
     });
 
     it("uses slate colors for unopened messages", () => {
@@ -438,7 +438,7 @@ describe("TrackingIndicator", () => {
       render(<TrackingIndicator messageId="msg-1" initialStats={stats} />);
 
       const indicator = screen.getByRole("status");
-      expect(indicator.className).toMatch(/dark:text-teal-400/);
+      expect(indicator.className).toMatch(/dark:text-brand-400/);
     });
   });
 
@@ -659,14 +659,14 @@ describe("TrackingBadge", () => {
       render(<TrackingBadge openCount={1} />);
 
       const badge = screen.getByText("1").closest("span");
-      expect(badge).toHaveClass("bg-teal-100");
+      expect(badge).toHaveClass("bg-brand-100");
     });
 
     it("has correct text colors", () => {
       render(<TrackingBadge openCount={1} />);
 
       const badge = screen.getByText("1").closest("span");
-      expect(badge).toHaveClass("text-teal-700");
+      expect(badge).toHaveClass("text-brand-700");
     });
 
     it("has rounded corners", () => {

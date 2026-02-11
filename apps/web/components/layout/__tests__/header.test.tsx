@@ -772,7 +772,7 @@ describe("Header", () => {
     it("has backdrop blur effect", () => {
       render(<Header />);
       const header = screen.getByRole("banner");
-      expect(header).toHaveClass("backdrop-blur-xl");
+      expect(header).toHaveClass("backdrop-blur-sm");
     });
 
     it("has correct flex layout", () => {

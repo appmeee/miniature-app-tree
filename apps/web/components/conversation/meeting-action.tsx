@@ -222,16 +222,16 @@ export function MeetingAction({
       <div
         className={cn(
           "flex flex-col gap-2 px-4 py-3 rounded-xl",
-          "bg-gradient-to-r from-teal-50 to-cyan-50 dark:from-teal-950/40 dark:to-cyan-950/40",
-          "border border-teal-200 dark:border-teal-800",
+          "bg-gradient-to-r from-brand-50 to-cyan-50 dark:from-brand-950/40 dark:to-cyan-950/40",
+          "border border-brand-200 dark:border-brand-800",
           className,
         )}
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-teal-100 dark:bg-teal-900/50">
-              <CuteCalendarIcon className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+            <div className="p-1.5 rounded-lg bg-brand-100 dark:bg-brand-950/50">
+              <CuteCalendarIcon className="h-4 w-4 text-brand-600 dark:text-brand-400" />
             </div>
             <div>
               <p className="text-sm font-medium text-gray-900 dark:text-white">
@@ -323,7 +323,7 @@ export function MeetingAction({
           </Button>
           <Button
             size="sm"
-            className="bg-teal-600 hover:bg-teal-700 text-white"
+            className="bg-brand-600 hover:bg-brand-700 text-white"
             onClick={() => createCalendarEvent(false)}
             disabled={isCreating}
           >
@@ -495,10 +495,10 @@ export function MeetingIndicator({
       onClick={onClick}
       className={cn(
         "inline-flex items-center gap-1.5 px-2 py-1 rounded-full",
-        "bg-teal-100 dark:bg-teal-900/50",
-        "text-teal-700 dark:text-teal-300",
+        "bg-brand-100 dark:bg-brand-950/50",
+        "text-brand-700 dark:text-brand-300",
         "text-xs font-medium",
-        "hover:bg-teal-200 dark:hover:bg-teal-900/70",
+        "hover:bg-brand-200 dark:hover:bg-brand-950/70",
         "transition-colors",
         className,
       )}

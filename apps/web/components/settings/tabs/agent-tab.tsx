@@ -240,7 +240,7 @@ export function AgentTab() {
     return (
       <TabsContent value="agent" className="space-y-6">
         <div className="flex flex-col items-center justify-center py-12 text-center">
-          <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-teal-500 to-cyan-500 flex items-center justify-center mb-4">
+          <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-brand-500 to-cyan-500 flex items-center justify-center mb-4">
             <CuteBotIcon className="h-8 w-8 text-white" />
           </div>
           <h3 className="text-xl font-semibold mb-2">Set Up Your AI Agent</h3>
@@ -251,7 +251,7 @@ export function AgentTab() {
           <Button
             onClick={handleInitialize}
             disabled={isInitializing}
-            className="bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600"
+            className="bg-gradient-to-r from-brand-500 to-cyan-500 hover:from-brand-600 hover:to-cyan-600"
           >
             {isInitializing ? (
               <>
@@ -342,7 +342,7 @@ export function AgentTab() {
       {/* Control Mode Selection */}
       <div>
         <div className="flex items-center gap-2 mb-4">
-          <CuteBotIcon className="h-5 w-5 text-teal-500" />
+          <CuteBotIcon className="h-5 w-5 text-brand-500" />
           <h3 className="text-lg font-medium">Control Mode</h3>
         </div>
         <div className="grid grid-cols-3 gap-3">

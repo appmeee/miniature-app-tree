@@ -102,7 +102,7 @@ export function DraftsList({ onEditDraft, className }: DraftsListProps) {
   if (isLoading) {
     return (
       <div className={cn("flex items-center justify-center py-12", className)}>
-        <div className="w-5 h-5 border-2 border-teal-500 border-t-transparent rounded-full animate-spin" />
+        <div className="w-5 h-5 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }

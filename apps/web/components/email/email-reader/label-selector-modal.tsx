@@ -169,10 +169,10 @@ export function LabelSelectorModal({
         transition={{ duration: 0.15 }}
         className="absolute top-1/4 left-1/2 -translate-x-1/2 w-full max-w-sm z-50"
       >
-        <div className="bg-[#1a1a1c] border border-white/10 rounded-xl shadow-2xl overflow-hidden">
+        <div className="bg-card border border-white/10 rounded-xl shadow-2xl overflow-hidden">
           {/* Header */}
           <div className="px-4 py-3 border-b border-white/5 flex items-center gap-2">
-            <CuteTagIcon className="w-4 h-4 text-teal-400" />
+            <CuteTagIcon className="w-4 h-4 text-brand-400" />
             <h3 className="text-sm font-medium text-white">Add Labels</h3>
           </div>
 
@@ -209,7 +209,7 @@ export function LabelSelectorModal({
                       onClick={() => toggleLabel(label.id)}
                       className={`w-full px-3 py-2 rounded-lg flex items-center gap-3 transition-colors ${
                         isSelected
-                          ? "bg-teal-500/20 text-white"
+                          ? "bg-brand-500/20 text-white"
                           : "text-white/60 hover:bg-white/5 hover:text-white/80"
                       }`}
                     >
@@ -217,7 +217,7 @@ export function LabelSelectorModal({
                       <div
                         className={`w-4 h-4 rounded border flex items-center justify-center transition-colors ${
                           isSelected
-                            ? "bg-teal-500 border-teal-500"
+                            ? "bg-brand-500 border-brand-500"
                             : "border-white/20"
                         }`}
                       >
@@ -271,7 +271,7 @@ export function LabelSelectorModal({
               <button
                 onClick={handleSave}
                 disabled={isSaving || isLoading}
-                className="px-3 py-1.5 text-xs bg-teal-500 hover:bg-teal-600 text-white rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
+                className="px-3 py-1.5 text-xs bg-brand-500 hover:bg-brand-600 text-white rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
               >
                 {isSaving && (
                   <CuteRefreshIcon className="w-3 h-3 animate-spin" />

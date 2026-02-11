@@ -131,8 +131,8 @@ export function SmartSendSuggestion({
       )}
     >
       {/* Header */}
-      <div className="flex items-center gap-2 px-3 py-2 bg-gradient-to-r from-teal-50 to-cyan-50 dark:from-teal-500/10 dark:to-cyan-500/10 border-b border-gray-200 dark:border-zinc-700">
-        <Sparkles className="w-4 h-4 text-teal-500" />
+      <div className="flex items-center gap-2 px-3 py-2 bg-gradient-to-r from-brand-50 to-cyan-50 dark:from-brand-500/10 dark:to-cyan-500/10 border-b border-gray-200 dark:border-zinc-700">
+        <Sparkles className="w-4 h-4 text-brand-500" />
         <span className="text-sm font-medium text-gray-700 dark:text-zinc-300">
           Smart Send
         </span>
@@ -145,7 +145,7 @@ export function SmartSendSuggestion({
       <div className="p-3 bg-white dark:bg-zinc-800/50">
         {isLoading ? (
           <div className="flex items-center gap-2 py-2">
-            <Loader2 className="w-4 h-4 text-teal-500 animate-spin" />
+            <Loader2 className="w-4 h-4 text-brand-500 animate-spin" />
             <span className="text-sm text-gray-500 dark:text-zinc-500">
               Analyzing recipient engagement...
             </span>
@@ -161,16 +161,16 @@ export function SmartSendSuggestion({
                 "w-full flex items-center gap-3 p-3 rounded-lg transition-all",
                 "border-2",
                 isSelected(suggestion.suggestedTime)
-                  ? "border-teal-500 bg-teal-50 dark:bg-teal-500/10"
-                  : "border-gray-200 dark:border-zinc-700 hover:border-teal-300 dark:hover:border-teal-500/50 hover:bg-gray-50 dark:hover:bg-zinc-800",
+                  ? "border-brand-500 bg-brand-50 dark:bg-brand-500/10"
+                  : "border-gray-200 dark:border-zinc-700 hover:border-brand-300 dark:hover:border-brand-500/50 hover:bg-gray-50 dark:hover:bg-zinc-800",
               )}
             >
               <div
                 className={cn(
                   "w-10 h-10 rounded-lg flex items-center justify-center",
                   isSelected(suggestion.suggestedTime)
-                    ? "bg-teal-500 text-white"
-                    : "bg-teal-100 dark:bg-teal-500/20 text-teal-600 dark:text-teal-400",
+                    ? "bg-brand-500 text-white"
+                    : "bg-brand-100 dark:bg-brand-500/20 text-brand-600 dark:text-brand-400",
                 )}
               >
                 <Zap className="w-5 h-5" />
@@ -182,7 +182,7 @@ export function SmartSendSuggestion({
                     {formatSuggestedTime(suggestion.suggestedTime)}
                   </span>
                   {isSelected(suggestion.suggestedTime) && (
-                    <Check className="w-4 h-4 text-teal-500" />
+                    <Check className="w-4 h-4 text-brand-500" />
                   )}
                 </div>
                 <p className="text-xs text-gray-500 dark:text-zinc-500 mt-0.5">
@@ -190,7 +190,7 @@ export function SmartSendSuggestion({
                 </p>
               </div>
 
-              <div className="flex items-center gap-1 text-xs text-teal-600 dark:text-teal-400">
+              <div className="flex items-center gap-1 text-xs text-brand-600 dark:text-brand-400">
                 <TrendingUp className="w-3.5 h-3.5" />
                 <span>{suggestion.engagementScore}%</span>
               </div>
@@ -233,8 +233,8 @@ export function SmartSendSuggestion({
                               "w-full flex items-center gap-2 p-2 rounded-lg text-left",
                               "border transition-colors",
                               isSelected(time)
-                                ? "border-teal-500 bg-teal-50 dark:bg-teal-500/10"
-                                : "border-gray-200 dark:border-zinc-700 hover:border-teal-300 dark:hover:border-teal-500/50",
+                                ? "border-brand-500 bg-brand-50 dark:bg-brand-500/10"
+                                : "border-gray-200 dark:border-zinc-700 hover:border-brand-300 dark:hover:border-brand-500/50",
                             )}
                           >
                             <Calendar className="w-4 h-4 text-gray-400 dark:text-zinc-500" />
@@ -242,7 +242,7 @@ export function SmartSendSuggestion({
                               {formatSuggestedTime(time)}
                             </span>
                             {isSelected(time) && (
-                              <Check className="w-4 h-4 text-teal-500 ml-auto" />
+                              <Check className="w-4 h-4 text-brand-500 ml-auto" />
                             )}
                           </button>
                         ))}
@@ -271,7 +271,7 @@ function ConfidenceBadge({
     high: {
       label: "High confidence",
       className:
-        "bg-teal-100 dark:bg-teal-500/20 text-teal-700 dark:text-teal-400",
+        "bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-400",
     },
     medium: {
       label: "Medium",

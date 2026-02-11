@@ -40,8 +40,10 @@ import {
   useNavigationState,
   useUIState,
   useAppActions,
+  useSidebarCollapsed,
 } from "@/stores/app-store";
 import { FaceTimeProvider } from "@/components/facetime";
+import { useSidebarPreference } from "@/hooks/use-sidebar-preference";
 import { useBackgroundSync } from "@/hooks/use-background-sync";
 import { PersistentVoiceIndicator } from "@/components/discord";
 import { useOAuthSync } from "@/hooks/use-oauth-sync";
@@ -114,6 +116,7 @@ export default function Home() {
     openModal,
     closeModal,
     setChannelCounts,
+    toggleSidebar,
   } = useAppActions();
 
   // Convert store null values to undefined for component compatibility
@@ -176,7 +179,8 @@ export default function Home() {
     | "automation"
     | "agent"
   >("profile");
-  const [sidebarCollapsed] = React.useState(false);
+  const sidebarCollapsed = useSidebarCollapsed();
+  useSidebarPreference();
   const [inboxCollapsed, setInboxCollapsed] = React.useState(false);
   const [conversationMaximized, setConversationMaximized] =
     React.useState(false);
@@ -441,6 +445,8 @@ export default function Home() {
           )}
           selectedChannel={selectedChannel}
           channelCounts={channelCounts}
+          sidebarCollapsed={sidebarCollapsed}
+          onToggleSidebar={toggleSidebar}
           agentActive={pendingActions.length > 0}
           agentProcessing={false}
           pendingActions={pendingActions.map((a) => ({

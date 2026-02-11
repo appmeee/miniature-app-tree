@@ -11,7 +11,6 @@ const brandColors = {
   600: "#0d9488",
   700: "#0f766e",
   800: "#115e59",
-  900: "#134e4a",
   950: "#042f2e",
 };
 
@@ -52,7 +51,7 @@ const semanticColors = {
 
 const fontFamily = {
   sans: [
-    "var(--font-geist-sans)",
+    "var(--font-inter-tight)",
     "-apple-system",
     "BlinkMacSystemFont",
     "Segoe UI",
@@ -76,7 +75,6 @@ const fontFamily = {
     "Courier New",
     "monospace",
   ],
-  display: ["'Clash Display'", "'Bebas Neue'", "'Oswald'", "sans-serif"],
 };
 
 const transitionTimingFunction = {
@@ -88,17 +86,9 @@ const transitionTimingFunction = {
 };
 
 const glowShadows = {
-  sm: "0 0 10px rgba(20, 184, 166, 0.3)",
-  DEFAULT: "0 0 20px rgba(20, 184, 166, 0.4)",
-  lg: "0 0 40px rgba(20, 184, 166, 0.5)",
-};
-
-const brutalShadows = {
-  sm: "2px 2px 0 #000",
-  DEFAULT: "4px 4px 0 #000",
-  md: "6px 6px 0 #000",
-  lg: "8px 8px 0 #000",
-  xl: "12px 12px 0 #000",
+  sm: "0 0 10px rgba(20, 184, 166, 0.2)",
+  DEFAULT: "0 0 20px rgba(20, 184, 166, 0.3)",
+  lg: "0 0 40px rgba(20, 184, 166, 0.4)",
 };
 
 const config: Config = {
@@ -177,6 +167,8 @@ const config: Config = {
 
         // Design system colors (from design-tokens.ts)
         brand: brandColors,
+        mint: "#7dd3c0",
+        cream: "#fef9f4",
         platform: platformColors,
         "platform-bg": platformBgColors,
         semantic: semanticColors,
@@ -187,11 +179,6 @@ const config: Config = {
         glow: glowShadows.DEFAULT,
         "glow-sm": glowShadows.sm,
         "glow-lg": glowShadows.lg,
-        brutal: brutalShadows.DEFAULT,
-        "brutal-sm": brutalShadows.sm,
-        "brutal-md": brutalShadows.md,
-        "brutal-lg": brutalShadows.lg,
-        "brutal-xl": brutalShadows.xl,
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -207,54 +194,42 @@ const config: Config = {
           from: { height: "var(--radix-accordion-content-height)" },
           to: { height: "0" },
         },
-        "spin-slow": {
-          from: { transform: "rotate(0deg)" },
-          to: { transform: "rotate(360deg)" },
-        },
-        // New animations for Landing Page
         float: {
           "0%, 100%": { transform: "translateY(0)" },
-          "50%": { transform: "translateY(-10px)" },
+          "50%": { transform: "translateY(-6px)" },
         },
         "float-slow": {
           "0%, 100%": { transform: "translateY(0)" },
-          "50%": { transform: "translateY(-20px)" },
+          "50%": { transform: "translateY(-12px)" },
         },
         "pulse-glow": {
-          "0%, 100%": { opacity: "0.6", transform: "scale(1)" },
-          "50%": { opacity: "1", transform: "scale(1.05)" },
+          "0%, 100%": { opacity: "0.4", transform: "scale(1)" },
+          "50%": { opacity: "0.8", transform: "scale(1.05)" },
         },
         shimmer: {
-          from: { backgroundPosition: "0 0" },
-          to: { backgroundPosition: "-200% 0" },
+          "0%": { backgroundPosition: "-200% center" },
+          "100%": { backgroundPosition: "200% center" },
         },
-        "aurora-1": {
-          "0%, 100%": { transform: "translate(0, 0) rotate(0deg)" },
-          "50%": { transform: "translate(20px, -20px) rotate(5deg)" },
-        },
-        "aurora-2": {
-          "0%, 100%": { transform: "translate(0, 0) rotate(0deg)" },
-          "50%": { transform: "translate(-20px, 10px) rotate(-5deg)" },
+        "orb-float": {
+          "0%": { transform: "translate(0, 0) scale(1)" },
+          "33%": { transform: "translate(30px, -30px) scale(1.1)" },
+          "66%": { transform: "translate(-20px, 20px) scale(0.9)" },
+          "100%": { transform: "translate(0, 0) scale(1)" },
         },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
-        "spin-slow": "spin-slow 8s linear infinite",
         float: "float 6s ease-in-out infinite",
         "float-slow": "float-slow 8s ease-in-out infinite",
-        "pulse-glow": "pulse-glow 4s cubic-bezier(0.4, 0, 0.6, 1) infinite",
-        shimmer: "shimmer 2s linear infinite",
-        "aurora-1": "aurora-1 20s ease-in-out infinite alternate",
-        "aurora-2": "aurora-2 25s ease-in-out infinite alternate",
+        "pulse-glow": "pulse-glow 4s ease-in-out infinite",
+        shimmer: "shimmer 3s linear infinite",
+        "orb-float": "orb-float 8s ease-in-out infinite",
       },
       backgroundImage: {
         "gradient-radial": "radial-gradient(var(--tw-gradient-stops))",
         conic:
           "conic-gradient(from 180deg at 50% 50%, var(--tw-gradient-stops))",
-        glass:
-          "linear-gradient(rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02))",
-        "glass-dark": "linear-gradient(rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.1))",
       },
     },
   },

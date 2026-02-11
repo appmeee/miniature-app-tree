@@ -2,7 +2,7 @@
 
 import React from "react";
 import { cn } from "@/lib/utils";
-import { NavRail } from "./nav-rail";
+import { Sidebar } from "./sidebar";
 import { MobileNav } from "./mobile-nav";
 import { Header } from "./header";
 import { AgentBar, type PendingAction } from "./agent-bar";
@@ -29,6 +29,10 @@ interface AppShellProps {
   agentActive?: boolean;
   agentProcessing?: boolean;
   pendingActions?: PendingAction[];
+
+  // Sidebar state
+  sidebarCollapsed?: boolean;
+  onToggleSidebar?: () => void;
 
   // Callbacks
   onChannelSelect?: (channelId: string) => void;
@@ -67,6 +71,8 @@ export function AppShell({
   selectedChannel = "all",
   channelCounts = {},
   channelConnected = {},
+  sidebarCollapsed = false,
+  onToggleSidebar,
   mobileTab = "inbox",
   headerTitle,
   headerSubtitle,
@@ -97,7 +103,7 @@ export function AppShell({
     <div
       className={cn(
         "flex flex-col h-screen w-full overflow-hidden",
-        "bg-slate-50 dark:bg-gray-950",
+        "bg-background",
         className,
       )}
     >
@@ -122,8 +128,10 @@ export function AppShell({
 
       {/* Below header: NavRail + Main Content */}
       <div className="flex flex-1 min-h-0 overflow-hidden">
-        {/* Desktop Nav Rail */}
-        <NavRail
+        {/* Desktop Sidebar */}
+        <Sidebar
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={onToggleSidebar || (() => {})}
           selectedChannel={selectedChannel}
           channelCounts={channelCounts}
           channelConnected={channelConnected}
@@ -136,10 +144,11 @@ export function AppShell({
 
         {/* Main Content Area */}
         <main
+          id="main-content"
+          role="main"
           className={cn(
             "flex-1 overflow-hidden relative",
-            // Add bottom padding on mobile for nav bar
-            "pb-16 lg:pb-0",
+            "pb-14 lg:pb-0",
           )}
         >
           {children}
@@ -150,6 +159,7 @@ export function AppShell({
       <AgentBar
         pendingActions={pendingActions}
         isProcessing={agentProcessing}
+        sidebarCollapsed={sidebarCollapsed}
         onReview={onAgentReview}
         onApproveAll={onAgentApproveAll}
         onDismiss={onAgentDismiss}
@@ -173,6 +183,7 @@ export function AppShell({
 
 // Re-export child components for convenience
 export { NavRail } from "./nav-rail";
+export { Sidebar, type SidebarProps } from "./sidebar";
 export { MobileNav } from "./mobile-nav";
 export { Header } from "./header";
 export { AgentBar, type PendingAction } from "./agent-bar";

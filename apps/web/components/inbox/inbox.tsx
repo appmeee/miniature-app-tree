@@ -1597,22 +1597,22 @@ export const Inbox = React.memo(function Inbox({
       id="main-content"
       className={cn(
         "flex flex-col h-full",
-        "bg-white dark:bg-gray-950",
+        "bg-background",
         className,
       )}
       aria-label={t("accessibility.messageInbox")}
     >
       {/* Header */}
-      <header className="flex-shrink-0 border-b border-slate-200/80 dark:border-gray-800/80">
+      <header className="flex-shrink-0 border-b border-border/80">
         <div className="px-5 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <h1 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-gray-50">
+              <h1 className="text-lg font-semibold tracking-tight text-foreground">
                 {t("inbox.title")}
               </h1>
               {unreadCount > 0 && (
                 <Badge
-                  className="bg-teal-500/10 text-teal-600 dark:bg-teal-500/20 dark:text-teal-400
+                  className="bg-brand-500/10 text-brand-600 dark:bg-brand-500/20 dark:text-brand-400
                              border-0 font-medium tabular-nums"
                   aria-label={`${unreadCount} ${t("common.unread")}`}
                 >
@@ -1629,9 +1629,9 @@ export const Inbox = React.memo(function Inbox({
                     variant="ghost"
                     size="sm"
                     className={cn(
-                      "gap-2 text-slate-600 dark:text-gray-400",
+                      "gap-2 text-muted-foreground",
                       activeFilter !== "all" &&
-                        "bg-teal-50 text-teal-600 dark:bg-teal-500/10 dark:text-teal-400",
+                        "bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400",
                     )}
                   >
                     <CuteFilterIcon className="h-4 w-4" />
@@ -1706,7 +1706,7 @@ export const Inbox = React.memo(function Inbox({
                 size="sm"
                 onClick={() => setStarredOnly(!starredOnly)}
                 className={cn(
-                  "gap-2 text-slate-600 dark:text-gray-400",
+                  "gap-2 text-muted-foreground",
                   starredOnly &&
                     "bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400",
                 )}
@@ -1742,7 +1742,7 @@ export const Inbox = React.memo(function Inbox({
         <div
           role="list"
           aria-label={t("accessibility.messageList")}
-          className="divide-y divide-slate-100 dark:divide-gray-900"
+          className="divide-y divide-border"
         >
           <AnimatePresence mode="popLayout">
             {loading || matrixLoading ? (
@@ -1758,16 +1758,16 @@ export const Inbox = React.memo(function Inbox({
               >
                 <div className="flex flex-col items-center gap-3">
                   <div
-                    className="h-8 w-8 border-2 border-teal-500 border-t-transparent rounded-full animate-spin"
+                    className="h-8 w-8 border-2 border-brand-500 border-t-transparent rounded-full animate-spin"
                     aria-hidden="true"
                   />
-                  <span className="text-sm text-slate-500 dark:text-gray-500">
+                  <span className="text-sm text-muted-foreground">
                     {matrixLoading
                       ? "Connecting to secure messaging server..."
                       : t("inbox.loadingMessages")}
                   </span>
                   {matrixLoading && (
-                    <span className="text-xs text-slate-400 dark:text-gray-600">
+                    <span className="text-xs text-muted-foreground/60">
                       Setting up end-to-end encryption
                     </span>
                   )}
@@ -1775,16 +1775,16 @@ export const Inbox = React.memo(function Inbox({
               </div>
             ) : filteredMessages.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
-                <div className="w-14 h-14 rounded-full bg-slate-100 dark:bg-gray-900 flex items-center justify-center mb-4">
+                <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center mb-4">
                   <CuteMailIcon
-                    className="h-7 w-7 text-slate-400 dark:text-gray-600"
+                    className="h-7 w-7 text-muted-foreground"
                     aria-hidden="true"
                   />
                 </div>
-                <h2 className="text-base font-medium text-slate-700 dark:text-gray-300 mb-1">
+                <h2 className="text-base font-medium text-foreground mb-1">
                   {starredOnly ? t("inbox.emptyStarred") : t("inbox.empty")}
                 </h2>
-                <p className="text-sm text-slate-500 dark:text-gray-500 max-w-xs">
+                <p className="text-sm text-muted-foreground max-w-xs">
                   {starredOnly
                     ? t("inbox.emptyStarredSubtitle")
                     : t("inbox.emptySubtitle")}
@@ -1803,13 +1803,13 @@ export const Inbox = React.memo(function Inbox({
                 return (
                   <div key={group.categoryName}>
                     {/* Category header */}
-                    <div className="sticky top-0 z-10 px-5 py-2 bg-slate-50/95 dark:bg-gray-900/95 backdrop-blur-sm border-b border-slate-100 dark:border-gray-800">
+                    <div className="sticky top-0 z-10 px-5 py-2 bg-background/95 backdrop-blur-sm border-b border-border">
                       <div className="flex items-center gap-2">
-                        <CuteFolderIcon className="h-4 w-4 text-slate-400 dark:text-gray-500" />
-                        <span className="text-sm font-medium text-slate-600 dark:text-gray-400">
+                        <CuteFolderIcon className="h-4 w-4 text-muted-foreground" />
+                        <span className="text-sm font-medium text-muted-foreground">
                           {group.categoryName}
                         </span>
-                        <span className="text-xs text-slate-400 dark:text-gray-500">
+                        <span className="text-xs text-muted-foreground/60">
                           ({group.messages.length})
                         </span>
                       </div>
@@ -1883,7 +1883,7 @@ export const Inbox = React.memo(function Inbox({
 
       {/* Inbox Zero Tracker */}
       {inboxStats.totalMessages > 0 && (
-        <div className="border-t border-slate-100 dark:border-gray-900">
+        <div className="border-t border-border">
           <InboxZeroTracker
             totalMessages={inboxStats.totalMessages}
             unreadCount={inboxStats.unreadCount}
@@ -1973,8 +1973,8 @@ function AgentPriorityBadge({
       icon: <CuteSparklesIcon className="h-3 w-3" />,
     },
     DEFER: {
-      bg: "bg-slate-100 dark:bg-slate-800",
-      text: "text-slate-500 dark:text-slate-400",
+      bg: "bg-muted",
+      text: "text-muted-foreground",
       icon: <CuteSparklesIcon className="h-3 w-3" />,
     },
   };
@@ -2048,13 +2048,13 @@ function MessageRow({
         // Platform accent border
         "border-l-[3px]",
         // Base states
-        "hover:bg-slate-50 dark:hover:bg-gray-900/50",
+        "hover:bg-muted/50",
         // Selected state
-        isSelected && "bg-slate-50 dark:bg-gray-900/50",
+        isSelected && "bg-muted/50",
         // Focus state (keyboard) - full opacity for accessibility
-        isFocused && "ring-2 ring-inset ring-teal-500 dark:ring-teal-400",
+        isFocused && "ring-2 ring-inset ring-brand-500 dark:ring-brand-400",
         // Unread state - subtle but clear
-        !message.isRead && "bg-teal-50/30 dark:bg-teal-950/20",
+        !message.isRead && "bg-brand-50/30 dark:bg-brand-950/20",
       )}
       style={{
         borderLeftColor:
@@ -2064,12 +2064,12 @@ function MessageRow({
       <div className="flex items-start gap-3 px-5 py-4">
         {/* Avatar with platform indicator */}
         <div className="relative flex-shrink-0">
-          <Avatar className="h-11 w-11 ring-2 ring-white dark:ring-gray-950">
+          <Avatar className="h-11 w-11 ring-2 ring-background">
             {message.from.avatar && (
               <AvatarImage src={message.from.avatar} alt="" />
             )}
             <AvatarFallback
-              className="text-sm font-semibold bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-300"
+              className="text-sm font-semibold bg-brand-500/10 dark:bg-brand-500/15 text-brand-600 dark:text-brand-400"
               aria-hidden="true"
             >
               {message.from.name.charAt(0).toUpperCase()}
@@ -2077,7 +2077,7 @@ function MessageRow({
           </Avatar>
           <div
             className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full flex items-center justify-center
-                       bg-white dark:bg-gray-950 shadow-sm"
+                       bg-card shadow-sm"
             style={{
               border: `2px solid ${platform.color}`,
               color: platform.color,
@@ -2096,8 +2096,8 @@ function MessageRow({
               className={cn(
                 "font-medium text-[15px] truncate",
                 message.isRead
-                  ? "text-slate-700 dark:text-gray-300"
-                  : "text-slate-900 dark:text-gray-50",
+                  ? "text-foreground/70"
+                  : "text-foreground",
               )}
             >
               {message.from.name}
@@ -2106,14 +2106,14 @@ function MessageRow({
             {/* Unread indicator */}
             {!message.isRead && (
               <span
-                className="w-2 h-2 rounded-full bg-teal-500 flex-shrink-0"
+                className="w-2 h-2 rounded-full bg-brand-500 flex-shrink-0"
                 aria-label={t("common.unread")}
               />
             )}
 
             {/* Subject (if email) */}
             {message.subject && (
-              <span className="text-slate-400 dark:text-gray-600 text-sm truncate hidden sm:inline">
+              <span className="text-muted-foreground/60 text-sm truncate hidden sm:inline">
                 — {message.subject}
               </span>
             )}
@@ -2123,7 +2123,7 @@ function MessageRow({
             {/* Time */}
             <time
               dateTime={new Date(message.timestamp).toISOString()}
-              className="text-xs text-slate-400 dark:text-gray-500 flex-shrink-0 tabular-nums"
+              className="text-xs text-muted-foreground flex-shrink-0 tabular-nums"
             >
               {getContextualTime(message.timestamp, t)}
             </time>
@@ -2134,8 +2134,8 @@ function MessageRow({
             className={cn(
               "text-sm leading-relaxed line-clamp-2 break-words",
               message.isRead
-                ? "text-slate-500 dark:text-gray-400"
-                : "text-slate-600 dark:text-gray-300",
+                ? "text-muted-foreground"
+                : "text-foreground/80",
             )}
           >
             {sanitizeMessagePreview(stripHtmlForPreview(message.content))}
@@ -2162,8 +2162,8 @@ function MessageRow({
             {message.tags?.slice(0, 2).map((tag) => (
               <span
                 key={tag}
-                className="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-gray-800
-                           text-slate-500 dark:text-gray-400"
+                className="text-[11px] px-1.5 py-0.5 rounded bg-muted
+                           text-muted-foreground"
               >
                 {tag}
               </span>
@@ -2172,7 +2172,7 @@ function MessageRow({
             {/* Attachments indicator */}
             {(message.attachments ?? 0) > 0 && (
               <span
-                className="flex items-center gap-1 text-[11px] text-slate-400 dark:text-gray-500"
+                className="flex items-center gap-1 text-[11px] text-muted-foreground"
                 aria-label={`${message.attachments} ${t("inbox.attachments")}`}
               >
                 <CutePaperclipIcon className="h-3 w-3" aria-hidden="true" />
@@ -2193,7 +2193,7 @@ function MessageRow({
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-6 w-6 text-slate-400 hover:text-amber-500 dark:text-gray-500 dark:hover:text-amber-400"
+                className="h-6 w-6 text-muted-foreground hover:text-amber-500"
                 onClick={onStar}
                 aria-label={
                   message.isStarred ? t("inbox.unstar") : t("inbox.star")
@@ -2212,8 +2212,8 @@ function MessageRow({
                 variant="ghost"
                 size="icon"
                 className={cn(
-                  "h-6 w-6 text-slate-400 hover:text-slate-600 dark:text-gray-500 dark:hover:text-gray-300",
-                  message.isArchived && "text-teal-500 dark:text-teal-400",
+                  "h-6 w-6 text-muted-foreground hover:text-foreground",
+                  message.isArchived && "text-brand-500 dark:text-brand-400",
                 )}
                 onClick={onArchive}
                 aria-label={
@@ -2224,7 +2224,7 @@ function MessageRow({
                 <CuteArchiveIcon
                   className={cn(
                     "h-3.5 w-3.5",
-                    message.isArchived && "fill-teal-400",
+                    message.isArchived && "fill-brand-400",
                   )}
                   aria-hidden="true"
                 />
@@ -2234,7 +2234,7 @@ function MessageRow({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-6 w-6 text-slate-400 hover:text-slate-600 dark:text-gray-500 dark:hover:text-gray-300"
+                    className="h-6 w-6 text-muted-foreground hover:text-foreground"
                     aria-label={t("inbox.moreActions")}
                   >
                     <CuteMoreHorizontalIcon

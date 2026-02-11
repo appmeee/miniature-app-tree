@@ -134,7 +134,7 @@ export function QuickReactionPicker({
         <button
           key={idx}
           onClick={() => onSelect(emoji)}
-          className="h-8 w-8 flex items-center justify-center text-lg hover:bg-slate-100 dark:hover:bg-gray-800 focus:bg-slate-100 dark:focus:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500/50 rounded-full transition-colors"
+          className="h-8 w-8 flex items-center justify-center text-lg hover:bg-slate-100 dark:hover:bg-gray-800 focus:bg-slate-100 dark:focus:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-brand-500/50 rounded-full transition-colors"
           aria-label={`React with ${emoji}`}
         >
           {emoji}
@@ -142,7 +142,7 @@ export function QuickReactionPicker({
       ))}
       <button
         onClick={onMoreClick}
-        className="h-8 w-8 flex items-center justify-center text-sm text-muted-foreground hover:bg-slate-100 dark:hover:bg-gray-800 focus:bg-slate-100 dark:focus:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500/50 rounded-full transition-colors"
+        className="h-8 w-8 flex items-center justify-center text-sm text-muted-foreground hover:bg-slate-100 dark:hover:bg-gray-800 focus:bg-slate-100 dark:focus:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-brand-500/50 rounded-full transition-colors"
         aria-label="More emoji reactions"
       >
         +

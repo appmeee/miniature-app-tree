@@ -289,7 +289,7 @@ describe("MessageRow", () => {
       // Unread indicator should be present
       const unreadIndicator = screen.getByLabelText("Unread");
       expect(unreadIndicator).toBeInTheDocument();
-      expect(unreadIndicator).toHaveClass("bg-teal-500");
+      expect(unreadIndicator).toHaveClass("bg-brand-500");
     });
 
     it("does not show unread indicator when message is read", () => {
@@ -692,7 +692,7 @@ describe("MessageRow", () => {
       render(<MessageRow {...props} />);
 
       const article = screen.getByRole("listitem");
-      expect(article).toHaveClass("bg-teal-50/80");
+      expect(article).toHaveClass("bg-brand-50/80");
       expect(article).toHaveClass("shadow-sm");
     });
 
@@ -801,7 +801,7 @@ describe("MessageRow", () => {
       const article = screen.getByRole("listitem");
       expect(article).toHaveClass("ring-2");
       expect(article).toHaveClass("ring-inset");
-      expect(article).toHaveClass("ring-teal-500");
+      expect(article).toHaveClass("ring-brand-500");
     });
 
     it("does not apply focus ring when isFocused is false", () => {

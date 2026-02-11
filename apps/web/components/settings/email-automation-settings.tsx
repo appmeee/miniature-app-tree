@@ -68,7 +68,7 @@ const TABS_CONFIG = [
     id: "auto-drafts" as const,
     labelKey: "autoDrafts",
     icon: CuteEditIcon,
-    color: "text-teal-400",
+    color: "text-brand-400",
   },
 ];
 
@@ -105,7 +105,7 @@ function ToggleSwitch({
       disabled={disabled}
       className={cn(
         "relative w-11 h-6 rounded-full transition-colors",
-        enabled ? "bg-teal-500" : "bg-muted/50",
+        enabled ? "bg-brand-500" : "bg-muted/50",
         disabled && "opacity-50 cursor-not-allowed",
       )}
     >
@@ -218,7 +218,7 @@ function AutoBccTab({
                 onChange={(e) =>
                   onUpdate({ autoBccEmail: e.target.value || null })
                 }
-                className="bg-transparent border-border/30 focus:border-teal-500/50"
+                className="bg-transparent border-border/30 focus:border-brand-500/50"
               />
               <p className="text-xs text-muted-foreground mt-1">
                 {t("settings.autoBcc.allOutgoingBcc")}
@@ -236,7 +236,7 @@ function AutoBccTab({
                   value={newDomain}
                   onChange={(e) => setNewDomain(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleAddDomain()}
-                  className="bg-transparent border-border/30 focus:border-teal-500/50"
+                  className="bg-transparent border-border/30 focus:border-brand-500/50"
                 />
                 <Button
                   variant="ghost"
@@ -280,7 +280,7 @@ function AutoBccTab({
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleAddEmail()}
-                  className="bg-transparent border-border/30 focus:border-teal-500/50"
+                  className="bg-transparent border-border/30 focus:border-brand-500/50"
                 />
                 <Button
                   variant="ghost"
@@ -548,7 +548,7 @@ function AutoLabelsTab({
                       <Button
                         size="sm"
                         onClick={handleAddCustomLabel}
-                        className="bg-teal-500 hover:bg-teal-600"
+                        className="bg-brand-500 hover:bg-brand-600"
                       >
                         {t("settings.autoLabels.addLabel")}
                       </Button>
@@ -627,7 +627,7 @@ function AutoRemindersTab({
                       defaultReminderDays: parseInt(e.target.value) || 3,
                     })
                   }
-                  className="w-20 bg-transparent border-border/30 focus:border-teal-500/50"
+                  className="w-20 bg-transparent border-border/30 focus:border-brand-500/50"
                 />
                 <span className="text-sm text-muted-foreground">
                   {t("settings.autoReminders.daysAfterSending")}
@@ -818,7 +818,7 @@ function AutoDraftsTab({
                       >
                         {sig.name}
                         {sig.isDefault && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-teal-500/20 text-teal-400">
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-brand-500/20 text-brand-400">
                             {t("settings.signatures.default")}
                           </span>
                         )}
@@ -845,8 +845,8 @@ function AutoDraftsTab({
               )}
             </div>
 
-            <div className="p-4 rounded-lg bg-teal-500/10 border border-teal-500/20">
-              <p className="text-sm text-teal-300">
+            <div className="p-4 rounded-lg bg-brand-500/10 border border-brand-500/20">
+              <p className="text-sm text-brand-300">
                 <strong>{t("settings.autoDrafts.howItWorks")}</strong>{" "}
                 {t("settings.autoDrafts.howItWorksText")}
               </p>
@@ -887,7 +887,7 @@ export function EmailAutomationSettings({
       <DialogContent className="sm:max-w-[600px] p-0 gap-0 bg-background/95 backdrop-blur-xl border-border/50 max-h-[85vh] overflow-hidden">
         <DialogHeader className="px-6 pt-6 pb-4 border-b border-border/30">
           <DialogTitle className="flex items-center gap-2 text-lg">
-            <CuteSettingsIcon className="h-5 w-5 text-teal-500" />
+            <CuteSettingsIcon className="h-5 w-5 text-brand-500" />
             {t("settings.emailAutomation.title")}
           </DialogTitle>
           <DialogDescription className="sr-only">

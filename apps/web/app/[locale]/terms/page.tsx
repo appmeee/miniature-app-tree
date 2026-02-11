@@ -4,18 +4,20 @@ import Link from "next/link";
 import { CuteArrowLeftIcon } from "@/components/icons/cute-icons";
 import { AppLogo } from "@/components/icons/app-logo";
 import { useTranslation } from "@/lib/i18n";
+import { AtmosphericBackground } from "@/components/ui/atmospheric-background";
 
 export default function TermsPage() {
   const { t } = useTranslation();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-teal-100 via-cyan-50 to-white dark:from-[#0a1a1a] dark:via-[#0d1515] dark:to-[#0a1212] text-slate-900 dark:text-white">
+    <div className="min-h-screen bg-background text-foreground">
+      <AtmosphericBackground />
       {/* Header */}
-      <header className="border-b border-slate-200 dark:border-white/5">
+      <header className="border-b border-black/5 dark:border-white/5">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
           <Link
             href="/"
-            className="flex items-center gap-2 text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+            className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
           >
             <CuteArrowLeftIcon className="h-4 w-4" />
             <span className="text-sm">{t("legal.backToApp")}</span>
@@ -26,11 +28,11 @@ export default function TermsPage() {
 
       <main className="max-w-4xl mx-auto px-4 py-16">
         <h1 className="text-4xl font-bold mb-2">{t("legal.terms.title")}</h1>
-        <p className="text-slate-500 dark:text-gray-400 mb-12">
+        <p className="text-muted-foreground mb-12">
           {t("legal.terms.lastUpdated", { date: "December 2025" })}
         </p>
 
-        <div className="prose prose-slate dark:prose-invert max-w-none space-y-8">
+        <div className="prose prose dark:prose-invert max-w-none space-y-8">
           {/* Important Notice Banner */}
           <div className="bg-red-50 dark:bg-red-950/30 p-6 rounded-xl border border-red-200 dark:border-red-800">
             <p className="text-red-800 dark:text-red-300 font-medium text-sm">
@@ -40,40 +42,40 @@ export default function TermsPage() {
 
           {/* Section 1: Acceptance of Terms */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.terms.sections.acceptance.title")}
             </h2>
-            <p className="text-slate-600 dark:text-gray-300 leading-relaxed">
+            <p className="text-muted-foreground leading-relaxed">
               {t("legal.terms.sections.acceptance.content")}
             </p>
           </section>
 
           {/* Section 2: Description of Service */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.terms.sections.descriptionOfService.title")}
             </h2>
-            <p className="text-slate-600 dark:text-gray-300 leading-relaxed">
+            <p className="text-muted-foreground leading-relaxed">
               {t("legal.terms.sections.descriptionOfService.content")}
             </p>
           </section>
 
           {/* Section 3: Eligibility */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.terms.sections.eligibility.title")}
             </h2>
-            <p className="text-slate-600 dark:text-gray-300 leading-relaxed">
+            <p className="text-muted-foreground leading-relaxed">
               {t("legal.terms.sections.eligibility.content")}
             </p>
           </section>
 
           {/* Section 4: User Accounts */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.terms.sections.userAccounts.title")}
             </h2>
-            <div className="space-y-4 text-slate-600 dark:text-gray-300">
+            <div className="space-y-4 text-muted-foreground">
               <p className="leading-relaxed">
                 {t("legal.terms.sections.userAccounts.intro")}
               </p>
@@ -95,13 +97,13 @@ export default function TermsPage() {
 
           {/* Section 5: Connected Third-Party Services */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.terms.sections.connectedServices.title")}
             </h2>
-            <p className="text-slate-600 dark:text-gray-300 leading-relaxed mb-4">
+            <p className="text-muted-foreground leading-relaxed mb-4">
               {t("legal.terms.sections.connectedServices.intro")}
             </p>
-            <ul className="list-disc list-inside space-y-2 text-slate-600 dark:text-gray-300">
+            <ul className="list-disc list-inside space-y-2 text-muted-foreground">
               <li>
                 {t("legal.terms.sections.connectedServices.items.authorize")}
               </li>
@@ -127,7 +129,7 @@ export default function TermsPage() {
                 {t("legal.terms.sections.connectedServices.items.googleApi")}
               </li>
             </ul>
-            <div className="bg-slate-50 dark:bg-white/5 p-4 rounded-lg mt-4 text-sm">
+            <div className="bg-black/[0.02] dark:bg-white/5 p-4 rounded-lg mt-4 text-sm">
               <p>
                 <strong>Apple/iMessage Disclaimer:</strong>{" "}
                 {t("legal.terms.sections.connectedServices.appleDisclaimer")}
@@ -137,13 +139,13 @@ export default function TermsPage() {
 
           {/* Section 6: Acceptable Use Policy */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.terms.sections.acceptableUse.title")}
             </h2>
-            <p className="text-slate-600 dark:text-gray-300 leading-relaxed mb-4">
+            <p className="text-muted-foreground leading-relaxed mb-4">
               {t("legal.terms.sections.acceptableUse.intro")}
             </p>
-            <ul className="list-disc list-inside space-y-2 text-slate-600 dark:text-gray-300">
+            <ul className="list-disc list-inside space-y-2 text-muted-foreground">
               <li>
                 {t("legal.terms.sections.acceptableUse.items.violateLaws")}
               </li>
@@ -165,20 +167,20 @@ export default function TermsPage() {
                 {t("legal.terms.sections.acceptableUse.items.fraudulent")}
               </li>
             </ul>
-            <p className="text-slate-600 dark:text-gray-300 mt-4">
+            <p className="text-muted-foreground mt-4">
               {t("legal.terms.sections.acceptableUse.violation")}
             </p>
           </section>
 
           {/* Section 7: AI Features and Generated Content */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.terms.sections.aiFeatures.title")}
             </h2>
-            <p className="text-slate-600 dark:text-gray-300 leading-relaxed mb-4">
+            <p className="text-muted-foreground leading-relaxed mb-4">
               {t("legal.terms.sections.aiFeatures.intro")}
             </p>
-            <ul className="list-disc list-inside space-y-2 text-slate-600 dark:text-gray-300">
+            <ul className="list-disc list-inside space-y-2 text-muted-foreground">
               <li>{t("legal.terms.sections.aiFeatures.items.errors")}</li>
               <li>
                 <strong>
@@ -198,10 +200,10 @@ export default function TermsPage() {
 
           {/* Section 8: Intellectual Property */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.terms.sections.intellectualProperty.title")}
             </h2>
-            <div className="space-y-4 text-slate-600 dark:text-gray-300">
+            <div className="space-y-4 text-muted-foreground">
               <p className="leading-relaxed">
                 <strong>
                   {t(
@@ -237,11 +239,11 @@ export default function TermsPage() {
 
           {/* Section 9: Beta/Pre-Release Software */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.terms.sections.betaSoftware.title")}
             </h2>
             <div className="bg-amber-50 dark:bg-amber-950/30 p-4 rounded-lg border border-amber-200 dark:border-amber-800">
-              <p className="text-slate-700 dark:text-gray-300 leading-relaxed">
+              <p className="text-foreground/80 dark:text-foreground/80 leading-relaxed">
                 {t("legal.terms.sections.betaSoftware.content")}
               </p>
             </div>
@@ -249,10 +251,10 @@ export default function TermsPage() {
 
           {/* Section 10: Account Termination */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.terms.sections.accountTermination.title")}
             </h2>
-            <div className="space-y-4 text-slate-600 dark:text-gray-300">
+            <div className="space-y-4 text-muted-foreground">
               <p className="leading-relaxed">
                 <strong>
                   {t("legal.terms.sections.accountTermination.byYou.label")}
@@ -294,24 +296,24 @@ export default function TermsPage() {
           </section>
 
           {/* Section 11: DISCLAIMER OF WARRANTIES */}
-          <section className="bg-slate-100 dark:bg-slate-900/50 p-6 rounded-xl border border-slate-300 dark:border-slate-700">
-            <h2 className="text-2xl font-semibold mb-4 text-slate-800 dark:text-slate-200">
+          <section className="bg-black/[0.03] dark:bg-white/[0.03] p-6 rounded-xl border border-black/10 dark:border-white/10">
+            <h2 className="text-2xl font-semibold mb-4 text-foreground">
               {t("legal.terms.sections.disclaimerOfWarranties.title")}
             </h2>
-            <p className="text-slate-700 dark:text-gray-300 leading-relaxed uppercase text-sm">
+            <p className="text-foreground/80 dark:text-foreground/80 leading-relaxed uppercase text-sm">
               {t("legal.terms.sections.disclaimerOfWarranties.content")}
             </p>
           </section>
 
           {/* Section 12: LIMITATION OF LIABILITY */}
-          <section className="bg-slate-100 dark:bg-slate-900/50 p-6 rounded-xl border border-slate-300 dark:border-slate-700">
-            <h2 className="text-2xl font-semibold mb-4 text-slate-800 dark:text-slate-200">
+          <section className="bg-black/[0.03] dark:bg-white/[0.03] p-6 rounded-xl border border-black/10 dark:border-white/10">
+            <h2 className="text-2xl font-semibold mb-4 text-foreground">
               {t("legal.terms.sections.limitationOfLiability.title")}
             </h2>
-            <p className="text-slate-700 dark:text-gray-300 leading-relaxed uppercase text-sm mb-4">
+            <p className="text-foreground/80 dark:text-foreground/80 leading-relaxed uppercase text-sm mb-4">
               {t("legal.terms.sections.limitationOfLiability.intro")}
             </p>
-            <ul className="list-disc list-inside space-y-2 text-slate-700 dark:text-gray-300 text-sm uppercase">
+            <ul className="list-disc list-inside space-y-2 text-foreground/80 dark:text-foreground/80 text-sm uppercase">
               <li>
                 {t("legal.terms.sections.limitationOfLiability.items.access")}
               </li>
@@ -346,30 +348,30 @@ export default function TermsPage() {
                 )}
               </li>
             </ul>
-            <p className="text-slate-700 dark:text-gray-300 leading-relaxed uppercase text-sm mt-4">
+            <p className="text-foreground/80 dark:text-foreground/80 leading-relaxed uppercase text-sm mt-4">
               {t("legal.terms.sections.limitationOfLiability.cap")}
             </p>
-            <p className="text-slate-700 dark:text-gray-300 leading-relaxed text-sm mt-4 normal-case">
+            <p className="text-foreground/80 dark:text-foreground/80 leading-relaxed text-sm mt-4 normal-case">
               {t("legal.terms.sections.limitationOfLiability.jurisdictionNote")}
             </p>
           </section>
 
           {/* Section 13: Indemnification */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.terms.sections.indemnification.title")}
             </h2>
-            <p className="text-slate-600 dark:text-gray-300 leading-relaxed">
+            <p className="text-muted-foreground leading-relaxed">
               {t("legal.terms.sections.indemnification.content")}
             </p>
           </section>
 
           {/* Section 14: Force Majeure */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.terms.sections.forceMajeure.title")}
             </h2>
-            <p className="text-slate-600 dark:text-gray-300 leading-relaxed">
+            <p className="text-muted-foreground leading-relaxed">
               {t("legal.terms.sections.forceMajeure.content")}
             </p>
           </section>
@@ -379,7 +381,7 @@ export default function TermsPage() {
             <h2 className="text-2xl font-semibold mb-4 text-red-700 dark:text-red-400">
               {t("legal.terms.sections.disputeResolution.title")}
             </h2>
-            <div className="space-y-4 text-slate-700 dark:text-gray-300">
+            <div className="space-y-4 text-foreground/80 dark:text-foreground/80">
               <p className="leading-relaxed">
                 <strong>
                   {t("legal.terms.sections.disputeResolution.informal.label")}
@@ -420,30 +422,30 @@ export default function TermsPage() {
 
           {/* Section 16: Governing Law and Jurisdiction */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.terms.sections.governingLaw.title")}
             </h2>
-            <p className="text-slate-600 dark:text-gray-300 leading-relaxed">
+            <p className="text-muted-foreground leading-relaxed">
               {t("legal.terms.sections.governingLaw.content")}
             </p>
           </section>
 
           {/* Section 17: Export Compliance */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.terms.sections.exportCompliance.title")}
             </h2>
-            <p className="text-slate-600 dark:text-gray-300 leading-relaxed">
+            <p className="text-muted-foreground leading-relaxed">
               {t("legal.terms.sections.exportCompliance.content")}
             </p>
           </section>
 
           {/* Section 18: General Provisions */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.terms.sections.generalProvisions.title")}
             </h2>
-            <div className="space-y-4 text-slate-600 dark:text-gray-300">
+            <div className="space-y-4 text-muted-foreground">
               <p className="leading-relaxed">
                 <strong>
                   {t(
@@ -497,24 +499,24 @@ export default function TermsPage() {
 
           {/* Section 19: Changes to Terms */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.terms.sections.changesToTerms.title")}
             </h2>
-            <p className="text-slate-600 dark:text-gray-300 leading-relaxed">
+            <p className="text-muted-foreground leading-relaxed">
               {t("legal.terms.sections.changesToTerms.content")}
             </p>
           </section>
 
           {/* Section 20: Contact Information */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.terms.sections.contactInformation.title")}
             </h2>
-            <div className="text-slate-600 dark:text-gray-300 space-y-2">
+            <div className="text-muted-foreground space-y-2">
               <p className="leading-relaxed">
                 {t("legal.terms.sections.contactInformation.intro")}
               </p>
-              <div className="bg-slate-50 dark:bg-white/5 p-4 rounded-lg mt-4">
+              <div className="bg-black/[0.02] dark:bg-white/5 p-4 rounded-lg mt-4">
                 <p>
                   <strong>
                     {t("legal.terms.sections.contactInformation.companyName")}
@@ -525,7 +527,7 @@ export default function TermsPage() {
                   {t("legal.terms.sections.contactInformation.emailLabel")}{" "}
                   <a
                     href={`mailto:${t("legal.terms.sections.contactInformation.email")}`}
-                    className="text-teal-600 dark:text-teal-400 hover:underline"
+                    className="text-brand-600 dark:text-brand-400 hover:underline"
                   >
                     {t("legal.terms.sections.contactInformation.email")}
                   </a>
@@ -537,8 +539,8 @@ export default function TermsPage() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-slate-200 dark:border-white/5 py-8 mt-12">
-        <div className="max-w-4xl mx-auto px-4 text-center text-sm text-slate-500 dark:text-gray-600">
+      <footer className="border-t border-black/5 dark:border-white/5 py-8 mt-12">
+        <div className="max-w-4xl mx-auto px-4 text-center text-sm text-muted-foreground">
           <p>
             {t("legal.footer.copyright", {
               year: new Date().getFullYear().toString(),

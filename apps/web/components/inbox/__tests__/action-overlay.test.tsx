@@ -206,8 +206,8 @@ describe("ActionOverlay", () => {
       render(<ActionOverlay />);
 
       const checkIcon = screen.getByTestId("check-icon");
-      expect(checkIcon.closest("span")).toHaveClass("bg-teal-500/20");
-      expect(checkIcon.closest("span")).toHaveClass("text-teal-400");
+      expect(checkIcon.closest("span")).toHaveClass("bg-brand-500/20");
+      expect(checkIcon.closest("span")).toHaveClass("text-brand-400");
     });
   });
 
@@ -446,7 +446,7 @@ describe("ActionOverlay", () => {
       render(<ActionOverlay />);
 
       const userIcon = screen.getByTestId("user-icon");
-      expect(userIcon).toHaveClass("text-teal-500");
+      expect(userIcon).toHaveClass("text-brand-500");
     });
 
     it("displays different assignees for multiple items", () => {
@@ -483,7 +483,7 @@ describe("ActionOverlay", () => {
       render(<ActionOverlay />);
 
       const acceptButton = screen.getByText("Accept");
-      expect(acceptButton).toHaveClass("bg-teal-600");
+      expect(acceptButton).toHaveClass("bg-brand-600");
     });
 
     it("Dismiss button has outline variant styling", () => {

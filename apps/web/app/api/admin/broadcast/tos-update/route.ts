@@ -159,7 +159,7 @@ export async function POST(request: NextRequest) {
       const batch = users.slice(i, i + batchSize);
 
       await Promise.allSettled(
-        batch.map(async (user) => {
+        batch.map(async (user: { id: string; email: string | null; name: string | null }) => {
           if (!user.email) return;
 
           try {

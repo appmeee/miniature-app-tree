@@ -145,7 +145,7 @@ export function PremiumThemes() {
                 "relative text-left rounded-xl p-3 transition-shadow duration-200",
                 "border",
                 isSelected
-                  ? "border-teal-500/60 shadow-md shadow-teal-500/10"
+                  ? "border-brand-500/60 shadow-md shadow-brand-500/10"
                   : "border-border/50 hover:border-border",
               )}
               whileHover={{ scale: 1.03 }}
@@ -190,7 +190,7 @@ export function PremiumThemes() {
                       stiffness: 500,
                       damping: 28,
                     }}
-                    className="absolute top-2 right-2 w-5 h-5 rounded-full bg-teal-500 flex items-center justify-center"
+                    className="absolute top-2 right-2 w-5 h-5 rounded-full bg-brand-500 flex items-center justify-center"
                   >
                     <CuteCheckIcon className="w-3 h-3 text-white" />
                   </motion.div>

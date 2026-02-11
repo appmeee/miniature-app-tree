@@ -90,7 +90,7 @@ export function EmailReaderEmptyState({
       <div className="absolute inset-0 bg-gradient-to-br from-gray-50 via-white to-gray-100/50 dark:from-zinc-950 dark:via-zinc-900 dark:to-zinc-950" />
 
       {/* Accent glow - teal for light, subtle teal for dark */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-teal-100/40 via-transparent to-transparent dark:from-teal-950/20 dark:via-transparent dark:to-transparent" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-brand-100/40 via-transparent to-transparent dark:from-brand-950/20 dark:via-transparent dark:to-transparent" />
 
       {/* Content */}
       <div className="relative h-full overflow-y-auto">
@@ -219,7 +219,7 @@ export function EmailReaderEmptyState({
                       </div>
 
                       {/* Subject */}
-                      <p className="font-medium text-gray-800 dark:text-white/90 mb-1 line-clamp-1 group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors">
+                      <p className="font-medium text-gray-800 dark:text-white/90 mb-1 line-clamp-1 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
                         {email.subject}
                       </p>
 
@@ -276,7 +276,7 @@ export function EmailReaderEmptyState({
               transition={{ delay: 0.3, duration: 0.5 }}
               className="text-center py-12"
             >
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-teal-50 dark:bg-teal-500/10 mb-4">
+              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-brand-50 dark:bg-brand-500/10 mb-4">
                 <span className="text-3xl">✨</span>
               </div>
               <p className="text-gray-500 dark:text-white/40 text-lg">

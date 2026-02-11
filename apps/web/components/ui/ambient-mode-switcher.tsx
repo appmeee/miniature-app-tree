@@ -43,7 +43,7 @@ const modeConfig: Record<
     label: "Flow",
     description: "Relaxed with ambient effects",
     icon: <CuteWavesIcon className="h-4 w-4" />,
-    gradient: "from-teal-500 to-cyan-500",
+    gradient: "from-brand-500 to-cyan-500",
   },
   zen: {
     label: "Zen",
@@ -76,7 +76,7 @@ export function AmbientModeSwitcher({ className }: AmbientModeSwitcherProps) {
                 className={cn(
                   "h-5 w-5",
                   mode === "focus" && "text-gray-400",
-                  mode === "flow" && "text-teal-500",
+                  mode === "flow" && "text-brand-500",
                   mode === "zen" && "text-purple-500",
                 )}
               />

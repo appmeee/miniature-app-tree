@@ -195,7 +195,7 @@ export function CreateEventModal({
       <DialogContent className="sm:max-w-[500px] p-0 gap-0 bg-background/95 backdrop-blur-xl border-border/50">
         <DialogHeader className="px-6 pt-6 pb-4 border-b border-border/30">
           <DialogTitle className="flex items-center gap-2 text-lg">
-            <CuteCalendarIcon className="h-5 w-5 text-teal-500" />
+            <CuteCalendarIcon className="h-5 w-5 text-brand-500" />
             Create Event
             {initialData?.title && (
               <span className="flex items-center gap-1 text-xs font-normal text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded-full">
@@ -217,7 +217,7 @@ export function CreateEventModal({
               placeholder="Event title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="text-base font-medium h-12 bg-transparent border-border/30 focus:border-teal-500/50"
+              className="text-base font-medium h-12 bg-transparent border-border/30 focus:border-brand-500/50"
               autoFocus
             />
           </div>
@@ -234,7 +234,7 @@ export function CreateEventModal({
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
                 disabled={formDisabled}
-                className="bg-transparent border-border/30 focus:border-teal-500/50"
+                className="bg-transparent border-border/30 focus:border-brand-500/50"
               />
             </div>
             <div>
@@ -247,7 +247,7 @@ export function CreateEventModal({
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
                 disabled={formDisabled}
-                className="bg-transparent border-border/30 focus:border-teal-500/50"
+                className="bg-transparent border-border/30 focus:border-brand-500/50"
               />
             </div>
             <div>
@@ -260,7 +260,7 @@ export function CreateEventModal({
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
                 disabled={formDisabled}
-                className="bg-transparent border-border/30 focus:border-teal-500/50"
+                className="bg-transparent border-border/30 focus:border-brand-500/50"
               />
             </div>
           </div>
@@ -308,7 +308,7 @@ export function CreateEventModal({
               placeholder="Add location"
               value={location}
               onChange={(e) => setLocation(e.target.value)}
-              className="bg-transparent border-border/30 focus:border-teal-500/50"
+              className="bg-transparent border-border/30 focus:border-brand-500/50"
             />
           </div>
 
@@ -320,7 +320,7 @@ export function CreateEventModal({
               className={cn(
                 "flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors w-full",
                 addMeetLink
-                  ? "bg-teal-500/20 text-teal-300 border border-teal-500/30"
+                  ? "bg-brand-500/20 text-brand-300 border border-brand-500/30"
                   : "bg-muted/30 text-muted-foreground hover:bg-muted/50 border border-transparent",
               )}
             >
@@ -349,7 +349,7 @@ export function CreateEventModal({
                     handleAddAttendee();
                   }
                 }}
-                className="bg-transparent border-border/30 focus:border-teal-500/50"
+                className="bg-transparent border-border/30 focus:border-brand-500/50"
               />
               <Button
                 type="button"
@@ -399,7 +399,7 @@ export function CreateEventModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
-              className="bg-transparent border-border/30 focus:border-teal-500/50 resize-none"
+              className="bg-transparent border-border/30 focus:border-brand-500/50 resize-none"
             />
           </div>
         </div>
@@ -412,7 +412,7 @@ export function CreateEventModal({
           <Button
             onClick={handleSubmit}
             disabled={!title.trim() || isSubmitting}
-            className="bg-teal-500 hover:bg-teal-600 text-white gap-2"
+            className="bg-brand-500 hover:bg-brand-600 text-white gap-2"
           >
             {isSubmitting ? (
               <>

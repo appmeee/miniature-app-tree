@@ -189,10 +189,10 @@ function VoiceChannelItem({
               }}
               className={cn(
                 "flex items-center gap-1 px-1.5 py-0.5 rounded-full shrink-0",
-                "bg-gradient-to-r from-emerald-500/15 to-teal-500/15",
+                "bg-gradient-to-r from-emerald-500/15 to-brand-500/15",
                 "border border-emerald-500/25",
                 "text-emerald-400 text-[10px] font-medium",
-                "hover:from-emerald-500/25 hover:to-teal-500/25",
+                "hover:from-emerald-500/25 hover:to-brand-500/25",
                 "hover:border-emerald-400/40 hover:text-emerald-300",
                 "hover:shadow-[0_0_8px_rgba(16,185,129,0.2)]",
                 "transition-all duration-200",

@@ -126,7 +126,7 @@ export function OnboardingGuide({ open, onOpenChange, onComplete }: OnboardingGu
             <>
               <DialogHeader className="text-center pb-4">
                 <div className="flex justify-center mb-4">
-                  <div className="rounded-2xl bg-gradient-to-br from-teal-500/20 to-cyan-500/20 p-4">
+                  <div className="rounded-2xl bg-gradient-to-br from-brand-500/20 to-cyan-500/20 p-4">
                     <AppMeeeIcon size={48} />
                   </div>
                 </div>
@@ -250,7 +250,7 @@ export function OnboardingGuide({ open, onOpenChange, onComplete }: OnboardingGu
               </DialogHeader>
               <div className="space-y-2.5 mt-2">
                 <div className="flex items-start gap-3 p-3 rounded-lg border border-border/50 bg-muted/30">
-                  <CuteCommandIcon className="h-5 w-5 shrink-0 text-teal-500 mt-0.5" />
+                  <CuteCommandIcon className="h-5 w-5 shrink-0 text-brand-500 mt-0.5" />
                   <div>
                     <p className="text-sm font-medium">Command Palette</p>
                     <p className="text-xs text-muted-foreground">
@@ -320,7 +320,7 @@ export function OnboardingGuide({ open, onOpenChange, onComplete }: OnboardingGu
                 className={cn(
                   "h-1.5 rounded-full transition-all",
                   i === step
-                    ? "w-6 bg-teal-500"
+                    ? "w-6 bg-brand-500"
                     : "w-1.5 bg-muted-foreground/30 hover:bg-muted-foreground/50",
                 )}
                 aria-label={`Go to step ${i + 1}`}
