@@ -665,10 +665,14 @@ export function useMatrixClient(): UseMatrixClientReturn {
       await matrixClient.initRustCrypto({ storagePassword });
 
       // Patch receiveSyncChanges to catch DehydratedDevices null pointer crash.
-      // The WASM OlmMachine has a bug where receiveSyncChanges accesses a
-      // DehydratedDevices struct with a null Device reference, causing an
-      // unrecoverable "null pointer passed to rust" error that kills the client.
-      // This wraps the call to return empty results on that specific failure.
+      // The WASM OlmMachine has a bug where the DehydratedDevices struct has a
+      // null Device reference, causing "null pointer passed to rust" which kills
+      // the client. The crash is in device list processing, not in to-device
+      // event handling (which carries room key shares needed for decryption).
+      //
+      // Strategy: on null pointer crash, retry WITHOUT device lists so that
+      // to-device events (key shares) are still processed. Only return empty
+      // as a last resort if the retry also fails.
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const crypto = matrixClient.getCrypto() as any;
       if (crypto?.receiveSyncChanges) {
@@ -680,9 +684,27 @@ export function useMatrixClient(): UseMatrixClientReturn {
             const msg = err instanceof Error ? err.message : String(err);
             if (msg.includes("null pointer")) {
               console.warn(
-                "[Matrix] Caught DehydratedDevices null pointer in receiveSyncChanges — skipping",
+                "[Matrix] Caught null pointer in receiveSyncChanges — retrying without device lists",
               );
-              return [];
+              // Retry with device lists stripped out so key shares still process
+              try {
+                // eslint-disable-next-line @typescript-eslint/no-unused-vars
+                const { devices: _, ...strippedArgs } =
+                  args as Record<string, unknown>;
+                return await original(strippedArgs);
+              } catch (retryErr: unknown) {
+                const retryMsg =
+                  retryErr instanceof Error
+                    ? retryErr.message
+                    : String(retryErr);
+                if (retryMsg.includes("null pointer")) {
+                  console.warn(
+                    "[Matrix] Retry also hit null pointer — returning empty",
+                  );
+                  return [];
+                }
+                throw retryErr;
+              }
             }
             throw err;
           }
