@@ -92,6 +92,26 @@ export function Sidebar({
 }: SidebarProps) {
   const { t } = useTranslation();
   const { data: session } = useSession();
+  const contentRef = React.useRef<HTMLDivElement>(null);
+  const [expandedWidth, setExpandedWidth] = React.useState(149);
+
+  // Measure content width dynamically so sidebar hugs the longest item
+  React.useEffect(() => {
+    if (collapsed || !contentRef.current) return;
+    const measure = () => {
+      const el = contentRef.current;
+      if (!el) return;
+      // Temporarily remove width constraint to measure natural width
+      const nav = el.closest("nav");
+      if (!nav) return;
+      const prev = nav.style.width;
+      nav.style.width = "max-content";
+      const natural = el.scrollWidth + 16; // 16px for border-r + breathing room
+      nav.style.width = prev;
+      setExpandedWidth(Math.max(149, Math.min(natural, 240)));
+    };
+    measure();
+  }, [collapsed, session?.user?.name]);
 
   const totalCount = Object.entries(channelCounts)
     .filter(([key]) => key.toLowerCase() !== "gmail")
@@ -106,7 +126,7 @@ export function Sidebar({
           "border-black/5 dark:border-white/5",
           className,
         )}
-        animate={{ width: collapsed ? 64 : 149 }}
+        animate={{ width: collapsed ? 64 : expandedWidth }}
         transition={sidebarTransition}
         role="navigation"
         aria-label={t("navigation.home")}
@@ -127,7 +147,7 @@ export function Sidebar({
         </button>
 
         {/* Channel list - scrollable */}
-        <div className="flex-1 flex flex-col overflow-y-auto py-2 gap-0.5">
+        <div ref={contentRef} className="flex-1 flex flex-col overflow-y-auto py-2 gap-0.5">
           {/* All Messages */}
           <SidebarItem
             icon={WorkspaceFlowIcon}
