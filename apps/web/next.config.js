@@ -27,7 +27,7 @@ const nextConfig = {
     ignoreBuildErrors: skipTypeCheck,
   },
 
-  // Production security: disable source maps to hide code structure
+  // Disable source maps in production
   productionBrowserSourceMaps: false,
 
   // Disable x-powered-by header (hides Next.js usage)
