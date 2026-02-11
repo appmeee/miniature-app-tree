@@ -664,52 +664,12 @@ export function useMatrixClient(): UseMatrixClientReturn {
       console.log("[Matrix] Initializing Rust crypto for E2E encryption...");
       await matrixClient.initRustCrypto({ storagePassword });
 
-      // Patch receiveSyncChanges to catch DehydratedDevices null pointer crash.
-      // The WASM OlmMachine has a bug where the DehydratedDevices struct has a
-      // null Device reference, causing "null pointer passed to rust" which kills
-      // the client. The crash is in device list processing, not in to-device
-      // event handling (which carries room key shares needed for decryption).
-      //
-      // Strategy: on null pointer crash, retry WITHOUT device lists so that
-      // to-device events (key shares) are still processed. Only return empty
-      // as a last resort if the retry also fails.
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const crypto = matrixClient.getCrypto() as any;
-      if (crypto?.receiveSyncChanges) {
-        const original = crypto.receiveSyncChanges.bind(crypto);
-        crypto.receiveSyncChanges = async (args: unknown) => {
-          try {
-            return await original(args);
-          } catch (err: unknown) {
-            const msg = err instanceof Error ? err.message : String(err);
-            if (msg.includes("null pointer")) {
-              console.warn(
-                "[Matrix] Caught null pointer in receiveSyncChanges — retrying without device lists",
-              );
-              // Retry with device lists stripped out so key shares still process
-              try {
-                // eslint-disable-next-line @typescript-eslint/no-unused-vars
-                const { devices: _, ...strippedArgs } =
-                  args as Record<string, unknown>;
-                return await original(strippedArgs);
-              } catch (retryErr: unknown) {
-                const retryMsg =
-                  retryErr instanceof Error
-                    ? retryErr.message
-                    : String(retryErr);
-                if (retryMsg.includes("null pointer")) {
-                  console.warn(
-                    "[Matrix] Retry also hit null pointer — returning empty",
-                  );
-                  return [];
-                }
-                throw retryErr;
-              }
-            }
-            throw err;
-          }
-        };
-      }
+      // No monkey-patching of receiveSyncChanges.
+      // The DehydratedDevices null pointer crash (in processDeviceLists) is
+      // caught by the SDK's own sync error handler (Caught /sync error) which
+      // logs the error, emits SyncUnexpectedError, and continues the sync loop.
+      // Monkey-patching receiveSyncChanges risks silently dropping room key
+      // shares if the patch intercepts the wrong call.
 
       // Mark crypto as successfully initialized
       // This is used to detect if IndexedDB is cleared later
