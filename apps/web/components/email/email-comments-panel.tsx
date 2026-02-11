@@ -311,7 +311,7 @@ export function EmailCommentsPanel({
       parts.push(
         <span
           key={match.index}
-          className="text-teal-600 dark:text-teal-400 font-medium"
+          className="text-brand-600 dark:text-brand-400 font-medium"
         >
           @{mention}
         </span>,
@@ -344,7 +344,7 @@ export function EmailCommentsPanel({
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-zinc-800">
             <div className="flex items-center gap-2">
-              <MessageSquare className="w-4 h-4 text-teal-500" />
+              <MessageSquare className="w-4 h-4 text-brand-500" />
               <h3 className="text-sm font-semibold text-gray-900 dark:text-zinc-200">
                 {t("email.comments.teamDiscussion")}
               </h3>
@@ -364,7 +364,7 @@ export function EmailCommentsPanel({
           <div className="flex-1 overflow-y-auto px-4 py-3 space-y-4">
             {isLoading ? (
               <div className="flex items-center justify-center py-12">
-                <Loader2 className="w-6 h-6 text-teal-500 animate-spin" />
+                <Loader2 className="w-6 h-6 text-brand-500 animate-spin" />
               </div>
             ) : comments.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-center">
@@ -411,15 +411,15 @@ export function EmailCommentsPanel({
 
           {/* Reply indicator */}
           {replyingTo && (
-            <div className="px-4 py-2 bg-teal-50 dark:bg-teal-500/10 border-t border-teal-200 dark:border-teal-500/20">
+            <div className="px-4 py-2 bg-brand-50 dark:bg-brand-500/10 border-t border-brand-200 dark:border-brand-500/20">
               <div className="flex items-center justify-between">
-                <span className="text-xs text-teal-600 dark:text-teal-400 flex items-center gap-1">
+                <span className="text-xs text-brand-600 dark:text-brand-400 flex items-center gap-1">
                   <Reply className="w-3 h-3" />
                   {t("email.comments.replyingToComment")}
                 </span>
                 <button
                   onClick={() => setReplyingTo(null)}
-                  className="text-xs text-teal-600 dark:text-teal-400 hover:text-teal-700 dark:hover:text-teal-300"
+                  className="text-xs text-brand-600 dark:text-brand-400 hover:text-brand-700 dark:hover:text-brand-300"
                 >
                   {t("common.cancel")}
                 </button>
@@ -453,7 +453,7 @@ export function EmailCommentsPanel({
                           "bg-gray-100 dark:bg-zinc-700",
                       )}
                     >
-                      <div className="w-6 h-6 rounded-full bg-teal-100 dark:bg-teal-500/20 flex items-center justify-center text-xs font-medium text-teal-600 dark:text-teal-400">
+                      <div className="w-6 h-6 rounded-full bg-brand-100 dark:bg-brand-500/20 flex items-center justify-center text-xs font-medium text-brand-600 dark:text-brand-400">
                         {member.name.charAt(0).toUpperCase()}
                       </div>
                       <div className="flex-1 min-w-0">
@@ -483,7 +483,7 @@ export function EmailCommentsPanel({
                     "w-full px-3 py-2 rounded-lg resize-none",
                     "bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700",
                     "text-sm text-gray-900 dark:text-zinc-200 placeholder:text-gray-500 dark:placeholder:text-zinc-500",
-                    "focus:outline-none focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20",
+                    "focus:outline-none focus:border-brand-500 dark:focus:border-brand-500/50 focus:ring-1 focus:ring-brand-500/20",
                     "transition-colors",
                   )}
                 />
@@ -505,7 +505,7 @@ export function EmailCommentsPanel({
                         );
                       }, 0);
                     }}
-                    className="p-1 rounded text-gray-400 dark:text-zinc-500 hover:text-teal-500 dark:hover:text-teal-400 transition-colors"
+                    className="p-1 rounded text-gray-400 dark:text-zinc-500 hover:text-brand-500 dark:hover:text-brand-400 transition-colors"
                     title={t("email.comments.mentionSomeone")}
                   >
                     <AtSign className="w-4 h-4" />
@@ -517,7 +517,7 @@ export function EmailCommentsPanel({
                 disabled={!newComment.trim() || isSubmitting}
                 className={cn(
                   "flex items-center justify-center w-9 h-9 rounded-lg",
-                  "bg-teal-500 hover:bg-teal-600 text-white",
+                  "bg-brand-500 hover:bg-brand-600 text-white",
                   "disabled:opacity-50 disabled:cursor-not-allowed",
                   "transition-colors",
                 )}
@@ -591,7 +591,7 @@ function CommentItem({
     >
       {/* Comment header */}
       <div className="flex items-start gap-2">
-        <div className="w-7 h-7 rounded-full bg-teal-100 dark:bg-teal-500/20 flex items-center justify-center text-xs font-medium text-teal-600 dark:text-teal-400 flex-shrink-0">
+        <div className="w-7 h-7 rounded-full bg-brand-100 dark:bg-brand-500/20 flex items-center justify-center text-xs font-medium text-brand-600 dark:text-brand-400 flex-shrink-0">
           {comment.author.name.charAt(0).toUpperCase()}
         </div>
 
@@ -623,14 +623,14 @@ function CommentItem({
                   "w-full px-2 py-1.5 rounded text-sm resize-none",
                   "bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700",
                   "text-gray-900 dark:text-zinc-200",
-                  "focus:outline-none focus:border-teal-500",
+                  "focus:outline-none focus:border-brand-500",
                 )}
                 rows={2}
               />
               <div className="flex gap-2">
                 <button
                   onClick={() => onSaveEdit(comment.id)}
-                  className="text-xs text-teal-600 dark:text-teal-400 hover:text-teal-700 dark:hover:text-teal-300"
+                  className="text-xs text-brand-600 dark:text-brand-400 hover:text-brand-700 dark:hover:text-brand-300"
                 >
                   {t("email.comments.save")}
                 </button>
@@ -654,7 +654,7 @@ function CommentItem({
               {!isReply && (
                 <button
                   onClick={onReply}
-                  className="text-[11px] text-gray-500 dark:text-zinc-500 hover:text-teal-500 dark:hover:text-teal-400 flex items-center gap-0.5"
+                  className="text-[11px] text-gray-500 dark:text-zinc-500 hover:text-brand-500 dark:hover:text-brand-400 flex items-center gap-0.5"
                 >
                   <Reply className="w-3 h-3" />
                   {t("email.comments.reply")}

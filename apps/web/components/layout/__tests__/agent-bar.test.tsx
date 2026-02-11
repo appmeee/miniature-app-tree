@@ -176,7 +176,7 @@ describe("AgentBar", () => {
         <AgentBar pendingActions={mockPendingActions} isProcessing={false} />,
       );
       const container = screen.getByTestId("motion-div");
-      const progressBar = container.querySelector(".h-0\\.5.bg-gray-700");
+      const progressBar = container.querySelector(".h-0\\.5.bg-white\\/10");
       expect(progressBar).not.toBeInTheDocument();
     });
   });
@@ -531,7 +531,7 @@ describe("AgentBar", () => {
       render(<AgentBar pendingActions={mockPendingActions} />);
       const reviewButton = screen.getByText("Review").closest("button");
       expect(reviewButton).toHaveClass("hover:text-white");
-      expect(reviewButton).toHaveClass("hover:bg-gray-700/50");
+      expect(reviewButton).toHaveClass("hover:bg-white/10");
     });
 
     it("approve all button has brand styling", () => {
@@ -554,14 +554,14 @@ describe("AgentBar", () => {
     it("has backdrop blur styling", () => {
       render(<AgentBar pendingActions={mockPendingActions} />);
       const container = screen.getByTestId("motion-div");
-      const innerContainer = container.querySelector(".backdrop-blur-xl");
+      const innerContainer = container.querySelector(".backdrop-blur-sm");
       expect(innerContainer).toBeInTheDocument();
     });
 
     it("has dark mode background styles", () => {
       render(<AgentBar pendingActions={mockPendingActions} />);
       const container = screen.getByTestId("motion-div");
-      const innerContainer = container.querySelector(".bg-gray-900\\/95");
+      const innerContainer = container.querySelector(".bg-\\[\\#111\\]\\/95");
       expect(innerContainer).toBeInTheDocument();
     });
 

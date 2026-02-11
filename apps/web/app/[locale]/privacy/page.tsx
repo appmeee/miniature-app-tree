@@ -4,18 +4,20 @@ import Link from "next/link";
 import { CuteArrowLeftIcon } from "@/components/icons/cute-icons";
 import { AppLogo } from "@/components/icons/app-logo";
 import { useTranslation } from "@/lib/i18n";
+import { AtmosphericBackground } from "@/components/ui/atmospheric-background";
 
 export default function PrivacyPage() {
   const { t } = useTranslation();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-teal-100 via-cyan-50 to-white dark:from-[#0a1a1a] dark:via-[#0d1515] dark:to-[#0a1212] text-slate-900 dark:text-white">
+    <div className="min-h-screen bg-background text-foreground">
+      <AtmosphericBackground />
       {/* Header */}
-      <header className="border-b border-slate-200 dark:border-white/5">
+      <header className="border-b border-black/5 dark:border-white/5">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
           <Link
             href="/"
-            className="flex items-center gap-2 text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+            className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
           >
             <CuteArrowLeftIcon className="h-4 w-4" />
             <span className="text-sm">{t("legal.backToApp")}</span>
@@ -26,29 +28,29 @@ export default function PrivacyPage() {
 
       <main className="max-w-4xl mx-auto px-4 py-16">
         <h1 className="text-4xl font-bold mb-2">{t("legal.privacy.title")}</h1>
-        <p className="text-slate-500 dark:text-gray-400 mb-12">
+        <p className="text-muted-foreground mb-12">
           {t("legal.privacy.lastUpdated", { date: "December 2025" })}
         </p>
 
-        <div className="prose prose-slate dark:prose-invert max-w-none space-y-8">
+        <div className="prose prose dark:prose-invert max-w-none space-y-8">
           {/* Section 1: Introduction */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.privacy.sections.introduction.title")}
             </h2>
-            <p className="text-slate-600 dark:text-gray-300 leading-relaxed">
+            <p className="text-muted-foreground leading-relaxed">
               {t("legal.privacy.sections.introduction.content")}
             </p>
           </section>
 
           {/* Section 2: Information We Collect */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.privacy.sections.informationWeCollect.title")}
             </h2>
-            <div className="space-y-4 text-slate-600 dark:text-gray-300">
+            <div className="space-y-4 text-muted-foreground">
               <div>
-                <h3 className="text-lg font-medium text-slate-900 dark:text-white mb-2">
+                <h3 className="text-lg font-medium text-foreground mb-2">
                   {t(
                     "legal.privacy.sections.informationWeCollect.accountInfo.title",
                   )}
@@ -60,7 +62,7 @@ export default function PrivacyPage() {
                 </p>
               </div>
               <div>
-                <h3 className="text-lg font-medium text-slate-900 dark:text-white mb-2">
+                <h3 className="text-lg font-medium text-foreground mb-2">
                   {t(
                     "legal.privacy.sections.informationWeCollect.connectedServices.title",
                   )}
@@ -95,7 +97,7 @@ export default function PrivacyPage() {
                 </p>
               </div>
               <div>
-                <h3 className="text-lg font-medium text-slate-900 dark:text-white mb-2">
+                <h3 className="text-lg font-medium text-foreground mb-2">
                   {t(
                     "legal.privacy.sections.informationWeCollect.serverLogs.title",
                   )}
@@ -107,7 +109,7 @@ export default function PrivacyPage() {
                 </p>
               </div>
               <div>
-                <h3 className="text-lg font-medium text-slate-900 dark:text-white mb-2">
+                <h3 className="text-lg font-medium text-foreground mb-2">
                   {t(
                     "legal.privacy.sections.informationWeCollect.imessageData.title",
                   )}
@@ -126,7 +128,7 @@ export default function PrivacyPage() {
             <h2 className="text-2xl font-semibold mb-4 text-blue-700 dark:text-blue-400">
               {t("legal.privacy.sections.googleApi.title")}
             </h2>
-            <p className="text-slate-700 dark:text-gray-300 leading-relaxed mb-4">
+            <p className="text-foreground/80 dark:text-foreground/80 leading-relaxed mb-4">
               {t("legal.privacy.sections.googleApi.intro")}{" "}
               <a
                 href="https://developers.google.com/terms/api-services-user-data-policy"
@@ -138,8 +140,8 @@ export default function PrivacyPage() {
               </a>
               .
             </p>
-            <div className="space-y-3 text-slate-700 dark:text-gray-300">
-              <p className="font-medium text-slate-900 dark:text-white">
+            <div className="space-y-3 text-foreground/80 dark:text-foreground/80">
+              <p className="font-medium text-foreground">
                 {t("legal.privacy.sections.googleApi.specifically")}
               </p>
               <ul className="list-disc list-inside space-y-2 ml-4">
@@ -173,10 +175,10 @@ export default function PrivacyPage() {
 
           {/* Section 4: How We Use Your Information */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.privacy.sections.howWeUse.title")}
             </h2>
-            <ul className="list-disc list-inside space-y-2 text-slate-600 dark:text-gray-300">
+            <ul className="list-disc list-inside space-y-2 text-muted-foreground">
               <li>{t("legal.privacy.sections.howWeUse.items.provide")}</li>
               <li>{t("legal.privacy.sections.howWeUse.items.fetch")}</li>
               <li>{t("legal.privacy.sections.howWeUse.items.ai")}</li>
@@ -190,31 +192,31 @@ export default function PrivacyPage() {
 
           {/* Section 5: Third-Party Data Processors */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.privacy.sections.thirdParty.title")}
             </h2>
-            <p className="text-slate-600 dark:text-gray-300 leading-relaxed mb-4">
+            <p className="text-muted-foreground leading-relaxed mb-4">
               {t("legal.privacy.sections.thirdParty.intro")}
             </p>
-            <div className="space-y-3 text-slate-600 dark:text-gray-300">
-              <div className="bg-slate-50 dark:bg-white/5 p-4 rounded-lg">
-                <h4 className="font-medium text-slate-900 dark:text-white">
+            <div className="space-y-3 text-muted-foreground">
+              <div className="bg-black/[0.02] dark:bg-white/5 p-4 rounded-lg">
+                <h4 className="font-medium text-foreground">
                   {t("legal.privacy.sections.thirdParty.cloudInfra.title")}
                 </h4>
                 <p className="text-sm mt-1">
                   {t("legal.privacy.sections.thirdParty.cloudInfra.content")}
                 </p>
               </div>
-              <div className="bg-slate-50 dark:bg-white/5 p-4 rounded-lg">
-                <h4 className="font-medium text-slate-900 dark:text-white">
+              <div className="bg-black/[0.02] dark:bg-white/5 p-4 rounded-lg">
+                <h4 className="font-medium text-foreground">
                   {t("legal.privacy.sections.thirdParty.aiServices.title")}
                 </h4>
                 <p className="text-sm mt-1">
                   {t("legal.privacy.sections.thirdParty.aiServices.content")}
                 </p>
               </div>
-              <div className="bg-slate-50 dark:bg-white/5 p-4 rounded-lg">
-                <h4 className="font-medium text-slate-900 dark:text-white">
+              <div className="bg-black/[0.02] dark:bg-white/5 p-4 rounded-lg">
+                <h4 className="font-medium text-foreground">
                   {t("legal.privacy.sections.thirdParty.matrix.title")}
                 </h4>
                 <p className="text-sm mt-1">
@@ -226,13 +228,13 @@ export default function PrivacyPage() {
 
           {/* Section 6: Data Security */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.privacy.sections.dataSecurity.title")}
             </h2>
-            <p className="text-slate-600 dark:text-gray-300 leading-relaxed mb-4">
+            <p className="text-muted-foreground leading-relaxed mb-4">
               {t("legal.privacy.sections.dataSecurity.intro")}
             </p>
-            <ul className="list-disc list-inside space-y-2 text-slate-600 dark:text-gray-300">
+            <ul className="list-disc list-inside space-y-2 text-muted-foreground">
               <li>
                 <strong>
                   {t(
@@ -280,10 +282,10 @@ export default function PrivacyPage() {
 
           {/* Section 7: Data Retention and Deletion */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.privacy.sections.dataRetention.title")}
             </h2>
-            <div className="space-y-4 text-slate-600 dark:text-gray-300">
+            <div className="space-y-4 text-muted-foreground">
               <p className="leading-relaxed">
                 <strong>
                   {t(
@@ -311,13 +313,13 @@ export default function PrivacyPage() {
 
           {/* Section 8: Data Sharing and Disclosure */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.privacy.sections.dataSharing.title")}
             </h2>
-            <p className="text-slate-600 dark:text-gray-300 leading-relaxed mb-4">
+            <p className="text-muted-foreground leading-relaxed mb-4">
               {t("legal.privacy.sections.dataSharing.intro")}
             </p>
-            <ul className="list-disc list-inside space-y-2 text-slate-600 dark:text-gray-300">
+            <ul className="list-disc list-inside space-y-2 text-muted-foreground">
               <li>
                 <strong>
                   {t("legal.privacy.sections.dataSharing.labels.consent")}
@@ -359,23 +361,23 @@ export default function PrivacyPage() {
 
           {/* Section 9: International Data Transfers */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.privacy.sections.internationalTransfers.title")}
             </h2>
-            <p className="text-slate-600 dark:text-gray-300 leading-relaxed">
+            <p className="text-muted-foreground leading-relaxed">
               {t("legal.privacy.sections.internationalTransfers.content")}
             </p>
           </section>
 
           {/* Section 10: Your Privacy Rights */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.privacy.sections.privacyRights.title")}
             </h2>
-            <p className="text-slate-600 dark:text-gray-300 leading-relaxed mb-4">
+            <p className="text-muted-foreground leading-relaxed mb-4">
               {t("legal.privacy.sections.privacyRights.intro")}
             </p>
-            <ul className="list-disc list-inside space-y-2 text-slate-600 dark:text-gray-300">
+            <ul className="list-disc list-inside space-y-2 text-muted-foreground">
               <li>
                 <strong>
                   {t("legal.privacy.sections.privacyRights.labels.access")}
@@ -423,11 +425,11 @@ export default function PrivacyPage() {
                 )}
               </li>
             </ul>
-            <p className="text-slate-600 dark:text-gray-300 mt-4">
+            <p className="text-muted-foreground mt-4">
               {t("legal.privacy.sections.privacyRights.contact")}{" "}
               <a
                 href="mailto:privacy@voxmatch.org"
-                className="text-teal-600 dark:text-teal-400 hover:underline"
+                className="text-brand-600 dark:text-brand-400 hover:underline"
               >
                 privacy@voxmatch.org
               </a>
@@ -440,10 +442,10 @@ export default function PrivacyPage() {
             <h2 className="text-2xl font-semibold mb-4 text-amber-700 dark:text-amber-400">
               {t("legal.privacy.sections.ccpa.title")}
             </h2>
-            <p className="text-slate-700 dark:text-gray-300 leading-relaxed mb-4">
+            <p className="text-foreground/80 dark:text-foreground/80 leading-relaxed mb-4">
               {t("legal.privacy.sections.ccpa.intro")}
             </p>
-            <ul className="list-disc list-inside space-y-2 text-slate-700 dark:text-gray-300">
+            <ul className="list-disc list-inside space-y-2 text-foreground/80 dark:text-foreground/80">
               <li>
                 <strong>
                   {t("legal.privacy.sections.ccpa.labels.rightToKnow")}
@@ -473,7 +475,7 @@ export default function PrivacyPage() {
                 )}
               </li>
             </ul>
-            <p className="text-slate-700 dark:text-gray-300 mt-4 text-sm">
+            <p className="text-foreground/80 dark:text-foreground/80 mt-4 text-sm">
               {t("legal.privacy.sections.ccpa.submitRequest", { email: "" })}
               <a
                 href="mailto:privacy@voxmatch.org"
@@ -486,16 +488,16 @@ export default function PrivacyPage() {
 
           {/* Section 12: Children's Privacy */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.privacy.sections.childrensPrivacy.title")}
             </h2>
-            <p className="text-slate-600 dark:text-gray-300 leading-relaxed">
+            <p className="text-muted-foreground leading-relaxed">
               {t("legal.privacy.sections.childrensPrivacy.content", {
                 email: "",
               })}
               <a
                 href="mailto:privacy@voxmatch.org"
-                className="text-teal-600 dark:text-teal-400 hover:underline"
+                className="text-brand-600 dark:text-brand-400 hover:underline"
               >
                 privacy@voxmatch.org
               </a>
@@ -504,34 +506,34 @@ export default function PrivacyPage() {
 
           {/* Section 13: Security Incident Response */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.privacy.sections.securityIncident.title")}
             </h2>
-            <p className="text-slate-600 dark:text-gray-300 leading-relaxed">
+            <p className="text-muted-foreground leading-relaxed">
               {t("legal.privacy.sections.securityIncident.content")}
             </p>
           </section>
 
           {/* Section 14: Changes to This Policy */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.privacy.sections.changesToPolicy.title")}
             </h2>
-            <p className="text-slate-600 dark:text-gray-300 leading-relaxed">
+            <p className="text-muted-foreground leading-relaxed">
               {t("legal.privacy.sections.changesToPolicy.content")}
             </p>
           </section>
 
           {/* Section 15: Contact Us */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.privacy.sections.contactUs.title")}
             </h2>
-            <div className="text-slate-600 dark:text-gray-300 space-y-2">
+            <div className="text-muted-foreground space-y-2">
               <p className="leading-relaxed">
                 {t("legal.privacy.sections.contactUs.intro")}
               </p>
-              <div className="bg-slate-50 dark:bg-white/5 p-4 rounded-lg mt-4">
+              <div className="bg-black/[0.02] dark:bg-white/5 p-4 rounded-lg mt-4">
                 <p>
                   <strong>
                     {t("legal.privacy.sections.contactUs.companyName")}
@@ -541,7 +543,7 @@ export default function PrivacyPage() {
                   {t("legal.privacy.sections.contactUs.privacyLabel")}{" "}
                   <a
                     href={`mailto:${t("legal.privacy.sections.contactUs.privacyEmail")}`}
-                    className="text-teal-600 dark:text-teal-400 hover:underline"
+                    className="text-brand-600 dark:text-brand-400 hover:underline"
                   >
                     {t("legal.privacy.sections.contactUs.privacyEmail")}
                   </a>
@@ -550,7 +552,7 @@ export default function PrivacyPage() {
                   {t("legal.privacy.sections.contactUs.dpoLabel")}{" "}
                   <a
                     href={`mailto:${t("legal.privacy.sections.contactUs.dpoEmail")}`}
-                    className="text-teal-600 dark:text-teal-400 hover:underline"
+                    className="text-brand-600 dark:text-brand-400 hover:underline"
                   >
                     {t("legal.privacy.sections.contactUs.dpoEmail")}
                   </a>
@@ -562,8 +564,8 @@ export default function PrivacyPage() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-slate-200 dark:border-white/5 py-8 mt-12">
-        <div className="max-w-4xl mx-auto px-4 text-center text-sm text-slate-500 dark:text-gray-600">
+      <footer className="border-t border-black/5 dark:border-white/5 py-8 mt-12">
+        <div className="max-w-4xl mx-auto px-4 text-center text-sm text-muted-foreground">
           <p>
             {t("legal.footer.copyright", {
               year: new Date().getFullYear().toString(),

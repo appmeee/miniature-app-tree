@@ -24,6 +24,7 @@ import {
 } from "@/components/icons/pricing-icons";
 import { PLANS, Plan, calculateYearlySavings } from "@/lib/billing/plans";
 import { useTranslation } from "@/lib/i18n";
+import { AtmosphericBackground } from "@/components/ui/atmospheric-background";
 
 // Feature comparison data
 // comingSoon: true marks features that are planned but not yet implemented
@@ -485,18 +486,18 @@ const planIcons = {
 
 const planColors = {
   free: {
-    gradient: "from-slate-500 to-slate-600",
-    bg: "bg-slate-500/10",
-    border: "border-slate-500/20",
-    text: "text-slate-500 dark:text-slate-400",
-    glow: "shadow-slate-500/20",
+    gradient: "from-black/40 to-black/50",
+    bg: "bg-black/[0.06] dark:bg-white/10",
+    border: "border-black/10 dark:border-white/10",
+    text: "text-muted-foreground",
+    glow: "shadow-black/10",
   },
   pro: {
-    gradient: "from-teal-500 to-cyan-500",
-    bg: "bg-teal-500/10",
-    border: "border-teal-500/30",
-    text: "text-teal-600 dark:text-teal-400",
-    glow: "shadow-teal-500/30",
+    gradient: "from-brand-500 to-cyan-500",
+    bg: "bg-brand-500/10",
+    border: "border-brand-500/30",
+    text: "text-brand-600 dark:text-brand-400",
+    glow: "shadow-brand-500/30",
   },
   business: {
     gradient: "from-violet-500 to-purple-500",
@@ -544,7 +545,7 @@ function PricingCard({
         ${
           isHighlighted
             ? `bg-gradient-to-b ${colors.gradient} shadow-2xl ${colors.glow} scale-[1.02]`
-            : "bg-slate-200/50 dark:bg-white/5 hover:bg-slate-300/50 dark:hover:bg-white/10"
+            : "bg-black/[0.06] dark:bg-white/5 hover:bg-black/[0.08] dark:hover:bg-white/10"
         }
       `}
     >
@@ -564,8 +565,8 @@ function PricingCard({
         relative h-full rounded-[22px] p-8 flex flex-col
         ${
           isHighlighted
-            ? "bg-white dark:bg-slate-950"
-            : "bg-white/80 dark:bg-slate-900/80"
+            ? "bg-background"
+            : "bg-background/80 dark:bg-white/[0.03]"
         }
       `}
       >
@@ -575,45 +576,45 @@ function PricingCard({
             <Icon size={28} className={colors.text} animated />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-slate-900 dark:text-white">
+            <h3 className="text-xl font-bold text-foreground">
               {plan.name}
             </h3>
           </div>
         </div>
 
-        <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
+        <p className="text-sm text-muted-foreground mb-6">
           {plan.description}
         </p>
 
         {/* Pricing */}
         <div className="mb-6">
           {isEnterprise ? (
-            <div className="text-3xl font-bold text-slate-900 dark:text-white">
+            <div className="text-3xl font-bold text-foreground">
               {t("pricing.plans.custom")}
             </div>
           ) : plan.priceMonthly === 0 ? (
-            <div className="text-4xl font-bold text-slate-900 dark:text-white">
+            <div className="text-4xl font-bold text-foreground">
               {t("pricing.plans.free")}
             </div>
           ) : (
             <div className="flex items-baseline gap-1">
-              <span className="text-4xl font-bold text-slate-900 dark:text-white">
+              <span className="text-4xl font-bold text-foreground">
                 ${displayPrice}
               </span>
-              <span className="text-slate-500">
+              <span className="text-muted-foreground">
                 {t("pricing.billing.perMonth")}
               </span>
             </div>
           )}
           {isYearly && plan.priceYearly > 0 && !isEnterprise && (
-            <div className="mt-1 text-sm text-teal-600 dark:text-teal-400 font-medium">
+            <div className="mt-1 text-sm text-brand-600 dark:text-brand-400 font-medium">
               {t("pricing.billing.saveYearly", {
                 percentage: savings.percentage,
               })}
             </div>
           )}
           {isYearly && plan.priceYearly > 0 && !isEnterprise && (
-            <div className="text-xs text-slate-400 mt-0.5">
+            <div className="text-xs text-muted-foreground mt-0.5">
               {t("pricing.billing.billedYearly", { amount: plan.priceYearly })}
             </div>
           )}
@@ -632,7 +633,7 @@ function PricingCard({
           </Link>
         ) : plan.priceMonthly === 0 ? (
           <Link href="/auth/signup" className="block mb-8">
-            <Button className="w-full h-12 font-semibold bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-100">
+            <Button className="w-full h-12 font-semibold bg-black dark:bg-white text-white dark:text-black hover:bg-black/80 dark:hover:bg-white/90">
               {t("pricing.plans.getStartedFree")}
             </Button>
           </Link>
@@ -643,12 +644,12 @@ function PricingCard({
               className={`w-full h-12 font-semibold opacity-70 cursor-not-allowed ${
                 isHighlighted
                   ? `bg-gradient-to-r ${colors.gradient} text-white`
-                  : "bg-slate-900 dark:bg-white text-white dark:text-slate-900"
+                  : "bg-black dark:bg-white text-white dark:text-black"
               }`}
             >
               {t("pricing.plans.comingSoon")}
             </Button>
-            <p className="text-xs text-slate-400 text-center mt-2">
+            <p className="text-xs text-muted-foreground text-center mt-2">
               {t("pricing.plans.releaseDate")}
             </p>
           </div>
@@ -661,7 +662,7 @@ function PricingCard({
               <div className={`mt-0.5 p-0.5 rounded-full ${colors.bg}`}>
                 <CuteCheckIcon className={`w-3.5 h-3.5 ${colors.text}`} />
               </div>
-              <span className="text-sm text-slate-600 dark:text-slate-300">
+              <span className="text-sm text-muted-foreground">
                 {feature}
               </span>
             </div>
@@ -687,7 +688,7 @@ function FeatureComparisonTable({
       <table className="w-full min-w-[800px]">
         <thead>
           <tr>
-            <th className="text-left py-4 px-4 text-sm font-semibold text-slate-500 dark:text-slate-400 w-1/3">
+            <th className="text-left py-4 px-4 text-sm font-semibold text-muted-foreground w-1/3">
               {t("pricing.comparison.features")}
             </th>
             {plans.map((plan) => {
@@ -711,16 +712,16 @@ function FeatureComparisonTable({
                     expandedCategory === category.name ? null : category.name,
                   )
                 }
-                className="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-colors"
+                className="cursor-pointer hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors"
               >
                 <td colSpan={5} className="py-3 px-4">
                   <div className="flex items-center gap-2">
                     <CuteChevronDownIcon
-                      className={`w-4 h-4 text-slate-400 transition-transform ${
+                      className={`w-4 h-4 text-muted-foreground transition-transform ${
                         expandedCategory === category.name ? "rotate-180" : ""
                       }`}
                     />
-                    <span className="font-semibold text-slate-900 dark:text-white">
+                    <span className="font-semibold text-foreground">
                       {category.name}
                     </span>
                   </div>
@@ -735,9 +736,9 @@ function FeatureComparisonTable({
                       animate={{ opacity: 1, height: "auto" }}
                       exit={{ opacity: 0, height: 0 }}
                       transition={{ delay: idx * 0.02 }}
-                      className="border-t border-slate-100 dark:border-slate-800"
+                      className="border-t border-black/5 dark:border-white/5"
                     >
-                      <td className="py-3 px-4 pl-10 text-sm text-slate-600 dark:text-slate-400">
+                      <td className="py-3 px-4 pl-10 text-sm text-muted-foreground">
                         <span className="flex items-center gap-2">
                           {feature.name}
                           {"comingSoon" in feature && feature.comingSoon && (
@@ -766,14 +767,14 @@ function FeatureComparisonTable({
                                     </div>
                                   </div>
                                 ) : (
-                                  <CuteXIcon className="w-4 h-4 text-slate-300 dark:text-slate-600 mx-auto" />
+                                  <CuteXIcon className="w-4 h-4 text-muted-foreground/40 mx-auto" />
                                 )
                               ) : (
                                 <span
                                   className={`text-sm font-medium ${
                                     value === "Unlimited"
                                       ? colors.text
-                                      : "text-slate-700 dark:text-slate-300"
+                                      : "text-foreground"
                                   }`}
                                 >
                                   {value === "Unlimited"
@@ -826,14 +827,15 @@ export default function PricingPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-white dark:bg-slate-950 text-slate-900 dark:text-white transition-colors duration-300">
-      {/* Navigation */}
-      <nav className="fixed w-full z-50 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md border-b border-slate-200 dark:border-white/5">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-16 items-center">
+    <div className="min-h-screen bg-background text-foreground transition-colors duration-300">
+      <AtmosphericBackground />
+      {/* Navigation — floating glass pill (synced with landing page) */}
+      <nav className="fixed top-4 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-5xl z-50 bg-white/70 dark:bg-white/[0.03] backdrop-blur-xl border border-black/[0.08] dark:border-white/[0.05] rounded-full shadow-lg shadow-black/[0.04] dark:shadow-black/20 transition-colors duration-300">
+        <div className="px-5 md:px-6">
+          <div className="flex justify-between h-14 items-center">
             <Link href="/" className="flex items-center gap-3 group">
-              <AppLogo size="md" className="relative z-10" />
-              <span className="font-bold text-xl tracking-tight text-slate-900 dark:text-white">
+              <AppLogo size="md" />
+              <span className="font-bold text-xl tracking-tight text-foreground">
                 {t("common.appName")}
               </span>
             </Link>
@@ -841,13 +843,13 @@ export default function PricingPage() {
               <Link href="/auth/signin">
                 <Button
                   variant="ghost"
-                  className="text-slate-600 dark:text-slate-300"
+                  className="text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.06] hover:text-foreground"
                 >
                   {t("pricing.nav.signIn")}
                 </Button>
               </Link>
               <Link href="/auth/signup">
-                <Button className="bg-slate-900 dark:bg-white text-white dark:text-slate-900">
+                <Button className="bg-black dark:bg-white text-white dark:text-black hover:bg-black/80 dark:hover:bg-white/90 font-semibold border-0 rounded-full">
                   {t("pricing.nav.getStarted")}
                 </Button>
               </Link>
@@ -858,20 +860,14 @@ export default function PricingPage() {
 
       {/* Hero Section */}
       <section className="pt-32 pb-16 px-4 relative overflow-hidden">
-        {/* Background Elements */}
-        <div className="absolute inset-0 z-0">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,_var(--tw-gradient-stops))] from-teal-50/50 via-transparent to-transparent dark:from-teal-900/20" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_80%,_var(--tw-gradient-stops))] from-cyan-50/30 via-transparent to-transparent dark:from-cyan-900/10" />
-        </div>
-
         <div className="max-w-4xl mx-auto text-center relative z-10">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-teal-500/20 bg-teal-500/5 dark:bg-teal-500/10 backdrop-blur-sm mb-8"
+            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-brand-500/20 bg-brand-500/5 dark:bg-brand-500/10 backdrop-blur-sm mb-8"
           >
-            <CuteSparklesIcon className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-            <span className="text-sm font-medium text-teal-700 dark:text-teal-300">
+            <CuteSparklesIcon className="w-4 h-4 text-brand-600 dark:text-brand-400" />
+            <span className="text-sm font-medium text-brand-700 dark:text-brand-300">
               {t("pricing.hero.badge")}
             </span>
           </motion.div>
@@ -883,7 +879,7 @@ export default function PricingPage() {
             className="text-4xl md:text-6xl font-bold tracking-tight mb-6"
           >
             {t("pricing.hero.title")}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-600 via-cyan-600 to-emerald-600 dark:from-teal-400 dark:via-cyan-400 dark:to-emerald-400">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-600 via-cyan-600 to-emerald-600 dark:from-brand-400 dark:via-cyan-400 dark:to-emerald-400">
               {t("pricing.hero.titleHighlight")}
             </span>
           </motion.h1>
@@ -892,7 +888,7 @@ export default function PricingPage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
-            className="text-lg md:text-xl text-slate-600 dark:text-slate-400 max-w-2xl mx-auto mb-10"
+            className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-10"
           >
             {t("pricing.hero.subtitle")}
           </motion.p>
@@ -902,14 +898,14 @@ export default function PricingPage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
-            className="inline-flex items-center gap-4 p-1.5 rounded-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
+            className="inline-flex items-center gap-4 p-1.5 rounded-full bg-black/[0.03] dark:bg-white/[0.06] border border-black/10 dark:border-white/10"
           >
             <button
               onClick={() => setIsYearly(false)}
               className={`px-6 py-2.5 rounded-full text-sm font-semibold transition-all ${
                 !isYearly
-                  ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-md"
-                  : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+                  ? "bg-background dark:bg-white/10 text-foreground shadow-md"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               {t("pricing.billing.monthly")}
@@ -918,12 +914,12 @@ export default function PricingPage() {
               onClick={() => setIsYearly(true)}
               className={`px-6 py-2.5 rounded-full text-sm font-semibold transition-all flex items-center gap-2 ${
                 isYearly
-                  ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-md"
-                  : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+                  ? "bg-background dark:bg-white/10 text-foreground shadow-md"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               {t("pricing.billing.yearly")}
-              <span className="text-xs px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-600 dark:text-teal-400 font-bold">
+              <span className="text-xs px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 font-bold">
                 {t("pricing.billing.discount")}
               </span>
             </button>
@@ -949,7 +945,7 @@ export default function PricingPage() {
       </section>
 
       {/* Trust Badges */}
-      <section className="py-16 px-4 bg-slate-50 dark:bg-slate-900/50 border-y border-slate-200 dark:border-slate-800">
+      <section className="py-16 px-4">
         <div className="max-w-5xl mx-auto">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
             {trustBadges.map((item, i) => (
@@ -961,17 +957,17 @@ export default function PricingPage() {
                 transition={{ delay: i * 0.1 }}
                 className="flex flex-col items-center"
               >
-                <div className="w-16 h-16 rounded-2xl bg-teal-500/10 flex items-center justify-center mb-3">
+                <div className="w-16 h-16 rounded-2xl bg-brand-500/10 flex items-center justify-center mb-3">
                   <item.Icon
                     size={40}
-                    className="text-teal-600 dark:text-teal-400"
+                    className="text-brand-600 dark:text-brand-400"
                     animated
                   />
                 </div>
-                <div className="font-semibold text-slate-900 dark:text-white">
+                <div className="font-semibold text-foreground">
                   {t(item.labelKey)}
                 </div>
-                <div className="text-sm text-slate-500">{t(item.descKey)}</div>
+                <div className="text-sm text-muted-foreground">{t(item.descKey)}</div>
               </motion.div>
             ))}
           </div>
@@ -982,39 +978,39 @@ export default function PricingPage() {
       <section className="py-24 px-4">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold mb-4 text-slate-900 dark:text-white">
+            <h2 className="text-3xl md:text-4xl font-bold mb-4 text-foreground">
               {t("pricing.comparison.title")}
             </h2>
-            <p className="text-slate-500 dark:text-slate-400">
+            <p className="text-muted-foreground">
               {t("pricing.comparison.subtitle")}
             </p>
           </div>
 
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xl">
+          <div className="bg-background dark:bg-white/[0.03] rounded-3xl border border-black/10 dark:border-white/10 overflow-hidden shadow-xl">
             <FeatureComparisonTable t={t} />
           </div>
         </div>
       </section>
 
       {/* FAQ / CTA Section */}
-      <section className="py-24 px-4 bg-gradient-to-b from-transparent to-slate-50 dark:to-slate-900/50">
+      <section className="py-24 px-4">
         <div className="max-w-4xl mx-auto text-center">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
-            <h2 className="text-3xl md:text-4xl font-bold mb-6 text-slate-900 dark:text-white">
+            <h2 className="text-3xl md:text-4xl font-bold mb-6 text-foreground">
               {t("pricing.cta.title")}
             </h2>
-            <p className="text-lg text-slate-600 dark:text-slate-400 mb-10 max-w-2xl mx-auto">
+            <p className="text-lg text-muted-foreground mb-10 max-w-2xl mx-auto">
               {t("pricing.cta.subtitle")}
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link href="/auth/signup">
                 <Button
                   size="lg"
-                  className="w-full sm:w-auto bg-gradient-to-r from-teal-500 to-cyan-500 text-white hover:from-teal-600 hover:to-cyan-600 font-semibold shadow-lg shadow-teal-500/25 h-14 px-8"
+                  className="w-full sm:w-auto bg-gradient-to-r from-brand-500 to-cyan-500 text-white hover:from-brand-600 hover:to-cyan-600 font-semibold shadow-lg shadow-brand-500/25 h-14 px-8"
                 >
                   {t("pricing.cta.startFreeTrial")}
                   <CuteArrowRightIcon className="w-5 h-5 ml-2" />
@@ -1024,13 +1020,13 @@ export default function PricingPage() {
                 <Button
                   size="lg"
                   variant="outline"
-                  className="w-full sm:w-auto border-slate-300 dark:border-slate-700 h-14 px-8"
+                  className="w-full sm:w-auto border-black/10 dark:border-white/10 h-14 px-8"
                 >
                   {t("pricing.cta.talkToSales")}
                 </Button>
               </Link>
             </div>
-            <p className="text-sm text-slate-400 mt-6">
+            <p className="text-sm text-muted-foreground mt-6">
               {t("pricing.cta.disclaimer")}
             </p>
           </motion.div>
@@ -1038,30 +1034,30 @@ export default function PricingPage() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-slate-200 dark:border-slate-800 py-12 px-4">
+      <footer className="border-t border-black/5 dark:border-white/5 py-12 px-4">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
           <div className="flex items-center gap-2">
             <AppLogo size="sm" />
-            <span className="text-sm text-slate-500">
+            <span className="text-sm text-muted-foreground">
               &copy; {new Date().getFullYear()} {t("common.appName")} Inc.
             </span>
           </div>
-          <div className="flex gap-4 text-sm text-slate-500">
+          <div className="flex gap-4 text-sm text-muted-foreground">
             <Link
               href="/privacy"
-              className="min-h-[44px] px-2 flex items-center hover:text-slate-900 dark:hover:text-white transition-colors"
+              className="min-h-[44px] px-2 flex items-center hover:text-foreground transition-colors"
             >
               {t("pricing.footer.privacy")}
             </Link>
             <Link
               href="/terms"
-              className="min-h-[44px] px-2 flex items-center hover:text-slate-900 dark:hover:text-white transition-colors"
+              className="min-h-[44px] px-2 flex items-center hover:text-foreground transition-colors"
             >
               {t("pricing.footer.terms")}
             </Link>
             <Link
               href="/"
-              className="min-h-[44px] px-2 flex items-center hover:text-slate-900 dark:hover:text-white transition-colors"
+              className="min-h-[44px] px-2 flex items-center hover:text-foreground transition-colors"
             >
               {t("pricing.footer.home")}
             </Link>

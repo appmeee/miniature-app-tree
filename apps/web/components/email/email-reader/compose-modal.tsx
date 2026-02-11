@@ -216,7 +216,7 @@ function SignatureSelector({ selectedId, onSelect }: SignatureSelectorProps) {
             className="fixed inset-0 z-10"
             onClick={() => setIsOpen(false)}
           />
-          <div className="absolute bottom-full left-0 mb-1 w-48 py-1 bg-white dark:bg-[#1a1a1c] border border-gray-200 dark:border-white/10 rounded-lg shadow-lg z-20">
+          <div className="absolute bottom-full left-0 mb-1 w-48 py-1 bg-white dark:bg-card border border-gray-200 dark:border-white/10 rounded-lg shadow-lg z-20">
             <button
               onClick={() => {
                 onSelect(null);
@@ -243,7 +243,7 @@ function SignatureSelector({ selectedId, onSelect }: SignatureSelectorProps) {
               >
                 <span>{sig.name}</span>
                 {sig.isDefault && (
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-teal-500/10 text-teal-500">
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-brand-500/10 text-brand-500">
                     {t("email.signature.default")}
                   </span>
                 )}
@@ -351,7 +351,7 @@ function InlineTemplatePicker({
   });
 
   return (
-    <div className="h-full flex flex-col bg-gray-50 dark:bg-[#141415] border-r border-gray-200 dark:border-white/10">
+    <div className="h-full flex flex-col bg-gray-50 dark:bg-muted border-r border-gray-200 dark:border-white/10">
       {/* Header */}
       <div className="px-4 py-3 border-b border-gray-200 dark:border-white/10 flex items-center justify-between">
         <h3 className="font-medium text-sm text-gray-900 dark:text-white">
@@ -372,7 +372,7 @@ function InlineTemplatePicker({
           placeholder={t("email.templates.searchPlaceholder")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full px-3 py-2 text-sm rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-white/5 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none focus:border-teal-500"
+          className="w-full px-3 py-2 text-sm rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-white/5 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none focus:border-brand-500"
         />
       </div>
 
@@ -383,7 +383,7 @@ function InlineTemplatePicker({
           className={cn(
             "px-2 py-1 text-xs rounded-md whitespace-nowrap transition-colors",
             activeCategory === "all"
-              ? "bg-teal-500 text-white"
+              ? "bg-brand-500 text-white"
               : "text-gray-600 dark:text-white/50 hover:bg-gray-200 dark:hover:bg-white/10",
           )}
         >
@@ -396,7 +396,7 @@ function InlineTemplatePicker({
             className={cn(
               "px-2 py-1 text-xs rounded-md whitespace-nowrap capitalize transition-colors",
               activeCategory === cat
-                ? "bg-teal-500 text-white"
+                ? "bg-brand-500 text-white"
                 : "text-gray-600 dark:text-white/50 hover:bg-gray-200 dark:hover:bg-white/10",
             )}
           >
@@ -409,7 +409,7 @@ function InlineTemplatePicker({
       <div className="flex-1 overflow-y-auto">
         {isLoading ? (
           <div className="flex items-center justify-center py-8">
-            <div className="w-5 h-5 border-2 border-teal-500 border-t-transparent rounded-full animate-spin" />
+            <div className="w-5 h-5 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
           </div>
         ) : error ? (
           <div className="text-center py-8 text-sm text-red-500">{error}</div>
@@ -428,7 +428,7 @@ function InlineTemplatePicker({
                 className={cn(
                   "w-full px-3 py-2 text-left rounded-lg transition-colors",
                   selectedTemplate?.id === template.id
-                    ? "bg-teal-500/10 border border-teal-500/30"
+                    ? "bg-brand-500/10 border border-brand-500/30"
                     : "hover:bg-gray-200 dark:hover:bg-white/5",
                 )}
               >
@@ -465,7 +465,7 @@ function InlineTemplatePicker({
                   }))
                 }
                 placeholder={variable}
-                className="flex-1 px-2 py-1 text-xs rounded border border-gray-200 dark:border-white/10 bg-white dark:bg-white/5 text-gray-900 dark:text-white outline-none focus:border-teal-500"
+                className="flex-1 px-2 py-1 text-xs rounded border border-gray-200 dark:border-white/10 bg-white dark:bg-white/5 text-gray-900 dark:text-white outline-none focus:border-brand-500"
               />
             </div>
           ))}
@@ -477,7 +477,7 @@ function InlineTemplatePicker({
         <div className="p-3 border-t border-gray-200 dark:border-white/10">
           <button
             onClick={handleApply}
-            className="w-full py-2 rounded-lg bg-teal-500 hover:bg-teal-400 text-white text-sm font-medium transition-colors"
+            className="w-full py-2 rounded-lg bg-brand-500 hover:bg-brand-400 text-white text-sm font-medium transition-colors"
           >
             {t("email.templates.useTemplate")}
           </button>
@@ -1065,7 +1065,7 @@ export function ComposeEmailModal({
             showTemplates ? "w-full max-w-4xl" : "w-full max-w-2xl",
           )}
         >
-          <div className="bg-white dark:bg-[#1a1a1c] border border-gray-200 dark:border-white/10 rounded-xl shadow-2xl overflow-hidden flex">
+          <div className="bg-white dark:bg-card border border-gray-200 dark:border-white/10 rounded-xl shadow-2xl overflow-hidden flex">
             {/* Template picker panel (slides in from left) */}
             <AnimatePresence>
               {showTemplates && (
@@ -1123,7 +1123,7 @@ export function ComposeEmailModal({
                       <button
                         type="button"
                         onClick={() => setShowCcBcc(true)}
-                        className="text-xs text-teal-600 dark:text-teal-400 hover:text-teal-700 dark:hover:text-teal-300 transition-colors"
+                        className="text-xs text-brand-600 dark:text-brand-400 hover:text-brand-700 dark:hover:text-brand-300 transition-colors"
                       >
                         {t("email.compose.ccBcc")}
                       </button>
@@ -1143,7 +1143,7 @@ export function ComposeEmailModal({
                       "w-full px-4 py-2.5 rounded-lg border bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none transition-colors",
                       toError
                         ? "border-red-500 dark:border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500/20"
-                        : "border-gray-200 dark:border-white/10 focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20",
+                        : "border-gray-200 dark:border-white/10 focus:border-brand-500 dark:focus:border-brand-500/50 focus:ring-1 focus:ring-brand-500/20",
                     )}
                   />
                   {toError && (
@@ -1183,7 +1183,7 @@ export function ComposeEmailModal({
                                 "w-full px-3 py-2 rounded-lg border bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none transition-colors text-sm",
                                 ccError
                                   ? "border-red-500 dark:border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500/20"
-                                  : "border-gray-200 dark:border-white/10 focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20",
+                                  : "border-gray-200 dark:border-white/10 focus:border-brand-500 dark:focus:border-brand-500/50 focus:ring-1 focus:ring-brand-500/20",
                               )}
                             />
                           </div>
@@ -1205,7 +1205,7 @@ export function ComposeEmailModal({
                                 "w-full px-3 py-2 rounded-lg border bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none transition-colors text-sm",
                                 bccError
                                   ? "border-red-500 dark:border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500/20"
-                                  : "border-gray-200 dark:border-white/10 focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20",
+                                  : "border-gray-200 dark:border-white/10 focus:border-brand-500 dark:focus:border-brand-500/50 focus:ring-1 focus:ring-brand-500/20",
                               )}
                             />
                           </div>
@@ -1267,7 +1267,7 @@ export function ComposeEmailModal({
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
                     placeholder={t("email.compose.whatsThisAbout")}
-                    className="w-full px-4 py-2.5 rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20 transition-colors"
+                    className="w-full px-4 py-2.5 rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none focus:border-brand-500 dark:focus:border-brand-500/50 focus:ring-1 focus:ring-brand-500/20 transition-colors"
                   />
                 </div>
 
@@ -1306,7 +1306,7 @@ export function ComposeEmailModal({
                       }}
                       placeholder={t("email.compose.writeYourMessage")}
                       rows={8}
-                      className="w-full px-4 py-3 rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20 transition-colors resize-none leading-relaxed"
+                      className="w-full px-4 py-3 rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none focus:border-brand-500 dark:focus:border-brand-500/50 focus:ring-1 focus:ring-brand-500/20 transition-colors resize-none leading-relaxed"
                       style={{ fontFamily: "'IBM Plex Serif', Georgia, serif" }}
                     />
                   </SnippetAutocomplete>
@@ -1378,7 +1378,7 @@ export function ComposeEmailModal({
                     className={cn(
                       "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs transition-colors",
                       showTemplates
-                        ? "bg-teal-500/10 text-teal-600 dark:text-teal-400"
+                        ? "bg-brand-500/10 text-brand-600 dark:text-brand-400"
                         : "text-gray-600 dark:text-white/50 hover:bg-gray-100 dark:hover:bg-white/5",
                     )}
                     title={t("email.compose.useTemplate")}
@@ -1555,8 +1555,8 @@ export function ComposeEmailModal({
                           !to.trim() ||
                           !subject.trim() ||
                           !body.trim()
-                          ? "bg-teal-500/50 cursor-not-allowed"
-                          : "bg-teal-500 hover:bg-teal-400",
+                          ? "bg-brand-500/50 cursor-not-allowed"
+                          : "bg-brand-500 hover:bg-brand-400",
                       )}
                       title={t("email.compose.sendEmail")}
                       aria-label={t("email.compose.sendEmail")}

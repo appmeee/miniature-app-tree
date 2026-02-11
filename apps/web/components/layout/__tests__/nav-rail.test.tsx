@@ -258,7 +258,7 @@ describe("NavRail", () => {
     it("applies selected styles to active channel", () => {
       render(<NavRail selectedChannel="slack" />);
       const slackButton = screen.getByRole("button", { name: "Slack" });
-      expect(slackButton).toHaveClass("bg-slate-200");
+      expect(slackButton).toHaveClass("bg-black/[0.06]");
     });
 
     it("handles switching selected channel", () => {
@@ -600,7 +600,7 @@ describe("NavRail", () => {
     it("applies brand color when agent is active", () => {
       render(<NavRail agentActive={true} />);
       const agentButton = screen.getByRole("button", { name: "Agent Active" });
-      expect(agentButton).toHaveClass("text-brand-500");
+      expect(agentButton).toHaveClass("text-brand-600");
     });
   });
 
@@ -757,7 +757,7 @@ describe("NavRail", () => {
     it("renders divider between all messages and channels", () => {
       const { container } = render(<NavRail />);
       // Divider has specific classes
-      const divider = container.querySelector(".w-8.h-px.bg-slate-200");
+      const divider = container.querySelector(".w-8.h-px.bg-black\\/5");
       expect(divider).toBeInTheDocument();
     });
   });
@@ -804,19 +804,19 @@ describe("NavRail", () => {
     it("has dark mode background classes", () => {
       render(<NavRail />);
       const nav = screen.getByRole("navigation");
-      expect(nav).toHaveClass("dark:bg-gray-950");
+      expect(nav).toHaveClass("bg-background");
     });
 
     it("has dark mode border classes", () => {
       render(<NavRail />);
       const nav = screen.getByRole("navigation");
-      expect(nav).toHaveClass("dark:border-gray-800");
+      expect(nav).toHaveClass("dark:border-white/5");
     });
 
     it("has light mode background classes", () => {
       render(<NavRail />);
       const nav = screen.getByRole("navigation");
-      expect(nav).toHaveClass("bg-slate-50");
+      expect(nav).toHaveClass("bg-white");
     });
   });
 

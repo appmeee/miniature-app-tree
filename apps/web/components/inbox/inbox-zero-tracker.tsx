@@ -89,7 +89,7 @@ export function InboxZeroTracker({
             fill="none"
             strokeWidth={STROKE_WIDTH}
             strokeLinecap="round"
-            className="stroke-teal-500"
+            className="stroke-brand-500"
             style={{
               strokeDasharray: CIRCUMFERENCE,
               strokeDashoffset: dashOffset,
@@ -114,11 +114,11 @@ export function InboxZeroTracker({
         }
       >
         {isComplete && (
-          <CuteSparklesIcon className="h-4 w-4 text-teal-500" />
+          <CuteSparklesIcon className="h-4 w-4 text-brand-500" />
         )}
         {statusText}
         {isComplete && (
-          <CuteSparklesIcon className="h-4 w-4 text-teal-500" />
+          <CuteSparklesIcon className="h-4 w-4 text-brand-500" />
         )}
       </motion.div>
 

@@ -242,11 +242,11 @@ export function MessageRow({
         "border-l-[3px]",
         "hover:bg-slate-50 dark:hover:bg-gray-900/50",
         // Selected state - more prominent styling
-        isSelected && ["bg-teal-50/80 dark:bg-teal-950/40", "shadow-sm"],
+        isSelected && ["bg-brand-50/80 dark:bg-brand-950/40", "shadow-sm"],
         // Focused state (keyboard navigation) - always visible for accessibility
-        isFocused && "ring-2 ring-inset ring-teal-500 dark:ring-teal-400",
+        isFocused && "ring-2 ring-inset ring-brand-500 dark:ring-brand-400",
         // Unread state (only if not selected)
-        !message.isRead && !isSelected && "bg-teal-50/30 dark:bg-teal-950/20",
+        !message.isRead && !isSelected && "bg-brand-50/30 dark:bg-brand-950/20",
       )}
       style={{
         borderLeftColor: isSelected
@@ -259,12 +259,12 @@ export function MessageRow({
       <div className="flex items-start gap-3 px-4 py-3">
         {/* Avatar with platform indicator */}
         <div className="relative flex-shrink-0">
-          <Avatar className="h-11 w-11 ring-2 ring-white dark:ring-gray-950">
+          <Avatar className="h-11 w-11 ring-2 ring-background">
             {message.from.avatar && (
               <AvatarImage src={message.from.avatar} alt="" />
             )}
             <AvatarFallback
-              className="text-sm font-semibold bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-300"
+              className="text-sm font-semibold bg-brand-500/10 dark:bg-brand-500/15 text-brand-600 dark:text-brand-400"
               aria-hidden="true"
             >
               {message.from.name.charAt(0).toUpperCase()}
@@ -301,7 +301,7 @@ export function MessageRow({
 
             {!message.isRead && (
               <span
-                className="w-2 h-2 rounded-full bg-teal-500 flex-shrink-0"
+                className="w-2 h-2 rounded-full bg-brand-500 flex-shrink-0"
                 aria-label={t("common.unread")}
               />
             )}
@@ -434,7 +434,7 @@ export function MessageRow({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-6 w-6 text-slate-400 hover:text-teal-500 dark:text-gray-500 dark:hover:text-teal-400"
+                      className="h-6 w-6 text-slate-400 hover:text-brand-500 dark:text-gray-500 dark:hover:text-brand-400"
                       aria-label={t("inbox.snooze")}
                     >
                       <CuteClockIcon

@@ -124,6 +124,7 @@
     "autoprefixer": "^10.4.16",
     "baseline-browser-mapping": "^2.9.19",
     "bufferutil": "^4.0.9",
+    "dotenv": "^17.2.4",
     "eslint": "^9.39.1",
     "jsdom": "^28.0.0",
     "postcss": "^8.4.32",

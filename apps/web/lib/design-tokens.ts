@@ -13,7 +13,6 @@
 
 import {
   colors,
-  typography,
   borders,
   shadows,
   animation,
@@ -78,7 +77,7 @@ export const semanticColors = {
 
 // ============================================
 // BRAND COLORS
-// Teal/cyan palette - primary brand identity
+// Warm coral/peach palette - primary brand identity
 // ============================================
 
 /**
@@ -95,7 +94,6 @@ export const brandColors = {
   600: colors.brand[600],
   700: colors.brand[700],
   800: colors.brand[800],
-  900: colors.brand[900],
   950: colors.brand[950],
 } as const;
 
@@ -144,7 +142,7 @@ export const darkThemeColors = {
  */
 export const fontFamily = {
   sans: [
-    "var(--font-geist-sans)",
+    "var(--font-inter-tight)",
     "-apple-system",
     "BlinkMacSystemFont",
     "Segoe UI",
@@ -168,7 +166,6 @@ export const fontFamily = {
     "Courier New",
     "monospace",
   ],
-  display: typography.fonts.display.split(",").map((f) => f.trim()),
 };
 
 // ============================================
@@ -213,16 +210,6 @@ export const glowShadows = {
   lg: shadows.glow.lg,
 } as const;
 
-/**
- * Brutal (hard-edge) shadows for Tailwind
- */
-export const brutalShadows = {
-  sm: shadows.brutal.sm,
-  DEFAULT: shadows.brutal.base,
-  md: shadows.brutal.md,
-  lg: shadows.brutal.lg,
-  xl: shadows.brutal.xl,
-} as const;
 
 // ============================================
 // BORDER RADIUS TOKENS
@@ -267,11 +254,6 @@ export const tailwindExtension = {
     glow: glowShadows.DEFAULT,
     "glow-sm": glowShadows.sm,
     "glow-lg": glowShadows.lg,
-    brutal: brutalShadows.DEFAULT,
-    "brutal-sm": brutalShadows.sm,
-    "brutal-md": brutalShadows.md,
-    "brutal-lg": brutalShadows.lg,
-    "brutal-xl": brutalShadows.xl,
   },
 } as const;
 

@@ -73,21 +73,21 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white dark:bg-slate-950 text-slate-900 dark:text-white transition-colors duration-300">
+    <div className="min-h-screen bg-background text-foreground transition-colors duration-300">
       {/* Navigation */}
-      <nav className="fixed w-full z-50 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md border-b border-slate-200 dark:border-white/5">
+      <nav className="fixed w-full z-50 bg-background/80 backdrop-blur-md border-b border-black/5 dark:border-white/5">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between h-16 items-center">
             <Link href="/" className="flex items-center gap-3 group">
               <AppLogo size="md" className="relative z-10" />
-              <span className="font-bold text-xl tracking-tight text-slate-900 dark:text-white">
+              <span className="font-bold text-xl tracking-tight text-foreground">
                 AppMeee
               </span>
             </Link>
             <Link href="/pricing">
               <Button
                 variant="ghost"
-                className="text-slate-600 dark:text-slate-300"
+                className="text-muted-foreground"
               >
                 <CuteArrowLeftIcon className="w-4 h-4 mr-2" />
                 Back to Pricing
@@ -105,11 +105,11 @@ export default function ContactPage() {
               animate={{ opacity: 1, scale: 1 }}
               className="text-center py-16"
             >
-              <div className="w-20 h-20 rounded-full bg-teal-500/10 flex items-center justify-center mx-auto mb-6">
-                <CuteCheckCircleIcon className="w-10 h-10 text-teal-500" />
+              <div className="w-20 h-20 rounded-full bg-brand-500/10 flex items-center justify-center mx-auto mb-6">
+                <CuteCheckCircleIcon className="w-10 h-10 text-brand-500" />
               </div>
               <h1 className="text-3xl font-bold mb-4">Message Sent!</h1>
-              <p className="text-slate-600 dark:text-slate-400 mb-8 max-w-md mx-auto">
+              <p className="text-muted-foreground mb-8 max-w-md mx-auto">
                 Thanks for reaching out. Our sales team will get back to you
                 within 1 business day. We've sent a confirmation to your email.
               </p>
@@ -118,7 +118,7 @@ export default function ContactPage() {
                   <Button variant="outline">View Pricing</Button>
                 </Link>
                 <Link href="/auth/signup">
-                  <Button className="bg-teal-600 hover:bg-teal-500 text-white">
+                  <Button className="bg-brand-600 hover:bg-brand-500 text-white">
                     Start Free Trial
                   </Button>
                 </Link>
@@ -138,7 +138,7 @@ export default function ContactPage() {
                   </span>
                 </div>
                 <h1 className="text-4xl font-bold mb-4">Let's talk</h1>
-                <p className="text-lg text-slate-600 dark:text-slate-400">
+                <p className="text-lg text-muted-foreground">
                   Tell us about your needs and we'll find the right solution for
                   your team.
                 </p>
@@ -149,11 +149,11 @@ export default function ContactPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 }}
                 onSubmit={handleSubmit}
-                className="space-y-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl p-8 border border-slate-200 dark:border-slate-800"
+                className="space-y-6 bg-[#fef9f4] dark:bg-white/[0.02] rounded-3xl p-8 border border-black/5 dark:border-white/5"
               >
                 {/* Interest Selection */}
                 <div className="space-y-3">
-                  <Label className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                  <Label className="text-sm font-medium text-foreground/80 dark:text-foreground/80">
                     I'm interested in...
                   </Label>
                   <div className="grid grid-cols-2 gap-3">
@@ -166,22 +166,22 @@ export default function ContactPage() {
                         }
                         className={`p-4 rounded-xl border text-left transition-all ${
                           formState.interest === item.value
-                            ? "border-teal-500 bg-teal-500/10 dark:bg-teal-500/20"
-                            : "border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600"
+                            ? "border-brand-500 bg-brand-500/10 dark:bg-brand-500/20"
+                            : "border-black/10 dark:border-white/10 hover:border-black/20 dark:hover:border-white/20"
                         }`}
                       >
                         <item.icon
                           className={`w-5 h-5 mb-2 ${
                             formState.interest === item.value
-                              ? "text-teal-600 dark:text-teal-400"
-                              : "text-slate-400"
+                              ? "text-brand-600 dark:text-brand-400"
+                              : "text-muted-foreground"
                           }`}
                         />
                         <div
                           className={`text-sm font-medium ${
                             formState.interest === item.value
-                              ? "text-teal-700 dark:text-teal-300"
-                              : "text-slate-700 dark:text-slate-300"
+                              ? "text-brand-700 dark:text-brand-300"
+                              : "text-foreground/80 dark:text-foreground/80"
                           }`}
                         >
                           {item.label}
@@ -203,7 +203,7 @@ export default function ContactPage() {
                       }
                       placeholder="John Doe"
                       required
-                      className="bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700"
+                      className="bg-white dark:bg-white/[0.06] border-black/10 dark:border-white/10"
                     />
                   </div>
                   <div className="space-y-2">
@@ -217,7 +217,7 @@ export default function ContactPage() {
                       }
                       placeholder="john@company.com"
                       required
-                      className="bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700"
+                      className="bg-white dark:bg-white/[0.06] border-black/10 dark:border-white/10"
                     />
                   </div>
                 </div>
@@ -233,7 +233,7 @@ export default function ContactPage() {
                         setFormState({ ...formState, company: e.target.value })
                       }
                       placeholder="Acme Inc."
-                      className="bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700"
+                      className="bg-white dark:bg-white/[0.06] border-black/10 dark:border-white/10"
                     />
                   </div>
                   <div className="space-y-2">
@@ -248,8 +248,8 @@ export default function ContactPage() {
                           }
                           className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
                             formState.teamSize === size.value
-                              ? "bg-teal-500 text-white"
-                              : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 hover:border-slate-300"
+                              ? "bg-brand-500 text-white"
+                              : "bg-white dark:bg-white/[0.06] text-muted-foreground border border-black/10 dark:border-white/10 hover:border-black/20"
                           }`}
                         >
                           {size.label}
@@ -270,7 +270,7 @@ export default function ContactPage() {
                     }
                     placeholder="Tell us about your messaging needs, team size, or any questions you have..."
                     rows={4}
-                    className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent resize-none"
+                    className="w-full px-4 py-3 rounded-xl bg-white dark:bg-white/[0.06] border border-black/10 dark:border-white/10 text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent resize-none"
                   />
                 </div>
 
@@ -285,7 +285,7 @@ export default function ContactPage() {
                 <Button
                   type="submit"
                   disabled={isSubmitting || !formState.name || !formState.email}
-                  className="w-full h-12 bg-gradient-to-r from-teal-500 to-cyan-500 text-white hover:from-teal-600 hover:to-cyan-600 font-semibold shadow-lg shadow-teal-500/25 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full h-12 bg-gradient-to-r from-brand-500 to-cyan-500 text-white hover:from-brand-600 hover:to-cyan-600 font-semibold shadow-lg shadow-brand-500/25 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isSubmitting ? (
                     <>
@@ -300,7 +300,7 @@ export default function ContactPage() {
                   )}
                 </Button>
 
-                <p className="text-center text-sm text-slate-500">
+                <p className="text-center text-sm text-muted-foreground">
                   We typically respond within 1 business day.
                 </p>
               </motion.form>
@@ -310,30 +310,30 @@ export default function ContactPage() {
       </div>
 
       {/* Footer */}
-      <footer className="border-t border-slate-200 dark:border-slate-800 py-12 px-4">
+      <footer className="border-t border-black/5 dark:border-white/5 py-12 px-4">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
           <div className="flex items-center gap-2">
             <AppLogo size="sm" />
-            <span className="text-sm text-slate-500">
+            <span className="text-sm text-muted-foreground">
               &copy; {new Date().getFullYear()} AppMeee Inc.
             </span>
           </div>
-          <div className="flex gap-6 text-sm text-slate-500">
+          <div className="flex gap-6 text-sm text-muted-foreground">
             <Link
               href="/privacy"
-              className="hover:text-slate-900 dark:hover:text-white transition-colors"
+              className="hover:text-foreground transition-colors"
             >
               Privacy
             </Link>
             <Link
               href="/terms"
-              className="hover:text-slate-900 dark:hover:text-white transition-colors"
+              className="hover:text-foreground transition-colors"
             >
               Terms
             </Link>
             <Link
               href="/"
-              className="hover:text-slate-900 dark:hover:text-white transition-colors"
+              className="hover:text-foreground transition-colors"
             >
               Home
             </Link>

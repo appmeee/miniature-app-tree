@@ -1086,7 +1086,7 @@ describe("AnimatedInboxDemo", () => {
       const approveButtons = screen.getAllByText("Approve");
       // The Approve button in the detail panel (not the smart reply view)
       const detailApproveButton = approveButtons.find((btn) =>
-        btn.closest("button")?.className.includes("bg-teal-600"),
+        btn.closest("button")?.className.includes("bg-brand-600"),
       );
 
       if (detailApproveButton) {
@@ -1113,7 +1113,7 @@ describe("AnimatedInboxDemo", () => {
       // Click Approve
       const approveButtons = screen.getAllByText("Approve");
       const detailApproveButton = approveButtons.find((btn) =>
-        btn.closest("button")?.className.includes("bg-teal-600"),
+        btn.closest("button")?.className.includes("bg-brand-600"),
       );
 
       if (detailApproveButton) {
@@ -1158,7 +1158,7 @@ describe("AnimatedInboxDemo", () => {
       // Send it
       const approveButtons = screen.getAllByText("Approve");
       const detailApproveButton = approveButtons.find((btn) =>
-        btn.closest("button")?.className.includes("bg-teal-600"),
+        btn.closest("button")?.className.includes("bg-brand-600"),
       );
 
       if (detailApproveButton) {
@@ -1198,7 +1198,7 @@ describe("AnimatedInboxDemo", () => {
 
       const approveButtons = screen.getAllByText("Approve");
       const detailApproveButton = approveButtons.find((btn) =>
-        btn.closest("button")?.className.includes("bg-teal-600"),
+        btn.closest("button")?.className.includes("bg-brand-600"),
       );
 
       if (detailApproveButton) {
@@ -1380,7 +1380,7 @@ describe("AnimatedInboxDemo", () => {
 
       const approveButtons = screen.getAllByText("Approve");
       const detailApproveButton = approveButtons.find((btn) =>
-        btn.closest("button")?.className.includes("bg-teal-600"),
+        btn.closest("button")?.className.includes("bg-brand-600"),
       );
 
       if (detailApproveButton) {
@@ -1526,7 +1526,7 @@ describe("AnimatedInboxDemo", () => {
 
       const approveButtons = screen.getAllByText("Approve");
       const detailApproveButton = approveButtons.find((btn) =>
-        btn.closest("button")?.className.includes("bg-teal-600"),
+        btn.closest("button")?.className.includes("bg-brand-600"),
       );
 
       if (detailApproveButton) {
@@ -1672,7 +1672,7 @@ describe("AnimatedInboxDemo", () => {
 
       const approveButtons = screen.getAllByText("Approve");
       const detailApproveButton = approveButtons.find((btn) =>
-        btn.closest("button")?.className.includes("bg-teal-600"),
+        btn.closest("button")?.className.includes("bg-brand-600"),
       );
 
       if (detailApproveButton) {

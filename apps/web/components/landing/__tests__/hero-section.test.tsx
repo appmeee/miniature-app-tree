@@ -518,7 +518,7 @@ describe("StarLightHero", () => {
       render(<StarLightHero />);
       // Each order item has a teal indicator dot
       const indicatorDots = document.querySelectorAll(
-        ".bg-teal-500.rounded-full.w-2.h-2",
+        ".bg-brand-500.rounded-full.w-2.h-2",
       );
       expect(indicatorDots.length).toBe(3);
     });
@@ -666,8 +666,8 @@ describe("StarLightHero", () => {
     it("badge has dark mode styling", () => {
       render(<StarLightHero />);
       const badgeText = screen.getByText("POWER. GOVERNED.");
-      expect(badgeText).toHaveClass("text-teal-700");
-      expect(badgeText).toHaveClass("dark:text-teal-300");
+      expect(badgeText).toHaveClass("text-brand-700");
+      expect(badgeText).toHaveClass("dark:text-brand-300");
     });
 
     it("subheadline has dark mode styling", () => {
@@ -748,7 +748,7 @@ describe("StarLightHero", () => {
     it("applies custom selection color", () => {
       render(<StarLightHero />);
       const section = document.querySelector("section");
-      expect(section).toHaveClass("selection:bg-teal-500/30");
+      expect(section).toHaveClass("selection:bg-brand-500/30");
     });
   });
 

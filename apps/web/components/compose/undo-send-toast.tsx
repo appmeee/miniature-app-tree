@@ -41,7 +41,7 @@ export function UndoSendToast({ pendingSends, onCancel }: UndoSendToastProps) {
                 <p className="text-sm font-medium truncate">{send.label}</p>
                 <div className="mt-1.5 h-1 w-full rounded-full bg-white/10 overflow-hidden">
                   <motion.div
-                    className="h-full rounded-full bg-teal-400"
+                    className="h-full rounded-full bg-brand-400"
                     initial={{ width: "100%" }}
                     animate={{ width: `${progress * 100}%` }}
                     transition={{ duration: 0.15, ease: "linear" }}
@@ -57,8 +57,8 @@ export function UndoSendToast({ pendingSends, onCancel }: UndoSendToastProps) {
                 onClick={() => onCancel(send.id)}
                 className={cn(
                   "shrink-0 px-3 py-1.5 rounded-lg text-sm font-semibold",
-                  "bg-teal-500 hover:bg-teal-400 text-white",
-                  "transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400",
+                  "bg-brand-500 hover:bg-brand-400 text-white",
+                  "transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400",
                 )}
               >
                 Undo

@@ -23,6 +23,7 @@ import { AppMeeeIcon } from "@/components/icons/channel-icons";
 import { useTranslation } from "@/lib/i18n";
 import { useWebAuthn } from "@/hooks/use-webauthn";
 import { Fingerprint } from "lucide-react";
+import { AtmosphericBackground } from "@/components/ui/atmospheric-background";
 
 function SignInForm() {
   const { t } = useTranslation();
@@ -99,15 +100,10 @@ function SignInForm() {
   return (
     <div
       className="min-h-screen flex items-center justify-center relative overflow-hidden p-4
-      bg-gradient-to-br from-teal-100 via-cyan-50 to-white
-      dark:bg-gradient-to-br dark:from-gray-950 dark:via-gray-900 dark:to-gray-950"
+      bg-gradient-to-br from-brand-100 via-cyan-50 to-white
+      dark:bg-none dark:bg-background"
     >
-      {/* Atmospheric Background */}
-      <div className="fixed inset-0 pointer-events-none">
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-teal-500/10 dark:bg-teal-500/5 rounded-full blur-3xl" />
-        <div className="absolute bottom-0 right-1/4 w-[600px] h-[600px] bg-cyan-500/10 dark:bg-cyan-500/5 rounded-full blur-3xl" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-emerald-500/5 dark:bg-emerald-500/3 rounded-full blur-3xl" />
-      </div>
+      <AtmosphericBackground />
 
       <motion.div
         className="w-full max-w-md relative z-10"
@@ -118,8 +114,8 @@ function SignInForm() {
         {/* Card */}
         <div
           className="rounded-2xl border shadow-xl backdrop-blur-sm
-          bg-white/80 border-slate-200
-          dark:bg-gray-900/80 dark:border-gray-800"
+          bg-white/80 border-black/10
+          dark:bg-white/[0.03] dark:border-white/10"
         >
           {/* Header */}
           <div className="text-center space-y-4 p-8 pb-6">
@@ -129,15 +125,15 @@ function SignInForm() {
               animate={{ scale: 1, opacity: 1 }}
               transition={{ delay: 0.2 }}
             >
-              <div className="p-4 bg-gradient-to-br from-teal-500/20 to-cyan-500/20 rounded-2xl border border-teal-500/20">
+              <div className="p-4 bg-gradient-to-br from-brand-500/20 to-cyan-500/20 rounded-2xl border border-brand-500/20">
                 <AppMeeeIcon size={48} />
               </div>
             </motion.div>
             <div>
-              <h1 className="text-2xl font-bold text-slate-900 dark:text-gray-100">
+              <h1 className="text-2xl font-bold text-foreground">
                 {t("auth.signIn.title")}
               </h1>
-              <p className="text-sm text-slate-500 dark:text-gray-400 mt-2">
+              <p className="text-sm text-muted-foreground mt-2">
                 {t("auth.signIn.subtitle")}
               </p>
             </div>
@@ -162,12 +158,12 @@ function SignInForm() {
             )}
 
             {/* Zero Trust Notice */}
-            <Alert className="bg-teal-50 dark:bg-teal-900/20 border-teal-200 dark:border-teal-800">
-              <CuteLockIcon className="h-4 w-4 text-teal-600 dark:text-teal-400" />
-              <AlertDescription className="text-sm text-teal-800 dark:text-teal-200">
+            <Alert className="bg-brand-50 dark:bg-brand-950/20 border-brand-200 dark:border-brand-800">
+              <CuteLockIcon className="h-4 w-4 text-brand-600 dark:text-brand-400" />
+              <AlertDescription className="text-sm text-brand-800 dark:text-brand-200">
                 <strong>{t("auth.security.zeroTrust")}</strong>
                 <br />
-                <span className="text-teal-600 dark:text-teal-400">
+                <span className="text-brand-600 dark:text-brand-400">
                   {t("auth.security.zeroTrustDesc")}
                 </span>
               </AlertDescription>
@@ -180,11 +176,11 @@ function SignInForm() {
                   <Button
                     onClick={handlePasskeySignIn}
                     variant="outline"
-                    className="w-full h-12 justify-center gap-3 bg-gradient-to-r from-teal-50 to-cyan-50 dark:from-teal-900/30 dark:to-cyan-900/30 border-teal-200 dark:border-teal-700 hover:from-teal-100 hover:to-cyan-100 dark:hover:from-teal-900/50 dark:hover:to-cyan-900/50 hover:border-teal-300 dark:hover:border-teal-600 transition-all"
+                    className="w-full h-12 justify-center gap-3 bg-gradient-to-r from-brand-50 to-cyan-50 dark:from-brand-950/30 dark:to-cyan-900/30 border-brand-200 dark:border-brand-700 hover:from-brand-100 hover:to-cyan-100 dark:hover:from-brand-950/50 dark:hover:to-cyan-900/50 hover:border-brand-300 dark:hover:border-brand-600 transition-all"
                     disabled={isPasskeyLoading || isLoading}
                   >
-                    <Fingerprint className="h-5 w-5 text-teal-600 dark:text-teal-400" />
-                    <span className="text-slate-700 dark:text-gray-200 font-medium">
+                    <Fingerprint className="h-5 w-5 text-brand-600 dark:text-brand-400" />
+                    <span className="text-foreground font-medium">
                       {isPasskeyLoading
                         ? t("auth.signIn.passkeyLoading")
                         : t("auth.signIn.passkeyButton")}
@@ -199,10 +195,10 @@ function SignInForm() {
 
                 <div className="relative">
                   <div className="absolute inset-0 flex items-center">
-                    <Separator className="bg-slate-200 dark:bg-gray-700" />
+                    <Separator className="bg-black/10 dark:bg-white/10" />
                   </div>
                   <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-white dark:bg-gray-900 px-2 text-slate-400 dark:text-gray-500">
+                    <span className="bg-white dark:bg-background px-2 text-muted-foreground">
                       {t("common.or")}
                     </span>
                   </div>
@@ -211,16 +207,16 @@ function SignInForm() {
             )}
 
             <Tabs defaultValue="email" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 bg-slate-100 dark:bg-gray-800/50 p-1 rounded-xl">
+              <TabsList className="grid w-full grid-cols-2 bg-black/[0.03] dark:bg-white/[0.06] p-1 rounded-xl">
                 <TabsTrigger
                   value="email"
-                  className="rounded-lg data-[state=active]:bg-white dark:data-[state=active]:bg-gray-700 data-[state=active]:shadow-sm"
+                  className="rounded-lg data-[state=active]:bg-white dark:data-[state=active]:bg-white/10 data-[state=active]:shadow-sm"
                 >
                   {t("auth.tabs.email")}
                 </TabsTrigger>
                 <TabsTrigger
                   value="oauth"
-                  className="rounded-lg data-[state=active]:bg-white dark:data-[state=active]:bg-gray-700 data-[state=active]:shadow-sm"
+                  className="rounded-lg data-[state=active]:bg-white dark:data-[state=active]:bg-white/10 data-[state=active]:shadow-sm"
                 >
                   {t("auth.tabs.oauth")}
                 </TabsTrigger>
@@ -232,13 +228,13 @@ function SignInForm() {
                   <div className="space-y-2">
                     <Label
                       htmlFor="email"
-                      className="text-slate-700 dark:text-gray-300"
+                      className="text-foreground/80 dark:text-foreground/80"
                     >
                       {t("auth.signIn.email")}
                     </Label>
                     <div className="relative">
                       <CuteMailIcon
-                        className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500"
+                        className="absolute left-3 top-3 h-4 w-4 text-muted-foreground"
                         aria-hidden="true"
                       />
                       <Input
@@ -247,7 +243,7 @@ function SignInForm() {
                         placeholder={t("auth.signIn.emailPlaceholder")}
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        className="pl-10 bg-white dark:bg-gray-800 border-slate-200 dark:border-gray-700 focus:border-teal-500 dark:focus:border-teal-500 focus:ring-teal-500/20"
+                        className="pl-10 bg-white dark:bg-white/[0.06] border-black/10 dark:border-white/10 focus:border-brand-500 dark:focus:border-brand-500 focus:ring-brand-500/20"
                         required
                         autoComplete="email"
                         disabled={isLoading}
@@ -259,20 +255,20 @@ function SignInForm() {
                     <div className="flex items-center justify-between">
                       <Label
                         htmlFor="password"
-                        className="text-slate-700 dark:text-gray-300"
+                        className="text-foreground/80 dark:text-foreground/80"
                       >
                         {t("auth.signIn.password")}
                       </Label>
                       <Link
                         href="/auth/reset-password"
-                        className="text-xs text-teal-600 dark:text-teal-400 hover:underline min-h-[44px] flex items-center px-1"
+                        className="text-xs text-brand-600 dark:text-brand-400 hover:underline min-h-[44px] flex items-center px-1"
                       >
                         {t("auth.signIn.forgotPassword")}
                       </Link>
                     </div>
                     <div className="relative">
                       <CuteLockIcon
-                        className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500"
+                        className="absolute left-3 top-3 h-4 w-4 text-muted-foreground"
                         aria-hidden="true"
                       />
                       <Input
@@ -281,7 +277,7 @@ function SignInForm() {
                         placeholder={t("auth.signIn.passwordPlaceholder")}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="pl-10 pr-10 bg-white dark:bg-gray-800 border-slate-200 dark:border-gray-700 focus:border-teal-500 dark:focus:border-teal-500 focus:ring-teal-500/20"
+                        className="pl-10 pr-10 bg-white dark:bg-white/[0.06] border-black/10 dark:border-white/10 focus:border-brand-500 dark:focus:border-brand-500 focus:ring-brand-500/20"
                         required
                         autoComplete="current-password"
                         disabled={isLoading}
@@ -290,7 +286,7 @@ function SignInForm() {
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="absolute right-0 top-0 h-full px-3 hover:bg-transparent text-slate-400 dark:text-gray-500"
+                        className="absolute right-0 top-0 h-full px-3 hover:bg-transparent text-muted-foreground"
                         onClick={() => setShowPassword(!showPassword)}
                         aria-label={
                           showPassword
@@ -313,7 +309,7 @@ function SignInForm() {
 
                   <Button
                     type="submit"
-                    className="w-full bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white border-0 shadow-lg shadow-teal-500/25 hover:shadow-xl hover:shadow-teal-500/30 transition-all"
+                    className="w-full bg-gradient-to-r from-brand-500 to-cyan-500 hover:from-brand-600 hover:to-cyan-600 text-white border-0 shadow-lg shadow-brand-500/25 hover:shadow-xl hover:shadow-brand-500/30 transition-all"
                     disabled={isLoading}
                   >
                     {isLoading
@@ -322,12 +318,12 @@ function SignInForm() {
                   </Button>
 
                   <div className="text-center text-sm min-h-[44px] flex items-center justify-center gap-1">
-                    <span className="text-slate-500 dark:text-gray-400">
+                    <span className="text-muted-foreground">
                       {t("auth.signIn.noAccount")}
                     </span>
                     <Link
                       href="/auth/signup"
-                      className="text-teal-600 dark:text-teal-400 hover:underline font-medium min-h-[44px] flex items-center px-1"
+                      className="text-brand-600 dark:text-brand-400 hover:underline font-medium min-h-[44px] flex items-center px-1"
                     >
                       {t("common.signUp")}
                     </Link>
@@ -344,11 +340,11 @@ function SignInForm() {
                       key={provider.id}
                       onClick={() => handleSignIn(provider.id)}
                       variant="outline"
-                      className="w-full h-12 justify-start gap-3 bg-white dark:bg-gray-800 border-slate-200 dark:border-gray-700 hover:bg-slate-50 dark:hover:bg-gray-700 hover:border-teal-500/50 transition-all"
+                      className="w-full h-12 justify-start gap-3 bg-white dark:bg-white/[0.06] border-black/10 dark:border-white/10 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] hover:border-brand-500/50 transition-all"
                       disabled={isLoading}
                     >
                       <Icon size={20} />
-                      <span className="flex-1 text-left text-slate-700 dark:text-gray-200">
+                      <span className="flex-1 text-left text-foreground">
                         {t("auth.signIn.continueWith", {
                           provider: provider.name,
                         })}
@@ -359,22 +355,22 @@ function SignInForm() {
 
                 <div className="relative my-6">
                   <div className="absolute inset-0 flex items-center">
-                    <Separator className="bg-slate-200 dark:bg-gray-700" />
+                    <Separator className="bg-black/10 dark:bg-white/10" />
                   </div>
                   <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-white dark:bg-gray-900 px-2 text-slate-400 dark:text-gray-500">
+                    <span className="bg-white dark:bg-background px-2 text-muted-foreground">
                       {t("common.or")}
                     </span>
                   </div>
                 </div>
 
                 <div className="text-center text-sm min-h-[44px] flex items-center justify-center gap-1">
-                  <span className="text-slate-500 dark:text-gray-400">
+                  <span className="text-muted-foreground">
                     {t("auth.signIn.newToAppMeee")}
                   </span>
                   <Link
                     href="/auth/signup"
-                    className="text-teal-600 dark:text-teal-400 hover:underline font-medium min-h-[44px] flex items-center px-1"
+                    className="text-brand-600 dark:text-brand-400 hover:underline font-medium min-h-[44px] flex items-center px-1"
                   >
                     {t("auth.signIn.createAccount")}
                   </Link>
@@ -384,19 +380,19 @@ function SignInForm() {
           </div>
 
           {/* Footer */}
-          <div className="px-8 pb-8 pt-4 border-t border-slate-200 dark:border-gray-800">
-            <p className="text-center text-xs text-slate-500 dark:text-gray-500 flex flex-wrap items-center justify-center gap-1">
+          <div className="px-8 pb-8 pt-4 border-t border-black/10 dark:border-white/10">
+            <p className="text-center text-xs text-muted-foreground flex flex-wrap items-center justify-center gap-1">
               <span>{t("auth.footer.signingInAgree")}</span>
               <Link
                 href="/terms"
-                className="font-medium text-teal-600 dark:text-teal-400 hover:underline min-h-[44px] flex items-center px-1"
+                className="font-medium text-brand-600 dark:text-brand-400 hover:underline min-h-[44px] flex items-center px-1"
               >
                 {t("auth.signUp.termsLink")}
               </Link>
               <span>{t("auth.footer.and")}</span>
               <Link
                 href="/privacy"
-                className="font-medium text-teal-600 dark:text-teal-400 hover:underline min-h-[44px] flex items-center px-1"
+                className="font-medium text-brand-600 dark:text-brand-400 hover:underline min-h-[44px] flex items-center px-1"
               >
                 {t("auth.signUp.privacyLink")}
               </Link>
@@ -412,8 +408,8 @@ export default function SignInPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-teal-100 via-cyan-50 to-white dark:from-gray-950 dark:to-gray-900">
-          <div className="animate-spin h-8 w-8 border-2 border-teal-500 border-t-transparent rounded-full"></div>
+        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-brand-100 via-cyan-50 to-white dark:from-background dark:to-background">
+          <div className="animate-spin h-8 w-8 border-2 border-brand-500 border-t-transparent rounded-full"></div>
         </div>
       }
     >

@@ -109,9 +109,9 @@ function EventItem({
       onClick={onSelect}
       className={cn(
         "w-full group relative p-4 rounded-xl transition-all duration-200 text-left",
-        "hover:bg-gradient-to-r hover:from-teal-500/10 hover:to-transparent",
-        "focus:outline-none focus:ring-2 focus:ring-teal-500/50 focus:ring-offset-2 focus:ring-offset-background",
-        status === "now" && "bg-teal-500/15 border border-teal-500/30",
+        "hover:bg-gradient-to-r hover:from-brand-500/10 hover:to-transparent",
+        "focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:ring-offset-2 focus:ring-offset-background",
+        status === "now" && "bg-brand-500/15 border border-brand-500/30",
         status === "soon" && "bg-amber-500/10 border border-amber-500/20",
         status === "later" && "bg-muted/30 border border-transparent",
         status === "past" && "opacity-50 bg-transparent",
@@ -123,7 +123,7 @@ function EventItem({
       <div
         className={cn(
           "absolute left-0 top-4 bottom-4 w-1 rounded-full",
-          status === "now" && "bg-teal-400",
+          status === "now" && "bg-brand-400",
           status === "soon" && "bg-amber-400",
           status === "later" && "bg-gray-500",
           status === "past" && "bg-gray-600",
@@ -142,7 +142,7 @@ function EventItem({
             {formatEventTime(event)}
           </span>
           {status === "now" && (
-            <span className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-teal-500/20 text-teal-400 rounded-full">
+            <span className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-brand-500/20 text-brand-400 rounded-full">
               Now
             </span>
           )}
@@ -173,8 +173,8 @@ function EventItem({
               onClick={(e) => e.stopPropagation()}
               className={cn(
                 "flex items-center gap-1.5 text-sm font-medium px-3 py-1 rounded-lg",
-                "bg-teal-500/10 text-teal-400 hover:bg-teal-500/20 transition-colors",
-                "focus:outline-none focus:ring-2 focus:ring-teal-500/50",
+                "bg-brand-500/10 text-brand-400 hover:bg-brand-500/20 transition-colors",
+                "focus:outline-none focus:ring-2 focus:ring-brand-500/50",
               )}
               aria-label={`Join video call for ${event.title}`}
             >
@@ -370,16 +370,16 @@ export function CalendarModal({
         <div className="relative px-6 pt-6 pb-4 border-b border-gray-200 dark:border-gray-800">
           {/* Ambient glow */}
           <div
-            className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-24 bg-teal-500/5 dark:bg-teal-500/10 blur-3xl pointer-events-none"
+            className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-24 bg-brand-500/5 dark:bg-brand-500/10 blur-3xl pointer-events-none"
             aria-hidden="true"
           />
 
           <div className="relative flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <div className="p-2.5 bg-teal-500/10 dark:bg-teal-500/20 rounded-xl">
+              <div className="p-2.5 bg-brand-500/10 dark:bg-brand-500/20 rounded-xl">
                 <CalendarIcon
                   size={22}
-                  className="text-teal-500 dark:text-teal-400"
+                  className="text-brand-500 dark:text-brand-400"
                   aria-hidden="true"
                 />
               </div>
@@ -400,7 +400,7 @@ export function CalendarModal({
                   onClick={() => setView("day")}
                   className={cn(
                     "px-3 py-1.5 text-xs font-medium rounded-md transition-all",
-                    "focus:outline-none focus:ring-2 focus:ring-teal-500/50",
+                    "focus:outline-none focus:ring-2 focus:ring-brand-500/50",
                     view === "day"
                       ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
                       : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white",
@@ -415,7 +415,7 @@ export function CalendarModal({
                   onClick={() => setView("week")}
                   className={cn(
                     "px-3 py-1.5 text-xs font-medium rounded-md transition-all",
-                    "focus:outline-none focus:ring-2 focus:ring-teal-500/50",
+                    "focus:outline-none focus:ring-2 focus:ring-brand-500/50",
                     view === "week"
                       ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
                       : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white",
@@ -487,7 +487,7 @@ export function CalendarModal({
                 aria-busy="true"
               >
                 <CuteLoaderIcon
-                  className="h-8 w-8 animate-spin text-teal-400"
+                  className="h-8 w-8 animate-spin text-brand-400"
                   aria-hidden="true"
                 />
                 <span className="sr-only">Loading calendar events</span>
@@ -524,9 +524,9 @@ export function CalendarModal({
               >
                 {events.length === 0 ? (
                   <div className="text-center py-12">
-                    <div className="w-16 h-16 rounded-full bg-teal-500/10 flex items-center justify-center mx-auto mb-4">
+                    <div className="w-16 h-16 rounded-full bg-brand-500/10 flex items-center justify-center mx-auto mb-4">
                       <CuteSparklesIcon
-                        className="h-7 w-7 text-teal-400"
+                        className="h-7 w-7 text-brand-400"
                         aria-hidden="true"
                       />
                     </div>
@@ -562,7 +562,7 @@ export function CalendarModal({
                     <div
                       className={cn(
                         "flex items-center gap-2 px-2 py-1",
-                        isToday(date) && "text-teal-400",
+                        isToday(date) && "text-brand-400",
                       )}
                     >
                       <span className="text-sm font-semibold">
@@ -572,7 +572,7 @@ export function CalendarModal({
                         {format(date, "MMM d")}
                       </span>
                       {isToday(date) && (
-                        <span className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-teal-500/20 text-teal-400 rounded-full">
+                        <span className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-brand-500/20 text-brand-400 rounded-full">
                           Today
                         </span>
                       )}
@@ -619,7 +619,7 @@ export function CalendarModal({
           {onCreateEvent && (
             <Button
               size="sm"
-              className="bg-teal-500 hover:bg-teal-600 text-white px-4"
+              className="bg-brand-500 hover:bg-brand-600 text-white px-4"
               onClick={() => {
                 onOpenChange(false);
                 onCreateEvent();

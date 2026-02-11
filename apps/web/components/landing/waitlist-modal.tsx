@@ -140,7 +140,7 @@ export function WaitlistModal({
                           placeholder="you@company.com"
                           required
                           autoFocus
-                          className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-all"
+                          className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                         />
                       </div>
 
@@ -160,7 +160,7 @@ export function WaitlistModal({
                           value={name}
                           onChange={(e) => setName(e.target.value)}
                           placeholder="Your name"
-                          className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-all"
+                          className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                         />
                       </div>
 
@@ -169,7 +169,7 @@ export function WaitlistModal({
                       <Button
                         type="submit"
                         disabled={isSubmitting || !email.trim()}
-                        className="w-full h-12 bg-teal-600 hover:bg-teal-500 text-white font-semibold disabled:opacity-50 transition-colors"
+                        className="w-full h-12 bg-brand-600 hover:bg-brand-500 text-white font-semibold disabled:opacity-50 transition-colors"
                       >
                         {isSubmitting ? (
                           <>
@@ -205,7 +205,7 @@ export function WaitlistModal({
                       We&apos;ll reach out when it&apos;s your turn.
                     </p>
                     {position && (
-                      <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-teal-100 dark:bg-teal-500/20 text-teal-700 dark:text-teal-400 text-sm font-medium">
+                      <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-400 text-sm font-medium">
                         <CuteUsersIcon className="h-4 w-4" />
                         Position #{position}
                       </div>

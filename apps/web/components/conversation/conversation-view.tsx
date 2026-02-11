@@ -1948,15 +1948,15 @@ export function ConversationView({
       <div
         className={cn(
           "flex items-center justify-center h-full",
-          "bg-slate-50 dark:bg-gray-950",
+          "bg-background",
           className,
         )}
       >
         <div className="text-center space-y-2">
-          <p className="text-slate-500 dark:text-gray-400">
+          <p className="text-muted-foreground">
             {t("conversation.selectConversation")}
           </p>
-          <p className="text-sm text-slate-400 dark:text-gray-500">
+          <p className="text-sm text-muted-foreground/60">
             {t("conversation.selectConversationDesc")}
           </p>
         </div>
@@ -1968,7 +1968,7 @@ export function ConversationView({
     <div
       className={cn(
         "flex flex-col h-full relative",
-        "bg-slate-50 dark:bg-gray-950",
+        "bg-background",
         className,
       )}
       onDragEnter={handleDragEnter}
@@ -1978,11 +1978,11 @@ export function ConversationView({
     >
       {/* Drag and drop overlay */}
       {isDragging && (
-        <div className="absolute inset-0 z-50 bg-teal-500/10 border-2 border-dashed border-teal-500 rounded-lg flex items-center justify-center backdrop-blur-sm">
+        <div className="absolute inset-0 z-50 bg-brand-500/10 border-2 border-dashed border-brand-500 rounded-lg flex items-center justify-center backdrop-blur-sm">
           <div className="text-center">
-            <div className="w-16 h-16 mx-auto mb-3 rounded-full bg-teal-500/20 flex items-center justify-center">
+            <div className="w-16 h-16 mx-auto mb-3 rounded-full bg-brand-500/20 flex items-center justify-center">
               <svg
-                className="w-8 h-8 text-teal-500"
+                className="w-8 h-8 text-brand-500"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -1995,10 +1995,10 @@ export function ConversationView({
                 />
               </svg>
             </div>
-            <p className="text-lg font-medium text-teal-600 dark:text-teal-400">
+            <p className="text-lg font-medium text-brand-600 dark:text-brand-400">
               {t("conversation.dropFileToAttach")}
             </p>
-            <p className="text-sm text-teal-500/70">
+            <p className="text-sm text-brand-500/70">
               {t("conversation.supportedFileTypes")}
             </p>
           </div>
@@ -2006,10 +2006,10 @@ export function ConversationView({
       )}
 
       {/* Header - minimal */}
-      <div className="h-16 px-6 border-b border-slate-200 dark:border-gray-800 flex items-center justify-between bg-white/50 dark:bg-gray-900/50 backdrop-blur-sm">
+      <div className="h-16 px-6 border-b border-border flex items-center justify-between bg-background/50 backdrop-blur-sm">
         <div className="flex items-center gap-3">
-          <Avatar className="h-9 w-9 ring-2 ring-slate-200 dark:ring-gray-800">
-            <AvatarFallback className="text-sm bg-slate-200 dark:bg-gray-800 text-slate-700 dark:text-gray-300">
+          <Avatar className="h-9 w-9 ring-2 ring-border">
+            <AvatarFallback className="text-sm bg-muted text-foreground">
               {conversation?.title?.charAt(0).toUpperCase() || "?"}
             </AvatarFallback>
           </Avatar>
@@ -2573,7 +2573,7 @@ export function ConversationView({
                         )}
                         {/* Double check for delivered/read (single chat) */}
                         {isOutbound && receipts.length === 0 && msg.isRead && (
-                          <CuteCheckCheckIcon className="h-3 w-3 text-teal-500 ml-0.5" />
+                          <CuteCheckCheckIcon className="h-3 w-3 text-brand-500 ml-0.5" />
                         )}
                       </div>
 
@@ -2712,13 +2712,13 @@ export function ConversationView({
       {typingUsers.length > 0 && (
         <TypingIndicator
           typingUsers={typingUsers}
-          className="border-t border-slate-200/50 dark:border-gray-800/50"
+          className="border-t border-border/50"
         />
       )}
 
       {/* Edit mode inline editor */}
       {editingMessage && (
-        <div className="border-t border-slate-200 dark:border-gray-800 bg-amber-50 dark:bg-amber-900/20 px-4 py-3">
+        <div className="border-t border-border bg-amber-50 dark:bg-amber-900/20 px-4 py-3">
           <div className="flex items-center gap-2 mb-2">
             <CutePencilIcon
               className="h-4 w-4 text-amber-600"
@@ -2736,7 +2736,7 @@ export function ConversationView({
               type="text"
               value={editText}
               onChange={(e) => setEditText(e.target.value)}
-              className="flex-1 h-10 px-3 rounded-lg border border-amber-200 dark:border-amber-800 bg-white dark:bg-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+              className="flex-1 h-10 px-3 rounded-lg border border-amber-200 dark:border-amber-800 bg-card text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20"
               onKeyDown={(e) => {
                 if (e.key === "Enter") handleSaveEdit();
                 if (e.key === "Escape") handleCancelEdit();
@@ -2759,12 +2759,12 @@ export function ConversationView({
       )}
 
       {/* Message Input - minimal */}
-      <div className="border-t border-slate-200 dark:border-gray-800 bg-white/50 dark:bg-gray-900/50 backdrop-blur-sm">
+      <div className="border-t border-border bg-background/50 backdrop-blur-sm">
         {/* Smart Reply Suggestions */}
         {(smartReplies.length > 0 || smartRepliesLoading) && (
           <div className="px-4 pt-3 pb-2">
             <div className="flex items-center gap-2 mb-2">
-              <CuteSparklesIcon className="h-4 w-4 text-teal-500" />
+              <CuteSparklesIcon className="h-4 w-4 text-brand-500" />
               <span className="text-xs font-medium text-muted-foreground">
                 {smartRepliesLoading
                   ? t("conversation.generatingReplies")
@@ -2776,7 +2776,7 @@ export function ConversationView({
                 {[1, 2, 3].map((i) => (
                   <div
                     key={i}
-                    className="h-9 flex-1 bg-teal-100/50 dark:bg-teal-900/20 rounded-full animate-pulse"
+                    className="h-9 flex-1 bg-brand-100/50 dark:bg-brand-950/20 rounded-full animate-pulse"
                   />
                 ))}
               </div>
@@ -2792,9 +2792,9 @@ export function ConversationView({
                     }}
                     className={cn(
                       "px-4 py-2 rounded-full text-sm transition-all",
-                      "bg-teal-50 dark:bg-teal-900/30 hover:bg-teal-100 dark:hover:bg-teal-900/50",
-                      "border border-teal-200 dark:border-teal-800 hover:border-teal-300 dark:hover:border-teal-700",
-                      "text-teal-700 dark:text-teal-300",
+                      "bg-brand-50 dark:bg-brand-950/30 hover:bg-brand-100 dark:hover:bg-brand-950/50",
+                      "border border-brand-200 dark:border-brand-800 hover:border-brand-300 dark:hover:border-brand-700",
+                      "text-brand-700 dark:text-brand-300",
                       "max-w-full truncate",
                     )}
                     title={reply.text}
@@ -2812,10 +2812,10 @@ export function ConversationView({
         {/* Reply preview */}
         {replyingTo && (
           <div className="px-4 pt-3 pb-2">
-            <div className="flex items-center gap-2 p-2 bg-teal-50 dark:bg-teal-900/20 rounded-lg border-l-2 border-teal-500">
-              <CuteReplyIcon className="h-4 w-4 text-teal-500 flex-shrink-0" />
+            <div className="flex items-center gap-2 p-2 bg-brand-50 dark:bg-brand-950/20 rounded-lg border-l-2 border-brand-500">
+              <CuteReplyIcon className="h-4 w-4 text-brand-500 flex-shrink-0" />
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium text-teal-700 dark:text-teal-400">
+                <p className="text-xs font-medium text-brand-700 dark:text-brand-400">
                   Replying to {replyingTo.from}
                 </p>
                 <p className="text-sm text-muted-foreground truncate">
@@ -2838,11 +2838,11 @@ export function ConversationView({
         {/* Selected file preview */}
         {selectedFile && (
           <div className="px-4 pt-3 pb-2">
-            <div className="flex items-center gap-2 p-2 bg-slate-100 dark:bg-gray-800 rounded-lg">
+            <div className="flex items-center gap-2 p-2 bg-muted rounded-lg">
               {selectedFile.type.startsWith("image/") ? (
-                <CuteImageIcon className="h-5 w-5 text-teal-500" />
+                <CuteImageIcon className="h-5 w-5 text-brand-500" />
               ) : (
-                <CuteFileIcon className="h-5 w-5 text-slate-500" />
+                <CuteFileIcon className="h-5 w-5 text-muted-foreground" />
               )}
               <span className="text-sm flex-1 truncate">
                 {selectedFile.name}
@@ -2863,9 +2863,9 @@ export function ConversationView({
             </div>
             {isUploading && (
               <div className="mt-2">
-                <div className="h-1.5 bg-slate-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                <div className="h-1.5 bg-muted rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-teal-500 to-cyan-500 transition-all duration-300"
+                    className="h-full bg-gradient-to-r from-brand-500 to-cyan-500 transition-all duration-300"
                     style={{ width: `${uploadProgress}%` }}
                   />
                 </div>
@@ -2954,7 +2954,7 @@ export function ConversationView({
                   }}
                   placeholder={t("conversation.typeMessage")}
                   aria-label={t("conversation.typeMessage")}
-                  className="w-full h-11 px-4 rounded-full border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-slate-900 dark:text-gray-100 text-sm placeholder:text-slate-400 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
+                  className="w-full h-11 px-4 rounded-full border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
                   onKeyDown={(e) => {
                     if (e.key === "Tab" && autocomplete.ghostText) {
                       e.preventDefault();
@@ -2989,7 +2989,7 @@ export function ConversationView({
                     aria-hidden="true"
                   >
                     <span className="text-sm whitespace-pre invisible">{message}</span>
-                    <span className="text-sm text-slate-300 dark:text-gray-600 whitespace-pre">
+                    <span className="text-sm text-muted-foreground/40 whitespace-pre">
                       {autocomplete.ghostText}
                     </span>
                   </div>
@@ -2997,7 +2997,7 @@ export function ConversationView({
               </div>
               <Button
                 size="icon"
-                className="h-11 w-11 rounded-full bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white border-0"
+                className="h-11 w-11 rounded-full bg-gradient-to-r from-brand-500 to-cyan-500 hover:from-brand-600 hover:to-cyan-600 text-white border-0"
                 disabled={
                   (!message.trim() && !selectedFile) || isSending || isUploading
                 }

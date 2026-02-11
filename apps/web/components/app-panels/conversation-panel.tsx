@@ -13,6 +13,7 @@ import {
   CuteMinimize2Icon,
 } from "@/components/icons/cute-icons";
 import { ConversationView } from "@/components/conversation/conversation-view";
+import { useSwipeNavigation } from "@/hooks/use-swipe-navigation";
 
 interface SmartReply {
   text: string;
@@ -40,6 +41,15 @@ export function ConversationPanel({
   onSetSelectedConversation,
   onSmartReplyUsed,
 }: ConversationPanelProps) {
+  const { handlers: swipeHandlers } = useSwipeNavigation({
+    threshold: 100,
+    onSwipeRight: () => {
+      if (isMobile && selectedConversation) {
+        onSetSelectedConversation(undefined);
+      }
+    },
+  });
+
   // Mobile: Only show when conversation selected
   // Desktop: Always show
   if (isMobile && !selectedConversation) {
@@ -74,7 +84,13 @@ export function ConversationPanel({
     <motion.div
       layout="position"
       className="flex-1 h-full relative overflow-hidden"
+      {...(isMobile ? swipeHandlers : {})}
     >
+      {/* Left edge swipe indicator (mobile only) */}
+      {isMobile && selectedConversation && (
+        <div className="absolute left-0 top-0 bottom-0 w-1 bg-brand-500/20 z-20" />
+      )}
+
       {/* Mobile: Back button to return to inbox */}
       {isMobile && selectedConversation && (
         <div className="absolute top-4 left-4 z-10">

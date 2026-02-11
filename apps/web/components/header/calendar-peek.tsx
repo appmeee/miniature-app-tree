@@ -101,7 +101,7 @@ function EventItem({ event, index }: { event: CalendarEvent; index: number }) {
       className={cn(
         "group flex items-start gap-3 py-3 px-4",
         "border-b border-gray-100 dark:border-gray-800 last:border-b-0",
-        status === "now" && "bg-teal-50/50 dark:bg-teal-950/30",
+        status === "now" && "bg-brand-50/50 dark:bg-brand-950/30",
         status === "past" && "opacity-50",
       )}
     >
@@ -111,7 +111,7 @@ function EventItem({ event, index }: { event: CalendarEvent; index: number }) {
           className={cn(
             "text-sm font-medium tabular-nums",
             status === "now"
-              ? "text-teal-600 dark:text-teal-400"
+              ? "text-brand-600 dark:text-brand-400"
               : "text-gray-600 dark:text-gray-400",
           )}
         >
@@ -149,7 +149,7 @@ function EventItem({ event, index }: { event: CalendarEvent; index: number }) {
             onClick={(e) => e.stopPropagation()}
             className={cn(
               "inline-flex items-center gap-1 text-sm mt-0.5",
-              "text-teal-600 dark:text-teal-400 hover:text-teal-700 dark:hover:text-teal-300",
+              "text-brand-600 dark:text-brand-400 hover:text-brand-700 dark:hover:text-brand-300",
               "transition-colors",
             )}
           >
@@ -281,7 +281,7 @@ export function CalendarPeek({
           <div className="max-h-[300px] overflow-y-auto">
             {isLoading ? (
               <div className="flex items-center justify-center py-12">
-                <CuteLoaderIcon className="h-6 w-6 animate-spin text-teal-500" />
+                <CuteLoaderIcon className="h-6 w-6 animate-spin text-brand-500" />
               </div>
             ) : error ? (
               <div className="text-center py-10 px-4">
@@ -305,10 +305,10 @@ export function CalendarPeek({
               </div>
             ) : events.length === 0 ? (
               <div className="text-center py-10 px-4">
-                <div className="w-14 h-14 rounded-full bg-teal-50 dark:bg-teal-950/50 flex items-center justify-center mx-auto mb-3">
+                <div className="w-14 h-14 rounded-full bg-brand-50 dark:bg-brand-950/50 flex items-center justify-center mx-auto mb-3">
                   <SparkleCalendarIcon
                     size={28}
-                    className="text-teal-500 dark:text-teal-400"
+                    className="text-brand-500 dark:text-brand-400"
                   />
                 </div>
                 <p className="text-sm font-medium text-gray-900 dark:text-white">
@@ -333,8 +333,8 @@ export function CalendarPeek({
               <button
                 className={cn(
                   "w-full text-center text-sm font-medium",
-                  "text-teal-600 dark:text-teal-400",
-                  "hover:text-teal-700 dark:hover:text-teal-300",
+                  "text-brand-600 dark:text-brand-400",
+                  "hover:text-brand-700 dark:hover:text-brand-300",
                   "transition-colors",
                 )}
                 onClick={() => {

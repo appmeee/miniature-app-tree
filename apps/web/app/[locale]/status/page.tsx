@@ -38,6 +38,7 @@ import {
 import { ServiceGroup } from "@/components/status/service-group";
 import { IncidentHistory } from "@/components/status/incident-history";
 import { SubscribeToUpdates } from "@/components/status/subscribe-to-updates";
+import { AtmosphericBackground } from "@/components/ui/atmospheric-background";
 
 interface ServiceStatus {
   name: string;
@@ -353,13 +354,14 @@ export default function StatusPage() {
         : "checking";
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-teal-100 via-cyan-50 to-white dark:from-[#0a0a0f] dark:via-[#0a0a0f] dark:to-[#0a0a0f] text-slate-900 dark:text-white">
+    <div className="min-h-screen bg-background text-foreground">
+      <AtmosphericBackground />
       {/* Header */}
-      <header className="border-b border-slate-200 dark:border-white/5">
+      <header className="border-b border-black/5 dark:border-white/5">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
           <Link
             href={isAuthenticated ? `/${locale}/app` : `/${locale}`}
-            className="flex items-center gap-2 text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+            className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
           >
             <CuteArrowLeftIcon className="h-4 w-4" />
             <span className="text-sm">Back to AppMeee</span>
@@ -370,7 +372,7 @@ export default function StatusPage() {
             size="sm"
             onClick={checkServices}
             disabled={isRefreshing}
-            className="text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white"
+            className="text-muted-foreground hover:text-foreground"
           >
             <CuteRefreshIcon
               className={cn("h-4 w-4 mr-2", isRefreshing && "animate-spin")}
@@ -387,7 +389,7 @@ export default function StatusPage() {
             <AppLogo size="lg" />
             <h1 className="text-3xl font-bold">AppMeee Status</h1>
           </div>
-          <p className="text-slate-500 dark:text-gray-400">
+          <p className="text-muted-foreground">
             Current status of all services
           </p>
         </div>
@@ -404,7 +406,7 @@ export default function StatusPage() {
               overallStatus === "outage" &&
                 "bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-500/20",
               overallStatus === "checking" &&
-                "bg-slate-100 dark:bg-gray-900/50 border-slate-200 dark:border-white/10",
+                "bg-black/[0.03] dark:bg-white/[0.03] border-black/10 dark:border-white/10",
             )}
           >
             <div className="flex items-center gap-4">
@@ -422,7 +424,7 @@ export default function StatusPage() {
                   {overallStatus === "checking" && "Checking Systems..."}
                 </h2>
                 {lastUpdated && (
-                  <p className="text-sm text-slate-500 dark:text-gray-500 flex items-center gap-1 mt-1">
+                  <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
                     <CuteClockIcon className="h-3 w-3" />
                     Last updated: {lastUpdated.toLocaleTimeString()}
                   </p>
@@ -462,17 +464,17 @@ export default function StatusPage() {
             showUptimeHistory={true}
           />
         ) : (
-          <div className="p-6 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/5 border-dashed shadow-sm mb-6">
-            <div className="flex items-center gap-3 text-slate-500 dark:text-gray-400">
+          <div className="p-6 rounded-xl bg-white dark:bg-white/5 border border-black/5 dark:border-white/5 border-dashed shadow-sm mb-6">
+            <div className="flex items-center gap-3 text-muted-foreground">
               <CuteLockIcon className="h-5 w-5" />
               <div>
-                <h3 className="font-medium text-slate-700 dark:text-gray-300">
+                <h3 className="font-medium text-foreground/80 dark:text-foreground/80">
                   Messaging Bridges
                 </h3>
                 <p className="text-sm">
                   <Link
                     href="/auth/signin"
-                    className="text-teal-600 dark:text-indigo-400 hover:text-teal-700 dark:hover:text-indigo-300"
+                    className="text-brand-600 dark:text-indigo-400 hover:text-brand-700 dark:hover:text-indigo-300"
                   >
                     Sign in
                   </Link>{" "}
@@ -487,9 +489,9 @@ export default function StatusPage() {
         <IncidentHistory />
 
         {/* Info */}
-        <div className="mt-8 p-6 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/5 shadow-sm">
+        <div className="mt-8 p-6 rounded-xl bg-white dark:bg-white/5 border border-black/5 dark:border-white/5 shadow-sm">
           <h3 className="font-semibold mb-2">About this page</h3>
-          <p className="text-sm text-slate-600 dark:text-gray-400">
+          <p className="text-sm text-muted-foreground">
             This page shows the real-time status of AppMeee services. The status
             is automatically refreshed every minute. Historical uptime data
             shows the past 90 days of service availability. If you&apos;re
@@ -500,8 +502,8 @@ export default function StatusPage() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-slate-200 dark:border-white/5 py-8 mt-12">
-        <div className="max-w-4xl mx-auto px-4 text-center text-sm text-slate-500 dark:text-gray-600">
+      <footer className="border-t border-black/5 dark:border-white/5 py-8 mt-12">
+        <div className="max-w-4xl mx-auto px-4 text-center text-sm text-muted-foreground">
           <p>&copy; {new Date().getFullYear()} AppMeee. All rights reserved.</p>
         </div>
       </footer>

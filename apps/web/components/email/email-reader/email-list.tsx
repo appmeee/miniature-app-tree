@@ -85,7 +85,7 @@ export function EmailList({
             {onCompose && (
               <button
                 onClick={onCompose}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-500 hover:bg-teal-600 text-white text-sm font-medium transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium transition-colors"
                 title={t("email.list.composeNewEmail")}
               >
                 <CutePencilIcon className="w-4 h-4" />
@@ -155,7 +155,7 @@ const EmailRow = memo(function EmailRow({
         // Selection indicator - bold left border
         "border-l-[3px]",
         isSelected
-          ? "border-l-teal-400 bg-teal-50 dark:bg-teal-500/10"
+          ? "border-l-brand-400 bg-brand-50 dark:bg-brand-500/10"
           : "border-l-transparent hover:bg-gray-100 dark:hover:bg-white/[0.02]",
       )}
     >
@@ -163,7 +163,7 @@ const EmailRow = memo(function EmailRow({
       {isSelected && (
         <motion.div
           layoutId="selection-glow"
-          className="absolute inset-0 bg-gradient-to-r from-teal-500/10 dark:from-teal-500/5 to-transparent pointer-events-none"
+          className="absolute inset-0 bg-gradient-to-r from-brand-500/10 dark:from-brand-500/5 to-transparent pointer-events-none"
           transition={{ type: "spring", stiffness: 500, damping: 30 }}
         />
       )}
@@ -178,7 +178,7 @@ const EmailRow = memo(function EmailRow({
                 "shrink-0 rounded-full flex items-center justify-center font-medium text-xs",
                 isCompact ? "w-6 h-6" : "w-8 h-8",
                 !email.isRead
-                  ? "bg-teal-100 text-teal-600 dark:bg-teal-500/20 dark:text-teal-400"
+                  ? "bg-brand-100 text-brand-600 dark:bg-brand-500/20 dark:text-brand-400"
                   : "bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-white/40",
               )}
             >
@@ -200,7 +200,7 @@ const EmailRow = memo(function EmailRow({
 
             {/* Unread dot */}
             {!email.isRead && (
-              <span className="w-1.5 h-1.5 rounded-full bg-teal-400 shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-brand-400 shrink-0" />
             )}
           </div>
 

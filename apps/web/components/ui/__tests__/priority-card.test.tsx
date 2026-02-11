@@ -175,20 +175,20 @@ describe("PriorityCard", () => {
       it("has teal color classes", () => {
         render(<PriorityCard {...defaultProps} priority="urgent" />);
         const card = screen.getByRole("article");
-        expect(card).toHaveClass("bg-teal-500/10");
-        expect(card).toHaveClass("border-teal-500/20");
+        expect(card).toHaveClass("bg-brand-500/10");
+        expect(card).toHaveClass("border-brand-500/20");
       });
 
       it("has hover border color class", () => {
         render(<PriorityCard {...defaultProps} priority="urgent" />);
         const card = screen.getByRole("article");
-        expect(card).toHaveClass("hover:border-teal-500/40");
+        expect(card).toHaveClass("hover:border-brand-500/40");
       });
 
       it("applies teal icon color", () => {
         render(<PriorityCard {...defaultProps} priority="urgent" />);
         const icon = screen.getByTestId("cute-alert-icon");
-        expect(icon).toHaveClass("text-teal-500");
+        expect(icon).toHaveClass("text-brand-500");
       });
     });
 
@@ -268,20 +268,20 @@ describe("PriorityCard", () => {
       it("has teal-400 color classes", () => {
         render(<PriorityCard {...defaultProps} priority="starred" />);
         const card = screen.getByRole("article");
-        expect(card).toHaveClass("bg-teal-400/10");
-        expect(card).toHaveClass("border-teal-400/20");
+        expect(card).toHaveClass("bg-brand-400/10");
+        expect(card).toHaveClass("border-brand-400/20");
       });
 
       it("has hover border color class", () => {
         render(<PriorityCard {...defaultProps} priority="starred" />);
         const card = screen.getByRole("article");
-        expect(card).toHaveClass("hover:border-teal-400/40");
+        expect(card).toHaveClass("hover:border-brand-400/40");
       });
 
       it("applies teal-400 icon color", () => {
         render(<PriorityCard {...defaultProps} priority="starred" />);
         const icon = screen.getByTestId("cute-star-icon");
-        expect(icon).toHaveClass("text-teal-400");
+        expect(icon).toHaveClass("text-brand-400");
       });
     });
   });

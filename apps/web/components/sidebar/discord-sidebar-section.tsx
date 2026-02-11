@@ -524,7 +524,7 @@ export function DiscordSidebarSection({
               )}
             </div>
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-[10px] font-bold rounded-full bg-teal-500 text-white tabular-nums">
+              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-[10px] font-bold rounded-full bg-brand-500 text-white tabular-nums">
                 {unreadCount > 99 ? "99+" : unreadCount}
               </span>
             )}
@@ -566,7 +566,7 @@ export function DiscordSidebarSection({
         {isConnected ? (
           <>
             {unreadCount > 0 && !expanded && (
-              <Badge className="mr-2 bg-teal-500/10 text-teal-600 dark:bg-teal-500/20 dark:text-teal-400 border-0 font-medium tabular-nums">
+              <Badge className="mr-2 bg-brand-500/10 text-brand-600 dark:bg-brand-500/20 dark:text-brand-400 border-0 font-medium tabular-nums">
                 {unreadCount}
               </Badge>
             )}

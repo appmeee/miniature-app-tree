@@ -1112,7 +1112,7 @@ describe("StickerPicker", () => {
       const reactionsTab = screen.getByRole("button", {
         name: /reactions sticker pack/i,
       });
-      expect(reactionsTab).toHaveClass("bg-teal-500", "text-white");
+      expect(reactionsTab).toHaveClass("bg-brand-500", "text-white");
     });
 
     it("non-selected pack tabs have inactive styling", () => {
@@ -1135,7 +1135,7 @@ describe("StickerPicker", () => {
       const animalsTab = screen.getByRole("button", {
         name: /cute animals sticker pack/i,
       });
-      expect(animalsTab).toHaveClass("bg-teal-500", "text-white");
+      expect(animalsTab).toHaveClass("bg-brand-500", "text-white");
 
       const reactionsTab = screen.getByRole("button", {
         name: /reactions sticker pack/i,

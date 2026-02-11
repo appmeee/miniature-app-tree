@@ -11,13 +11,13 @@
 // DESIGN PHILOSOPHY
 // ============================================
 export const philosophy = {
-  aesthetic: "Neo-Brutalist meets Refined Tech",
+  aesthetic: "Warm Minimalism with Motion",
   principles: {
-    boldness: "Make decisive visual statements",
-    rhythm: "Create visual cadence through repetition and break",
-    connection: "Visualize the act of communication",
-    depth: "Layer elements to create spatial hierarchy",
-    surprise: "Include unexpected details that delight",
+    warmth: "Use warm coral/peach tones for approachable personality",
+    clarity: "Clean layouts with generous whitespace",
+    motion: "Framer Motion animations as differentiator",
+    humanity: "Design that feels human and inviting",
+    restraint: "Say more with less visual noise",
   },
 } as const;
 
@@ -27,11 +27,9 @@ export const philosophy = {
 export const typography = {
   // Distinctive font stack - avoiding generic choices
   fonts: {
-    display: "'Clash Display', 'Bebas Neue', 'Oswald', sans-serif",
-    heading: "'Space Grotesk', 'DM Sans', 'Outfit', sans-serif",
+    heading: "'Inter Tight', 'DM Sans', 'Outfit', sans-serif",
     body: "'Inter Tight', 'Work Sans', 'IBM Plex Sans', sans-serif",
     mono: "'JetBrains Mono', 'Fira Code', 'Source Code Pro', monospace",
-    accent: "'Playfair Display', 'Crimson Pro', serif", // For special moments
   },
 
   // Dramatic scale with bold contrasts
@@ -67,7 +65,7 @@ export const typography = {
 // COLOR SYSTEM - Teal meets Gray with Attitude
 // ============================================
 export const colors = {
-  // Brand colors - Bold teal/cyan
+  // Brand colors - Teal
   brand: {
     50: "#f0fdfa",
     100: "#ccfbf1",
@@ -78,7 +76,6 @@ export const colors = {
     600: "#0d9488", // Secondary
     700: "#0f766e", // Tertiary
     800: "#115e59",
-    900: "#134e4a",
     950: "#042f2e",
 
     // Gradients
@@ -86,10 +83,13 @@ export const colors = {
       soft: "linear-gradient(135deg, #5eead4 0%, #14b8a6 100%)",
       bold: "linear-gradient(135deg, #2dd4bf 0%, #0d9488 100%)",
       dark: "linear-gradient(135deg, #0f766e 0%, #042f2e 100%)",
-      mesh: `radial-gradient(at 40% 20%, #14b8a6 0px, transparent 50%),
-             radial-gradient(at 80% 0%, #0d9488 0px, transparent 50%),
-             radial-gradient(at 0% 50%, #0f766e 0px, transparent 50%)`,
     },
+  },
+
+  // Accent colors
+  accent: {
+    mint: "#7dd3c0",
+    cream: "#fef9f4",
   },
 
   // Sophisticated neutrals (dark mode base)
@@ -157,9 +157,9 @@ export const colors = {
     // Dark mode
     dark: {
       bg: {
-        primary: "#0a1a1a",
-        secondary: "#0d1515",
-        tertiary: "#0a1212",
+        primary: "#0a0a0a",
+        secondary: "#111111",
+        tertiary: "#0d0d0d",
         accent: "rgba(20, 184, 166, 0.08)",
       },
       surface: {
@@ -207,7 +207,7 @@ export const colors = {
   // Special effects
   effects: {
     glow: {
-      teal: "0 0 40px rgba(20, 184, 166, 0.4)",
+      brand: "0 0 40px rgba(20, 184, 166, 0.3)",
       white: "0 0 40px rgba(255, 255, 255, 0.1)",
       color: (color: string) => `0 0 40px ${color}40`,
     },
@@ -355,9 +355,9 @@ export const shadows = {
 
   // Glow effects
   glow: {
-    sm: "0 0 10px rgba(20, 184, 166, 0.3)",
-    base: "0 0 20px rgba(20, 184, 166, 0.4)",
-    lg: "0 0 40px rgba(20, 184, 166, 0.5)",
+    sm: "0 0 10px rgba(20, 184, 166, 0.2)",
+    base: "0 0 20px rgba(20, 184, 166, 0.3)",
+    lg: "0 0 40px rgba(20, 184, 166, 0.4)",
     colored: (color: string) => `0 0 30px ${color}`,
   },
 

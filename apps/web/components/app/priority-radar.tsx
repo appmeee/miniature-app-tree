@@ -151,9 +151,9 @@ export function PriorityRadar({
             transition={{ type: "spring", damping: 25, stiffness: 300 }}
             className={cn(
               "fixed lg:absolute left-0 top-0 bottom-0 z-50 lg:z-10 w-[360px]",
-              "border-r border-gray-800 bg-gray-900/95 backdrop-blur-xl overflow-hidden",
+              "border-r border-border bg-background/95 backdrop-blur-xl overflow-hidden",
               "lg:top-14", // Below header on desktop
-              !isDark && "border-gray-200 bg-white/95",
+              !isDark && "border-border bg-background/95",
             )}
             role="dialog"
             aria-modal="true"
@@ -303,10 +303,10 @@ function ActionsList({ items }: { items: RadarAction[] }) {
           initial={{ x: -50, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
           transition={{ delay: index * 0.1 }}
-          className="p-4 rounded-xl bg-teal-500/10 border border-teal-500/30"
+          className="p-4 rounded-xl bg-brand-500/10 border border-brand-500/30"
         >
           <div className="flex items-start gap-3">
-            <div className="w-5 h-5 rounded-full border-2 border-teal-500 flex-shrink-0 mt-0.5" />
+            <div className="w-5 h-5 rounded-full border-2 border-brand-500 flex-shrink-0 mt-0.5" />
             <div className="flex-1 min-w-0">
               <p className="font-medium text-sm">{action.task}</p>
               {action.assignee && (
@@ -354,7 +354,7 @@ function SummaryView({ summary }: { summary: RadarSummary | null }) {
           <ul className="space-y-2">
             {summary.keyPoints.map((point, i) => (
               <li key={i} className="flex items-start gap-2 text-sm">
-                <span className="text-teal-500 mt-1">•</span>
+                <span className="text-brand-500 mt-1">•</span>
                 <span>{point}</span>
               </li>
             ))}
@@ -409,15 +409,15 @@ function AIActionsPanel({
   onAICommand: (command: string) => void;
 }) {
   return (
-    <div className="mt-8 p-4 rounded-xl bg-gradient-to-br from-teal-500/10 to-cyan-500/10 border border-teal-500/20">
+    <div className="mt-8 p-4 rounded-xl bg-gradient-to-br from-brand-500/10 to-cyan-500/10 border border-brand-500/20">
       <div className="flex items-center gap-2 mb-3">
-        <CuteSparklesIcon className="h-5 w-5 text-teal-400" />
+        <CuteSparklesIcon className="h-5 w-5 text-brand-400" />
         <span className="font-semibold text-sm">AI Assistant</span>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <Button
           size="sm"
-          variant={mode === "priority" ? "secondary" : "ghost"}
+          variant="ghost"
           onClick={() => onAICommand("prioritize")}
           className="justify-start text-xs"
         >
@@ -426,7 +426,7 @@ function AIActionsPanel({
         </Button>
         <Button
           size="sm"
-          variant={mode === "summary" ? "secondary" : "ghost"}
+          variant="ghost"
           onClick={() => onAICommand("summarize")}
           className="justify-start text-xs"
         >
@@ -435,7 +435,7 @@ function AIActionsPanel({
         </Button>
         <Button
           size="sm"
-          variant={mode === "actions" ? "secondary" : "ghost"}
+          variant="ghost"
           onClick={() => onAICommand("actions")}
           className="justify-start text-xs"
         >

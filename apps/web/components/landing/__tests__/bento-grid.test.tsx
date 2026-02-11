@@ -699,7 +699,7 @@ describe("StarLightBento", () => {
     it("stats have gradient border wrapper", () => {
       render(<StarLightBento />);
       const gradientWrapper = document.querySelector(
-        ".bg-gradient-to-r.from-teal-500\\/20",
+        ".bg-gradient-to-r.from-brand-500\\/20",
       );
       expect(gradientWrapper).toBeInTheDocument();
     });
@@ -794,9 +794,9 @@ describe("StarLightBento", () => {
       expect(indigoOrb).toBeInTheDocument();
     });
 
-    it("renders teal orb background element", () => {
+    it("renders brand orb background element", () => {
       render(<StarLightBento />);
-      const tealOrb = document.querySelector(".bg-teal-500\\/5");
+      const tealOrb = document.querySelector(".bg-brand-500\\/5");
       expect(tealOrb).toBeInTheDocument();
     });
 
@@ -1026,7 +1026,7 @@ describe("StarLightBento", () => {
       // Each safety layer has a colored dot
       const purpleDot = document.querySelector(".bg-purple-500");
       const blueDot = document.querySelector(".bg-blue-500");
-      const tealDot = document.querySelector(".bg-teal-500");
+      const tealDot = document.querySelector(".bg-brand-500");
       const amberDot = document.querySelector(".bg-amber-500");
       const redDot = document.querySelector(".bg-red-500");
 

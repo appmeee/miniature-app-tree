@@ -116,8 +116,8 @@ export function ConversationSearch({
         onClick={open}
         className={cn(
           "flex items-center justify-center w-8 h-8 rounded-lg",
-          "text-slate-500 hover:text-teal-600 hover:bg-teal-50",
-          "dark:text-gray-400 dark:hover:text-teal-400 dark:hover:bg-teal-900/20",
+          "text-slate-500 hover:text-brand-600 hover:bg-brand-50",
+          "dark:text-gray-400 dark:hover:text-brand-400 dark:hover:bg-brand-950/20",
           "transition-colors",
           className,
         )}
@@ -175,7 +175,7 @@ export function ConversationSearch({
             className={cn(
               "flex items-center justify-center w-6 h-6 rounded-md transition-colors",
               matches.length > 0
-                ? "text-slate-600 hover:text-teal-600 hover:bg-teal-50 dark:text-gray-400 dark:hover:text-teal-400 dark:hover:bg-teal-900/20"
+                ? "text-slate-600 hover:text-brand-600 hover:bg-brand-50 dark:text-gray-400 dark:hover:text-brand-400 dark:hover:bg-brand-950/20"
                 : "text-slate-300 dark:text-gray-600 cursor-not-allowed",
             )}
             aria-label="Previous match"
@@ -188,7 +188,7 @@ export function ConversationSearch({
             className={cn(
               "flex items-center justify-center w-6 h-6 rounded-md transition-colors",
               matches.length > 0
-                ? "text-slate-600 hover:text-teal-600 hover:bg-teal-50 dark:text-gray-400 dark:hover:text-teal-400 dark:hover:bg-teal-900/20"
+                ? "text-slate-600 hover:text-brand-600 hover:bg-brand-50 dark:text-gray-400 dark:hover:text-brand-400 dark:hover:bg-brand-950/20"
                 : "text-slate-300 dark:text-gray-600 cursor-not-allowed",
             )}
             aria-label="Next match"

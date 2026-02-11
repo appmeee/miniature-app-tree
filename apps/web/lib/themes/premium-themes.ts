@@ -90,6 +90,7 @@ export const premiumThemes: PremiumTheme[] = [
       "--border": "220 16% 26%",
       "--input": "220 16% 26%",
       "--ring": "193 43% 67%",
+      "--particle-color": "193 43% 67%",
     },
   },
   {
@@ -143,6 +144,7 @@ export const premiumThemes: PremiumTheme[] = [
       "--border": "232 14% 31%",
       "--input": "232 14% 31%",
       "--ring": "265 89% 78%",
+      "--particle-color": "265 89% 78%",
     },
   },
   {
@@ -196,6 +198,7 @@ export const premiumThemes: PremiumTheme[] = [
       "--border": "55 8% 26%",
       "--input": "55 8% 26%",
       "--ring": "80 76% 53%",
+      "--particle-color": "80 76% 53%",
     },
   },
   {
@@ -249,6 +252,7 @@ export const premiumThemes: PremiumTheme[] = [
       "--border": "192 100% 17%",
       "--input": "192 100% 17%",
       "--ring": "205 82% 45%",
+      "--particle-color": "205 82% 45%",
     },
   },
 ];

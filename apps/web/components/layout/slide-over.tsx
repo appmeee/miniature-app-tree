@@ -89,13 +89,13 @@ export function SlideOver({
             <div
               className={cn(
                 "flex flex-col w-full h-full",
-                "bg-white dark:bg-gray-950",
+                "bg-background",
                 "shadow-2xl",
               )}
             >
               {/* Header */}
               {(title || description) && (
-                <div className="flex items-start justify-between p-4 border-b border-slate-200 dark:border-gray-800">
+                <div className="flex items-start justify-between p-4 border-b border-black/5 dark:border-white/5">
                   <div className="min-w-0 pr-4">
                     {title && (
                       <h2 className="text-lg font-semibold truncate">
@@ -178,7 +178,7 @@ export function BottomSheet({
             transition={{ type: "spring", damping: 30, stiffness: 300 }}
             className={cn(
               "absolute bottom-0 inset-x-0",
-              "bg-white dark:bg-gray-950",
+              "bg-background",
               "rounded-t-2xl shadow-2xl",
               "max-h-[85vh] overflow-hidden",
               className,
@@ -186,12 +186,12 @@ export function BottomSheet({
           >
             {/* Handle */}
             <div className="flex justify-center pt-3 pb-2">
-              <div className="w-10 h-1 bg-slate-300 dark:bg-gray-700 rounded-full" />
+              <div className="w-10 h-1 bg-black/10 dark:bg-white/10 rounded-full" />
             </div>
 
             {/* Header */}
             {title && (
-              <div className="flex items-center justify-between px-4 pb-3 border-b border-slate-200 dark:border-gray-800">
+              <div className="flex items-center justify-between px-4 pb-3 border-b border-black/5 dark:border-white/5">
                 <h2 className="text-lg font-semibold">{title}</h2>
                 <Button variant="ghost" size="icon" onClick={onClose}>
                   <CuteXIcon className="h-5 w-5" />

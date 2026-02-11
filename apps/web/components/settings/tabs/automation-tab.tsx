@@ -489,7 +489,7 @@ export function AutomationTab() {
       {/* Auto Drafts */}
       <div>
         <div className="flex items-center gap-2 mb-4">
-          <CuteEditIcon className="h-5 w-5 text-teal-400" />
+          <CuteEditIcon className="h-5 w-5 text-brand-400" />
           <h3 className="text-lg font-medium">Auto Drafts</h3>
         </div>
         <div className="space-y-4">

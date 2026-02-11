@@ -520,7 +520,7 @@ export function ContactsPanel({
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
                     <CuteUsersIcon
-                      className="h-5 w-5 text-teal-500"
+                      className="h-5 w-5 text-brand-500"
                       aria-hidden="true"
                     />
                     <h2 className="font-semibold" id="contacts-panel-title">
@@ -800,7 +800,7 @@ export function ContactsPanel({
                                               alt=""
                                             />
                                           )}
-                                          <AvatarFallback className="bg-muted text-muted-foreground text-xs">
+                                          <AvatarFallback size="sm">
                                             {getInitials(
                                               contact.name,
                                               contact.email,
@@ -960,7 +960,7 @@ export function ContactsPanel({
                                     >
                                       <div className="flex items-center gap-3">
                                         <Avatar className="h-8 w-8">
-                                          <AvatarFallback className="bg-muted text-muted-foreground text-xs">
+                                          <AvatarFallback size="sm">
                                             <CuteBotIcon className="h-4 w-4" />
                                           </AvatarFallback>
                                         </Avatar>
@@ -1000,7 +1000,7 @@ export function ContactsPanel({
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <CuteMessageIcon className="h-5 w-5 text-teal-500" />
+              <CuteMessageIcon className="h-5 w-5 text-brand-500" />
               Select Conversation
             </DialogTitle>
             <DialogDescription>

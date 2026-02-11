@@ -122,9 +122,9 @@ function NotificationItem({
       onClick={onClick}
       className={cn(
         "w-full flex items-start gap-3 p-2.5 rounded-xl text-left group",
-        "hover:bg-gradient-to-r hover:from-teal-500/10 hover:to-transparent",
+        "hover:bg-gradient-to-r hover:from-brand-500/10 hover:to-transparent",
         "transition-all duration-200",
-        !notification.isRead && "bg-teal-500/5",
+        !notification.isRead && "bg-brand-500/5",
       )}
     >
       {/* Icon with platform indicator */}
@@ -160,7 +160,7 @@ function NotificationItem({
             {notification.title}
           </p>
           {!notification.isRead && (
-            <span className="w-2 h-2 rounded-full bg-teal-500 flex-shrink-0" />
+            <span className="w-2 h-2 rounded-full bg-brand-500 flex-shrink-0" />
           )}
         </div>
         <p className="text-xs text-muted-foreground truncate mt-0.5">
@@ -283,7 +283,7 @@ export function NotificationsPeek({
         >
           <NotificationIcon size={20} />
           {unreadCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-xs font-bold rounded-full bg-teal-500 text-white tabular-nums">
+            <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-xs font-bold rounded-full bg-brand-500 text-white tabular-nums">
               {unreadCount > 9 ? "9+" : unreadCount}
             </span>
           )}
@@ -309,12 +309,12 @@ export function NotificationsPeek({
           {/* Header */}
           <div className="relative px-4 pt-4 pb-3 border-b border-border/30">
             {/* Ambient glow */}
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-16 bg-teal-500/20 blur-3xl pointer-events-none" />
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-16 bg-brand-500/20 blur-3xl pointer-events-none" />
 
             <div className="relative">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <CuteBellIcon className="h-4 w-4 text-teal-400" />
+                  <CuteBellIcon className="h-4 w-4 text-brand-400" />
                   <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
                     {t("common.notifications")}
                   </span>
@@ -340,12 +340,12 @@ export function NotificationsPeek({
           <div className="p-2 max-h-[350px] overflow-y-auto">
             {isLoading ? (
               <div className="flex items-center justify-center py-8">
-                <CuteLoaderIcon className="h-5 w-5 animate-spin text-teal-400" />
+                <CuteLoaderIcon className="h-5 w-5 animate-spin text-brand-400" />
               </div>
             ) : notifications.length === 0 ? (
               <div className="text-center py-8 px-4">
-                <div className="w-12 h-12 rounded-full bg-teal-500/10 flex items-center justify-center mx-auto mb-3">
-                  <CuteBellIcon className="h-5 w-5 text-teal-400" />
+                <div className="w-12 h-12 rounded-full bg-brand-500/10 flex items-center justify-center mx-auto mb-3">
+                  <CuteBellIcon className="h-5 w-5 text-brand-400" />
                 </div>
                 <p className="text-sm font-medium">
                   {t("notifications.empty") || "All caught up!"}

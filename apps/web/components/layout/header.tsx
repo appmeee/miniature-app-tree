@@ -87,10 +87,11 @@ export function Header({
 
   return (
     <header
+      role="banner"
       className={cn(
         "flex items-center justify-between h-14 px-4 border-b",
-        "bg-white/80 dark:bg-gray-950/80 backdrop-blur-xl",
-        "border-slate-200 dark:border-gray-800",
+        "bg-background/90 backdrop-blur-sm",
+        "border-black/5 dark:border-white/5",
         className,
       )}
     >
@@ -113,7 +114,7 @@ export function Header({
         </div>
 
         {/* Desktop Title */}
-        {title && (
+        {title ? (
           <div className="hidden lg:block min-w-0">
             <h1 className="font-semibold text-sm truncate">{title}</h1>
             {subtitle && (
@@ -122,6 +123,8 @@ export function Header({
               </p>
             )}
           </div>
+        ) : (
+          <h1 className="sr-only">AppMeee Inbox</h1>
         )}
       </div>
 
@@ -133,15 +136,15 @@ export function Header({
           aria-label={t("accessibility.searchAndCommands")}
           className={cn(
             "flex items-center gap-2 w-full px-3 py-2 rounded-lg h-auto",
-            "bg-slate-100 dark:bg-gray-800/50",
+            "bg-black/[0.03] dark:bg-white/[0.05]",
             "text-slate-500 dark:text-gray-400 text-sm",
-            "hover:bg-slate-200 dark:hover:bg-gray-800 transition-colors",
+            "hover:bg-black/[0.06] dark:hover:bg-white/[0.08] transition-colors",
           )}
         >
           <CuteSearchIcon className="h-4 w-4" aria-hidden="true" />
           <span className="flex-1 text-left">{t("common.search")}</span>
           <kbd
-            className="hidden lg:flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-medium bg-white dark:bg-gray-900 rounded border border-slate-200 dark:border-gray-700"
+            className="hidden lg:flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-medium bg-white dark:bg-white/[0.08] rounded border border-black/10 dark:border-white/10"
             aria-hidden="true"
           >
             <CuteCommandIcon className="h-2.5 w-2.5" />K
@@ -162,20 +165,26 @@ export function Header({
           <CuteSearchIcon className="h-5 w-5" aria-hidden="true" />
         </Button>
 
-        {/* Notifications */}
-        <NotificationsPeek
-          onOpenSettings={onOpenNotificationSettings}
-          onSelectNotification={onSelectNotification}
-        />
+        {/* Notifications - hidden on mobile, visible on desktop */}
+        <div className="hidden lg:flex">
+          <NotificationsPeek
+            onOpenSettings={onOpenNotificationSettings}
+            onSelectNotification={onSelectNotification}
+          />
+        </div>
 
-        {/* Contacts Peek - compact popover instead of full panel */}
-        <ContactsPeek
-          onOpenFullContacts={onOpenFullContacts}
-          onSelectContact={onSelectContact}
-        />
+        {/* Contacts Peek - hidden on mobile, visible on desktop */}
+        <div className="hidden lg:flex">
+          <ContactsPeek
+            onOpenFullContacts={onOpenFullContacts}
+            onSelectContact={onSelectContact}
+          />
+        </div>
 
-        {/* Calendar Peek - compact popover instead of full panel */}
-        <CalendarPeek onOpenFullCalendar={onOpenFullCalendar} />
+        {/* Calendar Peek - hidden on mobile, visible on desktop */}
+        <div className="hidden lg:flex">
+          <CalendarPeek onOpenFullCalendar={onOpenFullCalendar} />
+        </div>
 
         {/* Agent Status */}
         <Button
@@ -183,7 +192,7 @@ export function Header({
           size="icon"
           className={cn(
             "hidden sm:flex h-9 w-9 relative",
-            agentActive && "text-brand-500",
+            agentActive && "text-brand-600 dark:text-brand-400",
           )}
           onClick={onAgentClick}
           aria-label={agentActive ? t("agent.active") : t("agent.title")}
@@ -202,7 +211,7 @@ export function Header({
           size="icon"
           className={cn(
             "hidden sm:flex h-9 w-9",
-            isFocusMode && "bg-brand-500/10 text-brand-500",
+            isFocusMode && "bg-brand-500/10 text-brand-600 dark:text-brand-400",
           )}
           onClick={toggleFocusMode}
           aria-label={t("common.focusMode") || "Focus Mode"}
@@ -232,8 +241,9 @@ export function Header({
         <Button
           variant="default"
           size="sm"
-          className="hidden sm:flex h-9 gap-1.5 bg-brand-500 hover:bg-brand-600 text-white"
+          className="hidden sm:flex h-9 gap-1.5 bg-black dark:bg-white text-white dark:text-black hover:bg-black/80 dark:hover:bg-white/90 rounded-full"
           onClick={onCommandPaletteClick}
+          aria-label="Open command palette"
         >
           <CuteCommandIcon className="h-4 w-4" />
           <span className="text-sm">Command</span>
@@ -257,7 +267,7 @@ export function Header({
                 <AgentIcon size={16} className="mr-2" />
                 {t("agent.title")}
                 {pendingActionsCount > 0 && (
-                  <span className="ml-auto text-xs text-brand-500">
+                  <span className="ml-auto text-xs text-brand-600 dark:text-brand-400">
                     {pendingActionsCount}
                   </span>
                 )}
@@ -270,12 +280,12 @@ export function Header({
                 <CuteTargetIcon
                   className={cn(
                     "h-4 w-4 mr-2",
-                    isFocusMode && "text-brand-500",
+                    isFocusMode && "text-brand-600 dark:text-brand-400",
                   )}
                 />
                 {t("common.focusMode") || "Focus Mode"}
                 {isFocusMode && (
-                  <span className="ml-auto text-xs text-brand-500">ON</span>
+                  <span className="ml-auto text-xs text-brand-600 dark:text-brand-400">ON</span>
                 )}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
@@ -306,27 +316,50 @@ function AgentStatusIcon({
   className,
 }: AgentStatusIconProps) {
   return (
-    <div className={cn("relative", className)}>
-      <AgentIcon size={20} />
-
-      {/* Ambient glow when active */}
+    <div className={cn("relative flex items-center justify-center", className)}>
+      {/* Outer glow ring — always visible when active */}
       <AnimatePresence>
         {active && (
           <motion.div
-            className="absolute inset-0 rounded-full bg-brand-500/30"
-            initial={{ scale: 1, opacity: 0 }}
-            animate={{
-              scale: processing ? [1, 1.5, 1] : [1, 1.3, 1],
-              opacity: processing ? [0.5, 0, 0.5] : [0.3, 0, 0.3],
+            className="absolute inset-[-4px] rounded-full"
+            style={{
+              background: "radial-gradient(circle, rgba(20,184,166,0.25) 0%, transparent 70%)",
             }}
+            initial={{ scale: 0.8, opacity: 0 }}
+            animate={{
+              scale: processing ? [1, 1.4, 1] : [1, 1.2, 1],
+              opacity: processing ? [0.6, 0.15, 0.6] : [0.4, 0.1, 0.4],
+            }}
+            exit={{ scale: 0.8, opacity: 0 }}
             transition={{
-              duration: processing ? 1.5 : 3,
+              duration: processing ? 1.2 : 3,
               repeat: Infinity,
               ease: "easeInOut",
             }}
           />
         )}
       </AnimatePresence>
+
+      {/* Orb body */}
+      <div
+        className={cn(
+          "relative w-6 h-6 rounded-full flex items-center justify-center transition-all duration-300",
+          active
+            ? "bg-gradient-to-br from-brand-400 to-brand-600 shadow-glow-sm"
+            : "bg-white/10 dark:bg-white/5",
+        )}
+      >
+        <AgentIcon size={14} className={active ? "text-white" : ""} />
+
+        {/* Processing orbital ring */}
+        {processing && (
+          <motion.div
+            className="absolute inset-[-3px] rounded-full border border-brand-400/60 border-t-transparent"
+            animate={{ rotate: 360 }}
+            transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+          />
+        )}
+      </div>
     </div>
   );
 }

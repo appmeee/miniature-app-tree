@@ -554,7 +554,7 @@ function RuleCard({
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1 flex-1">
             <CardTitle className="text-base font-medium flex items-center gap-2">
-              <CuteMailIcon className="h-4 w-4 text-teal-500" />
+              <CuteMailIcon className="h-4 w-4 text-brand-500" />
               {rule.name}
             </CardTitle>
             <CardDescription className="text-xs">

@@ -35,7 +35,7 @@ interface KeyboardHintsProps {
 
 export function KeyboardHints({ isReading }: KeyboardHintsProps) {
   return (
-    <div className="absolute bottom-0 left-0 right-0 h-12 px-6 flex items-center justify-center gap-6 border-t border-gray-200 dark:border-white/5 bg-gray-100/90 dark:bg-[#0a0a0b]/90 backdrop-blur-sm">
+    <div className="absolute bottom-0 left-0 right-0 h-12 px-6 flex items-center justify-center gap-6 border-t border-gray-200 dark:border-white/5 bg-gray-100/90 dark:bg-background/90 backdrop-blur-sm">
       <Hint keys={["j", "k"]} action="navigate" />
       <Hint keys={["Enter"]} action={isReading ? "open" : "read"} />
       {isReading && (

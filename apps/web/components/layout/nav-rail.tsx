@@ -88,15 +88,15 @@ export function NavRail({
     <TooltipProvider delayDuration={0}>
       <nav
         className={cn(
-          "hidden lg:flex flex-col w-16 h-full border-r",
-          "bg-slate-50 dark:bg-gray-950",
-          "border-slate-200 dark:border-gray-800",
+          "hidden lg:flex flex-col w-14 h-full border-r",
+          "bg-background",
+          "border-black/5 dark:border-white/5",
           className,
         )}
         aria-label={t("navigation.home")}
       >
         {/* Main Navigation - no logo section since header spans full width */}
-        <div className="flex-1 flex flex-col items-center py-3 gap-1 overflow-y-auto">
+        <div className="flex-1 flex flex-col items-center py-2 gap-0.5 overflow-y-auto scrollbar-hide">
           {/* All Messages */}
           <NavRailItem
             icon={WorkspaceFlowIcon}
@@ -107,7 +107,7 @@ export function NavRail({
           />
 
           {/* Divider */}
-          <div className="w-8 h-px bg-slate-200 dark:bg-gray-800 my-2" />
+          <div className="w-8 h-px bg-black/5 dark:bg-white/5 my-2" />
 
           {/* Channels */}
           {defaultChannels.map((channel) => (
@@ -128,7 +128,7 @@ export function NavRail({
               <Button
                 variant="ghost"
                 size="icon"
-                className="w-10 h-10 mt-2 text-muted-foreground hover:text-foreground"
+                className="w-8 h-8 mt-1 text-muted-foreground hover:text-foreground"
                 onClick={onAddChannelClick}
                 aria-label={t("common.addChannel")}
               >
@@ -142,7 +142,7 @@ export function NavRail({
         </div>
 
         {/* Bottom Section */}
-        <div className="flex flex-col items-center py-3 gap-2 border-t border-slate-200 dark:border-gray-800">
+        <div className="flex flex-col items-center py-2 gap-1 border-t border-black/5 dark:border-white/5">
           {/* Agent Status */}
           <Tooltip>
             <TooltipTrigger asChild>
@@ -150,13 +150,13 @@ export function NavRail({
                 variant="ghost"
                 size="icon"
                 className={cn(
-                  "w-10 h-10 relative",
-                  agentActive && "text-brand-500",
+                  "w-8 h-8 relative",
+                  agentActive && "text-brand-600 dark:text-brand-400",
                 )}
                 onClick={onAgentClick}
                 aria-label={agentActive ? t("agent.active") : t("agent.idle")}
               >
-                <CuteBotIcon className="h-5 w-5" />
+                <CuteBotIcon className="h-4 w-4" />
                 {agentActive && (
                   <span className="absolute top-1 right-1 w-2 h-2 bg-brand-500 rounded-full animate-pulse" />
                 )}
@@ -173,11 +173,11 @@ export function NavRail({
               <Button
                 variant="ghost"
                 size="icon"
-                className="w-10 h-10"
+                className="w-8 h-8"
                 onClick={onSettingsClick}
                 aria-label={t("common.settings")}
               >
-                <CuteSettingsIcon className="h-5 w-5" />
+                <CuteSettingsIcon className="h-4 w-4" />
               </Button>
             </TooltipTrigger>
             <TooltipContent side="right">
@@ -189,7 +189,7 @@ export function NavRail({
           <Tooltip>
             <TooltipTrigger asChild>
               <button
-                className="w-10 h-10 rounded-full overflow-hidden ring-2 ring-transparent hover:ring-brand-500/50 transition-all"
+                className="w-8 h-8 rounded-full overflow-hidden ring-2 ring-transparent hover:ring-brand-500/50 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                 onClick={() => signOut({ callbackUrl: "/auth/signin" })}
                 aria-label={t("common.signOut")}
               >
@@ -242,15 +242,16 @@ function NavRailItem({
         <button
           onClick={onClick}
           className={cn(
-            "relative flex items-center justify-center w-10 h-10 rounded-lg transition-all",
-            "hover:bg-slate-100 dark:hover:bg-gray-800",
+            "relative flex items-center justify-center w-8 h-8 rounded-lg transition-all",
+            "hover:bg-black/[0.04] dark:hover:bg-white/[0.06]",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500",
             isSelected &&
-              "bg-slate-200 dark:bg-gray-800 text-brand-600 dark:text-brand-400",
+              "bg-black/[0.06] dark:bg-white/[0.08] text-brand-600 dark:text-brand-400",
           )}
           aria-current={isSelected ? "page" : undefined}
           aria-label={label}
         >
-          <Icon className="h-5 w-5" />
+          <Icon className="h-4 w-4" />
 
           {/* Connection indicator */}
           {isConnected && (

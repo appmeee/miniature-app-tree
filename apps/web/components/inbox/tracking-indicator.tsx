@@ -137,7 +137,7 @@ export function TrackingIndicator({
             className={cn(
               "inline-flex items-center gap-1 cursor-default",
               hasOpens
-                ? "text-teal-600 dark:text-teal-400"
+                ? "text-brand-600 dark:text-brand-400"
                 : "text-slate-400 dark:text-slate-500",
               className,
             )}
@@ -163,7 +163,7 @@ export function TrackingIndicator({
             <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <CuteEyeIcon
-                  className="h-4 w-4 text-teal-500"
+                  className="h-4 w-4 text-brand-500"
                   aria-hidden="true"
                 />
                 <span className="font-medium text-sm">
@@ -262,8 +262,8 @@ export function TrackingBadge({
           <span
             className={cn(
               "inline-flex items-center gap-1 px-1.5 py-0.5 rounded",
-              "bg-teal-100 dark:bg-teal-900/30",
-              "text-teal-700 dark:text-teal-300",
+              "bg-brand-100 dark:bg-brand-950/30",
+              "text-brand-700 dark:text-brand-300",
               "text-[11px] font-medium",
               className,
             )}
