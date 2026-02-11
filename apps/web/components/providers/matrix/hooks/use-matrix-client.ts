@@ -600,11 +600,10 @@ export function useMatrixClient(): UseMatrixClientReturn {
         timelineSupport: true,
         useAuthorizationHeader: true,
         cryptoCallbacks: {
-          getSecretStorageKey: async ({
-            keys,
-          }: {
-            keys?: Record<string, object>;
-          }) => {
+          getSecretStorageKey: async (
+            { keys }: { keys: Record<string, object> },
+            _name: string,
+          ): Promise<[string, Uint8Array<ArrayBuffer>] | null> => {
             const keyId = Object.keys(keys || {})[0];
 
             // Check pending key first
@@ -613,7 +612,7 @@ export function useMatrixClient(): UseMatrixClientReturn {
                 "[Matrix Crypto] getSecretStorageKey returning pending key for:",
                 keyId,
               );
-              return [keyId, pendingRecoveryKeyRef.current.privateKey];
+              return [keyId, pendingRecoveryKeyRef.current.privateKey as Uint8Array<ArrayBuffer>];
             }
 
             // Try to load from localStorage cache (decrypting if needed)
@@ -631,7 +630,7 @@ export function useMatrixClient(): UseMatrixClientReturn {
                   privateKey: decodedKey,
                   encodedPrivateKey: cachedKey,
                 };
-                return [keyId, decodedKey];
+                return [keyId, decodedKey as Uint8Array<ArrayBuffer>];
               }
             } catch (cacheErr) {
               console.warn(
@@ -664,6 +663,31 @@ export function useMatrixClient(): UseMatrixClientReturn {
       const storagePassword = generateStoragePassword(matrixUserId, deviceId);
       console.log("[Matrix] Initializing Rust crypto for E2E encryption...");
       await matrixClient.initRustCrypto({ storagePassword });
+
+      // Patch receiveSyncChanges to catch DehydratedDevices null pointer crash.
+      // The WASM OlmMachine has a bug where receiveSyncChanges accesses a
+      // DehydratedDevices struct with a null Device reference, causing an
+      // unrecoverable "null pointer passed to rust" error that kills the client.
+      // This wraps the call to return empty results on that specific failure.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const crypto = matrixClient.getCrypto() as any;
+      if (crypto?.receiveSyncChanges) {
+        const original = crypto.receiveSyncChanges.bind(crypto);
+        crypto.receiveSyncChanges = async (args: unknown) => {
+          try {
+            return await original(args);
+          } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : String(err);
+            if (msg.includes("null pointer")) {
+              console.warn(
+                "[Matrix] Caught DehydratedDevices null pointer in receiveSyncChanges — skipping",
+              );
+              return [];
+            }
+            throw err;
+          }
+        };
+      }
 
       // Mark crypto as successfully initialized
       // This is used to detect if IndexedDB is cleared later
