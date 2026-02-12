@@ -383,6 +383,10 @@ export default function Home() {
     smartReplies,
     smartRepliesLoading,
     setSmartReplies,
+    aiProcessing,
+    aiProcessingLabel,
+    agentInsight,
+    dismissInsight,
     radarMode,
     setRadarMode,
     radarPriorities,
@@ -447,8 +451,10 @@ export default function Home() {
           channelCounts={channelCounts}
           sidebarCollapsed={sidebarCollapsed}
           onToggleSidebar={toggleSidebar}
-          agentActive={pendingActions.length > 0}
-          agentProcessing={false}
+          agentActive={pendingActions.length > 0 || aiProcessing}
+          agentProcessing={aiProcessing}
+          agentProcessingLabel={aiProcessingLabel}
+          agentInsight={agentInsight}
           pendingActions={pendingActions.map((a) => ({
             id: a.id,
             type: (a.action?.toLowerCase() || "reply") as
@@ -473,11 +479,11 @@ export default function Home() {
             toast.success(`Approved ${ids.length} actions`);
           }}
           onAgentDismiss={async () => {
-            // Reject/dismiss all pending actions
             const ids = pendingActions.map((a) => a.id);
             await batchReject(ids, "Dismissed by user");
             toast.success(`Dismissed ${ids.length} actions`);
           }}
+          onDismissInsight={dismissInsight}
           onOpenFullCalendar={() => setCalendarModalOpen(true)}
           onOpenFullContacts={() => setContactsModalOpen(true)}
           onOpenNotificationSettings={() => {

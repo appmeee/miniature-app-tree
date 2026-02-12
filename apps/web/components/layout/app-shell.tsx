@@ -6,6 +6,7 @@ import { Sidebar } from "./sidebar";
 import { MobileNav } from "./mobile-nav";
 import { Header } from "./header";
 import { AgentBar, type PendingAction } from "./agent-bar";
+import type { AgentInsight } from "@/hooks/use-ai-commands";
 import { useElectron } from "@/hooks/use-electron";
 import { KeyboardShortcutsDialog } from "@/components/ui/keyboard-shortcuts-dialog";
 
@@ -28,6 +29,8 @@ interface AppShellProps {
   // Agent state
   agentActive?: boolean;
   agentProcessing?: boolean;
+  agentProcessingLabel?: string;
+  agentInsight?: AgentInsight | null;
   pendingActions?: PendingAction[];
 
   // Sidebar state
@@ -45,6 +48,7 @@ interface AppShellProps {
   onAgentReview?: () => void;
   onAgentApproveAll?: () => void;
   onAgentDismiss?: () => void;
+  onDismissInsight?: () => void;
   onNotificationsClick?: () => void;
   onOpenNotificationSettings?: () => void;
   onSelectNotification?: (notification: {
@@ -78,6 +82,8 @@ export function AppShell({
   headerSubtitle,
   agentActive = false,
   agentProcessing = false,
+  agentProcessingLabel,
+  agentInsight,
   pendingActions = [],
   onChannelSelect,
   onMobileTabChange,
@@ -89,6 +95,7 @@ export function AppShell({
   onAgentReview,
   onAgentApproveAll,
   onAgentDismiss,
+  onDismissInsight,
   onNotificationsClick,
   onOpenNotificationSettings,
   onSelectNotification,
@@ -155,14 +162,17 @@ export function AppShell({
         </main>
       </div>
 
-      {/* Agent Bar - shows when actions pending */}
+      {/* Agent Bar — contextual AI bar + pending actions */}
       <AgentBar
         pendingActions={pendingActions}
         isProcessing={agentProcessing}
+        processingLabel={agentProcessingLabel}
+        insight={agentInsight}
         sidebarCollapsed={sidebarCollapsed}
         onReview={onAgentReview}
         onApproveAll={onAgentApproveAll}
         onDismiss={onAgentDismiss}
+        onDismissInsight={onDismissInsight}
       />
 
       {/* Mobile Bottom Nav */}

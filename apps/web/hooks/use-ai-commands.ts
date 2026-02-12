@@ -113,6 +113,15 @@ interface UseAICommandsParams {
   onSetAgentActivityOpen: (open: boolean) => void;
 }
 
+// Agent bar insight — compact contextual result from AI
+export interface AgentInsight {
+  type: "summary" | "priority" | "actions" | "reply" | "info";
+  message: string;
+  detail?: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}
+
 // Hook return type
 interface UseAICommandsReturn {
   handleAICommand: (command: string, args: string) => Promise<void>;
@@ -121,6 +130,11 @@ interface UseAICommandsReturn {
   setSmartReplies: React.Dispatch<
     React.SetStateAction<Array<{ text: string; confidence: number }>>
   >;
+  // Agent bar state
+  aiProcessing: boolean;
+  aiProcessingLabel: string;
+  agentInsight: AgentInsight | null;
+  dismissInsight: () => void;
   // Radar state
   radarMode: RadarMode;
   setRadarMode: React.Dispatch<React.SetStateAction<RadarMode>>;
@@ -158,6 +172,12 @@ export function useAICommands({
     Array<{ text: string; confidence: number }>
   >([]);
   const [smartRepliesLoading, setSmartRepliesLoading] = React.useState(false);
+
+  // Agent bar state — tracks what AI is doing and its last result
+  const [aiProcessing, setAiProcessing] = React.useState(false);
+  const [aiProcessingLabel, setAiProcessingLabel] = React.useState("");
+  const [agentInsight, setAgentInsight] = React.useState<AgentInsight | null>(null);
+  const dismissInsight = React.useCallback(() => setAgentInsight(null), []);
 
   // Radar state
   const [radarMode, setRadarMode] = React.useState<RadarMode>("priority");
@@ -241,15 +261,14 @@ export function useAICommands({
       try {
         switch (command) {
           case "prioritize":
-            // Use memoized filteredMessages and aiInputMessages - already filtered for valid content
             if (filteredMessages.length === 0) {
               toast.error(`No ${scopeLabel} to analyze`);
               return;
             }
 
-            toast.loading(
-              `Analyzing ${aiInputMessages.length} ${scopeLabel}...`,
-            );
+            setAiProcessing(true);
+            setAiProcessingLabel(`Analyzing ${aiInputMessages.length} ${scopeLabel}...`);
+            setAgentInsight(null);
 
             // 1. Call AI Hook (limited to 30 in gemini-service)
             const priorities = await prioritizeMessages(aiInputMessages);
@@ -315,13 +334,22 @@ export function useAICommands({
             // 4. Switch View
             store.enterSmartMode();
 
-            toast.dismiss();
-            toast.success(`Prioritized ${priorities.length} ${scopeLabel}`, {
-              description:
-                starredCount > 0
-                  ? `${starredCount} important messages starred`
-                  : undefined,
+            setAiProcessing(false);
+            const urgentCount = radarPriorityItems.filter(p => p.priority === "urgent").length;
+            setAgentInsight({
+              type: "priority",
+              message: urgentCount > 0
+                ? `${urgentCount} urgent message${urgentCount > 1 ? "s" : ""} need your attention`
+                : `${starredCount} important message${starredCount !== 1 ? "s" : ""} starred`,
+              detail: radarPriorityItems[0]
+                ? `${radarPriorityItems[0].sender}: "${radarPriorityItems[0].content.slice(0, 60)}..."`
+                : undefined,
+              actionLabel: "View all",
+              onAction: () => onSetPriorityPanelOpen(true),
             });
+
+            toast.dismiss();
+            toast.success(`Prioritized ${priorities.length} ${scopeLabel}`);
             break;
 
           case "summarize":
@@ -329,15 +357,14 @@ export function useAICommands({
               toast.error(`No ${scopeLabel} to summarize`);
               return;
             }
-            toast.loading(
-              `Summarizing ${filteredMessages.length} ${scopeLabel}...`,
-            );
+            setAiProcessing(true);
+            setAiProcessingLabel(`Summarizing ${filteredMessages.length} ${scopeLabel}...`);
+            setAgentInsight(null);
+
             const summary = await summarizeConversation(
               aiInputMessages.slice(0, 20),
             );
-            toast.dismiss();
 
-            // Update radar to show summary
             setRadarSummary({
               summary: summary.summary,
               keyPoints: summary.keyPoints,
@@ -345,8 +372,23 @@ export function useAICommands({
               sentiment: summary.sentiment,
             });
             setRadarMode("summary");
-            onSetPriorityPanelOpen(true);
 
+            setAiProcessing(false);
+            const firstPoint = summary.keyPoints[0];
+            const actionCount = summary.actionItems.length;
+            setAgentInsight({
+              type: "summary",
+              message: firstPoint
+                ? firstPoint.length > 80 ? firstPoint.slice(0, 77) + "..." : firstPoint
+                : summary.summary.slice(0, 80) + "...",
+              detail: actionCount > 0
+                ? `${actionCount} action item${actionCount !== 1 ? "s" : ""} found`
+                : undefined,
+              actionLabel: "See full summary",
+              onAction: () => onSetPriorityPanelOpen(true),
+            });
+
+            toast.dismiss();
             toast.success("Inbox summarized");
             break;
 
@@ -355,9 +397,9 @@ export function useAICommands({
               toast.error(`No ${scopeLabel} to analyze`);
               return;
             }
-            toast.loading(
-              `Extracting tasks from ${filteredMessages.length} ${scopeLabel}...`,
-            );
+            setAiProcessing(true);
+            setAiProcessingLabel(`Extracting tasks from ${filteredMessages.length} ${scopeLabel}...`);
+            setAgentInsight(null);
             // 1. Call AI extraction
             const extractedActions = await extractActionItems(
               aiInputMessages.slice(0, 20),
@@ -375,15 +417,29 @@ export function useAICommands({
               };
             });
 
+            setAiProcessing(false);
             toast.dismiss();
 
-            // 3. Update radar to show actions
             if (mappedActions.length > 0) {
               setRadarActions(mappedActions);
               setRadarMode("actions");
-              onSetPriorityPanelOpen(true);
+
+              const firstTask = mappedActions[0];
+              setAgentInsight({
+                type: "actions",
+                message: `Found ${mappedActions.length} action item${mappedActions.length !== 1 ? "s" : ""}`,
+                detail: firstTask
+                  ? firstTask.task.length > 70 ? firstTask.task.slice(0, 67) + "..." : firstTask.task
+                  : undefined,
+                actionLabel: "View tasks",
+                onAction: () => onSetPriorityPanelOpen(true),
+              });
               toast.success(`Found ${mappedActions.length} action items`);
             } else {
+              setAgentInsight({
+                type: "info",
+                message: "No explicit action items found in your messages",
+              });
               toast.info("No explicit action items found");
             }
             break;
@@ -394,7 +450,9 @@ export function useAICommands({
               return;
             }
             setSmartRepliesLoading(true);
-            toast.loading("Generating smart replies...");
+            setAiProcessing(true);
+            setAiProcessingLabel("Drafting smart replies...");
+            setAgentInsight(null);
 
             // Try to find messages in the store first (works for Matrix and cached messages)
             const roomId = selectedConversation.startsWith("matrix:")
@@ -448,6 +506,7 @@ export function useAICommands({
                 );
 
                 toast.dismiss();
+                setAiProcessing(false);
                 if (replies.length > 0) {
                   setSmartReplies(
                     replies.map((r) => ({
@@ -455,20 +514,27 @@ export function useAICommands({
                       confidence: r.confidence,
                     })),
                   );
+                  setAgentInsight({
+                    type: "reply",
+                    message: `${replies.length} reply suggestion${replies.length !== 1 ? "s" : ""} ready`,
+                    detail: replies[0] ? `"${replies[0].text.slice(0, 60)}..."` : undefined,
+                  });
                   toast.success(`${replies.length} smart replies ready`);
                 } else {
                   setSmartReplies([]);
+                  setAgentInsight({ type: "info", message: "Could not generate replies" });
                   toast.info("Could not generate replies");
                 }
               } catch (replyError) {
                 toast.dismiss();
+                setAiProcessing(false);
                 setSmartReplies([]);
                 toast.error("Failed to generate replies");
                 console.error("Smart reply error:", replyError);
               }
             } else {
-              // No messages in store - this conversation might not be loaded yet
               toast.dismiss();
+              setAiProcessing(false);
               setSmartReplies([]);
               toast.info(
                 "Please open the conversation first to generate replies",
@@ -545,6 +611,9 @@ export function useAICommands({
         }
       } catch (error) {
         console.error("AI Command Error:", error);
+        setAiProcessing(false);
+        setAgentInsight({ type: "info", message: "Something went wrong. Try again?" });
+        toast.dismiss();
         toast.error("AI processing failed");
       }
     },
@@ -571,6 +640,10 @@ export function useAICommands({
     smartReplies,
     smartRepliesLoading,
     setSmartReplies,
+    aiProcessing,
+    aiProcessingLabel,
+    agentInsight,
+    dismissInsight,
     radarMode,
     setRadarMode,
     radarPriorities,
