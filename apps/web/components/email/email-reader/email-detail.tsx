@@ -9,7 +9,7 @@
  * Security: HTML content is sanitized with DOMPurify before rendering.
  */
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
 import DOMPurify from "dompurify";
@@ -42,7 +42,7 @@ interface EmailReaderProps {
   onSendReply?: (
     params: SendReplyParams,
   ) => Promise<{ success: boolean; error?: string }>;
-  onAISmartReply?: () => void;
+  onAISmartReply?: () => Promise<string | null>;
 }
 
 export function EmailReader({
@@ -64,10 +64,25 @@ export function EmailReader({
   const [attachments, setAttachments] = useState<File[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [isAiLoading, setIsAiLoading] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const replyInputRef = useRef<HTMLTextAreaElement>(null);
   const forwardToRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleAiReply = async () => {
+    if (!onAISmartReply || isAiLoading) return;
+    setIsAiLoading(true);
+    try {
+      const reply = await onAISmartReply();
+      if (reply) {
+        setReplyText(reply);
+        replyInputRef.current?.focus();
+      }
+    } finally {
+      setIsAiLoading(false);
+    }
+  };
 
   // Handle sending the reply
   const handleSend = async () => {
@@ -412,13 +427,13 @@ export function EmailReader({
               className={cn(
                 "rounded-xl border transition-all duration-200",
                 isReplying
-                  ? "border-[hsl(var(--primary)/0.3)] bg-[hsl(var(--primary)/0.05)]"
+                  ? "border-[hsl(var(--border))] bg-[hsl(var(--muted)/0.3)] shadow-sm"
                   : "border-[hsl(var(--border))] bg-[hsl(var(--muted)/0.5)]",
               )}
             >
               {isReplying ? (
                 <div
-                  className={cn("p-4", isDragging && "ring-2 ring-[hsl(var(--primary))] ring-inset rounded-xl")}
+                  className={cn("p-4", isDragging && "ring-2 ring-[hsl(var(--ring))] ring-inset rounded-xl")}
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onDrop={handleDrop}
@@ -520,8 +535,12 @@ export function EmailReader({
                         <CutePaperclipIcon className="w-4 h-4" />
                       </button>
                       <button
-                        onClick={onAISmartReply}
-                        className="p-2 rounded-lg hover:bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--primary))] transition-colors"
+                        onClick={handleAiReply}
+                        disabled={isAiLoading}
+                        className={cn(
+                          "p-2 rounded-lg hover:bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--primary))] transition-colors",
+                          isAiLoading && "animate-pulse"
+                        )}
                         title={t("email.actions.aiAssist")}
                       >
                         <CuteSparklesIcon className="w-4 h-4" />
@@ -725,11 +744,12 @@ function ThreadMessage({ message, isFirst, isLast }: ThreadMessageProps) {
 // ═══════════════════════════════════════════════════════════════════════════
 
 function ScaledEmailHtml({ htmlContent }: { htmlContent: string }) {
-  // Sanitize HTML content - IMPORTANT: FORBID <style> tags as they leak into parent UI!
-  // The Google Workspace invoice email had <style> tags that caused overlay issues.
-  // Security: DOMPurify sanitizes all user content before rendering
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const [height, setHeight] = useState(300);
+
+  // DOMPurify as first defense layer; iframe sandbox as second
   const sanitizedHtml = DOMPurify.sanitize(htmlContent, {
-    FORBID_TAGS: ["style", "script", "iframe", "object", "embed", "form"],
+    FORBID_TAGS: ["script", "iframe", "object", "embed", "form"],
     ADD_ATTR: [
       "target",
       "width",
@@ -744,112 +764,74 @@ function ScaledEmailHtml({ htmlContent }: { htmlContent: string }) {
     ALLOW_DATA_ATTR: false,
   });
 
+  // Wrap sanitized content in a self-contained HTML document
+  const srcdoc = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base target="_blank">
+  <style>
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #1a1a1a;
+      background: #ffffff;
+      color-scheme: light;
+      overflow-y: hidden;
+    }
+    img { max-width: 100%; height: auto; }
+    a { color: #1a73e8; }
+    table { border-collapse: collapse; border-spacing: 0; max-width: 100%; }
+    td, th { padding: 0; }
+    blockquote { border-left: 3px solid #dadce0; margin: 1em 0; padding-left: 1em; color: #5f6368; }
+  </style>
+</head>
+<body>${sanitizedHtml}</body>
+</html>`;
+
+  const measureHeight = useCallback(() => {
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+    try {
+      const doc = iframe.contentDocument;
+      if (doc?.body) {
+        const newHeight = doc.body.scrollHeight;
+        if (newHeight > 0) setHeight(newHeight);
+      }
+    } catch {
+      // Cross-origin access blocked — keep current height
+    }
+  }, []);
+
+  useEffect(() => {
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+
+    const handleLoad = () => {
+      measureHeight();
+      // Re-measure after images load
+      const checkInterval = setInterval(measureHeight, 500);
+      setTimeout(() => clearInterval(checkInterval), 5000);
+    };
+
+    iframe.addEventListener("load", handleLoad);
+    return () => iframe.removeEventListener("load", handleLoad);
+  }, [measureHeight]);
+
   return (
-    <>
-      <style>{`
-        /* Base email content styles */
-        .email-html-content {
-          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-          font-size: 14px;
-          line-height: 1.5;
-        }
-
-        /* Use theme-aware colors via CSS custom properties */
-        .email-html-content {
-          color: hsl(var(--foreground));
-        }
-
-        /* Table styles */
-        .email-html-content table {
-          border-collapse: collapse;
-          border-spacing: 0;
-        }
-        .email-html-content td,
-        .email-html-content th {
-          padding: 0;
-        }
-        .email-html-content td[align="center"],
-        .email-html-content td[style*="text-align:center"],
-        .email-html-content td[style*="text-align: center"] {
-          text-align: center !important;
-        }
-        .email-html-content span {
-          display: inline !important;
-          vertical-align: middle;
-        }
-        .email-html-content td {
-          white-space: normal;
-        }
-
-        /* Image styles */
-        .email-html-content img {
-          max-width: 100%;
-          height: auto;
-        }
-        .email-html-content span img,
-        .email-html-content a img {
-          display: inline !important;
-          vertical-align: middle;
-        }
-
-        /* Link styles - use theme primary color */
-        .email-html-content a {
-          color: hsl(var(--primary));
-          display: inline !important;
-        }
-        .email-html-content a:hover {
-          opacity: 0.8;
-        }
-
-        /* Quoted text / forwarded messages - theme aware */
-        .email-html-content blockquote {
-          border-left: 3px solid hsl(var(--border));
-          margin: 1em 0;
-          padding-left: 1em;
-          color: hsl(var(--muted-foreground));
-        }
-
-        /* Gmail-style quoted text (uses muted-foreground from theme) */
-        .email-html-content .gmail_quote,
-        .email-html-content .gmail_attr {
-          color: hsl(var(--muted-foreground));
-        }
-
-        /*
-         * DARK MODE EMAIL RENDERING
-         *
-         * Universal color inversion using CSS filters.
-         * This technique is used by sophisticated dark mode browser extensions
-         * and works for ANY inline color - no hardcoding needed.
-         *
-         * How it works:
-         * 1. invert(1) - Inverts all colors (white→black, black→white)
-         * 2. hue-rotate(180deg) - Corrects the hue shift from inversion
-         * 3. Images get the same filter applied again to "un-invert" them
-         */
-        .dark .email-html-content {
-          filter: invert(1) hue-rotate(180deg);
-        }
-
-        /* Re-invert images and media to preserve their original appearance */
-        .dark .email-html-content img,
-        .dark .email-html-content video,
-        .dark .email-html-content picture,
-        .dark .email-html-content svg,
-        .dark .email-html-content [style*="background-image"] {
-          filter: invert(1) hue-rotate(180deg);
-        }
-
-        /* Links should use our theme color, not inverted blue */
-        .dark .email-html-content a {
-          color: hsl(var(--primary)) !important;
-          filter: invert(1) hue-rotate(180deg); /* Cancel out parent inversion */
-        }
-      `}</style>
-      <div
-        className="email-html-content w-full text-foreground"
-        dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
+    <div className="rounded-lg overflow-hidden border border-[hsl(var(--border)/0.5)]">
+      <iframe
+        ref={iframeRef}
+        srcDoc={srcdoc}
+        sandbox="allow-popups allow-popups-to-escape-sandbox allow-same-origin"
+        className="w-full border-0"
+        style={{ height, colorScheme: "light", background: "#ffffff" }}
+        title="Email content"
       />
-    </>
+    </div>
   );
 }

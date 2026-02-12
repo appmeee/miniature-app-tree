@@ -124,7 +124,7 @@ export interface AgentInsight {
 
 // Hook return type
 interface UseAICommandsReturn {
-  handleAICommand: (command: string, args: string) => Promise<void>;
+  handleAICommand: (command: string, args: string) => Promise<string | null>;
   smartReplies: Array<{ text: string; confidence: number }>;
   smartRepliesLoading: boolean;
   setSmartReplies: React.Dispatch<
@@ -268,7 +268,7 @@ export function useAICommands({
   }, [selectedChannel]);
 
   const handleAICommand = React.useCallback(
-    async (command: string, args: string) => {
+    async (command: string, args: string): Promise<string | null> => {
       // Get store for mutations (not for reading messages - we use memoized values)
       const store = useInboxStore.getState();
 
@@ -277,7 +277,7 @@ export function useAICommands({
           case "prioritize":
             if (filteredMessages.length === 0) {
               toast.error(`No ${scopeLabel} to analyze`);
-              return;
+              return null;
             }
 
             setAiProcessing(true);
@@ -374,7 +374,7 @@ export function useAICommands({
           case "summarize":
             if (filteredMessages.length === 0) {
               toast.error(`No ${scopeLabel} to summarize`);
-              return;
+              return null;
             }
             setAiProcessing(true);
             setAiProcessingLabel(`Summarizing ${filteredMessages.length} ${scopeLabel}...`);
@@ -420,7 +420,7 @@ export function useAICommands({
           case "actions":
             if (filteredMessages.length === 0) {
               toast.error(`No ${scopeLabel} to analyze`);
-              return;
+              return null;
             }
             setAiProcessing(true);
             setAiProcessingLabel(`Extracting tasks from ${filteredMessages.length} ${scopeLabel}...`);
@@ -478,7 +478,7 @@ export function useAICommands({
           case "reply":
             if (!selectedConversation) {
               toast.error("Please select a conversation first");
-              return;
+              return null;
             }
             setSmartRepliesLoading(true);
             setAiProcessing(true);
@@ -558,6 +558,8 @@ export function useAICommands({
                     replies.map((r) => r.text).join(" | "),
                     selectedConversation,
                   );
+                  setSmartRepliesLoading(false);
+                  return replies[0]?.text ?? null;
                 } else {
                   setSmartReplies([]);
                   setAgentInsight({ type: "info", message: "Could not generate replies" });
@@ -654,6 +656,7 @@ export function useAICommands({
         toast.dismiss();
         toast.error("AI processing failed");
       }
+      return null;
     },
     [
       prioritizeMessages,
