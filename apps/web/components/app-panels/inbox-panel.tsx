@@ -29,6 +29,7 @@ interface InboxPanelProps {
   onSelectConversation: (id: string) => void;
   onChannelCountsChange: (counts: Record<string, number>) => void;
   onClearSmartReplies: () => void;
+  onSendEmailReply?: (params: { threadId: string; body: string }) => Promise<{ success: boolean; error?: string }>;
 }
 
 export function InboxPanel({
@@ -45,7 +46,11 @@ export function InboxPanel({
   onSelectConversation,
   onChannelCountsChange,
   onClearSmartReplies,
+  onSendEmailReply,
 }: InboxPanelProps) {
+  // "All" view uses expandable inline mode — takes full width, no conversation panel
+  const isExpandableMode = selectedChannel === "all";
+
   return (
     <>
       {/* Inbox - on mobile: hide when conversation selected */}
@@ -54,10 +59,10 @@ export function InboxPanel({
           !conversationMaximized &&
           !(isMobile && selectedConversation) && (
             <motion.div
-              initial={{ width: isMobile ? "100%" : 0, opacity: 0 }}
+              initial={{ width: isMobile || isExpandableMode ? "100%" : 0, opacity: 0 }}
               animate={{
-                width: isMobile
-                  ? "100%" // Full width on mobile
+                width: isMobile || isExpandableMode
+                  ? "100%" // Full width on mobile or expandable "All" mode
                   : sidebarCollapsed
                     ? viewMode === "focus"
                       ? 520
@@ -71,14 +76,14 @@ export function InboxPanel({
               transition={{ type: "spring", damping: 25, stiffness: 300 }}
               className={cn(
                 "h-full overflow-hidden relative",
-                !isMobile && "border-r border-gray-800 flex-shrink-0",
-                !isMobile && !isDark && "border-gray-200",
-                isMobile && "flex-1", // Take full width on mobile
+                !isMobile && !isExpandableMode && "border-r border-gray-800 flex-shrink-0",
+                !isMobile && !isExpandableMode && !isDark && "border-gray-200",
+                (isMobile || isExpandableMode) && "flex-1", // Take full width on mobile or expandable "All" mode
               )}
               style={{ willChange: "width, opacity" }}
             >
-              {/* Collapse button - desktop only */}
-              {!isMobile && (
+              {/* Collapse button - desktop only, hidden in expandable "All" mode */}
+              {!isMobile && !isExpandableMode && (
                 <Button
                   variant="ghost"
                   size="icon"
@@ -103,6 +108,7 @@ export function InboxPanel({
                   onClearSmartReplies();
                 }}
                 onChannelCountsChange={onChannelCountsChange}
+                onSendEmailReply={onSendEmailReply}
               />
             </motion.div>
           )}

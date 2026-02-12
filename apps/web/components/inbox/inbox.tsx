@@ -61,14 +61,18 @@ import {
   LinkedInIcon,
   GoogleMessagesIcon,
   GoogleVoiceIcon,
+  OutlookIcon,
 } from "@/components/icons/channel-icons";
 import { useInboxStore, type UnifiedMessage } from "@/stores/inbox-store";
+import { useEmailStore, type EmailMessage } from "@/stores/email-store";
 import {
   SplitInboxTabs,
   useSplitInbox,
 } from "@/components/inbox/split-inbox-tabs";
 import { SectionEditor } from "@/components/inbox/section-editor";
 import { InboxZeroTracker } from "@/components/inbox/inbox-zero-tracker";
+import { ExpandableMessageRow } from "@/components/inbox/expandable-message-row";
+import { MissedItemsBriefing } from "@/components/inbox/missed-items-briefing";
 
 // Translation function type for time formatting
 type TimeTranslator = (
@@ -127,6 +131,11 @@ const platformConfig = {
     icon: CuteMessageIcon,
     color: "#0dbd8b",
     label: "Matrix",
+  },
+  outlook: {
+    icon: OutlookIcon,
+    color: "#0078d4",
+    label: "Outlook",
   },
 };
 
@@ -321,6 +330,7 @@ interface InboxProps {
   selectedChannel?: string;
   discordFilter?: DiscordFilter;
   onChannelCountsChange?: (counts: Record<string, number>) => void;
+  onSendEmailReply?: (params: { threadId: string; body: string }) => Promise<{ success: boolean; error?: string }>;
 }
 
 export const Inbox = React.memo(function Inbox({
@@ -330,6 +340,7 @@ export const Inbox = React.memo(function Inbox({
   selectedChannel = "all",
   discordFilter,
   onChannelCountsChange,
+  onSendEmailReply,
 }: InboxProps) {
   const { t } = useTranslation();
   const perf = usePerformance("Inbox");
@@ -341,12 +352,46 @@ export const Inbox = React.memo(function Inbox({
     updateMessage,
   } = useInboxStore();
 
+  // Email store messages (for unified "All" view)
+  const emailGmailMessages = useEmailStore((s) => s.gmail.messages);
+  const emailOutlookMessages = useEmailStore((s) => s.outlook.messages);
+
+  // Convert email messages to UnifiedMessage format for the "All" view
+  const emailAsUnified = useMemo(() => {
+    const convert = (msgs: EmailMessage[]): UnifiedMessage[] =>
+      msgs.map((m) => ({
+        id: m.id,
+        conversationId: m.conversationId,
+        platform: m.platform as UnifiedMessage["platform"],
+        from: m.from,
+        to: m.to,
+        cc: m.cc,
+        subject: m.subject,
+        content: m.content,
+        htmlContent: m.htmlContent,
+        timestamp: m.timestamp,
+        isRead: m.isRead,
+        isStarred: m.isStarred,
+        isArchived: m.isArchived,
+        category: "important" as const,
+        priority: (m.priority || 3) as UnifiedMessage["priority"],
+        metadata: m.metadata as UnifiedMessage["metadata"],
+      }));
+    return [...convert(emailGmailMessages), ...convert(emailOutlookMessages)];
+  }, [emailGmailMessages, emailOutlookMessages]);
+
   const [starredOnly, setStarredOnly] = React.useState(false);
   const [focusedIndex, setFocusedIndex] = React.useState(-1);
   const [activeFilter, setActiveFilter] = React.useState<
     "all" | "unread" | "priority" | "archived"
   >("all");
   const [hideEmpty, setHideEmpty] = React.useState(true); // Hide conversations with no messages by default
+
+  // Expandable mode for "All" view — only one message expanded at a time
+  const [expandedMessageId, setExpandedMessageId] = React.useState<
+    string | null
+  >(null);
+  const isExpandableMode = selectedChannel === "all";
 
   // Split inbox tabs
   const {
@@ -412,6 +457,7 @@ export const Inbox = React.memo(function Inbox({
     isConnected: matrixConnected,
     client: matrixClient,
     isLoading: matrixLoading,
+    sendMessage,
   } = useMatrixCore();
   const accessToken = matrixClient?.getAccessToken?.();
 
@@ -1171,7 +1217,7 @@ export const Inbox = React.memo(function Inbox({
       dedupPlatformBreakdown,
     );
 
-    const merged = [...filteredDbMessages, ...deduplicatedMatrixMessages];
+    const merged = [...filteredDbMessages, ...deduplicatedMatrixMessages, ...emailAsUnified];
     const uniqueIds = new Set<string>();
 
     return merged
@@ -1186,7 +1232,7 @@ export const Inbox = React.memo(function Inbox({
         const timeB = new Date(b.timestamp).getTime();
         return timeB - timeA;
       });
-  }, [messages, matrixMessages]);
+  }, [messages, matrixMessages, emailAsUnified]);
 
   // Build O(1) lookup map for messages - prevents O(n) searches in callbacks
   // Used by toggleStar, toggleArchive, and other message operations
@@ -1273,8 +1319,8 @@ export const Inbox = React.memo(function Inbox({
     } else if (selectedChannel !== "all") {
       filtered = filtered.filter((m) => m.platform === selectedChannel);
     } else {
-      // Exclude emails from "All Messages" - emails are conceptually different from messages
-      filtered = filtered.filter((m) => m.platform.toLowerCase() !== "gmail");
+      // "All" view: exclude raw Matrix messages (bridge layer, not user-facing)
+      filtered = filtered.filter((m) => m.platform !== "matrix");
     }
 
     // Discord guild filter - filter by specific server when selected
@@ -1591,6 +1637,40 @@ export const Inbox = React.memo(function Inbox({
     }
   }, [focusedIndex]);
 
+  // Inline reply handler — routes by platform
+  const handleInlineReply = useCallback(
+    async (
+      messageId: string,
+      body: string,
+    ): Promise<{ success: boolean; error?: string }> => {
+      const message = filteredMessages.find((m) => m.id === messageId);
+      if (!message) return { success: false, error: "Message not found" };
+
+      const metadata = message.metadata as Record<string, unknown> | undefined;
+
+      if (message.platform === "gmail") {
+        const threadId = metadata?.threadId as string | undefined;
+        if (!threadId) return { success: false, error: "Missing thread ID" };
+        if (!onSendEmailReply) return { success: false, error: "Email reply not available" };
+        return onSendEmailReply({ threadId, body });
+      }
+
+      // All other platforms route through Matrix bridges
+      const roomId = metadata?.matrixRoomId as string | undefined;
+      if (!roomId) return { success: false, error: "Missing room ID" };
+      if (!sendMessage) return { success: false, error: "Chat not connected" };
+
+      try {
+        await sendMessage(roomId, body);
+        return { success: true };
+      } catch (err) {
+        const errMsg = err instanceof Error ? err.message : "Failed to send";
+        return { success: false, error: errMsg };
+      }
+    },
+    [filteredMessages, onSendEmailReply, sendMessage],
+  );
+
   // Unread count
   const unreadCount = filteredMessages.filter((m) => !m.isRead).length;
 
@@ -1741,6 +1821,21 @@ export const Inbox = React.memo(function Inbox({
 
       {/* Message List */}
       <ScrollArea className="flex-1">
+        {/* AI Briefing — only in expandable "All" view */}
+        {isExpandableMode && (
+          <MissedItemsBriefing
+            unreadMessages={filteredMessages.filter((m) => !m.isRead)}
+            onScrollToMessage={(messageId) => {
+              setExpandedMessageId(messageId);
+              const idx = filteredMessages.findIndex((m) => m.id === messageId);
+              if (idx >= 0) {
+                const el = document.querySelector(`[data-message-index="${idx}"]`);
+                // Delay to let expand animation start
+                setTimeout(() => el?.scrollIntoView({ behavior: "smooth", block: "center" }), 100);
+              }
+            }}
+          />
+        )}
         <div
           role="list"
           aria-label={t("accessibility.messageList")}
@@ -1854,7 +1949,30 @@ export const Inbox = React.memo(function Inbox({
               })
             ) : (
               // Render flat list (all other views)
-              filteredMessages.map((message, index) => (
+              filteredMessages.map((message, index) =>
+                isExpandableMode ? (
+                  <ExpandableMessageRow
+                    key={message.id}
+                    message={message}
+                    index={index}
+                    isExpanded={expandedMessageId === message.id}
+                    isFocused={focusedIndex === index}
+                    onToggleExpand={() => {
+                      const newId =
+                        expandedMessageId === message.id ? null : message.id;
+                      setExpandedMessageId(newId);
+                      if (newId) {
+                        markAsRead(message.id, message.platform);
+                      }
+                    }}
+                    onStar={(e) => toggleStar(message.id, e)}
+                    onArchive={(e) => toggleArchive(message.id, e)}
+                    onSendReply={handleInlineReply}
+                    onKeyDown={(e) => handleKeyDown(e, index, message)}
+                    t={t}
+                    getContextualTime={getContextualTime}
+                  />
+                ) : (
                 <MessageRow
                   key={message.id}
                   message={message}

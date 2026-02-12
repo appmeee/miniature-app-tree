@@ -631,19 +631,30 @@ export default function Home() {
                     }}
                     onChannelCountsChange={setChannelCounts}
                     onClearSmartReplies={() => setSmartReplies([])}
+                    onSendEmailReply={async ({ threadId, body }) =>
+                      handleSendReply({
+                        emailId: threadId,
+                        threadId,
+                        platform: "gmail",
+                        body,
+                        mode: "reply",
+                      })
+                    }
                   />
 
-                  {/* Conversation View */}
-                  <ConversationPanel
-                    isMobile={isMobile}
-                    conversationMaximized={conversationMaximized}
-                    selectedConversation={selectedConversation}
-                    smartReplies={smartReplies}
-                    smartRepliesLoading={smartRepliesLoading}
-                    onSetConversationMaximized={setConversationMaximized}
-                    onSetSelectedConversation={setSelectedConversation}
-                    onSmartReplyUsed={() => setSmartReplies([])}
-                  />
+                  {/* Conversation View — hidden in "All" expandable mode */}
+                  {selectedChannel !== "all" && (
+                    <ConversationPanel
+                      isMobile={isMobile}
+                      conversationMaximized={conversationMaximized}
+                      selectedConversation={selectedConversation}
+                      smartReplies={smartReplies}
+                      smartRepliesLoading={smartRepliesLoading}
+                      onSetConversationMaximized={setConversationMaximized}
+                      onSetSelectedConversation={setSelectedConversation}
+                      onSmartReplyUsed={() => setSmartReplies([])}
+                    />
+                  )}
                 </>
               )}
             </motion.main>
