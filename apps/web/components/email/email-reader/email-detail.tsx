@@ -42,6 +42,7 @@ interface EmailReaderProps {
   onSendReply?: (
     params: SendReplyParams,
   ) => Promise<{ success: boolean; error?: string }>;
+  onAISmartReply?: () => void;
 }
 
 export function EmailReader({
@@ -51,6 +52,7 @@ export function EmailReader({
   onArchive,
   onDelete,
   onSendReply,
+  onAISmartReply,
 }: EmailReaderProps) {
   const { t } = useTranslation();
   const [isReplying, setIsReplying] = useState(false);
@@ -518,6 +520,7 @@ export function EmailReader({
                         <CutePaperclipIcon className="w-4 h-4" />
                       </button>
                       <button
+                        onClick={onAISmartReply}
                         className="p-2 rounded-lg hover:bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--primary))] transition-colors"
                         title={t("email.actions.aiAssist")}
                       >

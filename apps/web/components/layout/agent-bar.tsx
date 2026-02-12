@@ -52,14 +52,13 @@ export function AgentBar({
     <AnimatePresence>
       {isVisible && (
         <motion.div
-          initial={{ y: 80, opacity: 0, scale: 0.95 }}
+          initial={{ y: -20, opacity: 0, scale: 0.95 }}
           animate={{ y: 0, opacity: 1, scale: 1 }}
-          exit={{ y: 80, opacity: 0, scale: 0.95 }}
+          exit={{ y: -20, opacity: 0, scale: 0.95 }}
           transition={{ type: "spring", damping: 28, stiffness: 350 }}
           className={cn(
-            "fixed bottom-16 lg:bottom-4 z-40",
-            "left-1/2 -translate-x-1/2",
-            "w-[calc(100%-2rem)] max-w-lg",
+            "fixed top-16 right-4 z-40",
+            "w-80 max-w-[calc(100%-2rem)]",
             className,
           )}
         >

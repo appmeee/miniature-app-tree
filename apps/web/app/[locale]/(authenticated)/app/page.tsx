@@ -207,6 +207,20 @@ export default function Home() {
   const [recentOpensOpen, setRecentOpensOpen] = React.useState(false);
   const [agentActivityOpen, setAgentActivityOpen] = React.useState(false);
 
+  // Escape key closes overlay panels
+  React.useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (recentOpensOpen) setRecentOpensOpen(false);
+        if (agentActivityOpen) setAgentActivityOpen(false);
+      }
+    };
+    if (recentOpensOpen || agentActivityOpen) {
+      window.addEventListener("keydown", handleEscape);
+      return () => window.removeEventListener("keydown", handleEscape);
+    }
+  }, [recentOpensOpen, agentActivityOpen]);
+
   // Thread messages cache for email threading view
   // Maps conversationId -> array of all messages in thread
   const [threadMessagesCache, setThreadMessagesCache] = React.useState<
@@ -566,6 +580,7 @@ export default function Home() {
                   onMarkUnread={handleMarkUnread}
                   onSendReply={handleSendReply}
                   onSendNewEmail={handleSendNewEmail}
+                  onAISmartReply={() => handleAICommand("reply", "")}
                 />
               ) : (
                 <>

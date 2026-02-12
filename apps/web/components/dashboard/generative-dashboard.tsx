@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useInboxStore } from "@/stores/inbox-store";
 import {
@@ -21,6 +21,16 @@ export function GenerativeDashboard() {
     setToast("Layout editing coming soon");
     setTimeout(() => setToast(null), 2000);
   };
+
+  // Close on Escape key
+  useEffect(() => {
+    if (!isDashboardOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDashboardOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isDashboardOpen, setDashboardOpen]);
 
   if (!isDashboardOpen || !dashboardConfig) return null;
 

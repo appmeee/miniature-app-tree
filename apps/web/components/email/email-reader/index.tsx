@@ -73,6 +73,7 @@ export function EmailReaderConcept({
   onMarkAsRead,
   onMarkUnread,
   onSendReply,
+  onAISmartReply,
   className,
 }: EmailReaderConceptProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -334,6 +335,7 @@ export function EmailReaderConcept({
                   onDeleteEmail(selectedEmail.id);
                   setIsReading(false);
                 }}
+                onAISmartReply={onAISmartReply}
                 onSendReply={onSendReply}
               />
             </motion.div>

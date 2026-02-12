@@ -102,5 +102,6 @@ export interface EmailReaderConceptProps {
   onSendNewEmail?: (
     params: SendNewEmailParams,
   ) => Promise<{ success: boolean; error?: string }>;
+  onAISmartReply?: () => void;
   className?: string;
 }
