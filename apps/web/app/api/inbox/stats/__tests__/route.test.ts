@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { NextRequest } from "next/server";
 
 vi.mock("@/auth", () => ({
   auth: vi.fn(),
@@ -8,16 +9,20 @@ vi.mock("@/lib/db/prisma", () => ({
   prisma: {
     conversation: {
       count: vi.fn(),
+      findMany: vi.fn(),
+      updateMany: vi.fn(),
     },
   },
 }));
 
-import { GET } from "../route";
+import { GET, POST } from "../route";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db/prisma";
 
 const mockAuth = auth as ReturnType<typeof vi.fn>;
 const mockCount = prisma.conversation.count as ReturnType<typeof vi.fn>;
+const mockFindMany = prisma.conversation.findMany as ReturnType<typeof vi.fn>;
+const mockUpdateMany = prisma.conversation.updateMany as ReturnType<typeof vi.fn>;
 
 describe("GET /api/inbox/stats", () => {
   beforeEach(() => {
@@ -121,5 +126,70 @@ describe("GET /api/inbox/stats", () => {
     expect(cutoffDate.getMinutes()).toBe(0);
     expect(cutoffDate.getSeconds()).toBe(0);
     expect(cutoffDate.getMilliseconds()).toBe(0);
+  });
+});
+
+describe("POST /api/inbox/stats (recalculate)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  function makeRequest() {
+    return new NextRequest("http://localhost/api/inbox/stats", { method: "POST" });
+  }
+
+  it("returns 401 when not authenticated", async () => {
+    mockAuth.mockResolvedValue(null);
+
+    const response = await POST(makeRequest());
+    expect(response.status).toBe(401);
+  });
+
+  it("fixes stale unread conversations with old messages", async () => {
+    mockAuth.mockResolvedValue({ user: { id: "user-1" } });
+
+    const oldDate = new Date(Date.now() - 48 * 60 * 60 * 1000); // 48h ago
+    mockFindMany.mockResolvedValue([
+      { id: "conv-1", messages: [{ sentAt: oldDate }] },
+      { id: "conv-2", messages: [] }, // no unread inbound messages
+    ]);
+    mockUpdateMany.mockResolvedValue({ count: 2 });
+
+    const response = await POST(makeRequest());
+    const body = await response.json();
+
+    expect(body.fixed).toBe(2);
+    expect(body.remaining).toBe(0);
+    expect(mockUpdateMany).toHaveBeenCalledWith({
+      where: { id: { in: ["conv-1", "conv-2"] } },
+      data: { isRead: true },
+    });
+  });
+
+  it("keeps genuinely unread conversations unread", async () => {
+    mockAuth.mockResolvedValue({ user: { id: "user-1" } });
+
+    const recentDate = new Date(); // just now
+    mockFindMany.mockResolvedValue([
+      { id: "conv-1", messages: [{ sentAt: recentDate }] },
+    ]);
+
+    const response = await POST(makeRequest());
+    const body = await response.json();
+
+    expect(body.fixed).toBe(0);
+    expect(body.remaining).toBe(1);
+    expect(mockUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it("handles no unread conversations", async () => {
+    mockAuth.mockResolvedValue({ user: { id: "user-1" } });
+    mockFindMany.mockResolvedValue([]);
+
+    const response = await POST(makeRequest());
+    const body = await response.json();
+
+    expect(body.fixed).toBe(0);
+    expect(body.remaining).toBe(0);
   });
 });
