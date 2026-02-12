@@ -367,7 +367,9 @@ export const Inbox = React.memo(function Inbox({
   const [inboxStats, setInboxStats] = React.useState({ totalMessages: 0, unreadCount: 0, archivedToday: 0 });
 
   React.useEffect(() => {
-    fetch("/api/inbox/stats")
+    // Recalculate stale read flags first, then fetch fresh stats
+    fetch("/api/inbox/stats", { method: "POST" })
+      .then(() => fetch("/api/inbox/stats"))
       .then((r) => r.ok ? r.json() : null)
       .then((data) => data && setInboxStats(data))
       .catch(() => {});

@@ -171,11 +171,18 @@ async function syncMessage(userId: string, data: unknown) {
   });
 
   // Update conversation last message time
+  // Only mark conversation as unread for genuinely new inbound messages (< 5 min old).
+  // Historical messages from initial sync should not flip read state.
+  const messageAgeMs = Date.now() - message.timestamp;
+  const isRecentMessage = messageAgeMs < 5 * 60 * 1000;
+
   await prisma.conversation.update({
     where: { id: roomMapping.conversationId },
     data: {
       lastMessageAt: new Date(message.timestamp),
-      isRead: message.direction === "OUTBOUND",
+      ...(isRecentMessage && message.direction === "INBOUND"
+        ? { isRead: false }
+        : {}),
     },
   });
 
