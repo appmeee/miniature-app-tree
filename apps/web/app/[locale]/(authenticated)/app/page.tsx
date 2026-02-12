@@ -631,19 +631,25 @@ export default function Home() {
                     }}
                     onChannelCountsChange={setChannelCounts}
                     onClearSmartReplies={() => setSmartReplies([])}
+                    onReplyToMessage={(messageId) => {
+                      // For now, navigate to conversation for reply
+                      setSelectedConversation(messageId);
+                    }}
                   />
 
-                  {/* Conversation View */}
-                  <ConversationPanel
-                    isMobile={isMobile}
-                    conversationMaximized={conversationMaximized}
-                    selectedConversation={selectedConversation}
-                    smartReplies={smartReplies}
-                    smartRepliesLoading={smartRepliesLoading}
-                    onSetConversationMaximized={setConversationMaximized}
-                    onSetSelectedConversation={setSelectedConversation}
-                    onSmartReplyUsed={() => setSmartReplies([])}
-                  />
+                  {/* Conversation View — hidden in "All" expandable mode */}
+                  {selectedChannel !== "all" && (
+                    <ConversationPanel
+                      isMobile={isMobile}
+                      conversationMaximized={conversationMaximized}
+                      selectedConversation={selectedConversation}
+                      smartReplies={smartReplies}
+                      smartRepliesLoading={smartRepliesLoading}
+                      onSetConversationMaximized={setConversationMaximized}
+                      onSetSelectedConversation={setSelectedConversation}
+                      onSmartReplyUsed={() => setSmartReplies([])}
+                    />
+                  )}
                 </>
               )}
             </motion.main>
