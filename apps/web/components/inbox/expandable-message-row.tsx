@@ -32,6 +32,7 @@ import {
   GoogleVoiceIcon,
   OutlookIcon,
 } from "@/components/icons/channel-icons";
+import { CuteForwardIcon } from "@/components/icons";
 import type { UnifiedMessage } from "@/stores/inbox-store";
 import { sanitizeMessagePreview } from "@/lib/utils/message-sanitize";
 
@@ -96,6 +97,7 @@ interface ExpandableMessageRowProps {
   onStar: (e: React.MouseEvent | React.KeyboardEvent) => void;
   onArchive: (e: React.MouseEvent | React.KeyboardEvent) => void;
   onSendReply?: (messageId: string, body: string) => Promise<{ success: boolean; error?: string }>;
+  onForward?: (messageId: string) => void;
   onKeyDown: (e: React.KeyboardEvent) => void;
   t: TimeTranslator;
   getContextualTime: (date: Date | string, t: TimeTranslator) => string;
@@ -113,6 +115,7 @@ export function ExpandableMessageRow({
   onStar,
   onArchive,
   onSendReply,
+  onForward,
   onKeyDown,
   t,
   getContextualTime,
@@ -446,6 +449,17 @@ export function ExpandableMessageRow({
                   <CuteArchiveIcon className="h-4 w-4" />
                   Archive
                 </Button>
+                {onForward && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="gap-2"
+                    onClick={() => onForward(message.id)}
+                  >
+                    <CuteForwardIcon className="h-4 w-4" />
+                    Forward
+                  </Button>
+                )}
               </div>
             </div>
           </motion.div>

@@ -450,6 +450,15 @@ export default function Home() {
       description: "Toggle focus mode",
       action: () => setViewMode(viewMode === "focus" ? "default" : "focus"),
     },
+    {
+      key: "s",
+      description: "Star/unstar conversation",
+      action: () => {
+        if (selectedConversation) {
+          handleStarEmail(selectedConversation);
+        }
+      },
+    },
   ]);
 
   return (

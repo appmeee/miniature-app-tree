@@ -165,6 +165,7 @@ export async function GET(request: NextRequest) {
             htmlContent: params.includeHtml,
             sentAt: true,
             isRead: true,
+            isBookmarked: true,
             direction: true,
             metadata: true,
             channel: {

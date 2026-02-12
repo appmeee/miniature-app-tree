@@ -668,6 +668,23 @@ export function CuteStarIcon({ className }: IconProps) {
   );
 }
 
+export function CuteBookmarkIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+      <path
+        d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="currentColor"
+        fillOpacity="0.15"
+      />
+      <circle cx="15" cy="6" r="0.8" fill="currentColor" opacity="0.4" />
+    </svg>
+  );
+}
+
 export function CuteHeartIcon({ className }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>

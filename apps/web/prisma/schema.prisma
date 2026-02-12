@@ -264,6 +264,7 @@ model Message {
   attachments    Json? // Array of attachment metadata
   direction      MessageDirection @default(INBOUND)
   isRead         Boolean          @default(false) // AppMeee read status (user read in our app)
+  isBookmarked   Boolean          @default(false)
   platformIsRead Boolean? // Original platform read status (for reference)
   sentAt         DateTime
   metadata       Json? // Platform-specific metadata

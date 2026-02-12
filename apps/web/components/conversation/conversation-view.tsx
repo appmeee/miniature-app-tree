@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useCallback, useRef } from "react";
+import React, { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -69,6 +69,7 @@ import {
   type QuoteContext,
 } from "@/components/conversation/quick-quote";
 import { CuteBellOffIcon } from "@/components/icons/cute-icons";
+import { CuteBookmarkIcon, CuteForwardIcon } from "@/components/icons";
 import type { AggregatedReaction } from "@/components/providers/matrix/types";
 import { LabelPicker } from "@/components/labels/label-picker";
 import type { Label } from "@/lib/labels/types";
@@ -84,6 +85,13 @@ import { ConversationInsights } from "@/components/agent/insights/conversation-i
 import type { PrioritizeOutput } from "@/lib/agent/capabilities/prioritize";
 import type { SummarizeOutput } from "@/lib/agent/capabilities/summarize";
 import { useSimpleAutocomplete } from "@/hooks/use-autocomplete";
+import {
+  ConversationSearch,
+  type ConversationSearchHandle,
+} from "@/components/conversation/conversation-search";
+import { BookmarksPanel } from "@/components/conversation/bookmarks-panel";
+import { ForwardModal } from "@/components/conversation/forward-modal";
+import { AnimatePresence } from "framer-motion";
 
 class InsightsErrorBoundary extends React.Component<
   { children: React.ReactNode },
@@ -154,6 +162,7 @@ interface Message {
   content: string;
   sentAt: string;
   isRead: boolean;
+  isBookmarked?: boolean;
   direction: "INBOUND" | "OUTBOUND";
   channel?: {
     type: string;
@@ -223,6 +232,15 @@ export function ConversationView({
   } | null>(null);
   const scrollAreaRef = React.useRef<HTMLDivElement>(null);
   const messagesContainerRef = React.useRef<HTMLDivElement>(null);
+  const searchRef = useRef<ConversationSearchHandle>(null);
+  const [highlightedMessageId, setHighlightedMessageId] = useState<
+    string | null
+  >(null);
+  const [showBookmarks, setShowBookmarks] = useState(false);
+  const [forwardingMessage, setForwardingMessage] = useState<Message | null>(
+    null,
+  );
+  const [showForwardModal, setShowForwardModal] = useState(false);
 
   // Performance tracking
   const perf = usePerformance("ConversationView");
@@ -1847,6 +1865,68 @@ export function ConversationView({
     });
   }, []);
 
+  // Toggle bookmark on a message (optimistic UI + API)
+  const handleToggleBookmark = useCallback(
+    async (messageId: string, currentValue?: boolean) => {
+      const newValue = !currentValue;
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId ? { ...m, isBookmarked: newValue } : m,
+        ),
+      );
+      try {
+        const res = await fetch(`/api/messages/${messageId}/bookmark`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ isBookmarked: newValue }),
+        });
+        if (!res.ok) throw new Error("Failed to update bookmark");
+      } catch {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === messageId ? { ...m, isBookmarked: currentValue } : m,
+          ),
+        );
+        toast.error("Failed to update bookmark");
+      }
+    },
+    [],
+  );
+
+  // Transform messages for conversation search component
+  const searchMessages = useMemo(
+    () =>
+      messages.map((m) => ({
+        id: m.id,
+        content: m.content,
+        from: { name: m.from },
+        timestamp: m.sentAt,
+      })),
+    [messages],
+  );
+
+  // Scroll highlighted search result into view
+  useEffect(() => {
+    if (!highlightedMessageId || !messagesContainerRef.current) return;
+    const el = messagesContainerRef.current.querySelector(
+      `[data-message-id="${highlightedMessageId}"]`,
+    );
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [highlightedMessageId]);
+
+  // Cmd+F opens in-conversation search instead of browser find
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "f" && conversationId) {
+        e.preventDefault();
+        e.stopPropagation();
+        searchRef.current?.open();
+      }
+    };
+    window.addEventListener("keydown", handler, true);
+    return () => window.removeEventListener("keydown", handler, true);
+  }, [conversationId]);
+
   // Fetch AI insights for the conversation
   const fetchConversationInsights = useCallback(async () => {
     if (!conversationId || insightsLoading) return;
@@ -2133,6 +2213,29 @@ export function ConversationView({
             </Button>
           )}
 
+          {/* In-conversation search (Cmd+F) */}
+          <ConversationSearch
+            ref={searchRef}
+            messages={searchMessages}
+            onHighlight={setHighlightedMessageId}
+          />
+
+          {/* Bookmarks toggle */}
+          <Button
+            variant="ghost"
+            size="icon"
+            className={cn(
+              "h-8 w-8",
+              showBookmarks
+                ? "text-blue-500"
+                : "text-muted-foreground hover:text-primary",
+            )}
+            onClick={() => setShowBookmarks((v) => !v)}
+            aria-label="Toggle bookmarks"
+          >
+            <CuteBookmarkIcon className="h-4 w-4" />
+          </Button>
+
           {/* Labels Picker */}
           {conversationId && (
             <LabelPicker
@@ -2222,6 +2325,21 @@ export function ConversationView({
         </div>
       )}
 
+      {/* Bookmarks Panel */}
+      <AnimatePresence>
+        {showBookmarks && (
+          <BookmarksPanel
+            messages={messages.filter((m) => m.isBookmarked)}
+            onNavigate={(id) => {
+              setHighlightedMessageId(id);
+              setTimeout(() => setHighlightedMessageId(null), 2000);
+            }}
+            onRemoveBookmark={(id) => handleToggleBookmark(id, true)}
+            onClose={() => setShowBookmarks(false)}
+          />
+        )}
+      </AnimatePresence>
+
       {/* Messages - paginated layout */}
       <ScrollArea ref={scrollAreaRef} className="flex-1">
         <div
@@ -2277,9 +2395,12 @@ export function ConversationView({
                 return (
                   <div
                     key={msg.id}
+                    data-message-id={msg.id}
                     className={cn(
                       "flex group overflow-hidden",
                       isOutbound ? "justify-end" : "justify-start",
+                      highlightedMessageId === msg.id &&
+                        "ring-2 ring-brand-500 bg-brand-50/20 dark:bg-brand-950/20 rounded-lg transition-all duration-300",
                     )}
                   >
                     {/* Action buttons for inbound messages (left side) */}
@@ -2296,6 +2417,39 @@ export function ConversationView({
                           }}
                         >
                           <CuteReplyIcon
+                            className="h-3.5 w-3.5"
+                            aria-hidden="true"
+                          />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6"
+                          aria-label="Toggle bookmark"
+                          onClick={() =>
+                            handleToggleBookmark(msg.id, msg.isBookmarked)
+                          }
+                        >
+                          <CuteBookmarkIcon
+                            className={cn(
+                              "h-3.5 w-3.5",
+                              msg.isBookmarked &&
+                                "fill-current text-blue-500",
+                            )}
+                            aria-hidden="true"
+                          />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6"
+                          aria-label="Forward message"
+                          onClick={() => {
+                            setForwardingMessage(msg);
+                            setShowForwardModal(true);
+                          }}
+                        >
+                          <CuteForwardIcon
                             className="h-3.5 w-3.5"
                             aria-hidden="true"
                           />
@@ -2587,6 +2741,39 @@ export function ConversationView({
                           }}
                         >
                           <CuteReplyIcon
+                            className="h-3.5 w-3.5"
+                            aria-hidden="true"
+                          />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6"
+                          aria-label="Toggle bookmark"
+                          onClick={() =>
+                            handleToggleBookmark(msg.id, msg.isBookmarked)
+                          }
+                        >
+                          <CuteBookmarkIcon
+                            className={cn(
+                              "h-3.5 w-3.5",
+                              msg.isBookmarked &&
+                                "fill-current text-blue-500",
+                            )}
+                            aria-hidden="true"
+                          />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6"
+                          aria-label="Forward message"
+                          onClick={() => {
+                            setForwardingMessage(msg);
+                            setShowForwardModal(true);
+                          }}
+                        >
+                          <CuteForwardIcon
                             className="h-3.5 w-3.5"
                             aria-hidden="true"
                           />
@@ -2995,6 +3182,29 @@ export function ConversationView({
           onClose={() => setPreviewImage(null)}
         />
       )}
+
+      {/* Forward Modal */}
+      <ForwardModal
+        open={showForwardModal}
+        onOpenChange={setShowForwardModal}
+        message={
+          forwardingMessage
+            ? {
+                id: forwardingMessage.id,
+                from: forwardingMessage.from,
+                content: forwardingMessage.content,
+                platform: conversation?.channel?.type,
+              }
+            : null
+        }
+        rooms={(rooms || []).map((r) => ({
+          roomId: r.roomId,
+          name: r.name,
+        }))}
+        onForwardToRoom={async (roomId, text) => {
+          await sendMessage(roomId, text);
+        }}
+      />
     </div>
   );
 }

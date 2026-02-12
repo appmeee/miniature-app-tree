@@ -1,6 +1,14 @@
 "use client";
 
-import { useState, useCallback, useRef, useEffect, useMemo } from "react";
+import {
+  useState,
+  useCallback,
+  useRef,
+  useEffect,
+  useMemo,
+  forwardRef,
+  useImperativeHandle,
+} from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import {
@@ -17,17 +25,20 @@ interface SearchMessage {
   timestamp: Date | string;
 }
 
+export interface ConversationSearchHandle {
+  open: () => void;
+}
+
 interface ConversationSearchProps {
   messages: SearchMessage[];
   onHighlight: (messageId: string | null) => void;
   className?: string;
 }
 
-export function ConversationSearch({
-  messages,
-  onHighlight,
-  className,
-}: ConversationSearchProps) {
+export const ConversationSearch = forwardRef<
+  ConversationSearchHandle,
+  ConversationSearchProps
+>(function ConversationSearch({ messages, onHighlight, className }, ref) {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
@@ -90,6 +101,8 @@ export function ConversationSearch({
     setIsOpen(true);
     requestAnimationFrame(() => inputRef.current?.focus());
   }, []);
+
+  useImperativeHandle(ref, () => ({ open }), [open]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -211,4 +224,4 @@ export function ConversationSearch({
       </motion.div>
     </AnimatePresence>
   );
-}
+});
