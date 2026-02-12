@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { ExpandableMessageRow } from "../expandable-message-row";
 import type { UnifiedMessage } from "@/stores/inbox-store";
 
@@ -173,7 +173,7 @@ function createDefaultProps(
     onToggleExpand: vi.fn(),
     onStar: vi.fn(),
     onArchive: vi.fn(),
-    onReply: vi.fn(),
+    onSendReply: vi.fn().mockResolvedValue({ success: true }),
     onKeyDown: vi.fn(),
     t: mockT,
     getContextualTime: mockGetContextualTime,
@@ -362,17 +362,15 @@ describe("ExpandableMessageRow", () => {
   });
 
   describe("expanded action bar", () => {
-    it("calls onReply when Reply button is clicked", () => {
-      const onReply = vi.fn();
+    it("shows inline reply input when Reply button is clicked", () => {
       const props = createDefaultProps({
         isExpanded: true,
-        onReply,
         message: createMockMessage({ id: "msg-42" }),
       });
       render(<ExpandableMessageRow {...props} />);
 
       fireEvent.click(screen.getByText("Reply"));
-      expect(onReply).toHaveBeenCalledWith("msg-42");
+      expect(screen.getByPlaceholderText("Quick reply...")).toBeInTheDocument();
     });
 
     it("calls onStar when Star button is clicked in expanded view", () => {
@@ -403,10 +401,10 @@ describe("ExpandableMessageRow", () => {
       expect(screen.getByText("Unstar")).toBeInTheDocument();
     });
 
-    it("does not show Reply button when onReply is undefined", () => {
+    it("does not show Reply button when onSendReply is undefined", () => {
       const props = createDefaultProps({
         isExpanded: true,
-        onReply: undefined,
+        onSendReply: undefined,
       });
       render(<ExpandableMessageRow {...props} />);
 
@@ -510,6 +508,160 @@ describe("ExpandableMessageRow", () => {
 
       const article = screen.getByRole("listitem");
       expect(article).toHaveClass("ring-2");
+    });
+  });
+
+  describe("inline reply", () => {
+    it("shows reply input when Reply button is clicked", () => {
+      const props = createDefaultProps({ isExpanded: true });
+      render(<ExpandableMessageRow {...props} />);
+
+      fireEvent.click(screen.getByText("Reply"));
+      expect(screen.getByPlaceholderText("Quick reply...")).toBeInTheDocument();
+      expect(screen.getByText(/Replying to/)).toBeInTheDocument();
+    });
+
+    it("updates textarea value when typing", () => {
+      const props = createDefaultProps({ isExpanded: true });
+      render(<ExpandableMessageRow {...props} />);
+
+      fireEvent.click(screen.getByText("Reply"));
+      const textarea = screen.getByPlaceholderText("Quick reply...");
+      fireEvent.change(textarea, { target: { value: "Hello!" } });
+      expect(textarea).toHaveValue("Hello!");
+    });
+
+    it("calls onSendReply with message ID and body on Send click", async () => {
+      const onSendReply = vi.fn().mockResolvedValue({ success: true });
+      const props = createDefaultProps({
+        isExpanded: true,
+        onSendReply,
+        message: createMockMessage({ id: "msg-99" }),
+      });
+      render(<ExpandableMessageRow {...props} />);
+
+      fireEvent.click(screen.getByText("Reply"));
+      const textarea = screen.getByPlaceholderText("Quick reply...");
+      fireEvent.change(textarea, { target: { value: "Thanks!" } });
+      fireEvent.click(screen.getByText("Send"));
+
+      await waitFor(() => {
+        expect(onSendReply).toHaveBeenCalledWith("msg-99", "Thanks!");
+      });
+    });
+
+    it("clears input and hides reply after successful send", async () => {
+      const onSendReply = vi.fn().mockResolvedValue({ success: true });
+      const props = createDefaultProps({
+        isExpanded: true,
+        onSendReply,
+      });
+      render(<ExpandableMessageRow {...props} />);
+
+      fireEvent.click(screen.getByText("Reply"));
+      const textarea = screen.getByPlaceholderText("Quick reply...");
+      fireEvent.change(textarea, { target: { value: "Done" } });
+      fireEvent.click(screen.getByText("Send"));
+
+      await waitFor(() => {
+        expect(screen.queryByPlaceholderText("Quick reply...")).not.toBeInTheDocument();
+      });
+    });
+
+    it("shows error message on failed send", async () => {
+      const onSendReply = vi.fn().mockResolvedValue({ success: false, error: "Network error" });
+      const props = createDefaultProps({
+        isExpanded: true,
+        onSendReply,
+      });
+      render(<ExpandableMessageRow {...props} />);
+
+      fireEvent.click(screen.getByText("Reply"));
+      fireEvent.change(screen.getByPlaceholderText("Quick reply..."), {
+        target: { value: "Test" },
+      });
+      fireEvent.click(screen.getByText("Send"));
+
+      await waitFor(() => {
+        expect(screen.getByText("Network error")).toBeInTheDocument();
+      });
+    });
+
+    it("sends on Enter key (without Shift)", async () => {
+      const onSendReply = vi.fn().mockResolvedValue({ success: true });
+      const props = createDefaultProps({
+        isExpanded: true,
+        onSendReply,
+        message: createMockMessage({ id: "msg-enter" }),
+      });
+      render(<ExpandableMessageRow {...props} />);
+
+      fireEvent.click(screen.getByText("Reply"));
+      const textarea = screen.getByPlaceholderText("Quick reply...");
+      fireEvent.change(textarea, { target: { value: "Sent via Enter" } });
+      fireEvent.keyDown(textarea, { key: "Enter", shiftKey: false });
+
+      await waitFor(() => {
+        expect(onSendReply).toHaveBeenCalledWith("msg-enter", "Sent via Enter");
+      });
+    });
+
+    it("closes reply input on Escape key", () => {
+      const props = createDefaultProps({ isExpanded: true });
+      render(<ExpandableMessageRow {...props} />);
+
+      fireEvent.click(screen.getByText("Reply"));
+      expect(screen.getByPlaceholderText("Quick reply...")).toBeInTheDocument();
+
+      fireEvent.keyDown(screen.getByPlaceholderText("Quick reply..."), { key: "Escape" });
+      expect(screen.queryByPlaceholderText("Quick reply...")).not.toBeInTheDocument();
+    });
+
+    it("closes reply input on Cancel button click", () => {
+      const props = createDefaultProps({ isExpanded: true });
+      render(<ExpandableMessageRow {...props} />);
+
+      fireEvent.click(screen.getByText("Reply"));
+      expect(screen.getByPlaceholderText("Quick reply...")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByText("Cancel"));
+      expect(screen.queryByPlaceholderText("Quick reply...")).not.toBeInTheDocument();
+    });
+
+    it("disables Send button when input is empty", () => {
+      const props = createDefaultProps({ isExpanded: true });
+      render(<ExpandableMessageRow {...props} />);
+
+      fireEvent.click(screen.getByText("Reply"));
+      const sendButton = screen.getByText("Send");
+      expect(sendButton).toBeDisabled();
+    });
+
+    it("enables Send button when input has text", () => {
+      const props = createDefaultProps({ isExpanded: true });
+      render(<ExpandableMessageRow {...props} />);
+
+      fireEvent.click(screen.getByText("Reply"));
+      fireEvent.change(screen.getByPlaceholderText("Quick reply..."), {
+        target: { value: "Hello" },
+      });
+      const sendButton = screen.getByText("Send");
+      expect(sendButton).not.toBeDisabled();
+    });
+
+    it("shows subject in reply header for email platforms", () => {
+      const props = createDefaultProps({
+        isExpanded: true,
+        message: createMockMessage({
+          platform: "gmail",
+          from: { name: "Alice", email: "a@b.com" },
+          subject: "Meeting Notes",
+        }),
+      });
+      render(<ExpandableMessageRow {...props} />);
+
+      fireEvent.click(screen.getByText("Reply"));
+      expect(screen.getByText(/Replying to Alice — Meeting Notes/)).toBeInTheDocument();
     });
   });
 

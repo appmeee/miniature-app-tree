@@ -29,7 +29,7 @@ interface InboxPanelProps {
   onSelectConversation: (id: string) => void;
   onChannelCountsChange: (counts: Record<string, number>) => void;
   onClearSmartReplies: () => void;
-  onReplyToMessage?: (messageId: string) => void;
+  onSendEmailReply?: (params: { threadId: string; body: string }) => Promise<{ success: boolean; error?: string }>;
 }
 
 export function InboxPanel({
@@ -46,7 +46,7 @@ export function InboxPanel({
   onSelectConversation,
   onChannelCountsChange,
   onClearSmartReplies,
-  onReplyToMessage,
+  onSendEmailReply,
 }: InboxPanelProps) {
   // "All" view uses expandable inline mode — takes full width, no conversation panel
   const isExpandableMode = selectedChannel === "all";
@@ -108,7 +108,7 @@ export function InboxPanel({
                   onClearSmartReplies();
                 }}
                 onChannelCountsChange={onChannelCountsChange}
-                onReplyToMessage={onReplyToMessage}
+                onSendEmailReply={onSendEmailReply}
               />
             </motion.div>
           )}

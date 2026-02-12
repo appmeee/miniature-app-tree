@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import DOMPurify from "dompurify";
 import { cn, htmlToText, isHtmlContent } from "@/lib/utils";
@@ -95,7 +95,7 @@ interface ExpandableMessageRowProps {
   onToggleExpand: () => void;
   onStar: (e: React.MouseEvent | React.KeyboardEvent) => void;
   onArchive: (e: React.MouseEvent | React.KeyboardEvent) => void;
-  onReply?: (messageId: string) => void;
+  onSendReply?: (messageId: string, body: string) => Promise<{ success: boolean; error?: string }>;
   onKeyDown: (e: React.KeyboardEvent) => void;
   t: TimeTranslator;
   getContextualTime: (date: Date | string, t: TimeTranslator) => string;
@@ -112,7 +112,7 @@ export function ExpandableMessageRow({
   onToggleExpand,
   onStar,
   onArchive,
-  onReply,
+  onSendReply,
   onKeyDown,
   t,
   getContextualTime,
@@ -125,6 +125,48 @@ export function ExpandableMessageRow({
 
   const isEmailPlatform =
     message.platform === "gmail" || message.platform === "outlook";
+
+  // Inline reply state
+  const [showReplyInput, setShowReplyInput] = useState(false);
+  const [replyText, setReplyText] = useState("");
+  const [isSending, setIsSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const replyInputRef = useRef<HTMLTextAreaElement>(null);
+
+  // Reset reply state when message collapses
+  useEffect(() => {
+    if (!isExpanded) {
+      setShowReplyInput(false);
+      setReplyText("");
+      setSendError(null);
+    }
+  }, [isExpanded]);
+
+  // Focus reply input when it opens
+  useEffect(() => {
+    if (showReplyInput) {
+      setTimeout(() => replyInputRef.current?.focus(), 50);
+    }
+  }, [showReplyInput]);
+
+  const handleSend = useCallback(async () => {
+    if (!replyText.trim() || isSending || !onSendReply) return;
+    setIsSending(true);
+    setSendError(null);
+    try {
+      const result = await onSendReply(message.id, replyText.trim());
+      if (result.success) {
+        setReplyText("");
+        setShowReplyInput(false);
+      } else {
+        setSendError(result.error || "Failed to send");
+      }
+    } catch {
+      setSendError("Failed to send reply");
+    } finally {
+      setIsSending(false);
+    }
+  }, [replyText, isSending, onSendReply, message.id]);
 
   return (
     <motion.article
@@ -315,14 +357,67 @@ export function ExpandableMessageRow({
                 )}
               </div>
 
+              {/* Inline reply */}
+              {showReplyInput && onSendReply && (
+                <div className="space-y-2">
+                  <div className="text-xs text-muted-foreground font-medium">
+                    Replying to {message.from.name}
+                    {isEmailPlatform && message.subject ? ` — ${message.subject}` : ""}
+                  </div>
+                  <textarea
+                    ref={replyInputRef}
+                    value={replyText}
+                    onChange={(e) => setReplyText(e.target.value)}
+                    placeholder="Quick reply..."
+                    className="w-full bg-muted/50 text-foreground placeholder:text-muted-foreground/60 outline-none resize-none text-sm leading-relaxed rounded-lg border border-border/50 px-3 py-2 min-h-[72px] focus:ring-1 focus:ring-brand-500/50 focus:border-brand-500/50"
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") {
+                        setShowReplyInput(false);
+                        setReplyText("");
+                        setSendError(null);
+                      } else if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        handleSend();
+                      }
+                    }}
+                    disabled={isSending}
+                  />
+                  {sendError && (
+                    <p className="text-xs text-destructive">{sendError}</p>
+                  )}
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="default"
+                      size="sm"
+                      disabled={isSending || !replyText.trim()}
+                      onClick={handleSend}
+                    >
+                      {isSending ? "Sending..." : "Send"}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setShowReplyInput(false);
+                        setReplyText("");
+                        setSendError(null);
+                      }}
+                      disabled={isSending}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              )}
+
               {/* Action bar */}
               <div className="flex items-center gap-2 pt-2 border-t border-border/50">
-                {onReply && (
+                {onSendReply && (
                   <Button
-                    variant="outline"
+                    variant={showReplyInput ? "secondary" : "outline"}
                     size="sm"
                     className="gap-2"
-                    onClick={() => onReply(message.id)}
+                    onClick={() => setShowReplyInput(!showReplyInput)}
                   >
                     <CuteMailIcon className="h-4 w-4" />
                     Reply

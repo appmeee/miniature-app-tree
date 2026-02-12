@@ -330,7 +330,7 @@ interface InboxProps {
   selectedChannel?: string;
   discordFilter?: DiscordFilter;
   onChannelCountsChange?: (counts: Record<string, number>) => void;
-  onReplyToMessage?: (messageId: string) => void;
+  onSendEmailReply?: (params: { threadId: string; body: string }) => Promise<{ success: boolean; error?: string }>;
 }
 
 export const Inbox = React.memo(function Inbox({
@@ -340,7 +340,7 @@ export const Inbox = React.memo(function Inbox({
   selectedChannel = "all",
   discordFilter,
   onChannelCountsChange,
-  onReplyToMessage,
+  onSendEmailReply,
 }: InboxProps) {
   const { t } = useTranslation();
   const perf = usePerformance("Inbox");
@@ -457,6 +457,7 @@ export const Inbox = React.memo(function Inbox({
     isConnected: matrixConnected,
     client: matrixClient,
     isLoading: matrixLoading,
+    sendMessage,
   } = useMatrixCore();
   const accessToken = matrixClient?.getAccessToken?.();
 
@@ -1636,6 +1637,40 @@ export const Inbox = React.memo(function Inbox({
     }
   }, [focusedIndex]);
 
+  // Inline reply handler — routes by platform
+  const handleInlineReply = useCallback(
+    async (
+      messageId: string,
+      body: string,
+    ): Promise<{ success: boolean; error?: string }> => {
+      const message = filteredMessages.find((m) => m.id === messageId);
+      if (!message) return { success: false, error: "Message not found" };
+
+      const metadata = message.metadata as Record<string, unknown> | undefined;
+
+      if (message.platform === "gmail") {
+        const threadId = metadata?.threadId as string | undefined;
+        if (!threadId) return { success: false, error: "Missing thread ID" };
+        if (!onSendEmailReply) return { success: false, error: "Email reply not available" };
+        return onSendEmailReply({ threadId, body });
+      }
+
+      // All other platforms route through Matrix bridges
+      const roomId = metadata?.matrixRoomId as string | undefined;
+      if (!roomId) return { success: false, error: "Missing room ID" };
+      if (!sendMessage) return { success: false, error: "Chat not connected" };
+
+      try {
+        await sendMessage(roomId, body);
+        return { success: true };
+      } catch (err) {
+        const errMsg = err instanceof Error ? err.message : "Failed to send";
+        return { success: false, error: errMsg };
+      }
+    },
+    [filteredMessages, onSendEmailReply, sendMessage],
+  );
+
   // Unread count
   const unreadCount = filteredMessages.filter((m) => !m.isRead).length;
 
@@ -1932,7 +1967,7 @@ export const Inbox = React.memo(function Inbox({
                     }}
                     onStar={(e) => toggleStar(message.id, e)}
                     onArchive={(e) => toggleArchive(message.id, e)}
-                    onReply={onReplyToMessage}
+                    onSendReply={handleInlineReply}
                     onKeyDown={(e) => handleKeyDown(e, index, message)}
                     t={t}
                     getContextualTime={getContextualTime}

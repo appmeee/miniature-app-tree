@@ -631,10 +631,15 @@ export default function Home() {
                     }}
                     onChannelCountsChange={setChannelCounts}
                     onClearSmartReplies={() => setSmartReplies([])}
-                    onReplyToMessage={(messageId) => {
-                      // For now, navigate to conversation for reply
-                      setSelectedConversation(messageId);
-                    }}
+                    onSendEmailReply={async ({ threadId, body }) =>
+                      handleSendReply({
+                        emailId: threadId,
+                        threadId,
+                        platform: "gmail",
+                        body,
+                        mode: "reply",
+                      })
+                    }
                   />
 
                   {/* Conversation View — hidden in "All" expandable mode */}
