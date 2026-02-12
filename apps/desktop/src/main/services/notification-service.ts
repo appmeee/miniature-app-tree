@@ -234,7 +234,11 @@ class NotificationService {
         icon: iconPath ? nativeImage.createFromPath(iconPath) : undefined,
         silent: options.silent ?? !prefs.soundEnabled,
         sound: !options.silent && prefs.soundEnabled ? soundName : undefined,
-        hasReply: false,
+        hasReply: process.platform === "darwin",
+        actions:
+          process.platform === "darwin"
+            ? [{ type: "button" as const, text: "Mark as Read" }]
+            : [],
       });
 
       // Handle notification click
@@ -265,11 +269,80 @@ class NotificationService {
         }
       });
 
+      // Handle inline reply (macOS)
+      notification.on("reply" as any, (_event: any, reply: string) => {
+        if (reply?.trim() && options.data?.conversationId) {
+          this.handleNotificationReply(
+            String(options.data.conversationId),
+            reply.trim(),
+            String(options.data.channelType || ""),
+          );
+        }
+      });
+
+      // Handle action button (Mark as Read)
+      notification.on("action" as any, () => {
+        if (options.data?.conversationId) {
+          this.mainWindow?.webContents.send(
+            "mark-as-read",
+            String(options.data.conversationId),
+          );
+        }
+      });
+
       notification.show();
       return notification;
     } catch (error) {
       console.error("[Notifications] Failed to show notification:", error);
       return null;
+    }
+  }
+
+  /**
+   * Format platform name for notification title
+   */
+  private formatPlatformName(channelType: string): string {
+    const names: Record<string, string> = {
+      whatsapp: "WhatsApp",
+      discord: "Discord",
+      slack: "Slack",
+      signal: "Signal",
+      imessage: "iMessage",
+      gmail: "Gmail",
+      telegram: "Telegram",
+      linkedin: "LinkedIn",
+      googlemessages: "Google Messages",
+      googlevoice: "Google Voice",
+      outlook: "Outlook",
+      teams: "Teams",
+    };
+    return names[channelType.toLowerCase()] || channelType;
+  }
+
+  /**
+   * Handle reply from notification inline text field
+   */
+  private async handleNotificationReply(
+    conversationId: string,
+    text: string,
+    channelType: string,
+  ): Promise<void> {
+    try {
+      if (channelType.toLowerCase() === "gmail") {
+        // Gmail replies go through the web app API
+        this.mainWindow?.webContents.send("notification-reply", {
+          conversationId,
+          text,
+          platform: "gmail",
+        });
+      } else {
+        // All chat platforms route through Matrix
+        const { getMatrixService } = await import("./matrix/matrix-service");
+        const matrixService = getMatrixService();
+        await matrixService.sendMessage(conversationId, text);
+      }
+    } catch (error) {
+      console.error("[Notifications] Failed to send reply:", error);
     }
   }
 
@@ -288,8 +361,13 @@ class NotificationService {
       return null;
     }
 
+    const platformName = this.formatPlatformName(params.channelType);
+    const title = platformName
+      ? `${params.senderName} via ${platformName}`
+      : params.senderName;
+
     return this.show({
-      title: params.senderName,
+      title,
       body:
         params.message.length > 100
           ? params.message.substring(0, 100) + "..."

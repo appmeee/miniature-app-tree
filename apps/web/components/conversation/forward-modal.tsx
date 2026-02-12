@@ -1,0 +1,255 @@
+"use client";
+
+import { useState, useCallback, useMemo } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
+import { CuteForwardIcon } from "@/components/icons";
+import { CuteSendIcon, CuteLoaderIcon } from "@/components/icons/cute-icons";
+import { toast } from "sonner";
+
+type ForwardTarget = "chat" | "email";
+
+interface ForwardMessage {
+  id: string;
+  from: string;
+  content: string;
+  platform?: string;
+}
+
+interface MatrixRoom {
+  roomId: string;
+  name: string;
+}
+
+interface ForwardModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  message: ForwardMessage | null;
+  rooms: MatrixRoom[];
+  onForwardToRoom: (roomId: string, text: string) => Promise<void>;
+  onForwardToEmail?: (params: {
+    threadId: string;
+    body: string;
+  }) => Promise<{ success: boolean; error?: string }>;
+}
+
+export function ForwardModal({
+  open,
+  onOpenChange,
+  message,
+  rooms,
+  onForwardToRoom,
+  onForwardToEmail,
+}: ForwardModalProps) {
+  const [target, setTarget] = useState<ForwardTarget>("chat");
+  const [roomSearch, setRoomSearch] = useState("");
+  const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
+  const [emailTo, setEmailTo] = useState("");
+  const [comment, setComment] = useState("");
+  const [sending, setSending] = useState(false);
+
+  const filteredRooms = useMemo(() => {
+    if (!roomSearch.trim()) return rooms.slice(0, 20);
+    const lower = roomSearch.toLowerCase();
+    return rooms
+      .filter((r) => r.name.toLowerCase().includes(lower))
+      .slice(0, 20);
+  }, [rooms, roomSearch]);
+
+  const formatForwardBody = useCallback(
+    (msg: ForwardMessage, extraComment: string) => {
+      const platform = msg.platform || "Chat";
+      const header = `Forwarded from ${platform} — ${msg.from}:`;
+      const parts = [header, "", msg.content];
+      if (extraComment.trim()) {
+        parts.unshift(extraComment.trim(), "");
+      }
+      return parts.join("\n");
+    },
+    [],
+  );
+
+  const handleSend = useCallback(async () => {
+    if (!message) return;
+
+    setSending(true);
+    try {
+      if (target === "chat") {
+        if (!selectedRoomId) {
+          toast.error("Select a conversation to forward to");
+          return;
+        }
+        const body = formatForwardBody(message, comment);
+        await onForwardToRoom(selectedRoomId, body);
+        toast.success("Message forwarded");
+      } else {
+        if (!emailTo.trim()) {
+          toast.error("Enter an email address");
+          return;
+        }
+        if (!onForwardToEmail) {
+          toast.error("Email forwarding not available");
+          return;
+        }
+        const body = formatForwardBody(message, comment);
+        const result = await onForwardToEmail({
+          threadId: emailTo,
+          body,
+        });
+        if (!result.success) {
+          toast.error(result.error || "Failed to forward");
+          return;
+        }
+        toast.success("Message forwarded via email");
+      }
+      onOpenChange(false);
+      resetState();
+    } catch (err) {
+      const errMsg = err instanceof Error ? err.message : "Failed to forward";
+      toast.error(errMsg);
+    } finally {
+      setSending(false);
+    }
+  }, [
+    message,
+    target,
+    selectedRoomId,
+    emailTo,
+    comment,
+    onForwardToRoom,
+    onForwardToEmail,
+    onOpenChange,
+    formatForwardBody,
+  ]);
+
+  const resetState = useCallback(() => {
+    setRoomSearch("");
+    setSelectedRoomId(null);
+    setEmailTo("");
+    setComment("");
+    setTarget("chat");
+  }, []);
+
+  if (!message) return null;
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(v) => {
+        onOpenChange(v);
+        if (!v) resetState();
+      }}
+    >
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <CuteForwardIcon className="h-4 w-4" />
+            Forward message
+          </DialogTitle>
+        </DialogHeader>
+
+        {/* Original message preview */}
+        <div className="rounded-lg bg-muted/50 p-3 text-sm">
+          <p className="text-xs font-medium text-muted-foreground mb-1">
+            From {message.from}
+            {message.platform && (
+              <span className="ml-1 text-xs opacity-60">
+                via {message.platform}
+              </span>
+            )}
+          </p>
+          <p className="line-clamp-3">{message.content}</p>
+        </div>
+
+        {/* Target picker */}
+        <div className="flex gap-2">
+          <Button
+            variant={target === "chat" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setTarget("chat")}
+            className="flex-1"
+          >
+            Chat
+          </Button>
+          <Button
+            variant={target === "email" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setTarget("email")}
+            className="flex-1"
+          >
+            Email
+          </Button>
+        </div>
+
+        {/* Target input */}
+        {target === "chat" ? (
+          <div className="space-y-2">
+            <Input
+              placeholder="Search conversations..."
+              value={roomSearch}
+              onChange={(e) => setRoomSearch(e.target.value)}
+              className="text-sm"
+            />
+            <div className="max-h-36 overflow-y-auto rounded-lg border">
+              {filteredRooms.length === 0 ? (
+                <p className="p-3 text-xs text-muted-foreground text-center">
+                  No conversations found
+                </p>
+              ) : (
+                filteredRooms.map((room) => (
+                  <button
+                    key={room.roomId}
+                    className={cn(
+                      "w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors",
+                      selectedRoomId === room.roomId && "bg-brand-50 dark:bg-brand-950/30",
+                    )}
+                    onClick={() => setSelectedRoomId(room.roomId)}
+                  >
+                    {room.name || room.roomId}
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        ) : (
+          <Input
+            type="email"
+            placeholder="Recipient email address"
+            value={emailTo}
+            onChange={(e) => setEmailTo(e.target.value)}
+            className="text-sm"
+          />
+        )}
+
+        {/* Optional comment */}
+        <Textarea
+          placeholder="Add a comment (optional)"
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+          className="text-sm resize-none"
+          rows={2}
+        />
+
+        {/* Send */}
+        <div className="flex justify-end">
+          <Button onClick={handleSend} disabled={sending} size="sm">
+            {sending ? (
+              <CuteLoaderIcon className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <CuteSendIcon className="h-4 w-4 mr-2" />
+            )}
+            Forward
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
