@@ -74,7 +74,7 @@ interface OmniSearchProps {
   onSelectConversation?: (conversationId: string) => void;
   onSelectChannel?: (channel: string) => void; // Switch to a specific channel
   onNavigateToConversation?: (channel: string, conversationId: string) => void;
-  onAICommand?: (command: string, args: string) => Promise<void>;
+  onAICommand?: (command: string, args: string) => Promise<string | null>;
   onOpenCalendar?: (view: "day" | "week") => void;
   onCreateEvent?: () => void;
   onOpenContacts?: () => void;

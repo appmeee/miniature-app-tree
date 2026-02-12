@@ -580,7 +580,7 @@ export default function Home() {
                   onMarkUnread={handleMarkUnread}
                   onSendReply={handleSendReply}
                   onSendNewEmail={handleSendNewEmail}
-                  onAISmartReply={() => handleAICommand("reply", "")}
+                  onAISmartReply={async () => handleAICommand("reply", "")}
                 />
               ) : (
                 <>

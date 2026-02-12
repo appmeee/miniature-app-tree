@@ -42,7 +42,7 @@ interface EmailReaderProps {
   onSendReply?: (
     params: SendReplyParams,
   ) => Promise<{ success: boolean; error?: string }>;
-  onAISmartReply?: () => void;
+  onAISmartReply?: () => Promise<string | null>;
 }
 
 export function EmailReader({
@@ -64,10 +64,25 @@ export function EmailReader({
   const [attachments, setAttachments] = useState<File[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [isAiLoading, setIsAiLoading] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const replyInputRef = useRef<HTMLTextAreaElement>(null);
   const forwardToRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleAiReply = async () => {
+    if (!onAISmartReply || isAiLoading) return;
+    setIsAiLoading(true);
+    try {
+      const reply = await onAISmartReply();
+      if (reply) {
+        setReplyText(reply);
+        replyInputRef.current?.focus();
+      }
+    } finally {
+      setIsAiLoading(false);
+    }
+  };
 
   // Handle sending the reply
   const handleSend = async () => {
@@ -412,13 +427,13 @@ export function EmailReader({
               className={cn(
                 "rounded-xl border transition-all duration-200",
                 isReplying
-                  ? "border-[hsl(var(--primary)/0.3)] bg-[hsl(var(--primary)/0.05)]"
+                  ? "border-[hsl(var(--border))] bg-[hsl(var(--muted)/0.3)] shadow-sm"
                   : "border-[hsl(var(--border))] bg-[hsl(var(--muted)/0.5)]",
               )}
             >
               {isReplying ? (
                 <div
-                  className={cn("p-4", isDragging && "ring-2 ring-[hsl(var(--primary))] ring-inset rounded-xl")}
+                  className={cn("p-4", isDragging && "ring-2 ring-[hsl(var(--ring))] ring-inset rounded-xl")}
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onDrop={handleDrop}
@@ -520,8 +535,12 @@ export function EmailReader({
                         <CutePaperclipIcon className="w-4 h-4" />
                       </button>
                       <button
-                        onClick={onAISmartReply}
-                        className="p-2 rounded-lg hover:bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--primary))] transition-colors"
+                        onClick={handleAiReply}
+                        disabled={isAiLoading}
+                        className={cn(
+                          "p-2 rounded-lg hover:bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--primary))] transition-colors",
+                          isAiLoading && "animate-pulse"
+                        )}
                         title={t("email.actions.aiAssist")}
                       >
                         <CuteSparklesIcon className="w-4 h-4" />

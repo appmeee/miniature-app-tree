@@ -669,12 +669,10 @@ async function extractMatrixContacts(
       if (!name || name.length < 2) continue;
       if (/^\d+$/.test(name)) continue;
 
-      const phoneMatch = conv.title.match(/^\+?(\d{10,15})/);
-
       contacts.push({
         platform,
         email: null,
-        name: phoneMatch ? name || `+${phoneMatch[1]}` : name,
+        name,
         avatar: (metadata.avatarUrl as string) || null,
         lastInteraction: conv.lastMessageAt,
       });
