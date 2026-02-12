@@ -146,6 +146,20 @@ interface UseAICommandsReturn {
   setRadarSummary: React.Dispatch<React.SetStateAction<RadarSummary | null>>;
 }
 
+// Fire-and-forget: log an AI command to agent activity history
+function logAgentActivity(
+  action: string,
+  reasoning: string,
+  proposedContent?: string,
+  conversationId?: string,
+) {
+  fetch("/api/agent/history", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action, reasoning, proposedContent, conversationId }),
+  }).catch((err) => console.warn("[Agent Activity] Failed to log:", err));
+}
+
 /**
  * Hook for handling AI commands from the command palette.
  * Extracts the handleAICommand logic from page.tsx for reusability.
@@ -350,6 +364,11 @@ export function useAICommands({
 
             toast.dismiss();
             toast.success(`Prioritized ${priorities.length} ${scopeLabel}`);
+
+            logAgentActivity(
+              "AUTO_PRIORITIZE",
+              `Prioritized ${priorities.length} messages, ${starredCount} starred as important`,
+            );
             break;
 
           case "summarize":
@@ -390,6 +409,12 @@ export function useAICommands({
 
             toast.dismiss();
             toast.success("Inbox summarized");
+
+            logAgentActivity(
+              "AUTO_SUMMARIZE",
+              `Summarized ${filteredMessages.length} messages`,
+              summary.summary,
+            );
             break;
 
           case "actions":
@@ -442,6 +467,12 @@ export function useAICommands({
               });
               toast.info("No explicit action items found");
             }
+
+            logAgentActivity(
+              "AUTO_SUMMARIZE",
+              `Extracted ${mappedActions.length} action items from ${filteredMessages.length} messages`,
+              mappedActions.map((a) => a.task).join("; "),
+            );
             break;
 
           case "reply":
@@ -520,6 +551,13 @@ export function useAICommands({
                     detail: replies[0] ? `"${replies[0].text.slice(0, 60)}..."` : undefined,
                   });
                   toast.success(`${replies.length} smart replies ready`);
+
+                  logAgentActivity(
+                    "AUTO_REPLY",
+                    `Generated ${replies.length} smart replies`,
+                    replies.map((r) => r.text).join(" | "),
+                    selectedConversation,
+                  );
                 } else {
                   setSmartReplies([]);
                   setAgentInsight({ type: "info", message: "Could not generate replies" });
