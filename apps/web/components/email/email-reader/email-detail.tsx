@@ -29,9 +29,31 @@ import {
   CuteArrowLeftIcon,
 } from "@/components/icons/cute-icons-core";
 import { CuteStarIcon } from "@/components/icons/cute-icons-status";
-import type { EmailThread, EmailMessage, SendReplyParams } from "./types";
+import { toast } from "sonner";
+import type {
+  EmailThread,
+  EmailMessage,
+  EmailAttachment,
+  SendReplyParams,
+} from "./types";
 import { cleanEmailContent } from "./utils";
 import { ActionButton, ReplyModeButton } from "./action-buttons";
+
+const MAX_ATTACHMENT_SIZE = 25 * 1024 * 1024; // 25MB Gmail limit
+
+function fileToBase64(file: File): Promise<EmailAttachment> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result as string;
+      // Strip the data URL prefix, keep raw base64
+      const base64 = dataUrl.includes(",") ? dataUrl.split(",")[1] : dataUrl;
+      resolve({ filename: file.name, mimeType: file.type || "application/octet-stream", data: base64 });
+    };
+    reader.onerror = () => reject(new Error(`Failed to read ${file.name}`));
+    reader.readAsDataURL(file);
+  });
+}
 
 interface EmailReaderProps {
   email: EmailThread;
@@ -102,6 +124,14 @@ export function EmailReader({
     setIsSending(true);
 
     try {
+      // Convert File objects to base64 for the API
+      let serializedAttachments: EmailAttachment[] | undefined;
+      if (attachments.length > 0) {
+        serializedAttachments = await Promise.all(
+          attachments.map(fileToBase64),
+        );
+      }
+
       const result = await onSendReply({
         emailId: email.id,
         threadId: email.threadId,
@@ -110,6 +140,7 @@ export function EmailReader({
         body: replyText,
         mode: replyMode,
         forwardTo: replyMode === "forward" ? forwardTo.trim() : undefined,
+        attachments: serializedAttachments,
       });
 
       if (result.success) {
@@ -138,6 +169,21 @@ export function EmailReader({
     const newFiles = Array.from(files).filter(
       (f) => !attachments.some((a) => a.name === f.name && a.size === f.size),
     );
+    // Validate individual file sizes
+    for (const file of newFiles) {
+      if (file.size > MAX_ATTACHMENT_SIZE) {
+        toast.error(`${file.name} exceeds the 25MB attachment limit`);
+        return;
+      }
+    }
+    // Validate total size
+    const totalSize =
+      attachments.reduce((sum, f) => sum + f.size, 0) +
+      newFiles.reduce((sum, f) => sum + f.size, 0);
+    if (totalSize > MAX_ATTACHMENT_SIZE) {
+      toast.error("Total attachment size exceeds the 25MB limit");
+      return;
+    }
     setAttachments((prev) => [...prev, ...newFiles]);
   };
 
@@ -588,8 +634,12 @@ export function EmailReader({
                                 d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                               />
                             </svg>
-                            {t("email.compose.sending")}
+                            {attachments.length > 0
+                              ? t("email.compose.sending") + "..."
+                              : t("email.compose.sending")}
                           </span>
+                        ) : attachments.length > 0 ? (
+                          `${t("common.send")} (${attachments.length})`
                         ) : (
                           t("common.send")
                         )}

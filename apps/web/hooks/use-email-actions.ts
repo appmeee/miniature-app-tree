@@ -4,6 +4,8 @@ import { useCallback, useMemo } from "react";
 import { toast } from "sonner";
 import { useEmailStore, type EmailMessage } from "@/stores/email-store";
 
+import type { EmailAttachment } from "@/components/email/email-reader/types";
+
 /**
  * Parameters for sending an email reply
  */
@@ -16,6 +18,7 @@ export interface SendReplyParams {
   htmlBody?: string;
   mode: "reply" | "reply-all" | "forward";
   forwardTo?: string;
+  attachments?: EmailAttachment[];
 }
 
 /**
@@ -29,6 +32,7 @@ export interface SendNewEmailParams {
   body: string;
   htmlBody?: string;
   platform?: "gmail" | "outlook" | "icloud";
+  attachments?: EmailAttachment[];
 }
 
 /**
@@ -166,7 +170,7 @@ export function useEmailActions(): UseEmailActionsReturn {
 
   const handleSendReply = useCallback(
     async (params: SendReplyParams): Promise<SendResult> => {
-      const { threadId, body, htmlBody, platform } = params;
+      const { threadId, body, htmlBody, platform, attachments } = params;
 
       if (!body.trim()) {
         return { success: false, error: "Message body is required" };
@@ -184,7 +188,7 @@ export function useEmailActions(): UseEmailActionsReturn {
           const response = await fetch("/api/integrations/gmail/send", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ threadId, body, htmlBody }),
+            body: JSON.stringify({ threadId, body, htmlBody, attachments }),
           });
 
           const data = await response.json();
@@ -223,7 +227,8 @@ export function useEmailActions(): UseEmailActionsReturn {
 
   const handleSendNewEmail = useCallback(
     async (params: SendNewEmailParams): Promise<SendResult> => {
-      const { to, cc, bcc, subject, body, htmlBody, platform } = params;
+      const { to, cc, bcc, subject, body, htmlBody, platform, attachments } =
+        params;
 
       if (!to.trim() || !subject.trim() || !body.trim()) {
         return { success: false, error: "To, subject, and body are required" };
@@ -234,7 +239,15 @@ export function useEmailActions(): UseEmailActionsReturn {
           const response = await fetch("/api/integrations/gmail/send", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ to, cc, bcc, subject, body, htmlBody }),
+            body: JSON.stringify({
+              to,
+              cc,
+              bcc,
+              subject,
+              body,
+              htmlBody,
+              attachments,
+            }),
           });
 
           const data = await response.json();

@@ -60,6 +60,12 @@ export interface EmailThread {
   messageCount?: number;
 }
 
+export interface EmailAttachment {
+  filename: string;
+  mimeType: string;
+  data: string; // base64-encoded file content
+}
+
 export interface SendReplyParams {
   emailId: string;
   threadId?: string;
@@ -70,6 +76,7 @@ export interface SendReplyParams {
   htmlBody?: string;
   mode: "reply" | "reply-all" | "forward";
   forwardTo?: string;
+  attachments?: EmailAttachment[];
 }
 
 export interface SendNewEmailParams {
@@ -85,6 +92,7 @@ export interface SendNewEmailParams {
   templateId?: string;
   // Signature support
   signatureId?: string;
+  attachments?: EmailAttachment[];
 }
 
 export interface EmailReaderConceptProps {
