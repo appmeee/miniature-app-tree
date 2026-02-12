@@ -170,7 +170,16 @@ export function useEmailActions(): UseEmailActionsReturn {
 
   const handleSendReply = useCallback(
     async (params: SendReplyParams): Promise<SendResult> => {
-      const { threadId, body, htmlBody, platform, attachments } = params;
+      const {
+        emailId,
+        threadId,
+        body,
+        htmlBody,
+        platform,
+        mode,
+        forwardTo,
+        attachments,
+      } = params;
 
       if (!body.trim()) {
         return { success: false, error: "Message body is required" };
@@ -178,6 +187,51 @@ export function useEmailActions(): UseEmailActionsReturn {
 
       try {
         if (platform === "gmail") {
+          // Forward: send as a new email to the forward recipient
+          if (mode === "forward") {
+            if (!forwardTo?.trim()) {
+              return {
+                success: false,
+                error: "Recipient email is required for forwarding",
+              };
+            }
+
+            // Look up original email for subject and content
+            const original = findMessage(emailId);
+            const fwdSubject = original?.subject
+              ? `Fwd: ${original.subject}`
+              : "Fwd:";
+
+            // Build forwarded body with original content
+            const originalContent = original?.content || "";
+            const fwdBody = `${body}\n\n---------- Forwarded message ----------\nFrom: ${original?.from.name || "Unknown"} <${original?.from.email || ""}>\nSubject: ${original?.subject || ""}\n\n${originalContent}`;
+
+            const response = await fetch("/api/integrations/gmail/send", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                to: forwardTo.trim(),
+                subject: fwdSubject,
+                body: fwdBody,
+                htmlBody,
+                attachments,
+              }),
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+              return {
+                success: false,
+                error: data.error || "Failed to forward email",
+              };
+            }
+
+            toast.success("Email forwarded!");
+            return { success: true };
+          }
+
+          // Reply / Reply-all: send as thread reply
           if (!threadId) {
             return {
               success: false,
@@ -222,7 +276,7 @@ export function useEmailActions(): UseEmailActionsReturn {
         };
       }
     },
-    [],
+    [findMessage],
   );
 
   const handleSendNewEmail = useCallback(
