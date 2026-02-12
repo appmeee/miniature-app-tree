@@ -8,6 +8,7 @@
 import { prisma } from "@/lib/db/prisma";
 import { ChannelType, Prisma } from "@prisma/client";
 import { SlackClient } from "@/lib/integrations/slack/client";
+import { decryptAny } from "@/lib/security/encryption";
 import { z } from "zod";
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -522,9 +523,16 @@ async function extractGmailContacts(userId: string): Promise<ContactSource[]> {
       take: 500, // Limit to recent senders
     });
 
-    // Parse email addresses and names
+    // Parse email addresses and names (decrypt from field — Gmail encrypts at rest)
     for (const msg of messages) {
-      const { name, email } = parseEmailAddress(msg.from);
+      let fromStr = msg.from;
+      try {
+        fromStr = await decryptAny(fromStr);
+      } catch {
+        // Use raw value if decryption fails
+      }
+
+      const { name, email } = parseEmailAddress(fromStr);
 
       // Skip newsletters, automated emails, etc.
       if (isAutomatedEmail(email, name)) continue;
@@ -586,13 +594,96 @@ async function extractIMessageContacts(
 }
 
 async function extractMatrixContacts(
-  _userId: string,
+  userId: string,
 ): Promise<ContactSource[]> {
-  // Matrix is the underlying transport protocol for bridges (Discord, WhatsApp, etc.)
-  // Contacts from bridged platforms are already synced under their respective platforms.
-  // We don't sync "Matrix contacts" separately as it would create duplicates
-  // and Matrix rooms don't represent direct user relationships in this context.
-  return [];
+  const contacts: ContactSource[] = [];
+
+  try {
+    // Matrix rooms are the bridge transport for Discord, WhatsApp, Signal, Telegram, etc.
+    // Extract contacts from all bridged conversations with proper display names.
+    const conversations = await prisma.conversation.findMany({
+      where: {
+        userId,
+        channel: {
+          type: ChannelType.MATRIX,
+          isActive: true,
+        },
+      },
+      select: {
+        title: true,
+        metadata: true,
+        lastMessageAt: true,
+      },
+    });
+
+    for (const conv of conversations) {
+      if (!conv.title) continue;
+
+      const metadata = (conv.metadata as Record<string, unknown>) || {};
+      const bridgeType = metadata.bridgeType as string | undefined;
+      const isDirect = metadata.isDirect as boolean | undefined;
+      const members = metadata.members as
+        | Array<{ userId?: string; displayName?: string }>
+        | undefined;
+
+      // Skip non-DM rooms (channels, groups with many members)
+      if (!isDirect && (members?.length ?? 0) > 3) continue;
+
+      // Skip bot management rooms
+      if (conv.title.toLowerCase().includes("bot")) continue;
+      if (conv.title.startsWith("#")) continue;
+
+      // Map bridge type to ChannelType for platform attribution
+      const platformMap: Record<string, ChannelType> = {
+        WHATSAPP: ChannelType.WHATSAPP,
+        DISCORD: ChannelType.DISCORD,
+        SLACK: ChannelType.SLACK,
+        SIGNAL: ChannelType.SIGNAL,
+        TELEGRAM: ChannelType.TELEGRAM,
+        IMESSAGE: ChannelType.IMESSAGE,
+        GOOGLEMESSAGES: ChannelType.GOOGLEMESSAGES,
+        GOOGLEVOICE: ChannelType.GOOGLEVOICE,
+      };
+      const platform = (bridgeType && platformMap[bridgeType]) || ChannelType.MATRIX;
+
+      // Extract name from conversation title
+      // Titles often have format: "Name (Platform)" or just "Name"
+      let name = conv.title
+        .replace(/\s*\([^)]+\)\s*$/, "") // strip trailing (Platform)
+        .trim();
+
+      // If the name is a raw Matrix ID like @discord_123:server, try members
+      if (name.startsWith("@") && name.includes(":")) {
+        const displayMember = members?.find(
+          (m) => m.displayName && !m.userId?.includes("bot:"),
+        );
+        if (displayMember?.displayName) {
+          name = displayMember.displayName;
+        } else {
+          // Skip raw Matrix IDs as contacts
+          continue;
+        }
+      }
+
+      // Skip numeric-only names and very short names
+      if (!name || name.length < 2) continue;
+      if (/^\d+$/.test(name)) continue;
+
+      const phoneMatch = conv.title.match(/^\+?(\d{10,15})/);
+
+      contacts.push({
+        platform,
+        email: null,
+        name: phoneMatch ? name || `+${phoneMatch[1]}` : name,
+        avatar: (metadata.avatarUrl as string) || null,
+        lastInteraction: conv.lastMessageAt,
+      });
+    }
+  } catch (error) {
+    console.error("Failed to extract Matrix contacts:", error);
+  }
+
+  return contacts;
 }
 
 async function extractGenericContacts(
@@ -934,6 +1025,19 @@ function isAutomatedEmail(email: string, name: string | null): boolean {
     /info@/i,
     /hello@/i,
     /team@/i,
+    /sales@/i,
+    /billing@/i,
+    /admin@/i,
+    /contact@/i,
+    /help@/i,
+    /feedback@/i,
+    /accounts?@/i,
+    /service@/i,
+    /orders?@/i,
+    /receipts?@/i,
+    /confirm(ation)?@/i,
+    /welcome@/i,
+    /invite@/i,
   ];
 
   const namePatterns = [

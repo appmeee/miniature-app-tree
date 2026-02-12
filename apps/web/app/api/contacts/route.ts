@@ -50,6 +50,8 @@ export async function GET(request: NextRequest) {
       orderBy = { email: "asc" };
     } else if (sortBy === "recent") {
       orderBy = { updatedAt: "desc" };
+    } else if (sortBy === "frequent") {
+      orderBy = { conversations: { _count: "desc" } };
     }
 
     // Fetch contacts with conversation count
@@ -76,12 +78,12 @@ export async function GET(request: NextRequest) {
         try {
           if (name) name = await decryptAny(name);
         } catch {
-          name = null;
+          // Keep original value if decryption fails
         }
         try {
           if (email) email = await decryptAny(email);
         } catch {
-          email = null;
+          // Keep original value if decryption fails
         }
         return {
           id: contact.id,
