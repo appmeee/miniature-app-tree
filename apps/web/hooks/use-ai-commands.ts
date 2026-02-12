@@ -204,8 +204,10 @@ export function useAICommands({
     null,
   );
 
-  // Get messages from store with subscription for reactivity
+  // Get messages from both stores with subscriptions for reactivity
   const storeMessages = useInboxStore((state) => state.messages);
+  const emailGmailMessages = useEmailStore((s) => s.gmail.messages);
+  const emailOutlookMessages = useEmailStore((s) => s.outlook.messages);
 
   // Channel map for filtering - defined outside to avoid recreation
   const channelMap: Record<string, string> = React.useMemo(
@@ -220,7 +222,7 @@ export function useAICommands({
     [],
   );
 
-  // Memoized filtered messages - single pass filter for channel + validity
+  // Memoized filtered messages from inbox store (Matrix-bridged chat)
   const filteredMessages = useMemo(() => {
     const platformFilter =
       selectedChannel && selectedChannel !== "all"
@@ -228,18 +230,26 @@ export function useAICommands({
         : null;
 
     return storeMessages.filter((m) => {
-      // Filter by channel if specified
       if (platformFilter && m.platform.toLowerCase() !== platformFilter) {
         return false;
       }
-      // Filter out invalid content
       return isValidMessageContent(m.content);
     });
   }, [storeMessages, selectedChannel, channelMap]);
 
-  // Memoized AI input messages - derived from filtered messages
+  // Memoized filtered messages from email store (Gmail/Outlook)
+  const emailFilteredMessages = useMemo(() => {
+    const ch = selectedChannel?.toLowerCase();
+    let msgs: typeof emailGmailMessages = [];
+    if (ch === "gmail") msgs = emailGmailMessages;
+    else if (ch === "outlook") msgs = emailOutlookMessages;
+    else if (ch === "all" || !ch) msgs = [...emailGmailMessages, ...emailOutlookMessages];
+    return msgs.filter((m) => !m.isArchived && isValidMessageContent(m.content));
+  }, [emailGmailMessages, emailOutlookMessages, selectedChannel]);
+
+  // Combined AI input messages from both stores
   const aiInputMessages = useMemo((): AIMessage[] => {
-    return filteredMessages.map((msg) => ({
+    const inbox: AIMessage[] = filteredMessages.map((msg) => ({
       id: msg.id,
       content: msg.content,
       sender: msg.from.email || msg.from.name,
@@ -248,18 +258,34 @@ export function useAICommands({
       channel: msg.platform,
       isFromMe: false,
     }));
-  }, [filteredMessages]);
+    const email: AIMessage[] = emailFilteredMessages.map((msg) => ({
+      id: msg.id,
+      content: htmlToText(msg.content),
+      sender: msg.from.email || msg.from.name,
+      senderName: msg.from.name,
+      timestamp: new Date(msg.timestamp),
+      channel: msg.platform,
+      isFromMe: false,
+    }));
+    return [...inbox, ...email];
+  }, [filteredMessages, emailFilteredMessages]);
+
+  // Combined message count for empty checks
+  const totalMessageCount = filteredMessages.length + emailFilteredMessages.length;
 
   // Memoized message lookup map for O(1) access during action item mapping
   const messageContentMap = useMemo(() => {
-    const map = new Map<string, (typeof filteredMessages)[0]>();
+    const map = new Map<string, { platform: string }>();
     for (const msg of filteredMessages) {
-      // Index by content prefix for action source matching
       const contentPrefix = msg.content.substring(0, 20).toLowerCase();
       map.set(contentPrefix, msg);
     }
+    for (const msg of emailFilteredMessages) {
+      const contentPrefix = htmlToText(msg.content).substring(0, 20).toLowerCase();
+      map.set(contentPrefix, { platform: msg.platform });
+    }
     return map;
-  }, [filteredMessages]);
+  }, [filteredMessages, emailFilteredMessages]);
 
   // Scope label for toast messages
   const scopeLabel = useMemo(() => {
@@ -276,7 +302,7 @@ export function useAICommands({
       try {
         switch (command) {
           case "prioritize":
-            if (filteredMessages.length === 0) {
+            if (totalMessageCount === 0) {
               toast.error(`No ${scopeLabel} to analyze`);
               return null;
             }
@@ -293,21 +319,20 @@ export function useAICommands({
             const radarPriorityItems: RadarPriority[] = [];
 
             priorities.forEach((p) => {
-              // AI returns messageId which might be the actual ID or an index
-              // Try to find the message by ID first, then fall back to treating it as an index
-              let msg = filteredMessages.find((m) => m.id === p.messageId);
+              // Find message by ID in combined AI input (covers both stores)
+              let aiMsg = aiInputMessages.find((m) => m.id === p.messageId);
 
-              // If not found by ID, try treating messageId as an index
-              if (!msg && !isNaN(Number(p.messageId))) {
+              // Fallback: treat messageId as index into the combined array
+              if (!aiMsg && !isNaN(Number(p.messageId))) {
                 const index = Number(p.messageId);
-                if (index >= 0 && index < filteredMessages.length) {
-                  msg = filteredMessages[index];
+                if (index >= 0 && index < aiInputMessages.length) {
+                  aiMsg = aiInputMessages[index];
                 }
               }
 
-              if (!msg) return; // Skip if we can't find the message
+              if (!aiMsg) return;
 
-              const actualMessageId = msg.id;
+              const actualMessageId = aiMsg.id;
 
               // Map AI priority string to 1-5 number
               let level: 1 | 2 | 3 | 4 | 5 = 3;
@@ -318,25 +343,39 @@ export function useAICommands({
               else if (p.priority === "high") level = 2;
               else if (p.priority === "low") level = 4;
 
-              // Auto-star urgent and high priority messages
-              store.updateMessage(actualMessageId, {
-                priority: level,
-                ...(isImportant && { isStarred: true }),
-              });
+              // Update the correct store based on where the message lives
+              const inboxMsg = store.messages.find((m) => m.id === actualMessageId);
+              if (inboxMsg) {
+                store.updateMessage(actualMessageId, {
+                  priority: level,
+                  ...(isImportant && { isStarred: true }),
+                });
+              } else {
+                const es = useEmailStore.getState();
+                if (es.gmail.messages.some((m) => m.id === actualMessageId || m.conversationId === actualMessageId)) {
+                  es.updateGmailMessage(actualMessageId, {
+                    priority: level,
+                    ...(isImportant && { isStarred: true }),
+                  });
+                } else {
+                  es.updateOutlookMessage(actualMessageId, {
+                    priority: level,
+                    ...(isImportant && { isStarred: true }),
+                  });
+                }
+              }
 
               if (isImportant) starredCount++;
 
               // Add to radar display (only urgent and high)
               if (isImportant) {
-                // Strip HTML to show plain text preview (emails contain raw HTML)
-                const plainContent = htmlToText(msg.content, 100);
                 radarPriorityItems.push({
                   messageId: actualMessageId,
                   priority: p.priority,
                   reason: p.reason,
-                  content: plainContent,
-                  sender: msg.from.name,
-                  channel: msg.platform,
+                  content: aiMsg.content.substring(0, 100),
+                  sender: aiMsg.senderName || aiMsg.sender,
+                  channel: aiMsg.channel,
                 });
               }
             });
@@ -373,12 +412,12 @@ export function useAICommands({
             break;
 
           case "summarize":
-            if (filteredMessages.length === 0) {
+            if (totalMessageCount === 0) {
               toast.error(`No ${scopeLabel} to summarize`);
               return null;
             }
             setAiProcessing(true);
-            setAiProcessingLabel(`Summarizing ${filteredMessages.length} ${scopeLabel}...`);
+            setAiProcessingLabel(`Summarizing ${aiInputMessages.length} ${scopeLabel}...`);
             setAgentInsight(null);
 
             const summary = await summarizeConversation(
@@ -413,18 +452,18 @@ export function useAICommands({
 
             logAgentActivity(
               "AUTO_SUMMARIZE",
-              `Summarized ${filteredMessages.length} messages`,
+              `Summarized ${aiInputMessages.length} messages`,
               summary.summary,
             );
             break;
 
           case "actions":
-            if (filteredMessages.length === 0) {
+            if (totalMessageCount === 0) {
               toast.error(`No ${scopeLabel} to analyze`);
               return null;
             }
             setAiProcessing(true);
-            setAiProcessingLabel(`Extracting tasks from ${filteredMessages.length} ${scopeLabel}...`);
+            setAiProcessingLabel(`Extracting tasks from ${aiInputMessages.length} ${scopeLabel}...`);
             setAgentInsight(null);
             // 1. Call AI extraction
             const extractedActions = await extractActionItems(
@@ -471,7 +510,7 @@ export function useAICommands({
 
             logAgentActivity(
               "AUTO_SUMMARIZE",
-              `Extracted ${mappedActions.length} action items from ${filteredMessages.length} messages`,
+              `Extracted ${mappedActions.length} action items from ${aiInputMessages.length} messages`,
               mappedActions.map((a) => a.task).join("; "),
             );
             break;
@@ -622,7 +661,18 @@ export function useAICommands({
               const isImportant =
                 p.priority === "urgent" || p.priority === "high";
               if (isImportant) {
-                store.updateMessage(p.messageId, { isStarred: true });
+                // Route star to the correct store
+                const inboxHit = store.messages.find((m) => m.id === p.messageId);
+                if (inboxHit) {
+                  store.updateMessage(p.messageId, { isStarred: true });
+                } else {
+                  const es = useEmailStore.getState();
+                  if (es.gmail.messages.some((m) => m.id === p.messageId || m.conversationId === p.messageId)) {
+                    es.updateGmailMessage(p.messageId, { isStarred: true });
+                  } else {
+                    es.updateOutlookMessage(p.messageId, { isStarred: true });
+                  }
+                }
                 importantCount++;
               }
             });
@@ -693,7 +743,10 @@ export function useAICommands({
       generateSmartReplies,
       generateDashboard,
       selectedConversation,
+      selectedChannel,
       filteredMessages,
+      emailFilteredMessages,
+      totalMessageCount,
       aiInputMessages,
       messageContentMap,
       scopeLabel,
