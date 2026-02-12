@@ -410,6 +410,7 @@ export default function Home() {
     selectedChannel,
     selectedConversation,
     aiCallbacks,
+    gmailEmailThreads,
     onSetPriorityPanelOpen: setPriorityPanelOpen,
     onSetSnippetsPanelOpen: setSnippetsPanelOpen,
     onSetRecentOpensOpen: setRecentOpensOpen,

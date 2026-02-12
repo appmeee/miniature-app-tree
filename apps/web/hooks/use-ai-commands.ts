@@ -12,6 +12,7 @@ import type {
   RadarSummary,
 } from "@/components/app/priority-radar";
 import type { DashboardConfig } from "@/hooks/use-ai";
+import type { EmailThread } from "@/hooks/use-gmail-threads";
 
 // Placeholder patterns for filtering out empty/placeholder messages
 const PLACEHOLDER_PATTERNS = [
@@ -108,6 +109,7 @@ interface UseAICommandsParams {
   selectedChannel: string | null;
   selectedConversation: string | undefined;
   aiCallbacks: AICallbacks;
+  gmailEmailThreads?: EmailThread[];
   onSetPriorityPanelOpen: (open: boolean) => void;
   onSetSnippetsPanelOpen: (open: boolean) => void;
   onSetRecentOpensOpen: (open: boolean) => void;
@@ -169,6 +171,7 @@ export function useAICommands({
   selectedChannel,
   selectedConversation,
   aiCallbacks,
+  gmailEmailThreads,
   onSetPriorityPanelOpen,
   onSetSnippetsPanelOpen,
   onSetRecentOpensOpen,
@@ -561,32 +564,54 @@ export function useAICommands({
                 isFromMe: false,
               }));
             } else {
-              // 2. Fallback: check email store (Gmail/Outlook messages)
-              const emailStore = useEmailStore.getState();
-              const emailMessages = [
-                ...emailStore.gmail.messages,
-                ...emailStore.outlook.messages,
-              ]
-                .filter(
-                  (m) =>
-                    m.conversationId === selectedConversation ||
-                    m.id === selectedConversation,
-                )
-                .sort(
-                  (a, b) =>
-                    new Date(a.timestamp).getTime() -
-                    new Date(b.timestamp).getTime(),
-                );
+              // 2. Fallback: check Gmail thread messages (full content from API)
+              const thread = gmailEmailThreads?.find(
+                (t) =>
+                  t.conversationId === selectedConversation ||
+                  t.id === selectedConversation,
+              );
 
-              if (emailMessages.length > 0) {
-                const last = emailMessages[emailMessages.length - 1];
-                lastMessageContent = htmlToText(last.content);
+              if (thread && thread.messages.length > 0) {
+                const threadMsgs = thread.messages;
+                const last = threadMsgs[threadMsgs.length - 1];
+                const lastContent = last.htmlContent || last.content || "";
+                lastMessageContent = htmlToText(lastContent);
                 lastMessageSender = last.from.name;
-                conversationContext = emailMessages.slice(-5).map((m) => ({
-                  content: htmlToText(m.content),
+                conversationContext = threadMsgs.slice(-5).map((m) => ({
+                  content: htmlToText(m.htmlContent || m.content || ""),
                   sender: m.from.name,
                   isFromMe: false,
                 }));
+              } else {
+                // 3. Last resort: email store (preview-only data)
+                const emailStore = useEmailStore.getState();
+                const emailMessages = [
+                  ...emailStore.gmail.messages,
+                  ...emailStore.outlook.messages,
+                ]
+                  .filter(
+                    (m) =>
+                      m.conversationId === selectedConversation ||
+                      m.id === selectedConversation,
+                  )
+                  .sort(
+                    (a, b) =>
+                      new Date(a.timestamp).getTime() -
+                      new Date(b.timestamp).getTime(),
+                  );
+
+                if (emailMessages.length > 0) {
+                  const last = emailMessages[emailMessages.length - 1];
+                  lastMessageContent = htmlToText(
+                    last.htmlContent || last.content,
+                  );
+                  lastMessageSender = last.from.name;
+                  conversationContext = emailMessages.slice(-5).map((m) => ({
+                    content: htmlToText(m.htmlContent || m.content),
+                    sender: m.from.name,
+                    isFromMe: false,
+                  }));
+                }
               }
             }
 
@@ -744,6 +769,7 @@ export function useAICommands({
       generateDashboard,
       selectedConversation,
       selectedChannel,
+      gmailEmailThreads,
       filteredMessages,
       emailFilteredMessages,
       totalMessageCount,
