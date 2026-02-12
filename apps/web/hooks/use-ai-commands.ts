@@ -3,6 +3,7 @@
 import React, { useMemo } from "react";
 import { toast } from "sonner";
 import { useInboxStore } from "@/stores/inbox-store";
+import { useEmailStore } from "@/stores/email-store";
 import { htmlToText } from "@/lib/utils";
 import type {
   RadarMode,
@@ -485,19 +486,21 @@ export function useAICommands({
             setAiProcessingLabel("Drafting smart replies...");
             setAgentInsight(null);
 
-            // Try to find messages in the store first (works for Matrix and cached messages)
+            // Build reply context from inbox store (Matrix/chat) or email store (Gmail/Outlook)
+            let lastMessageContent = "";
+            let lastMessageSender = "";
+            let conversationContext: Array<{
+              content: string;
+              sender: string;
+              isFromMe: boolean;
+            }> = [];
+
+            // 1. Try inbox store (Matrix-bridged chat messages)
             const roomId = selectedConversation.startsWith("matrix:")
               ? selectedConversation.replace("matrix:", "")
               : selectedConversation;
 
-            console.log("[Smart Reply] Looking for messages:", {
-              selectedConversation,
-              roomId,
-              storeMessageCount: store.messages.length,
-              storeMessageIds: store.messages.slice(0, 5).map((m) => m.id),
-            });
-
-            const conversationMessages = store.messages.filter((m) => {
+            const inboxMessages = store.messages.filter((m) => {
               const msgRoomId = m.id.startsWith("matrix:")
                 ? m.id.replace("matrix:", "")
                 : m.id;
@@ -509,30 +512,55 @@ export function useAICommands({
               );
             });
 
-            console.log("[Smart Reply] Found messages:", {
-              count: conversationMessages.length,
-              lastMessageContent: conversationMessages[
-                conversationMessages.length - 1
-              ]?.content?.substring(0, 50),
-            });
-
-            // If we have messages in the store, use content-based approach
-            if (conversationMessages.length > 0) {
-              const lastMessage =
-                conversationMessages[conversationMessages.length - 1];
-              const context = conversationMessages.slice(-5).map((m) => ({
+            if (inboxMessages.length > 0) {
+              const last = inboxMessages[inboxMessages.length - 1];
+              lastMessageContent = last.content;
+              lastMessageSender = last.from.name;
+              conversationContext = inboxMessages.slice(-5).map((m) => ({
                 content: m.content,
                 sender: m.from.name,
                 isFromMe: false,
               }));
+            } else {
+              // 2. Fallback: check email store (Gmail/Outlook messages)
+              const emailStore = useEmailStore.getState();
+              const emailMessages = [
+                ...emailStore.gmail.messages,
+                ...emailStore.outlook.messages,
+              ]
+                .filter(
+                  (m) =>
+                    m.conversationId === selectedConversation ||
+                    m.id === selectedConversation,
+                )
+                .sort(
+                  (a, b) =>
+                    new Date(a.timestamp).getTime() -
+                    new Date(b.timestamp).getTime(),
+                );
 
+              if (emailMessages.length > 0) {
+                const last = emailMessages[emailMessages.length - 1];
+                lastMessageContent = htmlToText(last.content);
+                lastMessageSender = last.from.name;
+                conversationContext = emailMessages.slice(-5).map((m) => ({
+                  content: htmlToText(m.content),
+                  sender: m.from.name,
+                  isFromMe: false,
+                }));
+              }
+            }
+
+            const hasReplyContext = lastMessageContent.length > 0;
+
+            if (hasReplyContext) {
               try {
                 const replies = await generateSmartReplies(
                   selectedConversation,
                   {
-                    messageContent: lastMessage.content,
-                    senderName: lastMessage.from.name,
-                    conversationContext: context,
+                    messageContent: lastMessageContent,
+                    senderName: lastMessageSender,
+                    conversationContext,
                   },
                 );
 

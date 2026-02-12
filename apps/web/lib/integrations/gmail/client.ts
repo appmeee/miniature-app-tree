@@ -473,7 +473,12 @@ export class GmailClient {
     to: string,
     subject: string,
     body: string,
-    options?: { cc?: string; bcc?: string; htmlBody?: string },
+    options?: {
+      cc?: string;
+      bcc?: string;
+      htmlBody?: string;
+      attachments?: Array<{ filename: string; mimeType: string; data: string }>;
+    },
   ): Promise<string> {
     await this.initialize();
     const gmail = this.getGmail();
@@ -498,7 +503,14 @@ export class GmailClient {
   /**
    * Reply to an existing email thread
    */
-  async replyToThread(threadId: string, body: string): Promise<string> {
+  async replyToThread(
+    threadId: string,
+    body: string,
+    options?: {
+      htmlBody?: string;
+      attachments?: Array<{ filename: string; mimeType: string; data: string }>;
+    },
+  ): Promise<string> {
     await this.initialize();
     const gmail = this.getGmail();
 
@@ -538,29 +550,17 @@ export class GmailClient {
         ? `${existingReferences} ${messageId}`
         : messageId;
 
-      // Construct the reply message
-      const messageParts = [
-        "Content-Type: text/plain; charset=utf-8",
-        "MIME-Version: 1.0",
-        `To: ${originalFrom}`,
-        `Subject: ${replySubject}`,
-      ];
-
-      if (messageId) {
-        messageParts.push(`In-Reply-To: ${messageId}`);
-      }
-      if (references) {
-        messageParts.push(`References: ${references.trim()}`);
-      }
-
-      messageParts.push("", body);
-
-      const rawMessage = messageParts.join("\r\n");
-      const encodedMessage = Buffer.from(rawMessage)
-        .toString("base64")
-        .replace(/\+/g, "-")
-        .replace(/\//g, "_")
-        .replace(/=+$/, "");
+      const encodedMessage = this.buildRawMessage(
+        originalFrom,
+        replySubject,
+        body,
+        {
+          htmlBody: options?.htmlBody,
+          attachments: options?.attachments,
+          inReplyTo: messageId || undefined,
+          references: references?.trim() || undefined,
+        },
+      );
 
       const response = await gmail.users.messages.send({
         userId: "me",
@@ -910,36 +910,101 @@ export class GmailClient {
   }
 
   /**
-   * Build RFC 2822 message and base64url encode it
-   * Shared helper for sendMessage and draft methods
+   * Build RFC 2822 message and base64url encode it.
+   * Supports plain text, multipart/alternative (text + HTML),
+   * and multipart/mixed (with file attachments).
    */
   private buildRawMessage(
     to: string,
     subject: string,
     body: string,
-    options?: { cc?: string; bcc?: string; htmlBody?: string },
+    options?: {
+      cc?: string;
+      bcc?: string;
+      htmlBody?: string;
+      attachments?: Array<{ filename: string; mimeType: string; data: string }>;
+      inReplyTo?: string;
+      references?: string;
+    },
   ): string {
+    const hasHtml = !!options?.htmlBody;
+    const hasAttachments = options?.attachments && options.attachments.length > 0;
+
+    const headers: string[] = ["MIME-Version: 1.0", `To: ${to}`];
+    if (options?.cc) headers.push(`Cc: ${options.cc}`);
+    if (options?.bcc) headers.push(`Bcc: ${options.bcc}`);
+    if (options?.inReplyTo) headers.push(`In-Reply-To: ${options.inReplyTo}`);
+    if (options?.references) headers.push(`References: ${options.references}`);
+    headers.push(`Subject: ${subject}`);
+
     let message: string;
 
-    if (options?.htmlBody) {
+    if (hasAttachments) {
+      // multipart/mixed: body content + attachments
+      const mixedBoundary = `----=_Mixed_${Date.now()}_${Math.random().toString(36).substring(2)}`;
+      headers.push(`Content-Type: multipart/mixed; boundary="${mixedBoundary}"`);
+
+      const parts: string[] = [];
+
+      if (hasHtml) {
+        // Nested multipart/alternative for text + HTML
+        const altBoundary = `----=_Alt_${Date.now()}_${Math.random().toString(36).substring(2)}`;
+        parts.push(
+          `--${mixedBoundary}`,
+          `Content-Type: multipart/alternative; boundary="${altBoundary}"`,
+          "",
+          `--${altBoundary}`,
+          "Content-Type: text/plain; charset=utf-8",
+          "Content-Transfer-Encoding: 8bit",
+          "",
+          body,
+          "",
+          `--${altBoundary}`,
+          "Content-Type: text/html; charset=utf-8",
+          "Content-Transfer-Encoding: 8bit",
+          "",
+          options!.htmlBody!,
+          "",
+          `--${altBoundary}--`,
+        );
+      } else {
+        parts.push(
+          `--${mixedBoundary}`,
+          "Content-Type: text/plain; charset=utf-8",
+          "Content-Transfer-Encoding: 8bit",
+          "",
+          body,
+        );
+      }
+
+      // Append each attachment
+      for (const att of options!.attachments!) {
+        // Strip data URL prefix if present (e.g. "data:image/png;base64,...")
+        const base64Data = att.data.includes(",")
+          ? att.data.split(",")[1]
+          : att.data;
+
+        parts.push(
+          "",
+          `--${mixedBoundary}`,
+          `Content-Type: ${att.mimeType}; name="${att.filename}"`,
+          `Content-Disposition: attachment; filename="${att.filename}"`,
+          "Content-Transfer-Encoding: base64",
+          "",
+          base64Data,
+        );
+      }
+
+      parts.push("", `--${mixedBoundary}--`);
+
+      message = [...headers, "", ...parts].join("\r\n");
+    } else if (hasHtml) {
+      // multipart/alternative: text + HTML, no attachments
       const boundary = `----=_Part_${Date.now()}_${Math.random().toString(36).substring(2)}`;
+      headers.push(`Content-Type: multipart/alternative; boundary="${boundary}"`);
 
-      const headers = [
-        "MIME-Version: 1.0",
-        `Content-Type: multipart/alternative; boundary="${boundary}"`,
-        `To: ${to}`,
-      ];
-
-      if (options?.cc) {
-        headers.push(`Cc: ${options.cc}`);
-      }
-      if (options?.bcc) {
-        headers.push(`Bcc: ${options.bcc}`);
-      }
-
-      headers.push(`Subject: ${subject}`);
-
-      const multipartBody = [
+      message = [
+        ...headers,
         "",
         `--${boundary}`,
         "Content-Type: text/plain; charset=utf-8",
@@ -951,29 +1016,14 @@ export class GmailClient {
         "Content-Type: text/html; charset=utf-8",
         "Content-Transfer-Encoding: 8bit",
         "",
-        options.htmlBody,
+        options!.htmlBody!,
         "",
         `--${boundary}--`,
       ].join("\r\n");
-
-      message = [...headers, multipartBody].join("\r\n");
     } else {
-      const headers = [
-        "Content-Type: text/plain; charset=utf-8",
-        "Content-Transfer-Encoding: 8bit",
-        "MIME-Version: 1.0",
-        `To: ${to}`,
-      ];
-
-      if (options?.cc) {
-        headers.push(`Cc: ${options.cc}`);
-      }
-      if (options?.bcc) {
-        headers.push(`Bcc: ${options.bcc}`);
-      }
-
-      headers.push(`Subject: ${subject}`);
-
+      // Plain text only
+      headers.push("Content-Type: text/plain; charset=utf-8");
+      headers.push("Content-Transfer-Encoding: 8bit");
       message = [...headers, "", body].join("\r\n");
     }
 

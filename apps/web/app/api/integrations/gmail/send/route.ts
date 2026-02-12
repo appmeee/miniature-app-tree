@@ -5,6 +5,12 @@ import { applyAutoBccRules } from "@/lib/email/send-helpers";
 import { z } from "zod";
 import { rateLimiters, rateLimitResponse } from "@/lib/security/rate-limit";
 
+const attachmentSchema = z.object({
+  filename: z.string().min(1),
+  mimeType: z.string().min(1),
+  data: z.string().min(1),
+});
+
 // Schema for new email
 const sendEmailSchema = z.object({
   to: z.string().email(),
@@ -13,12 +19,15 @@ const sendEmailSchema = z.object({
   subject: z.string().min(1),
   body: z.string().min(1),
   htmlBody: z.string().optional(),
+  attachments: z.array(attachmentSchema).optional(),
 });
 
 // Schema for reply to thread
 const replyToThreadSchema = z.object({
   threadId: z.string().min(1),
   body: z.string().min(1),
+  htmlBody: z.string().optional(),
+  attachments: z.array(attachmentSchema).optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -50,6 +59,10 @@ export async function POST(request: NextRequest) {
       const messageId = await gmailClient.replyToThread(
         parsed.data.threadId,
         parsed.data.body,
+        {
+          htmlBody: parsed.data.htmlBody,
+          attachments: parsed.data.attachments,
+        },
       );
 
       return NextResponse.json({
@@ -86,6 +99,7 @@ export async function POST(request: NextRequest) {
           cc: parsed.data.cc,
           bcc: finalBcc.length > 0 ? finalBcc.join(", ") : undefined,
           htmlBody: parsed.data.htmlBody,
+          attachments: parsed.data.attachments,
         },
       );
 
