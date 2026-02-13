@@ -70,7 +70,6 @@ import {
   useSplitInbox,
 } from "@/components/inbox/split-inbox-tabs";
 import { SectionEditor } from "@/components/inbox/section-editor";
-import { InboxZeroTracker } from "@/components/inbox/inbox-zero-tracker";
 import { ExpandableMessageRow } from "@/components/inbox/expandable-message-row";
 import { MissedItemsBriefing } from "@/components/inbox/missed-items-briefing";
 
@@ -407,18 +406,6 @@ export const Inbox = React.memo(function Inbox({
   // Section editor state
   const [editingSection, setEditingSection] = React.useState<string | null>(null);
   const [showSectionEditor, setShowSectionEditor] = React.useState(false);
-
-  // Inbox stats for InboxZeroTracker
-  const [inboxStats, setInboxStats] = React.useState({ totalMessages: 0, unreadCount: 0, archivedToday: 0 });
-
-  React.useEffect(() => {
-    // Recalculate stale read flags first, then fetch fresh stats
-    fetch("/api/inbox/stats", { method: "POST" })
-      .then(() => fetch("/api/inbox/stats"))
-      .then((r) => r.ok ? r.json() : null)
-      .then((data) => data && setInboxStats(data))
-      .catch(() => {});
-  }, []);
 
   // Track locally marked-as-read conversations (persisted to localStorage)
   const locallyReadIdsRef = React.useRef<Set<string>>(new Set());
@@ -2001,16 +1988,6 @@ export const Inbox = React.memo(function Inbox({
         </div>
       </ScrollArea>
 
-      {/* Inbox Zero Tracker */}
-      {inboxStats.totalMessages > 0 && (
-        <div className="border-t border-border">
-          <InboxZeroTracker
-            totalMessages={inboxStats.totalMessages}
-            unreadCount={inboxStats.unreadCount}
-            archivedToday={inboxStats.archivedToday}
-          />
-        </div>
-      )}
 
       {/* Section Editor Modal */}
       <SectionEditor
