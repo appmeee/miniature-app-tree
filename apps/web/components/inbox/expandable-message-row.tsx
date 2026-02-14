@@ -413,54 +413,56 @@ export function ExpandableMessageRow({
                 </div>
               )}
 
-              {/* Action bar */}
-              <div className="flex items-center gap-2 pt-2 border-t border-border/50">
-                {onSendReply && (
-                  <Button
-                    variant={showReplyInput ? "secondary" : "outline"}
-                    size="sm"
-                    className="gap-2"
-                    onClick={() => setShowReplyInput(!showReplyInput)}
-                  >
-                    <CuteMailIcon className="h-4 w-4" />
-                    Reply
-                  </Button>
-                )}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="gap-2"
-                  onClick={(e) => onStar(e)}
-                >
-                  <CuteStarIcon
-                    className={cn(
-                      "h-4 w-4",
-                      message.isStarred && "fill-amber-400 text-amber-400",
-                    )}
-                  />
-                  {message.isStarred ? "Unstar" : "Star"}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="gap-2"
-                  onClick={(e) => onArchive(e)}
-                >
-                  <CuteArchiveIcon className="h-4 w-4" />
-                  Archive
-                </Button>
-                {onForward && (
+              {/* Action bar — hidden when reply input is active */}
+              {!showReplyInput && (
+                <div className="flex items-center gap-2 pt-2 border-t border-border/50">
+                  {onSendReply && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-2"
+                      onClick={() => setShowReplyInput(true)}
+                    >
+                      <CuteMailIcon className="h-4 w-4" />
+                      Reply
+                    </Button>
+                  )}
                   <Button
                     variant="ghost"
                     size="sm"
                     className="gap-2"
-                    onClick={() => onForward(message.id)}
+                    onClick={(e) => onStar(e)}
                   >
-                    <CuteForwardIcon className="h-4 w-4" />
-                    Forward
+                    <CuteStarIcon
+                      className={cn(
+                        "h-4 w-4",
+                        message.isStarred && "fill-amber-400 text-amber-400",
+                      )}
+                    />
+                    {message.isStarred ? "Unstar" : "Star"}
                   </Button>
-                )}
-              </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="gap-2"
+                    onClick={(e) => onArchive(e)}
+                  >
+                    <CuteArchiveIcon className="h-4 w-4" />
+                    Archive
+                  </Button>
+                  {onForward && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="gap-2"
+                      onClick={() => onForward(message.id)}
+                    >
+                      <CuteForwardIcon className="h-4 w-4" />
+                      Forward
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
           </motion.div>
         )}

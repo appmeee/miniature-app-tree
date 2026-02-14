@@ -92,6 +92,7 @@ import {
 } from "@/components/conversation/conversation-search";
 import { BookmarksPanel } from "@/components/conversation/bookmarks-panel";
 import { ForwardModal } from "@/components/conversation/forward-modal";
+import { detectBridgeType } from "@/components/providers/matrix/utils/bridge-detection";
 import { AnimatePresence } from "framer-motion";
 
 class InsightsErrorBoundary extends React.Component<
@@ -112,6 +113,23 @@ class InsightsErrorBoundary extends React.Component<
     }
     return this.props.children;
   }
+}
+
+function mxcToHttp(
+  mxcUrl: string | undefined,
+  accessToken?: string | null,
+  homeserver: string = process.env.NEXT_PUBLIC_MATRIX_HOMESERVER_URL ||
+    "https://matrix.appmeee.com",
+): string | undefined {
+  if (!mxcUrl || !mxcUrl.startsWith("mxc://")) return undefined;
+  const parts = mxcUrl.replace("mxc://", "").split("/");
+  if (parts.length < 2) return undefined;
+  const [server, mediaId] = parts;
+  const baseUrl = `${homeserver}/_matrix/client/v1/media/thumbnail/${server}/${mediaId}?width=80&height=80`;
+  if (accessToken) {
+    return `${baseUrl}&access_token=${encodeURIComponent(accessToken)}`;
+  }
+  return baseUrl;
 }
 
 interface ReplyInfo {
@@ -190,6 +208,7 @@ interface ConversationDetails {
     name: string;
   };
   metadata?: any;
+  avatarUrl?: string;
 }
 
 interface SmartReply {
@@ -458,6 +477,25 @@ export function ConversationView({
         }
       }
 
+      // Get avatar URL — try room avatar first, then fall back to other member's avatar for DMs
+      const accessToken = matrixClient.getAccessToken?.();
+      const roomAvatarMxc = room.getMxcAvatarUrl?.() || room.getAvatarUrl?.();
+      let avatarUrl = mxcToHttp(roomAvatarMxc, accessToken);
+
+      if (!avatarUrl) {
+        // For DMs, use the other member's avatar
+        const myUserId = matrixClient.getUserId?.();
+        const otherMember = members.find(
+          (m: any) =>
+            m.userId !== myUserId &&
+            !m.userId?.includes("bot:"),
+        );
+        if (otherMember) {
+          const memberAvatarMxc = otherMember.getMxcAvatarUrl?.();
+          avatarUrl = mxcToHttp(memberAvatarMxc, accessToken);
+        }
+      }
+
       setConversation({
         id: conversationId,
         title: displayName,
@@ -466,6 +504,7 @@ export function ConversationView({
           name: channelType.charAt(0).toUpperCase() + channelType.slice(1),
         },
         metadata: { matrixRoomId },
+        avatarUrl,
       });
     }
   }, [conversationId, matrixClient, rooms]);
@@ -961,12 +1000,21 @@ export function ConversationView({
     };
 
     // Listen for successful decryptions - when keys arrive from backup,
-    // events that previously failed to decrypt will fire this event
+    // events that previously failed to decrypt will fire this event.
+    // Use a dedicated debounce timer so decryption events aren't blocked
+    // by the main load debounce (which causes stale "encrypted" UI).
+    let decryptionRefreshTimer: NodeJS.Timeout | null = null;
     const handleDecrypted = (event: any) => {
       const eventRoomId = event.getRoomId?.();
       if (eventRoomId === matrixRoomId && !event.isDecryptionFailure?.()) {
-        // Event successfully decrypted, reload messages to show decrypted content
-        loadMatrixMessages();
+        // Batch multiple rapid decryption events into a single reload
+        if (decryptionRefreshTimer) clearTimeout(decryptionRefreshTimer);
+        decryptionRefreshTimer = setTimeout(() => {
+          decryptionRefreshTimer = null;
+          // Reset debounce so the reload isn't blocked
+          matrixLoadTimeRef.current = 0;
+          loadMatrixMessages();
+        }, 200);
       }
     };
 
@@ -1043,6 +1091,7 @@ export function ConversationView({
     return () => {
       cancelled = true;
       clearTimeout(refreshTimeout);
+      if (decryptionRefreshTimer) clearTimeout(decryptionRefreshTimer);
 
       if (listenersAttached && offFn) {
         try {
@@ -1150,6 +1199,7 @@ export function ConversationView({
               name: data.conversation.channel.name,
             },
             metadata: data.conversation.metadata,
+            avatarUrl: data.conversation.avatarUrl,
           });
         }
       }
@@ -2074,6 +2124,9 @@ export function ConversationView({
       <div className="h-16 px-6 border-b border-border flex items-center justify-between bg-background/50 backdrop-blur-sm">
         <div className="flex items-center gap-3">
           <Avatar className="h-9 w-9 ring-2 ring-border">
+            {conversation?.avatarUrl && (
+              <AvatarImage src={conversation.avatarUrl} alt={conversation.title || ""} />
+            )}
             <AvatarFallback className="text-sm bg-muted text-foreground">
               {conversation?.title?.charAt(0).toUpperCase() || "?"}
             </AvatarFallback>
@@ -3215,10 +3268,36 @@ export function ConversationView({
               }
             : null
         }
-        rooms={(rooms || []).map((r) => ({
-          roomId: r.roomId,
-          name: r.name,
-        }))}
+        rooms={(rooms || []).map((r: any) => {
+          const members = (r.getJoinedMembers?.() || []) as any[];
+          const bridgeType = detectBridgeType(
+            members.map((m: any) => ({ userId: m.userId })),
+          );
+          // Resolve a meaningful display name — room.name can be the bot user ID
+          let displayName = r.name || "";
+          const isBotName = /^@\w+bot:/i.test(displayName) || /^@mautrix-/i.test(displayName);
+          if (!displayName || isBotName) {
+            const myId = matrixClient?.getUserId?.();
+            const otherMembers = members.filter(
+              (m: any) =>
+                m.userId !== myId &&
+                !/bot:/i.test(m.userId) &&
+                !/^@mautrix-/i.test(m.userId),
+            );
+            const names = otherMembers
+              .map((m: any) => m.name || m.rawDisplayName)
+              .filter(Boolean);
+            if (names.length > 0) {
+              displayName = names.slice(0, 3).join(", ");
+              if (names.length > 3) displayName += ` +${names.length - 3}`;
+            }
+          }
+          return {
+            roomId: r.roomId,
+            name: displayName,
+            bridgeType,
+          };
+        })}
         onForwardToRoom={async (roomId, text) => {
           await sendMessage(roomId, text);
         }}

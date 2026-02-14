@@ -16,6 +16,7 @@ import type { MatrixClient, Room } from "../types";
 export interface SyncCallbacks {
   onRoomsUpdated: (rooms: Room[]) => void;
   onConnectedChange: (connected: boolean) => void;
+  onInitialSyncComplete?: (client: MatrixClient) => Promise<void>;
 }
 
 export interface UseMatrixSyncReturn {
@@ -372,6 +373,13 @@ export function useMatrixSync(): UseMatrixSyncReturn {
                   // Then reconcile existing rooms
                   await reconcileRoomMappings(client);
                   await syncBridgeRooms(client);
+
+                  // Re-trust bridge bots after sync — crypto is fully initialized now
+                  // and device lists are fresh from the server. The pre-sync trust
+                  // (in core-provider) is best-effort; this is the reliable pass.
+                  if (callbacks.onInitialSyncComplete) {
+                    await callbacks.onInitialSyncComplete(client);
+                  }
                 } catch (err) {
                   console.error("[Matrix] Room sync error:", err);
                 }

@@ -27,7 +27,21 @@ interface ForwardMessage {
 interface MatrixRoom {
   roomId: string;
   name: string;
+  bridgeType?: string;
 }
+
+const BRIDGE_LABELS: Record<string, string> = {
+  DISCORD: "Discord",
+  WHATSAPP: "WhatsApp",
+  SIGNAL: "Signal",
+  TELEGRAM: "Telegram",
+  IMESSAGE: "iMessage",
+  LINKEDIN: "LinkedIn",
+  SLACK: "Slack",
+  GOOGLEMESSAGES: "Messages",
+  GOOGLEVOICE: "Voice",
+  GMAIL: "Gmail",
+};
 
 interface ForwardModalProps {
   open: boolean;
@@ -55,14 +69,37 @@ export function ForwardModal({
   const [emailTo, setEmailTo] = useState("");
   const [comment, setComment] = useState("");
   const [sending, setSending] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(20);
 
-  const filteredRooms = useMemo(() => {
-    if (!roomSearch.trim()) return rooms.slice(0, 20);
+  const sortedRooms = useMemo(() => {
+    // Sort: bridged rooms first (they're actual conversations), then by name
+    return [...rooms].sort((a, b) => {
+      const aHasBridge = a.bridgeType ? 1 : 0;
+      const bHasBridge = b.bridgeType ? 1 : 0;
+      if (aHasBridge !== bHasBridge) return bHasBridge - aHasBridge;
+      return (a.name || "").localeCompare(b.name || "");
+    });
+  }, [rooms]);
+
+  const allFilteredRooms = useMemo(() => {
+    if (!roomSearch.trim()) return sortedRooms;
     const lower = roomSearch.toLowerCase();
-    return rooms
-      .filter((r) => r.name.toLowerCase().includes(lower))
-      .slice(0, 20);
-  }, [rooms, roomSearch]);
+    return sortedRooms.filter((r) => {
+      const nameMatch = r.name.toLowerCase().includes(lower);
+      const bridgeMatch = r.bridgeType
+        ? (BRIDGE_LABELS[r.bridgeType] || r.bridgeType)
+            .toLowerCase()
+            .includes(lower)
+        : false;
+      return nameMatch || bridgeMatch;
+    });
+  }, [sortedRooms, roomSearch]);
+
+  const filteredRooms = useMemo(
+    () => allFilteredRooms.slice(0, visibleCount),
+    [allFilteredRooms, visibleCount],
+  );
+  const hasMore = allFilteredRooms.length > visibleCount;
 
   const formatForwardBody = useCallback(
     (msg: ForwardMessage, extraComment: string) => {
@@ -136,6 +173,7 @@ export function ForwardModal({
     setEmailTo("");
     setComment("");
     setTarget("chat");
+    setVisibleCount(20);
   }, []);
 
   if (!message) return null;
@@ -195,27 +233,45 @@ export function ForwardModal({
             <Input
               placeholder="Search conversations..."
               value={roomSearch}
-              onChange={(e) => setRoomSearch(e.target.value)}
+              onChange={(e) => {
+                setRoomSearch(e.target.value);
+                setVisibleCount(20);
+              }}
               className="text-sm"
             />
-            <div className="max-h-36 overflow-y-auto rounded-lg border">
+            <div className="max-h-48 overflow-y-auto rounded-lg border">
               {filteredRooms.length === 0 ? (
                 <p className="p-3 text-xs text-muted-foreground text-center">
                   No conversations found
                 </p>
               ) : (
-                filteredRooms.map((room) => (
-                  <button
-                    key={room.roomId}
-                    className={cn(
-                      "w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors",
-                      selectedRoomId === room.roomId && "bg-brand-50 dark:bg-brand-950/30",
-                    )}
-                    onClick={() => setSelectedRoomId(room.roomId)}
-                  >
-                    {room.name || room.roomId}
-                  </button>
-                ))
+                <>
+                  {filteredRooms.map((room) => (
+                    <button
+                      key={room.roomId}
+                      className={cn(
+                        "w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors flex items-center gap-2",
+                        selectedRoomId === room.roomId && "bg-brand-50 dark:bg-brand-950/30",
+                      )}
+                      onClick={() => setSelectedRoomId(room.roomId)}
+                    >
+                      {room.bridgeType && (
+                        <span className="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
+                          {BRIDGE_LABELS[room.bridgeType] || room.bridgeType}
+                        </span>
+                      )}
+                      <span className="truncate">{room.name || room.roomId}</span>
+                    </button>
+                  ))}
+                  {hasMore && (
+                    <button
+                      className="w-full px-3 py-2 text-xs text-center text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+                      onClick={() => setVisibleCount((c) => c + 20)}
+                    >
+                      Load more ({allFilteredRooms.length - visibleCount} remaining)
+                    </button>
+                  )}
+                </>
               )}
             </div>
           </div>

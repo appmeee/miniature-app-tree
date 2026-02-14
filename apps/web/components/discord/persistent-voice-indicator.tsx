@@ -44,12 +44,12 @@ export function PersistentVoiceIndicator({
   return (
     <AnimatePresence>
       <motion.div
-        initial={{ y: 100, opacity: 0 }}
+        initial={{ y: -100, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        exit={{ y: 100, opacity: 0 }}
+        exit={{ y: -100, opacity: 0 }}
         transition={{ type: "spring", damping: 25, stiffness: 300 }}
         className={cn(
-          "fixed bottom-2 left-1/2 -translate-x-1/2 z-50",
+          "fixed top-2 left-1/2 -translate-x-1/2 z-50",
           "flex items-center gap-1.5 px-2 py-1 rounded-full",
           "bg-white/40 dark:bg-black/30 backdrop-blur-md",
           "border border-white/20 dark:border-white/10 shadow-sm",
