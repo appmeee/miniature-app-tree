@@ -28,6 +28,17 @@ export interface BriefingResponse {
   actionCount: number;
 }
 
+/**
+ * Attempt to repair common LLM JSON errors:
+ * - Trailing commas before ] or }
+ * - Unescaped newlines in strings
+ */
+function repairJSON(raw: string): string {
+  return raw
+    .replace(/,\s*([}\]])/g, "$1") // trailing commas
+    .replace(/([^\\])\n/g, "$1\\n"); // unescaped newlines in strings
+}
+
 export async function POST(request: NextRequest) {
   try {
     const session = await auth();
@@ -69,7 +80,10 @@ Respond with JSON:
 
 actionCount = number of action_required items. Return only valid JSON.`;
 
-    let response = await complete(prompt, { maxTokens: 4096 });
+    let response = await complete(prompt, {
+      maxTokens: 4096,
+      jsonMode: true,
+    });
 
     response = response
       .replace(/```json\n?/gi, "")
@@ -84,23 +98,31 @@ actionCount = number of action_required items. Return only valid JSON.`;
       );
     }
 
-    const parsed = JSON.parse(jsonMatch[0]);
+    let parsed: Record<string, unknown>;
+    try {
+      parsed = JSON.parse(jsonMatch[0]);
+    } catch {
+      // Attempt repair for common LLM JSON errors (trailing commas, etc.)
+      parsed = JSON.parse(repairJSON(jsonMatch[0]));
+    }
 
-    const items: BriefingItem[] = (parsed.items || [])
+    const items: BriefingItem[] = (
+      (parsed.items as Array<{ index: number; summary: string; priority: string }>) || []
+    )
       .filter(
-        (item: { index: number }) =>
+        (item) =>
           item.index >= 1 && item.index <= messages.length,
       )
-      .map((item: { index: number; summary: string; priority: string }) => ({
+      .map((item) => ({
         messageId: messages[item.index - 1].id,
         summary: item.summary,
         priority: item.priority as BriefingItem["priority"],
       }));
 
     const result: BriefingResponse = {
-      greeting: parsed.greeting || `You have ${messages.length} unread messages`,
+      greeting: (parsed.greeting as string) || `You have ${messages.length} unread messages`,
       items,
-      actionCount: parsed.actionCount || items.filter((i) => i.priority === "action_required").length,
+      actionCount: (parsed.actionCount as number) || items.filter((i) => i.priority === "action_required").length,
     };
 
     return NextResponse.json(result);

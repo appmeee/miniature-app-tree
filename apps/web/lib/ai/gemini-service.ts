@@ -1,6 +1,17 @@
 import { complete } from "./provider";
 import { htmlToText } from "@/lib/utils";
 
+/**
+ * Attempt to repair common LLM JSON errors:
+ * - Trailing commas before ] or }
+ * - Unescaped newlines in strings
+ */
+function repairJSON(raw: string): string {
+  return raw
+    .replace(/,\s*([}\]])/g, "$1")
+    .replace(/([^\\])\n/g, "$1\\n");
+}
+
 // Re-export provider utilities for consumers
 export { getActiveProvider } from "./provider";
 
@@ -147,7 +158,7 @@ Return only valid JSON array, no markdown code blocks.`;
 
   try {
     // Use higher maxTokens - with 30 messages, JSON can be 4000+ tokens
-    let response = await complete(prompt, { maxTokens: 4096 });
+    let response = await complete(prompt, { maxTokens: 4096, jsonMode: true });
 
     // Strip markdown code blocks if present
     response = response
@@ -199,12 +210,16 @@ Return only valid JSON array, no markdown code blocks.`;
     try {
       priorities = JSON.parse(jsonMatch[0]);
     } catch {
-      console.error("Priority JSON was truncated - response cut off");
-      return limitedMessages.map((m) => ({
-        messageId: m.id,
-        priority: "normal" as const,
-        reason: "Response truncated",
-      }));
+      try {
+        priorities = JSON.parse(repairJSON(jsonMatch[0]));
+      } catch {
+        console.error("Priority JSON was truncated - response cut off");
+        return limitedMessages.map((m) => ({
+          messageId: m.id,
+          priority: "normal" as const,
+          reason: "Response truncated",
+        }));
+      }
     }
     return priorities
       .filter((p: { index: number }) => {
@@ -314,7 +329,7 @@ Return only valid JSON.`;
 
   try {
     // Use higher maxTokens for detailed summaries
-    const response = await complete(prompt, { maxTokens: 4096 });
+    const response = await complete(prompt, { maxTokens: 4096, jsonMode: true });
 
     console.log("[AI Summarize] Raw AI response:", response);
 
@@ -333,7 +348,12 @@ Return only valid JSON.`;
       throw new Error("Invalid response format");
     }
 
-    const parsed = JSON.parse(jsonMatch[0]);
+    let parsed;
+    try {
+      parsed = JSON.parse(jsonMatch[0]);
+    } catch {
+      parsed = JSON.parse(repairJSON(jsonMatch[0]));
+    }
     console.log(
       "[AI Summarize] Parsed response:",
       JSON.stringify(parsed, null, 2),
@@ -392,14 +412,23 @@ Respond with JSON array:
 Keep replies concise (1-2 sentences max). Return only valid JSON array.`;
 
   try {
-    const response = await complete(prompt);
+    let response = await complete(prompt, { jsonMode: true });
+
+    response = response
+      .replace(/```json\n?/gi, "")
+      .replace(/```\n?/g, "")
+      .trim();
 
     const jsonMatch = response.match(/\[[\s\S]*\]/);
     if (!jsonMatch) {
       throw new Error("Invalid response format");
     }
 
-    return JSON.parse(jsonMatch[0]);
+    try {
+      return JSON.parse(jsonMatch[0]);
+    } catch {
+      return JSON.parse(repairJSON(jsonMatch[0]));
+    }
   } catch (error) {
     console.error("Error generating smart replies:", error);
     return [];
@@ -431,14 +460,23 @@ Urgent indicators: deadlines, emergencies, explicit urgency words, time-sensitiv
 Return only valid JSON.`;
 
   try {
-    const response = await complete(prompt);
+    let response = await complete(prompt, { jsonMode: true });
+
+    response = response
+      .replace(/```json\n?/gi, "")
+      .replace(/```\n?/g, "")
+      .trim();
 
     const jsonMatch = response.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
       throw new Error("Invalid response format");
     }
 
-    return JSON.parse(jsonMatch[0]);
+    try {
+      return JSON.parse(jsonMatch[0]);
+    } catch {
+      return JSON.parse(repairJSON(jsonMatch[0]));
+    }
   } catch (error) {
     console.error("Error detecting urgency:", error);
     return {
@@ -485,14 +523,23 @@ Respond with JSON:
 Return only valid JSON.`;
 
   try {
-    const response = await complete(prompt, { maxTokens: 4096 });
+    let response = await complete(prompt, { maxTokens: 4096, jsonMode: true });
+
+    response = response
+      .replace(/```json\n?/gi, "")
+      .replace(/```\n?/g, "")
+      .trim();
 
     const jsonMatch = response.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
       throw new Error("Invalid response format");
     }
 
-    return JSON.parse(jsonMatch[0]);
+    try {
+      return JSON.parse(jsonMatch[0]);
+    } catch {
+      return JSON.parse(repairJSON(jsonMatch[0]));
+    }
   } catch (error) {
     console.error("Error extracting action items:", error);
     return { actionItems: [] };
@@ -523,14 +570,23 @@ Respond with JSON:
 Return only valid JSON.`;
 
   try {
-    const response = await complete(prompt);
+    let response = await complete(prompt, { jsonMode: true });
+
+    response = response
+      .replace(/```json\n?/gi, "")
+      .replace(/```\n?/g, "")
+      .trim();
 
     const jsonMatch = response.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
       throw new Error("Invalid response format");
     }
 
-    return JSON.parse(jsonMatch[0]);
+    try {
+      return JSON.parse(jsonMatch[0]);
+    } catch {
+      return JSON.parse(repairJSON(jsonMatch[0]));
+    }
   } catch (error) {
     console.error("Error categorizing message:", error);
     return { categories: [], tags: [] };
