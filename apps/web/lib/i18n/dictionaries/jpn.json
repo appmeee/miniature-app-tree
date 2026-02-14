@@ -1742,8 +1742,8 @@
           "title": "15. お問い合わせ",
           "intro": "本プライバシーポリシーまたは当社のデータ取り扱いに関するご質問、ご懸念、ご要望がございましたら、以下までご連絡ください：",
           "companyName": "Vox Match, Corp（DBA AppMeee）",
-          "privacyEmail": "privacy@voxmatch.org",
-          "dpoEmail": "dpo@voxmatch.org",
+          "privacyEmail": "privacy@appmeee.com",
+          "dpoEmail": "dpo@appmeee.com",
           "privacyLabel": "メール：",
           "dpoLabel": "データ保護に関するお問い合わせ："
         }
@@ -1791,7 +1791,14 @@
             "notLiable": "サードパーティサービス連携から生じるデータの損失、破損、または問題について当社は責任を負いません",
             "googleApi": "Google APIから取得したデータは、Google APIサービスユーザーデータポリシーに従って使用されます"
           },
-          "appleDisclaimer": "AppMeeeは、Apple Inc.と提携、承認、または後援を受けているものではありません。iMessage連携にはmacOSおよびフルディスクアクセス許可が必要です。AppleのソフトウェアアップデートまたはiMessage機能に影響するポリシー変更から生じる問題について、当社は責任を負いません。"
+          "appleDisclaimer": "AppMeeeは、Apple Inc.と提携、承認、または後援を受けているものではありません。iMessage連携にはmacOSおよびフルディスクアクセス許可が必要です。AppleのソフトウェアアップデートまたはiMessage機能に影響するポリシー変更から生じる問題について、当社は責任を負いません。",
+          "metaDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Meta Platforms, Inc. WhatsApp, Instagram, and Messenger are trademarks of Meta. Integration relies on third-party bridge protocols and may be affected by Meta's platform changes or policy updates.",
+          "googleDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Google LLC. Gmail, Google Messages, and Google Voice are trademarks of Google. Our use of Google APIs complies with the Google API Services User Data Policy. We are not responsible for changes to Google's APIs or services.",
+          "microsoftDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Microsoft Corporation. LinkedIn, Outlook, and Microsoft Teams are trademarks of Microsoft. Integration may be affected by Microsoft's platform changes or policy updates.",
+          "discordDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Discord Inc. Discord is a trademark of Discord Inc. Integration relies on third-party bridge protocols and may be affected by Discord's platform changes or policy updates.",
+          "slackDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Salesforce, Inc. Slack is a trademark of Salesforce. Integration may be affected by Slack's platform changes or policy updates.",
+          "signalDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by the Signal Technology Foundation. Signal is a trademark of the Signal Technology Foundation. Integration relies on third-party bridge protocols and may be affected by Signal's protocol or policy changes.",
+          "telegramDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Telegram FZ-LLC. Telegram is a trademark of Telegram. Integration relies on third-party bridge protocols and may be affected by Telegram's platform changes or policy updates."
         },
         "acceptableUse": {
           "title": "6. 利用規定",
@@ -1874,7 +1881,7 @@
         },
         "limitationOfLiability": {
           "title": "12. 責任の制限",
-          "intro": "適用法令により許容される最大限の範囲において、VOXMATCH、その取締役、従業員、パートナー、代理人、サプライヤー、または関連会社は、以下から生じる利益、のれん、使用、データ、またはその他の無形の損失に対する損害を含むがこれに限定されない、間接的、付随的、特別、結果的、懲罰的、または懲戒的損害について、いかなる場合においても責任を負いません（当社がそのような損害の可能性について知らされていた場合であっても）：",
+          "intro": "適用法令により許容される最大限の範囲において、VOX MATCH, CORP、その取締役、従業員、パートナー、代理人、サプライヤー、または関連会社は、以下から生じる利益、のれん、使用、データ、またはその他の無形の損失に対する損害を含むがこれに限定されない、間接的、付随的、特別、結果的、懲罰的、または懲戒的損害について、いかなる場合においても責任を負いません（当社がそのような損害の可能性について知らされていた場合であっても）：",
           "items": {
             "access": "本サービスへのアクセスもしくは使用、または本サービスにアクセスもしくは使用できないこと",
             "conduct": "本サービス上の第三者の行為またはコンテンツ",
@@ -1907,7 +1914,7 @@
             "label": "拘束力のある仲裁：",
             "content": "非公式に解決できない本規約または本サービスに起因または関連する紛争、論争、または請求は、その商事仲裁規則に基づき米国仲裁協会（「AAA」）が管理する拘束力のある仲裁により解決されるものとします。相互に別段の合意がない限り、仲裁は米国デラウェア州で行われます。仲裁人の決定は最終的かつ拘束力を持ちます。"
           },
-          "classActionWaiver": "集団訴訟の放棄：お客様およびVOXMATCHは、それぞれが個人の資格においてのみ相手方に対して請求を行うことができ、いかなる集団、集合、または代表訴訟においても原告または集団メンバーとして参加できないことに同意します。両当事者が同意しない限り、仲裁人または裁判官は、複数の当事者の請求を併合したり、代表訴訟または集団訴訟の形式を主宰したりすることはできません。",
+          "classActionWaiver": "集団訴訟の放棄：お客様およびVOX MATCH, CORPは、それぞれが個人の資格においてのみ相手方に対して請求を行うことができ、いかなる集団、集合、または代表訴訟においても原告または集団メンバーとして参加できないことに同意します。両当事者が同意しない限り、仲裁人または裁判官は、複数の当事者の請求を併合したり、代表訴訟または集団訴訟の形式を主宰したりすることはできません。",
           "exceptions": {
             "label": "例外：",
             "content": "いずれの当事者も、資格がある場合は少額裁判所に請求を提起できます。いずれの当事者も、知的財産権の実際のまたは脅威となる侵害を防止するため、管轄権を有する裁判所において差止命令またはその他の衡平法上の救済を求めることができます。"
@@ -1961,7 +1968,7 @@
           "intro": "本規約に関するご質問、ご懸念、または通知については、以下までご連絡ください：",
           "companyName": "Vox Match, Corp（DBA AppMeee）",
           "department": "法務部",
-          "email": "legal@voxmatch.org",
+          "email": "legal@appmeee.com",
           "emailLabel": "メール："
         }
       }

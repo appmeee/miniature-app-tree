@@ -129,10 +129,38 @@ export default function TermsPage() {
                 {t("legal.terms.sections.connectedServices.items.googleApi")}
               </li>
             </ul>
-            <div className="bg-black/[0.02] dark:bg-white/5 p-4 rounded-lg mt-4 text-sm">
+            <div className="bg-black/[0.02] dark:bg-white/5 p-4 rounded-lg mt-4 text-sm space-y-3">
               <p>
-                <strong>Apple/iMessage Disclaimer:</strong>{" "}
+                <strong>Apple/iMessage:</strong>{" "}
                 {t("legal.terms.sections.connectedServices.appleDisclaimer")}
+              </p>
+              <p>
+                <strong>Meta (WhatsApp, Instagram, Messenger):</strong>{" "}
+                {t("legal.terms.sections.connectedServices.metaDisclaimer")}
+              </p>
+              <p>
+                <strong>Google (Gmail, Google Messages, Google Voice):</strong>{" "}
+                {t("legal.terms.sections.connectedServices.googleDisclaimer")}
+              </p>
+              <p>
+                <strong>Microsoft (LinkedIn, Outlook, Teams):</strong>{" "}
+                {t("legal.terms.sections.connectedServices.microsoftDisclaimer")}
+              </p>
+              <p>
+                <strong>Discord:</strong>{" "}
+                {t("legal.terms.sections.connectedServices.discordDisclaimer")}
+              </p>
+              <p>
+                <strong>Slack:</strong>{" "}
+                {t("legal.terms.sections.connectedServices.slackDisclaimer")}
+              </p>
+              <p>
+                <strong>Signal:</strong>{" "}
+                {t("legal.terms.sections.connectedServices.signalDisclaimer")}
+              </p>
+              <p>
+                <strong>Telegram:</strong>{" "}
+                {t("legal.terms.sections.connectedServices.telegramDisclaimer")}
               </p>
             </div>
           </section>
@@ -387,7 +415,7 @@ export default function TermsPage() {
                   {t("legal.terms.sections.disputeResolution.informal.label")}
                 </strong>{" "}
                 {t("legal.terms.sections.disputeResolution.informal.content", {
-                  email: "legal@voxmatch.org",
+                  email: "legal@appmeee.com",
                 })}
               </p>
               <p className="leading-relaxed">
@@ -414,7 +442,7 @@ export default function TermsPage() {
                   {t("legal.terms.sections.disputeResolution.optOut.label")}
                 </strong>{" "}
                 {t("legal.terms.sections.disputeResolution.optOut.content", {
-                  email: "legal@voxmatch.org",
+                  email: "legal@appmeee.com",
                 })}
               </p>
             </div>

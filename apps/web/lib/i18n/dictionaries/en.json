@@ -1574,7 +1574,7 @@
               "recoveryKeys": "End-to-end encryption recovery keys, encrypted with AES-256-GCM using PBKDF2 key derivation before storage",
               "smartReplies": "AI-generated smart reply suggestions and confidence scores (generated on demand, not from bulk analysis)"
             },
-            "important": "We do NOT store your message content or email bodies on our servers. For email, only short encrypted preview snippets (AES-256-GCM) are stored for inbox display—full content is fetched in real-time from your email provider. For messaging platforms (WhatsApp, Discord, Signal, iMessage, etc.), conversations are synced through our self-hosted Matrix server with end-to-end encryption (E2EE) and cross-signed device verification, and displayed locally on your device. All stored credentials and sensitive data are encrypted at rest using AES-256-GCM. Your conversations remain on their respective platforms."
+            "important": "We do NOT store your message content in a readable form. For email, only short encrypted preview snippets (AES-256-GCM) are stored for inbox display—full content is fetched in real-time from your email provider. For messaging platforms (WhatsApp, Discord, Signal, iMessage, etc.), conversations are synced through our self-hosted Matrix server with end-to-end encryption (E2EE) and cross-signed device verification—message content is encrypted before it reaches our server and can only be decrypted on your authorized devices. All stored credentials and sensitive data are encrypted at rest using AES-256-GCM."
           },
           "serverLogs": {
             "title": "Server Logs and Analytics",
@@ -1656,7 +1656,7 @@
           "title": "7. Data Retention and Deletion",
           "activeAccounts": "We retain your account information (email, preferences, encrypted service tokens, and labels) for as long as your account is active. All credentials and sensitive data are encrypted at rest using AES-256-GCM.",
           "accountDeletion": "Upon account deletion request, we will delete your personal data—including contacts, labels, encrypted credentials, and E2EE recovery keys—within 30 days, except where we are required to retain it for legal or regulatory purposes.",
-          "messageData": "We do not store message content or email bodies. For email, only encrypted preview snippets are stored for inbox display. Messages are fetched in real-time from your connected platforms and displayed locally. When you disconnect a service, we revoke access tokens immediately.",
+          "messageData": "Message content synced through Matrix is end-to-end encrypted and unreadable by us. For email, only encrypted preview snippets are stored for inbox display—full bodies are fetched in real-time from your email provider. When you disconnect a service, we revoke access tokens immediately.",
           "labels": {
             "activeAccounts": "Active Accounts:",
             "accountDeletion": "Account Deletion:",
@@ -1741,8 +1741,8 @@
           "title": "15. Contact Us",
           "intro": "If you have questions, concerns, or requests regarding this Privacy Policy or our data practices, please contact us:",
           "companyName": "Vox Match, Corp (DBA AppMeee)",
-          "privacyEmail": "privacy@voxmatch.org",
-          "dpoEmail": "dpo@voxmatch.org",
+          "privacyEmail": "privacy@appmeee.com",
+          "dpoEmail": "dpo@appmeee.com",
           "privacyLabel": "Email:",
           "dpoLabel": "Data Protection Inquiries:"
         }
@@ -1762,7 +1762,7 @@
         },
         "descriptionOfService": {
           "title": "2. Description of Service",
-          "content": "AppMeee is a secure unified messaging platform that aggregates messages from iMessage, WhatsApp, Gmail, Slack, Discord, Signal, Telegram, LinkedIn, and Matrix into a single inbox with cross-platform context. Someone emails you, texts you, Slacks you? Same relationship. Same context. The AI knows the history across all channels. Messages are synced through our self-hosted Matrix server with end-to-end encryption and displayed locally—we do not store message content on our servers. All stored credentials and sensitive data are encrypted at rest (AES-256-GCM). The service includes AI-powered features such as meeting detection with automatic calendar invites, missed message reminders, smart replies, and prioritization—all protected by five security validation layers. You control the AI through adjustable trust levels (manual, semi-auto, or full-auto). The service is provided on an \"as available\" basis and features may change without notice."
+          "content": "AppMeee is a secure unified messaging platform that aggregates messages from iMessage, WhatsApp, Gmail, Slack, Discord, Signal, Telegram, LinkedIn, and Matrix into a single inbox with cross-platform context. Someone emails you, texts you, Slacks you? Same relationship. Same context. The AI knows the history across all channels. Messages are synced through our self-hosted Matrix server with end-to-end encryption—message content is encrypted before it reaches our server and can only be decrypted on your authorized devices. All stored credentials and sensitive data are encrypted at rest (AES-256-GCM). The service includes AI-powered features such as meeting detection with automatic calendar invites, missed message reminders, smart replies, and prioritization—all protected by five security validation layers. You control the AI through adjustable trust levels (manual, semi-auto, or full-auto). The service is provided on an \"as available\" basis and features may change without notice."
         },
         "eligibility": {
           "title": "3. Eligibility",
@@ -1790,7 +1790,14 @@
             "notLiable": "We are not liable for any data loss, corruption, or issues arising from third-party service integrations",
             "googleApi": "Data obtained from Google APIs will be used in accordance with the Google API Services User Data Policy"
           },
-          "appleDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Apple Inc. iMessage integration requires macOS and Full Disk Access permission. We are not responsible for any issues arising from Apple's software updates or policy changes affecting iMessage functionality."
+          "appleDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Apple Inc. iMessage integration requires macOS and Full Disk Access permission. We are not responsible for any issues arising from Apple's software updates or policy changes affecting iMessage functionality.",
+          "metaDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Meta Platforms, Inc. WhatsApp, Instagram, and Messenger are trademarks of Meta. Integration relies on third-party bridge protocols and may be affected by Meta's platform changes or policy updates.",
+          "googleDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Google LLC. Gmail, Google Messages, and Google Voice are trademarks of Google. Our use of Google APIs complies with the Google API Services User Data Policy. We are not responsible for changes to Google's APIs or services.",
+          "microsoftDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Microsoft Corporation. LinkedIn, Outlook, and Microsoft Teams are trademarks of Microsoft. Integration may be affected by Microsoft's platform changes or policy updates.",
+          "discordDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Discord Inc. Discord is a trademark of Discord Inc. Integration relies on third-party bridge protocols and may be affected by Discord's platform changes or policy updates.",
+          "slackDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Salesforce, Inc. Slack is a trademark of Salesforce. Integration may be affected by Slack's platform changes or policy updates.",
+          "signalDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by the Signal Technology Foundation. Signal is a trademark of the Signal Technology Foundation. Integration relies on third-party bridge protocols and may be affected by Signal's protocol or policy changes.",
+          "telegramDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Telegram FZ-LLC. Telegram is a trademark of Telegram. Integration relies on third-party bridge protocols and may be affected by Telegram's platform changes or policy updates."
         },
         "acceptableUse": {
           "title": "6. Acceptable Use Policy",
@@ -1838,7 +1845,7 @@
           },
           "yourContent": {
             "label": "Your Content:",
-            "content": "You retain full ownership of your messages and content. We do not store your message content on our servers—messages are fetched in real-time from your connected platforms and displayed locally. For email, only encrypted preview snippets are stored for inbox display. All stored credentials are protected by AES-256-GCM encryption at rest, and messages bridged through Matrix use end-to-end encryption. When you use AI features, content is processed transiently and not retained. This privacy-first approach means your data remains under your control."
+            "content": "You retain full ownership of your messages and content. Message content synced through our Matrix server is end-to-end encrypted—we cannot read it. For email, only encrypted preview snippets are stored for inbox display; full content is fetched in real-time from your email provider. All stored credentials are protected by AES-256-GCM encryption at rest. When you use AI features, content is processed transiently and not retained. This privacy-first approach means your data remains under your control."
           },
           "feedback": {
             "label": "Feedback:",
@@ -1873,7 +1880,7 @@
         },
         "limitationOfLiability": {
           "title": "12. LIMITATION OF LIABILITY",
-          "intro": "TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL VOXMATCH, ITS DIRECTORS, EMPLOYEES, PARTNERS, AGENTS, SUPPLIERS, OR AFFILIATES BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, PUNITIVE, OR EXEMPLARY DAMAGES, INCLUDING BUT NOT LIMITED TO DAMAGES FOR LOSS OF PROFITS, GOODWILL, USE, DATA, OR OTHER INTANGIBLE LOSSES (EVEN IF WE HAVE BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGES), RESULTING FROM:",
+          "intro": "TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL VOX MATCH, CORP, ITS DIRECTORS, EMPLOYEES, PARTNERS, AGENTS, SUPPLIERS, OR AFFILIATES BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, PUNITIVE, OR EXEMPLARY DAMAGES, INCLUDING BUT NOT LIMITED TO DAMAGES FOR LOSS OF PROFITS, GOODWILL, USE, DATA, OR OTHER INTANGIBLE LOSSES (EVEN IF WE HAVE BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGES), RESULTING FROM:",
           "items": {
             "access": "YOUR ACCESS TO OR USE OF OR INABILITY TO ACCESS OR USE THE SERVICE",
             "conduct": "ANY CONDUCT OR CONTENT OF ANY THIRD PARTY ON THE SERVICE",
@@ -1906,7 +1913,7 @@
             "label": "Binding Arbitration:",
             "content": "Any dispute, controversy, or claim arising out of or relating to these Terms or the service that cannot be resolved informally shall be resolved by binding arbitration administered by the American Arbitration Association (\"AAA\") under its Commercial Arbitration Rules. The arbitration shall take place in Delaware, USA, unless mutually agreed otherwise. The arbitrator's decision shall be final and binding."
           },
-          "classActionWaiver": "CLASS ACTION WAIVER: YOU AND VOXMATCH AGREE THAT EACH MAY BRING CLAIMS AGAINST THE OTHER ONLY IN YOUR OR ITS INDIVIDUAL CAPACITY AND NOT AS A PLAINTIFF OR CLASS MEMBER IN ANY PURPORTED CLASS, COLLECTIVE, OR REPRESENTATIVE ACTION. Unless both parties agree, no arbitrator or judge may consolidate more than one person's claims or otherwise preside over any form of representative or class proceeding.",
+          "classActionWaiver": "CLASS ACTION WAIVER: YOU AND VOX MATCH, CORP AGREE THAT EACH MAY BRING CLAIMS AGAINST THE OTHER ONLY IN YOUR OR ITS INDIVIDUAL CAPACITY AND NOT AS A PLAINTIFF OR CLASS MEMBER IN ANY PURPORTED CLASS, COLLECTIVE, OR REPRESENTATIVE ACTION. Unless both parties agree, no arbitrator or judge may consolidate more than one person's claims or otherwise preside over any form of representative or class proceeding.",
           "exceptions": {
             "label": "Exceptions:",
             "content": "Either party may bring claims in small claims court if eligible. Either party may seek injunctive or other equitable relief in any court of competent jurisdiction to prevent actual or threatened infringement of intellectual property rights."
@@ -1960,7 +1967,7 @@
           "intro": "For questions, concerns, or notices regarding these Terms, please contact us:",
           "companyName": "Vox Match, Corp (DBA AppMeee)",
           "department": "Legal Department",
-          "email": "legal@voxmatch.org",
+          "email": "legal@appmeee.com",
           "emailLabel": "Email:"
         }
       }
