@@ -99,7 +99,7 @@ jobs:
         run: |
           CONFIG_DIR="$GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage"
           TEMPLATE_PATH="$CONFIG_DIR/example-config.yaml"
-          CONFIG_PATH="$CONFIG_DIR/config.yaml"
+          export CONFIG_PATH="$CONFIG_DIR/config.yaml"
 
           echo "=== Generating Bridge Config ==="
 
@@ -135,15 +135,29 @@ jobs:
           sed -i '' 's|websocket_proxy: wss://matrix.example.com|websocket_proxy: wss://matrix.appmeee.com|' "$CONFIG_PATH"
           sed -i '' 's|domain: example.com|domain: appmeee.com|' "$CONFIG_PATH"
 
-          # Replace sync_proxy_shared_secret placeholder
-          sed -i '' "s|SYNC_PROXY_SHARED_SECRET_PLACEHOLDER|$SYNC_PROXY_SHARED_SECRET|" "$CONFIG_PATH"
+          # Replace secret placeholders using Python (safe with special characters)
+          python3 << 'PYEOF'
+          import os
 
-          # Replace login_shared_secret placeholder (for double puppeting)
-          sed -i '' "s|LOGIN_SHARED_SECRET_PLACEHOLDER|$LOGIN_SHARED_SECRET|" "$CONFIG_PATH"
+          config_path = os.environ["CONFIG_PATH"]
+          replacements = {
+              "SYNC_PROXY_SHARED_SECRET_PLACEHOLDER": os.environ["SYNC_PROXY_SHARED_SECRET"],
+              "LOGIN_SHARED_SECRET_PLACEHOLDER": os.environ["LOGIN_SHARED_SECRET"],
+              'as_token: "This value is generated when generating the registration"': f'as_token: "{os.environ["BRIDGE_AS_TOKEN"]}"',
+              'hs_token: "This value is generated when generating the registration"': f'hs_token: "{os.environ["BRIDGE_HS_TOKEN"]}"',
+          }
 
-          # Replace appservice tokens
-          sed -i '' "s|as_token: \"This value is generated when generating the registration\"|as_token: \"$BRIDGE_AS_TOKEN\"|" "$CONFIG_PATH"
-          sed -i '' "s|hs_token: \"This value is generated when generating the registration\"|hs_token: \"$BRIDGE_HS_TOKEN\"|" "$CONFIG_PATH"
+          with open(config_path, "r") as f:
+              content = f.read()
+
+          for old, new in replacements.items():
+              content = content.replace(old, new)
+
+          with open(config_path, "w") as f:
+              f.write(content)
+
+          print("✅ All secret placeholders replaced")
+          PYEOF
 
           echo "✅ Config generated at $CONFIG_PATH"
 
