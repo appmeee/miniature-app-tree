@@ -35,6 +35,7 @@ import {
 import { CuteForwardIcon } from "@/components/icons";
 import type { UnifiedMessage } from "@/stores/inbox-store";
 import { sanitizeMessagePreview } from "@/lib/utils/message-sanitize";
+import { renderPreviewWithMentions } from "@/lib/utils/mention-renderer";
 
 // Platform visual config (mirrors inbox.tsx)
 const platformConfig: Record<
@@ -271,7 +272,7 @@ export function ExpandableMessageRow({
                 message.isRead ? "text-muted-foreground" : "text-foreground/80",
               )}
             >
-              {sanitizeMessagePreview(stripHtmlForPreview(message.content))}
+              {renderPreviewWithMentions(sanitizeMessagePreview(stripHtmlForPreview(message.content)))}
             </p>
           )}
 

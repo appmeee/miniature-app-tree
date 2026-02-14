@@ -30,6 +30,7 @@ import {
 import { LabelBadgeList } from "@/components/labels/label-badge";
 import { SnoozePopover } from "./snooze-popover";
 import { TrackingBadge } from "./tracking-indicator";
+import { renderPreviewWithMentions } from "@/lib/utils/mention-renderer";
 
 // Translation function type
 type TranslationFn = (
@@ -331,7 +332,7 @@ export function MessageRow({
                 : "text-slate-600 dark:text-gray-300",
             )}
           >
-            {stripHtmlForPreview(message.content)}
+            {renderPreviewWithMentions(stripHtmlForPreview(message.content))}
           </p>
 
           {/* Bottom row: category, AI priority, tags, attachments */}
