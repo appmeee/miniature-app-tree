@@ -140,10 +140,8 @@ class NotificationService {
         // Navigate to conversation if data includes conversationId
         const data = options.data;
         if (data?.conversationId) {
-          // Sanitize conversationId - only allow alphanumeric, dash, and underscore
-          const safeConversationId = String(data.conversationId).replace(
-            /[^a-zA-Z0-9_-]/g,
-            "",
+          const safeConversationId = encodeURIComponent(
+            String(data.conversationId),
           );
           if (safeConversationId) {
             window.location.href = `/app?conversation=${safeConversationId}`;
@@ -160,6 +158,24 @@ class NotificationService {
     }
   }
 
+  private formatPlatformName(channelType: string): string {
+    const names: Record<string, string> = {
+      whatsapp: "WhatsApp",
+      discord: "Discord",
+      slack: "Slack",
+      signal: "Signal",
+      imessage: "iMessage",
+      gmail: "Gmail",
+      telegram: "Telegram",
+      linkedin: "LinkedIn",
+      googlemessages: "Google Messages",
+      googlevoice: "Google Voice",
+      outlook: "Outlook",
+      teams: "Teams",
+    };
+    return names[channelType.toLowerCase()] || "";
+  }
+
   /**
    * Show a message notification
    */
@@ -170,13 +186,17 @@ class NotificationService {
     conversationId: string;
     avatar?: string;
   }): Promise<Notification | null> {
-    // Check if notifications are enabled for this channel
     if (!this.isChannelEnabled(params.channelType)) {
       return null;
     }
 
+    const platformName = this.formatPlatformName(params.channelType);
+    const title = platformName
+      ? `${params.senderName} via ${platformName}`
+      : params.senderName;
+
     return this.show({
-      title: params.senderName,
+      title,
       body:
         params.message.length > 100
           ? params.message.substring(0, 100) + "..."

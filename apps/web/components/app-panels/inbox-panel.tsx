@@ -56,7 +56,7 @@ export function InboxPanel({
       {/* Inbox - on mobile: hide when conversation selected */}
       <AnimatePresence initial={false}>
         {!inboxCollapsed &&
-          !conversationMaximized &&
+          !(conversationMaximized && selectedConversation) &&
           !(isMobile && selectedConversation) && (
             <motion.div
               initial={{ width: isMobile || isExpandableMode ? "100%" : 0, opacity: 0 }}
