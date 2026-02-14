@@ -30,42 +30,30 @@ export function getBaseUrl(): string {
 export function htmlToText(html: string, maxLength?: number): string {
   if (!html) return "";
 
-  // Check if we're in a browser environment
-  if (typeof window === "undefined" || typeof document === "undefined") {
-    // Server-side fallback: use basic regex (less safe, but only for SSR preview)
-    let text = html
-      .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, "")
-      .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, "")
-      .replace(/<[^>]+>/g, " ")
-      .replace(/&nbsp;/gi, " ")
-      .replace(/&amp;/gi, "&")
-      .replace(/&lt;/gi, "<")
-      .replace(/&gt;/gi, ">")
-      .replace(/&quot;/gi, '"')
-      .replace(/&#39;/gi, "'")
-      .replace(/\s+/g, " ")
-      .trim();
+  // On client, sanitize first with DOMPurify to neutralize any malicious content
+  const safeHtml =
+    typeof window !== "undefined" && typeof DOMPurify !== "undefined"
+      ? DOMPurify.sanitize(html, { KEEP_CONTENT: true })
+      : html;
 
-    if (maxLength && text.length > maxLength) {
-      text = text.substring(0, maxLength) + "...";
-    }
-    return text;
-  }
-
-  // Client-side: Use DOM for safe HTML parsing
-  // First sanitize with DOMPurify to prevent script execution
-  const clean = DOMPurify.sanitize(html, {
-    ALLOWED_TAGS: [], // Strip all tags
-    KEEP_CONTENT: true, // But keep text content
-  });
-
-  // Create a temporary element to decode HTML entities
-  const temp = document.createElement("div");
-  temp.innerHTML = clean;
-  let text = temp.textContent || temp.innerText || "";
-
-  // Clean up whitespace
-  text = text.replace(/\s+/g, " ").trim();
+  // Convert to plain text: block tags → newlines, strip remaining tags, decode entities
+  let text = safeHtml
+    .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, "")
+    .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, "")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/p>/gi, "\n")
+    .replace(/<\/div>/gi, "\n")
+    .replace(/<\/li>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/[^\S\n]+/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 
   if (maxLength && text.length > maxLength) {
     text = text.substring(0, maxLength) + "...";
@@ -81,27 +69,19 @@ export function htmlToText(html: string, maxLength?: number): string {
 export function decodeHtmlEntities(html: string): string {
   if (!html) return "";
 
-  // Server-side fallback
-  if (typeof document === "undefined") {
-    return html
-      .replace(/&lt;/gi, "<")
-      .replace(/&gt;/gi, ">")
-      .replace(/&amp;/gi, "&")
-      .replace(/&quot;/gi, '"')
-      .replace(/&#39;/gi, "'")
-      .replace(/&nbsp;/gi, " ")
-      .replace(/&#(\d+);/g, (_, code) =>
-        String.fromCharCode(parseInt(code, 10)),
-      )
-      .replace(/&#x([0-9a-f]+);/gi, (_, code) =>
-        String.fromCharCode(parseInt(code, 16)),
-      );
-  }
-
-  // Client-side: use DOM for proper decoding
-  const textarea = document.createElement("textarea");
-  textarea.innerHTML = html;
-  return textarea.value;
+  return html
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&#(\d+);/g, (_, code) =>
+      String.fromCharCode(parseInt(code, 10)),
+    )
+    .replace(/&#x([0-9a-f]+);/gi, (_, code) =>
+      String.fromCharCode(parseInt(code, 16)),
+    );
 }
 
 /**
