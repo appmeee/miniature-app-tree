@@ -73,6 +73,8 @@ jobs:
           git checkout ${{ env.MAUTRIX_IMESSAGE_COMMIT }}
 
           # Build for macOS ARM64 with libolm
+          export CGO_CFLAGS="-I/opt/homebrew/include"
+          export CGO_LDFLAGS="-L/opt/homebrew/lib"
           CGO_ENABLED=1 GOOS=darwin GOARCH=arm64 go build -o mautrix-imessage .
 
           # Fix dylib paths so the binary finds libolm at runtime next to itself
