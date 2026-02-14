@@ -19,6 +19,9 @@ const DEST_DIR = path.resolve(__dirname, '../resources/web');
 // Files/patterns to exclude from copy (security: never bundle secrets)
 const EXCLUDE_PATTERNS = ['.env', '.env.local', '.env.production', '.env.development'];
 
+// Skip pnpm's flat package store — symlinks are resolved to real files instead
+const SKIP_DIRS = ['.pnpm'];
+
 function shouldExclude(name) {
   return EXCLUDE_PATTERNS.some(pattern => name === pattern || name.startsWith('.env'));
 }
@@ -29,15 +32,18 @@ function copyDir(src, dest) {
     return false;
   }
 
-  // Create destination directory
   fs.mkdirSync(dest, { recursive: true });
 
   const entries = fs.readdirSync(src, { withFileTypes: true });
 
   for (const entry of entries) {
-    // Skip .env files - secrets should never be bundled
     if (shouldExclude(entry.name)) {
       console.log(`  Skipping secret file: ${entry.name}`);
+      continue;
+    }
+
+    if (SKIP_DIRS.includes(entry.name)) {
+      console.log(`  Skipping pnpm store: ${entry.name} (symlinks resolved instead)`);
       continue;
     }
 
@@ -46,22 +52,18 @@ function copyDir(src, dest) {
 
     try {
       if (entry.isSymbolicLink()) {
-        // Copy symlink target or skip if broken
-        const linkTarget = fs.readlinkSync(srcPath);
-        try {
-          fs.symlinkSync(linkTarget, destPath);
-        } catch (e) {
-          // If symlink already exists, skip
-          if (e.code !== 'EEXIST') {
-            console.warn(`Warning: Could not copy symlink ${srcPath}: ${e.message}`);
-          }
+        const realPath = fs.realpathSync(srcPath);
+        const stat = fs.statSync(realPath);
+        if (stat.isDirectory()) {
+          copyDir(realPath, destPath);
+        } else {
+          fs.copyFileSync(realPath, destPath);
         }
       } else if (entry.isDirectory()) {
         copyDir(srcPath, destPath);
       } else if (entry.isFile()) {
         fs.copyFileSync(srcPath, destPath);
       }
-      // Skip sockets, fifos, and other special files
     } catch (e) {
       console.warn(`Warning: Could not copy ${srcPath}: ${e.message}`);
     }

@@ -267,6 +267,23 @@ jobs:
           pnpm run build
           pnpm run copy:web
 
+      - name: Verify web bundle size
+        run: |
+          WEB_DIR="apps/desktop/resources/web"
+          # Remove .pnpm store if it leaked through (safety net)
+          if [ -d "$WEB_DIR/node_modules/.pnpm" ]; then
+            echo "⚠️ Removing leaked .pnpm store..."
+            rm -rf "$WEB_DIR/node_modules/.pnpm"
+          fi
+          SIZE=$(du -sm "$WEB_DIR" | cut -f1)
+          echo "Web bundle size: ${SIZE}MB"
+          if [ "$SIZE" -gt 200 ]; then
+            echo "❌ Web bundle exceeds 200MB (got ${SIZE}MB) — check for bloat"
+            du -sh "$WEB_DIR"/*/ | sort -rh
+            exit 1
+          fi
+          echo "✅ Web bundle size OK"
+
       - name: Build native iMessage bindings
         run: |
           cd apps/desktop
