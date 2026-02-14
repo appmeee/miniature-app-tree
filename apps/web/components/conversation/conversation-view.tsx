@@ -80,6 +80,7 @@ import {
   stripMatrixQuotePrefix,
   cleanMatrixUrls,
 } from "@/lib/utils/message-sanitize";
+import { getKeyRequestHelper } from "@/components/providers/matrix/helpers/key-request-helper";
 import type { DetectedMeeting } from "@/lib/agent/capabilities/meeting-detector";
 import { ConversationInsights } from "@/components/agent/insights/conversation-insights";
 import type { PrioritizeOutput } from "@/lib/agent/capabilities/prioritize";
@@ -525,6 +526,20 @@ export function ConversationView({
       const events = timeline?.getEvents?.() || [];
       const myUserId = matrixClient.getUserId?.();
 
+      // Retry decryption for any failed encrypted events in this room
+      // Keys may have arrived since the last retry window closed
+      const hasEncryptedFailures = events.some(
+        (e: any) => e.isDecryptionFailure?.() || (e.isEncrypted?.() && !e.getContent?.()?.body),
+      );
+      if (hasEncryptedFailures) {
+        getKeyRequestHelper().retryDecryptionForRoom(matrixRoomId).then((count) => {
+          if (count > 0 && !cancelled) {
+            log.log(` Decrypted ${count} previously failed events on room open`);
+            loadMatrixMessages();
+          }
+        }).catch(() => {});
+      }
+
       // Debug: Log all events and their types
       log.log(" Total events in timeline:", events.length);
       const eventTypeCounts: Record<string, number> = {};
@@ -562,7 +577,10 @@ export function ConversationView({
 
       const matrixMessages: Message[] = messageEvents
         .map((event: any) => {
-          const content = event.getContent?.();
+          // Use getClearContent() as fallback for encrypted events where getContent() returns wire content
+          const rawContent = event.getContent?.();
+          const clearContent = event.getClearContent?.();
+          const content = (rawContent?.body ? rawContent : clearContent) || rawContent;
           const sender = event.getSender?.();
           const eventType = event.getType?.();
           const isEncrypted = event.isEncrypted?.();

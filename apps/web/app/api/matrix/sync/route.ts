@@ -104,6 +104,37 @@ async function syncMessage(userId: string, data: unknown) {
   });
 
   if (existing) {
+    // If the existing message has "Message unavailable" or encrypted placeholder content,
+    // and the new content is real decrypted text, update it
+    const existingMessage = await prisma.message.findUnique({
+      where: { id: existing.messageId },
+      select: { content: true },
+    });
+
+    const isDecryptedUpdate =
+      existingMessage &&
+      (existingMessage.content === "Message unavailable" ||
+        existingMessage.content.includes("m.megolm.v1")) &&
+      message.content &&
+      message.content !== "Message unavailable" &&
+      !message.content.includes("m.megolm.v1");
+
+    if (isDecryptedUpdate) {
+      console.log("[Matrix Sync] Updating previously encrypted message with decrypted content");
+      await prisma.message.update({
+        where: { id: existing.messageId },
+        data: {
+          content: message.content,
+          htmlContent: message.htmlContent || null,
+        },
+      });
+      return NextResponse.json({
+        synced: true,
+        reason: "updated_decrypted",
+        messageId: existing.messageId,
+      });
+    }
+
     console.log("[Matrix Sync] Message already synced, skipping agent trigger");
     return NextResponse.json({
       synced: false,

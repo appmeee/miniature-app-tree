@@ -51,10 +51,10 @@ export class KeyRequestHelper {
   private isProcessingRetries = false;
 
   // Configuration
-  private readonly MAX_RETRIES = 5;
-  private readonly RETRY_INTERVAL_MS = 30000; // 30 seconds
-  private readonly MAX_FAILURE_AGE_MS = 5 * 60 * 1000; // 5 minutes
-  private readonly MAX_FAILURES_TRACKED = 100;
+  private readonly MAX_RETRIES = 20;
+  private readonly RETRY_INTERVAL_MS = 15000; // 15 seconds
+  private readonly MAX_FAILURE_AGE_MS = 30 * 60 * 1000; // 30 minutes
+  private readonly MAX_FAILURES_TRACKED = 200;
 
   /**
    * Initialize the helper with a Matrix client
@@ -429,6 +429,62 @@ export class KeyRequestHelper {
     if (toRemove.length > 0) {
       log.log(`Cleaned up ${toRemove.length} old decryption failures`);
     }
+  }
+
+  /**
+   * Retry decryption for all failed events in a specific room.
+   * Called when a conversation is opened to give the SDK another chance.
+   */
+  async retryDecryptionForRoom(roomId: string): Promise<number> {
+    if (!this.client) return 0;
+
+    const crypto = this.client.getCrypto?.();
+    if (!crypto) return 0;
+
+    const room = this.client.getRoom?.(roomId);
+    if (!room) return 0;
+
+    // First, ensure bridge bots are trusted
+    await this.trustBridgeBotsInRoom(crypto, roomId);
+
+    // Try key backup restore
+    await this.tryRestoreFromBackup(crypto);
+
+    // Find all encrypted events in the timeline that failed to decrypt
+    const timeline = room.getLiveTimeline?.()?.getEvents?.() || [];
+    const failedEvents = timeline.filter(
+      (e: MatrixEvent) => e.isDecryptionFailure?.() || (e.isEncrypted?.() && !e.getContent?.()?.body),
+    );
+
+    if (failedEvents.length === 0) return 0;
+
+    log.log(`Retrying decryption for ${failedEvents.length} events in room ${roomId.substring(0, 20)}...`);
+
+    let decryptedCount = 0;
+    for (const event of failedEvents) {
+      try {
+        if (event.attemptDecryption) {
+          await event.attemptDecryption(crypto);
+          if (!event.isDecryptionFailure?.() && event.getContent?.()?.body) {
+            decryptedCount++;
+            // Re-track as success
+            const eventId = event.getId?.();
+            if (eventId) this.failures.delete(eventId);
+            if (this.onDecrypted) {
+              await this.onDecrypted(event);
+            }
+          }
+        }
+      } catch {
+        // Ignore individual retry failures
+      }
+    }
+
+    if (decryptedCount > 0) {
+      log.log(`Successfully decrypted ${decryptedCount}/${failedEvents.length} events in room`);
+    }
+
+    return decryptedCount;
   }
 
   /**
