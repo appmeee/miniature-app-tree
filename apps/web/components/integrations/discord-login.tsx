@@ -14,6 +14,7 @@ import {
 import { QRCodeSVG } from "qrcode.react";
 import { useMatrixBridges } from "@/components/providers/matrix/providers/matrix-bridges-provider";
 import { useMatrixCore } from "@/components/providers/matrix/core-provider";
+import { EncryptedMedia } from "@/components/conversation/encrypted-media";
 
 interface DiscordLoginProps {
   onSuccess: () => void;
@@ -24,8 +25,26 @@ interface DiscordLoginProps {
   manageOnly?: boolean;
 }
 
+interface EncryptedImageData {
+  type: "encrypted_image";
+  mxcUrl: string;
+  encryptionInfo: {
+    key: {
+      kty: string;
+      key_ops: string[];
+      alg: string;
+      k: string;
+      ext: boolean;
+    };
+    iv: string;
+    hashes: { sha256: string };
+  };
+  mimeType: string;
+}
+
 interface QRLoginState {
   qrUrl: string | null;
+  encryptedQr: EncryptedImageData | null;
   status:
     | "idle"
     | "loading"
@@ -90,7 +109,7 @@ export function DiscordLogin({
   manageOnly = false,
 }: DiscordLoginProps) {
   const { sendBridgeCommand, setBridgeConnected } = useMatrixBridges();
-  const { isConnected: matrixConnected } = useMatrixCore();
+  const { isConnected: matrixConnected, client } = useMatrixCore();
 
   const handleLoginSuccess = useCallback(async () => {
     // Fetch guild status from API (which queries Matrix bridge + DB preferences)
@@ -162,6 +181,7 @@ export function DiscordLogin({
   }, [skipGuildSelection, onSuccess, sendBridgeCommand]);
   const [state, setState] = useState<QRLoginState>({
     qrUrl: null,
+    encryptedQr: null,
     status: manageOnly ? "guild_selection" : "idle",
     error: null,
   });
@@ -439,6 +459,7 @@ export function DiscordLogin({
         } else {
           setState({
             qrUrl: null,
+            encryptedQr: null,
             status: "error",
             error: bridgeResponse || "Bridge login failed",
           });
@@ -447,7 +468,7 @@ export function DiscordLogin({
       } catch (err) {
         const message =
           err instanceof Error ? err.message : "Failed to connect";
-        setState({ qrUrl: null, status: "error", error: message });
+        setState({ qrUrl: null, encryptedQr: null, status: "error", error: message });
         onErrorRef.current(message);
       }
     })();
@@ -463,13 +484,14 @@ export function DiscordLogin({
     if (!window.electronAPI?.discord) {
       setState({
         qrUrl: null,
+        encryptedQr: null,
         status: "error",
         error: "Browser login requires the desktop app",
       });
       return;
     }
 
-    setState({ qrUrl: null, status: "browser_login", error: null });
+    setState({ qrUrl: null, encryptedQr: null, status: "browser_login", error: null });
 
     try {
       const result = await window.electronAPI.discord.startBrowserLogin();
@@ -504,6 +526,7 @@ export function DiscordLogin({
           } else {
             setState({
               qrUrl: null,
+              encryptedQr: null,
               status: "error",
               error: bridgeResponse || "Bridge login failed",
             });
@@ -515,13 +538,14 @@ export function DiscordLogin({
               ? bridgeErr.message
               : "Failed to send token to bridge";
           console.error("[Discord Login] Bridge error:", bridgeErr);
-          setState({ qrUrl: null, status: "error", error: bridgeMessage });
+          setState({ qrUrl: null, encryptedQr: null, status: "error", error: bridgeMessage });
           onError(bridgeMessage);
         }
       } else if (result.success) {
         // Token capture succeeded but no token returned (shouldn't happen)
         setState({
           qrUrl: null,
+          encryptedQr: null,
           status: "error",
           error: "No token received from login",
         });
@@ -529,6 +553,7 @@ export function DiscordLogin({
       } else {
         setState({
           qrUrl: null,
+          encryptedQr: null,
           status: "error",
           error: result.error || "Login failed",
         });
@@ -536,7 +561,7 @@ export function DiscordLogin({
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : "Login failed";
-      setState({ qrUrl: null, status: "error", error: message });
+      setState({ qrUrl: null, encryptedQr: null, status: "error", error: message });
       onError(message);
     }
   }, [onSuccess, onError, sendBridgeCommand, setBridgeConnected]);
@@ -556,6 +581,7 @@ export function DiscordLogin({
         "Matrix connection required for QR login. Go to Settings → Integrations → Matrix to connect first.";
       setState({
         qrUrl: null,
+        encryptedQr: null,
         status: "error",
         error: errorMsg,
       });
@@ -563,7 +589,7 @@ export function DiscordLogin({
       return;
     }
 
-    setState({ qrUrl: null, status: "loading", error: null });
+    setState({ qrUrl: null, encryptedQr: null, status: "loading", error: null });
 
     try {
       // Use client-side encrypted command (bridge requires encryption)
@@ -580,17 +606,22 @@ export function DiscordLogin({
       // 3. Encrypted image JSON: {"type":"encrypted_image","mxcUrl":"mxc://..."}
 
       let qrUrl: string | null = null;
+      let encryptedQr: EncryptedImageData | null = null;
 
-      // Check if it's encrypted image data (shouldn't happen for Discord but handle it)
-      if (response.startsWith('{"type":"encrypted_image"')) {
-        // For now, we can't easily render encrypted images here
-        // Extract URL from body if possible - but Discord bridge usually returns URL in body
-        console.log(
-          "[Discord QR] Received encrypted image, checking for fallback URL...",
-        );
+      // Check if it's encrypted image data (bridge sends QR as encrypted m.image in E2EE rooms)
+      if (response.startsWith("{") && response.includes('"type":"encrypted_image"')) {
+        try {
+          const parsed = JSON.parse(response) as EncryptedImageData;
+          if (parsed.type === "encrypted_image" && parsed.mxcUrl && parsed.encryptionInfo) {
+            console.log("[Discord QR] Found encrypted QR image:", parsed.mxcUrl);
+            encryptedQr = parsed;
+          }
+        } catch (e) {
+          console.warn("[Discord QR] Failed to parse encrypted image JSON:", e);
+        }
       }
 
-      // Extract Discord remote auth URL from response
+      // Extract Discord remote auth URL from response (may be in body alongside or instead of image)
       const raMatch = response.match(
         /https:\/\/discord(?:app)?\.com\/ra\/[A-Za-z0-9_-]+/,
       );
@@ -599,13 +630,14 @@ export function DiscordLogin({
         console.log("[Discord QR] Extracted QR URL:", qrUrl);
       }
 
-      if (qrUrl) {
+      if (encryptedQr || qrUrl) {
         console.log(
-          "[Discord QR] Setting state to showing_qr with URL:",
-          qrUrl,
+          "[Discord QR] Setting state to showing_qr",
+          qrUrl ? `with URL: ${qrUrl}` : "with encrypted image",
         );
         setState({
           qrUrl,
+          encryptedQr,
           status: "showing_qr",
           error: null,
         });
@@ -616,6 +648,7 @@ export function DiscordLogin({
         if (responseLower.includes("already logged in")) {
           setState({
             qrUrl: null,
+            encryptedQr: null,
             status: "error",
             error:
               "Already logged in to Discord. Use disconnect to log out first.",
@@ -626,12 +659,14 @@ export function DiscordLogin({
         ) {
           setState({
             qrUrl: null,
+            encryptedQr: null,
             status: "error",
             error: response,
           });
         } else {
           setState({
             qrUrl: null,
+            encryptedQr: null,
             status: "error",
             error: "No QR code received from bridge. Try again.",
           });
@@ -641,7 +676,7 @@ export function DiscordLogin({
       const message =
         err instanceof Error ? err.message : "Failed to get QR code";
       console.error("[Discord QR] Error:", err);
-      setState({ qrUrl: null, status: "error", error: message });
+      setState({ qrUrl: null, encryptedQr: null, status: "error", error: message });
       onError(message);
     }
   }, [matrixConnected, sendBridgeCommand, onError]);
@@ -1386,15 +1421,26 @@ export function DiscordLogin({
         </p>
       </div>
 
-      {state.qrUrl && (
+      {(state.qrUrl || state.encryptedQr) && (
         <div className="flex justify-center py-4">
           <div className="p-4 bg-white rounded-xl shadow-sm border">
-            <QRCodeSVG
-              value={state.qrUrl}
-              size={200}
-              level="M"
-              includeMargin={false}
-            />
+            {state.encryptedQr && !state.qrUrl ? (
+              <EncryptedMedia
+                mxcUrl={state.encryptedQr.mxcUrl}
+                encryptionInfo={state.encryptedQr.encryptionInfo}
+                mimeType={state.encryptedQr.mimeType}
+                alt="Discord QR Code"
+                matrixClient={client}
+                className="w-[200px] h-[200px] rounded"
+              />
+            ) : state.qrUrl ? (
+              <QRCodeSVG
+                value={state.qrUrl}
+                size={200}
+                level="M"
+                includeMargin={false}
+              />
+            ) : null}
           </div>
         </div>
       )}

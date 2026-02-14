@@ -357,6 +357,19 @@ export default function Home() {
   React.useEffect(() => setMounted(true), []);
   const isDark = mounted && resolvedTheme === "dark";
 
+  // Handle ?conversation= and ?popout= query params (used by pop-out windows and deep links)
+  const isPopout = searchParams?.get("popout") === "true";
+  React.useEffect(() => {
+    const conversationParam = searchParams?.get("conversation");
+    if (conversationParam && !selectedConversation) {
+      selectConversation(conversationParam);
+    }
+    if (isPopout) {
+      setConversationMaximized(true);
+      setInboxCollapsed(true);
+    }
+  }, [searchParams, selectedConversation, selectConversation, isPopout]);
+
   // Show onboarding guide on first visit (after brief delay for UI to render)
   React.useEffect(() => {
     if (!hasSeenOnboarding && mounted) {
@@ -473,7 +486,7 @@ export default function Home() {
           )}
           selectedChannel={selectedChannel}
           channelCounts={channelCounts}
-          sidebarCollapsed={sidebarCollapsed}
+          sidebarCollapsed={isPopout || sidebarCollapsed}
           onToggleSidebar={toggleSidebar}
           agentActive={pendingActions.length > 0 || aiProcessing}
           agentProcessing={aiProcessing}
@@ -651,8 +664,8 @@ export default function Home() {
                     }
                   />
 
-                  {/* Conversation View — hidden in "All" expandable mode */}
-                  {selectedChannel !== "all" && (
+                  {/* Conversation View — hidden in "All" expandable mode (unless pop-out) */}
+                  {(selectedChannel !== "all" || isPopout) && (
                     <ConversationPanel
                       isMobile={isMobile}
                       conversationMaximized={conversationMaximized}

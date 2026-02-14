@@ -10,9 +10,31 @@ import {
 import { QRCodeSVG } from "qrcode.react";
 import { useMatrixBridges } from "@/components/providers/matrix/providers/matrix-bridges-provider";
 import { useMatrixCore } from "@/components/providers/matrix";
+import { EncryptedMedia } from "@/components/conversation/encrypted-media";
 import { createDebugLogger } from "@/lib/debug";
 
 const log = createDebugLogger("Signal");
+
+interface EncryptedImageData {
+  type: "encrypted_image";
+  mxcUrl: string;
+  encryptionInfo: {
+    key: {
+      kty: string;
+      key_ops: string[];
+      alg: string;
+      k: string;
+      ext: boolean;
+    };
+    iv: string;
+    hashes: { sha256: string };
+  };
+  mimeType: string;
+}
+
+type QRData =
+  | { type: "data"; value: string }
+  | { type: "encrypted_image"; encryptedImageData: EncryptedImageData };
 
 interface SignalLoginProps {
   onSuccess: () => void;
@@ -29,7 +51,7 @@ type LoginStatus =
 
 interface LoginState {
   status: LoginStatus;
-  qrData: string | null;
+  qrData: QRData | null;
   error: string | null;
 }
 
@@ -108,20 +130,41 @@ export function SignalLogin({ onSuccess, onError }: SignalLoginProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const extractQRData = (response: string): string | null => {
+  const extractQRData = (response: string): QRData | null => {
+    // Check if response is encrypted image JSON from the bridge command handler
+    if (
+      response.startsWith("{") &&
+      response.includes('"type":"encrypted_image"')
+    ) {
+      try {
+        const parsed = JSON.parse(response) as EncryptedImageData;
+        if (
+          parsed.type === "encrypted_image" &&
+          parsed.mxcUrl &&
+          parsed.encryptionInfo
+        ) {
+          log.log("Found encrypted QR image:", parsed.mxcUrl);
+          return { type: "encrypted_image", encryptedImageData: parsed };
+        }
+      } catch (e) {
+        log.warn("Failed to parse encrypted image JSON:", e);
+      }
+    }
+
     // mautrix-signal QR: sgnl://linkdevice?uuid=...&pub_key=...
     const sgnlMatch = response.match(/sgnl:\/\/[^\s"]+/);
-    if (sgnlMatch) return sgnlMatch[0];
+    if (sgnlMatch) return { type: "data", value: sgnlMatch[0] };
 
     // Long base64-like string
     const base64Match = response.match(/[A-Za-z0-9+/=]{50,}/);
-    if (base64Match) return base64Match[0];
+    if (base64Match) return { type: "data", value: base64Match[0] };
 
     // URL fallback
     const urlMatch = response.match(/https?:\/\/[^\s"<>]+/);
-    if (urlMatch) return urlMatch[0];
+    if (urlMatch) return { type: "data", value: urlMatch[0] };
 
-    if (response.length > 50 && !response.includes(" ")) return response;
+    if (response.length > 50 && !response.includes(" "))
+      return { type: "data", value: response };
     return null;
   };
 
@@ -257,7 +300,7 @@ export function SignalLogin({ onSuccess, onError }: SignalLoginProps) {
       } else {
         setState({
           status: "showing_qr",
-          qrData: response.trim(),
+          qrData: { type: "data", value: response.trim() },
           error: null,
         });
         startPolling();
@@ -329,7 +372,18 @@ export function SignalLogin({ onSuccess, onError }: SignalLoginProps) {
       {state.qrData ? (
         <div className="flex justify-center py-1">
           <div className="p-2 bg-white rounded-lg shadow-sm">
-            <QRCodeSVG value={state.qrData} size={140} level="M" marginSize={0} />
+            {state.qrData.type === "encrypted_image" ? (
+              <EncryptedMedia
+                mxcUrl={state.qrData.encryptedImageData.mxcUrl}
+                encryptionInfo={state.qrData.encryptedImageData.encryptionInfo}
+                mimeType={state.qrData.encryptedImageData.mimeType}
+                alt="Signal QR Code"
+                matrixClient={client}
+                className="w-[200px] h-[200px] rounded"
+              />
+            ) : (
+              <QRCodeSVG value={state.qrData.value} size={200} level="L" marginSize={0} />
+            )}
           </div>
         </div>
       ) : (
