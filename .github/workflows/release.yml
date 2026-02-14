@@ -46,6 +46,7 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version: '1.22'
+          cache: false
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -59,9 +60,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Install libolm
-        run: brew install libolm
-
       - name: Build mautrix-imessage bridge
         run: |
           mkdir -p apps/desktop/resources/bridges/imessage
@@ -71,21 +69,14 @@ jobs:
           cd /tmp/mautrix-imessage
           git checkout ${{ env.MAUTRIX_IMESSAGE_COMMIT }}
 
-          # Build for macOS ARM64 with libolm
-          export CGO_CFLAGS="-I/opt/homebrew/include"
-          export CGO_LDFLAGS="-L/opt/homebrew/lib"
-          CGO_ENABLED=1 GOOS=darwin GOARCH=arm64 go build -o mautrix-imessage .
+          # Build for macOS ARM64 with goolm (pure Go, no libolm/CGO needed)
+          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -tags goolm -o mautrix-imessage .
 
           # Move binary to resources
-          mv mautrix-imessage $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/
-          chmod +x $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/mautrix-imessage
+          mv mautrix-imessage "$GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/"
+          chmod +x "$GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/mautrix-imessage"
 
-          # Copy libolm dylib for runtime
-          cp /opt/homebrew/lib/libolm.3.dylib $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/ || \
-          cp /usr/local/lib/libolm.3.dylib $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/ || \
-          echo "Warning: Could not copy libolm"
-
-          ls -la $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/
+          ls -la "$GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/"
 
       - name: Generate bridge config from template
         env:
