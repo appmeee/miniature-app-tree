@@ -114,6 +114,23 @@ class InsightsErrorBoundary extends React.Component<
   }
 }
 
+function mxcToHttp(
+  mxcUrl: string | undefined,
+  accessToken?: string | null,
+  homeserver: string = process.env.NEXT_PUBLIC_MATRIX_HOMESERVER_URL ||
+    "https://matrix.appmeee.com",
+): string | undefined {
+  if (!mxcUrl || !mxcUrl.startsWith("mxc://")) return undefined;
+  const parts = mxcUrl.replace("mxc://", "").split("/");
+  if (parts.length < 2) return undefined;
+  const [server, mediaId] = parts;
+  const baseUrl = `${homeserver}/_matrix/client/v1/media/thumbnail/${server}/${mediaId}?width=80&height=80`;
+  if (accessToken) {
+    return `${baseUrl}&access_token=${encodeURIComponent(accessToken)}`;
+  }
+  return baseUrl;
+}
+
 interface ReplyInfo {
   eventId: string;
   sender: string;
@@ -190,6 +207,7 @@ interface ConversationDetails {
     name: string;
   };
   metadata?: any;
+  avatarUrl?: string;
 }
 
 interface SmartReply {
@@ -458,6 +476,25 @@ export function ConversationView({
         }
       }
 
+      // Get avatar URL — try room avatar first, then fall back to other member's avatar for DMs
+      const accessToken = matrixClient.getAccessToken?.();
+      const roomAvatarMxc = room.getMxcAvatarUrl?.() || room.getAvatarUrl?.();
+      let avatarUrl = mxcToHttp(roomAvatarMxc, accessToken);
+
+      if (!avatarUrl) {
+        // For DMs, use the other member's avatar
+        const myUserId = matrixClient.getUserId?.();
+        const otherMember = members.find(
+          (m: any) =>
+            m.userId !== myUserId &&
+            !m.userId?.includes("bot:"),
+        );
+        if (otherMember) {
+          const memberAvatarMxc = otherMember.getMxcAvatarUrl?.();
+          avatarUrl = mxcToHttp(memberAvatarMxc, accessToken);
+        }
+      }
+
       setConversation({
         id: conversationId,
         title: displayName,
@@ -466,6 +503,7 @@ export function ConversationView({
           name: channelType.charAt(0).toUpperCase() + channelType.slice(1),
         },
         metadata: { matrixRoomId },
+        avatarUrl,
       });
     }
   }, [conversationId, matrixClient, rooms]);
@@ -1160,6 +1198,7 @@ export function ConversationView({
               name: data.conversation.channel.name,
             },
             metadata: data.conversation.metadata,
+            avatarUrl: data.conversation.avatarUrl,
           });
         }
       }
@@ -2084,6 +2123,9 @@ export function ConversationView({
       <div className="h-16 px-6 border-b border-border flex items-center justify-between bg-background/50 backdrop-blur-sm">
         <div className="flex items-center gap-3">
           <Avatar className="h-9 w-9 ring-2 ring-border">
+            {conversation?.avatarUrl && (
+              <AvatarImage src={conversation.avatarUrl} alt={conversation.title || ""} />
+            )}
             <AvatarFallback className="text-sm bg-muted text-foreground">
               {conversation?.title?.charAt(0).toUpperCase() || "?"}
             </AvatarFallback>
