@@ -90,6 +90,12 @@ export function ShareAvailability({
   const [meetingTitle, setMeetingTitle] = React.useState("");
   const [generateLink, setGenerateLink] = React.useState(false);
 
+  // Working hours from user preferences (fetched on open)
+  const [workingHoursStart, setWorkingHoursStart] = React.useState(9);
+  const [workingHoursEnd, setWorkingHoursEnd] = React.useState(17);
+  const [workingDays, setWorkingDays] = React.useState<number[]>([1, 2, 3, 4, 5]);
+  const [prefsLoaded, setPrefsLoaded] = React.useState(false);
+
   // Helper for O(1) slot lookup - creates unique key from slot timestamps
   const slotKey = (slot: TimeSlot): string =>
     `${slot.start.getTime()}-${slot.end.getTime()}`;
@@ -98,9 +104,30 @@ export function ShareAvailability({
     [selectedSlots],
   );
 
-  // Fetch availability when popover opens or week changes
+  // Fetch user preferences (working hours) when popover opens
   React.useEffect(() => {
-    if (!open) return;
+    if (!open || prefsLoaded) return;
+
+    (async () => {
+      try {
+        const res = await fetch("/api/preferences", { credentials: "include" });
+        if (!res.ok) return;
+        const { preferences } = await res.json();
+        if (preferences?.workingHoursStart != null) setWorkingHoursStart(preferences.workingHoursStart);
+        if (preferences?.workingHoursEnd != null) setWorkingHoursEnd(preferences.workingHoursEnd);
+        if (preferences?.workingDays?.length) setWorkingDays(preferences.workingDays);
+        if (preferences?.timezone) setTimezone(preferences.timezone);
+      } catch {
+        // use defaults
+      } finally {
+        setPrefsLoaded(true);
+      }
+    })();
+  }, [open, prefsLoaded]);
+
+  // Fetch availability when popover opens or week/preferences change
+  React.useEffect(() => {
+    if (!open || !prefsLoaded) return;
 
     const fetchAvailability = async () => {
       setLoading(true);
@@ -137,31 +164,18 @@ export function ShareAvailability({
           }
         }
 
-        // Generate availability for each day
+        // Generate availability for each day using a wider window (8am-8pm)
+        // and include all days of the week so users with non-standard
+        // schedules can still share their availability
         const days: DayAvailability[] = [];
         let currentDate = new Date(currentWeekStart);
         const endDate = timeMax;
 
         while (currentDate < endDate) {
-          const dayOfWeek = currentDate.getDay();
-          // Skip weekends
-          if (dayOfWeek !== 0 && dayOfWeek !== 6) {
-            const dayStart = new Date(currentDate);
-            dayStart.setHours(9, 0, 0, 0);
-            const dayEnd = new Date(currentDate);
-            dayEnd.setHours(17, 0, 0, 0);
+          const slots = findAvailableSlots(currentDate, busyPeriods);
 
-            // Filter busy periods for this day
-            const dayBusy = busyPeriods.filter(
-              (p) => p.start < dayEnd && p.end > dayStart,
-            );
-
-            // Find available slots
-            const slots = findAvailableSlots(currentDate, dayBusy);
-
-            if (slots.length > 0) {
-              days.push({ date: new Date(currentDate), slots });
-            }
+          if (slots.length > 0) {
+            days.push({ date: new Date(currentDate), slots });
           }
           currentDate = addDays(currentDate, 1);
         }
@@ -180,22 +194,29 @@ export function ShareAvailability({
     };
 
     fetchAvailability();
-  }, [open, currentWeekStart]);
+  }, [open, currentWeekStart, prefsLoaded, workingHoursStart, workingHoursEnd, workingDays]);
 
-  // Find available slots for a given day
+  // Find available slots for a given day, broken into 1-hour blocks
   const findAvailableSlots = (
     date: Date,
     busyPeriods: Array<{ start: Date; end: Date }>,
   ): TimeSlot[] => {
+    // Skip non-working days
+    if (!workingDays.includes(date.getDay())) return [];
+
     const dayStart = new Date(date);
-    dayStart.setHours(9, 0, 0, 0);
+    dayStart.setHours(workingHoursStart, 0, 0, 0);
     const dayEnd = new Date(date);
-    dayEnd.setHours(17, 0, 0, 0);
+    dayEnd.setHours(workingHoursEnd, 0, 0, 0);
+
+    // Skip past days
+    const now = new Date();
+    if (dayEnd <= now) return [];
 
     // Sort and merge busy periods
-    const sorted = [...busyPeriods].sort(
-      (a, b) => a.start.getTime() - b.start.getTime(),
-    );
+    const sorted = [...busyPeriods]
+      .filter((p) => p.start < dayEnd && p.end > dayStart)
+      .sort((a, b) => a.start.getTime() - b.start.getTime());
     const merged: Array<{ start: Date; end: Date }> = [];
 
     for (const period of sorted) {
@@ -207,33 +228,29 @@ export function ShareAvailability({
       }
     }
 
-    // Find gaps
+    // Build 1-hour blocks, skipping busy periods
     const slots: TimeSlot[] = [];
-    let currentStart = dayStart;
+    const BLOCK_MS = 60 * 60 * 1000; // 1 hour
 
-    for (const busy of merged) {
-      const busyStart = busy.start < dayStart ? dayStart : busy.start;
-      const busyEnd = busy.end > dayEnd ? dayEnd : busy.end;
+    for (
+      let blockStart = dayStart.getTime();
+      blockStart < dayEnd.getTime();
+      blockStart += BLOCK_MS
+    ) {
+      const blockEnd = blockStart + BLOCK_MS;
+      const start = new Date(blockStart);
+      const end = new Date(blockEnd);
 
-      if (currentStart < busyStart) {
-        const gapMinutes =
-          (busyStart.getTime() - currentStart.getTime()) / (1000 * 60);
-        if (gapMinutes >= 30) {
-          slots.push({
-            start: new Date(currentStart),
-            end: new Date(busyStart),
-          });
-        }
-      }
-      currentStart = busyEnd;
-    }
+      // Skip blocks in the past
+      if (end <= now) continue;
 
-    if (currentStart < dayEnd) {
-      const gapMinutes =
-        (dayEnd.getTime() - currentStart.getTime()) / (1000 * 60);
-      if (gapMinutes >= 30) {
-        slots.push({ start: new Date(currentStart), end: new Date(dayEnd) });
-      }
+      // Skip blocks that overlap with busy periods
+      const isBusy = merged.some(
+        (busy) => busy.start.getTime() < blockEnd && busy.end.getTime() > blockStart,
+      );
+      if (isBusy) continue;
+
+      slots.push({ start, end });
     }
 
     return slots;
@@ -351,15 +368,38 @@ export function ShareAvailability({
     await navigator.clipboard.writeText(text);
   };
 
-  // Reset state when closing
+  // Track whether user changed working hours so we persist on close
+  const initialPrefsRef = React.useRef<{ start: number; end: number; days: number[] } | null>(null);
+  React.useEffect(() => {
+    if (prefsLoaded && !initialPrefsRef.current) {
+      initialPrefsRef.current = { start: workingHoursStart, end: workingHoursEnd, days: workingDays };
+    }
+  }, [prefsLoaded, workingHoursStart, workingHoursEnd, workingDays]);
+
+  // Reset state when closing; persist working hours if changed
   React.useEffect(() => {
     if (!open) {
+      const initial = initialPrefsRef.current;
+      if (
+        initial &&
+        (initial.start !== workingHoursStart ||
+          initial.end !== workingHoursEnd ||
+          JSON.stringify(initial.days.sort()) !== JSON.stringify([...workingDays].sort()))
+      ) {
+        fetch("/api/preferences", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ workingHoursStart, workingHoursEnd, workingDays }),
+        }).catch(() => {});
+        initialPrefsRef.current = { start: workingHoursStart, end: workingHoursEnd, days: workingDays };
+      }
       setTimeout(() => {
         setViewMode("calendar");
         setError(null);
       }, 150);
     }
-  }, [open]);
+  }, [open, workingHoursStart, workingHoursEnd, workingDays]);
 
   // Group availability by week for display (filter out past days)
   const today = startOfDay(new Date());
@@ -421,6 +461,63 @@ export function ShareAvailability({
                       {t("compose.shareAvailability.subtitle")}
                     </p>
                   </div>
+                </div>
+              </div>
+
+              {/* Working Hours Bar */}
+              <div className="px-4 py-2 border-b border-border/50 flex items-center gap-2 text-xs text-muted-foreground">
+                <span className="shrink-0">Hours:</span>
+                <select
+                  value={workingHoursStart}
+                  onChange={(e) => {
+                    const val = Number(e.target.value);
+                    setWorkingHoursStart(val);
+                    setPrefsLoaded(true);
+                  }}
+                  className="bg-muted/50 border border-border/50 rounded px-1.5 py-0.5 text-xs"
+                >
+                  {Array.from({ length: 24 }, (_, i) => (
+                    <option key={i} value={i}>
+                      {i === 0 ? "12am" : i < 12 ? `${i}am` : i === 12 ? "12pm" : `${i - 12}pm`}
+                    </option>
+                  ))}
+                </select>
+                <span>to</span>
+                <select
+                  value={workingHoursEnd}
+                  onChange={(e) => {
+                    const val = Number(e.target.value);
+                    setWorkingHoursEnd(val);
+                    setPrefsLoaded(true);
+                  }}
+                  className="bg-muted/50 border border-border/50 rounded px-1.5 py-0.5 text-xs"
+                >
+                  {Array.from({ length: 24 }, (_, i) => i + 1).map((h) => (
+                    <option key={h} value={h}>
+                      {h === 24 ? "12am" : h < 12 ? `${h}am` : h === 12 ? "12pm" : `${h - 12}pm`}
+                    </option>
+                  ))}
+                </select>
+                <div className="ml-auto flex gap-0.5">
+                  {["S", "M", "T", "W", "T", "F", "S"].map((label, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => {
+                        setWorkingDays((prev) =>
+                          prev.includes(idx) ? prev.filter((d) => d !== idx) : [...prev, idx],
+                        );
+                        setPrefsLoaded(true);
+                      }}
+                      className={cn(
+                        "w-5 h-5 rounded text-[10px] font-medium transition-colors",
+                        workingDays.includes(idx)
+                          ? "bg-brand-500 text-white"
+                          : "bg-muted/50 text-muted-foreground hover:bg-accent",
+                      )}
+                    >
+                      {label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
