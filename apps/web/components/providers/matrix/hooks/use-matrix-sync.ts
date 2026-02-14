@@ -248,10 +248,10 @@ export function useMatrixSync(): UseMatrixSyncReturn {
     let syncedCount = 0;
 
     for (const room of allRooms) {
-      const members = room.getJoinedMembers() || [];
+      const members = (room.getJoinedMembers() || []).filter(Boolean);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const bridgeType = detectBridgeType(
-        members.map((m: any) => ({ userId: m.userId, displayName: m.name })),
+        members.map((m: any) => ({ userId: m.userId, displayName: m.name || undefined })),
       );
 
       if (bridgeType) {
@@ -270,7 +270,7 @@ export function useMatrixSync(): UseMatrixSyncReturn {
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 members: members.map((m: any) => ({
                   userId: m.userId,
-                  displayName: m.name,
+                  displayName: m.name || undefined,
                 })),
               },
             }),

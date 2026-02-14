@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import {
   createTemplate,
   listTemplates,
+  addMissingDefaultTemplates,
   createTemplateSchema,
   listTemplatesSchema,
 } from "@/lib/email/templates";
@@ -45,6 +46,9 @@ export async function GET(request: NextRequest) {
         { status: 400 },
       );
     }
+
+    // Seed missing default templates on first access (lazy migration)
+    await addMissingDefaultTemplates(session.user.id);
 
     const { templates, total, categories } = await listTemplates(
       session.user.id,
