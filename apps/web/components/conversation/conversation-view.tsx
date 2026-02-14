@@ -3269,13 +3269,33 @@ export function ConversationView({
             : null
         }
         rooms={(rooms || []).map((r: any) => {
-          const members = (r.getJoinedMembers?.() || []).map((m: any) => ({
-            userId: m.userId,
-          }));
+          const members = (r.getJoinedMembers?.() || []) as any[];
+          const bridgeType = detectBridgeType(
+            members.map((m: any) => ({ userId: m.userId })),
+          );
+          // Resolve a meaningful display name — room.name can be the bot user ID
+          let displayName = r.name || "";
+          const isBotName = /^@\w+bot:/i.test(displayName) || /^@mautrix-/i.test(displayName);
+          if (!displayName || isBotName) {
+            const myId = matrixClient?.getUserId?.();
+            const otherMembers = members.filter(
+              (m: any) =>
+                m.userId !== myId &&
+                !/bot:/i.test(m.userId) &&
+                !/^@mautrix-/i.test(m.userId),
+            );
+            const names = otherMembers
+              .map((m: any) => m.name || m.rawDisplayName)
+              .filter(Boolean);
+            if (names.length > 0) {
+              displayName = names.slice(0, 3).join(", ");
+              if (names.length > 3) displayName += ` +${names.length - 3}`;
+            }
+          }
           return {
             roomId: r.roomId,
-            name: r.name,
-            bridgeType: detectBridgeType(members),
+            name: displayName,
+            bridgeType,
           };
         })}
         onForwardToRoom={async (roomId, text) => {

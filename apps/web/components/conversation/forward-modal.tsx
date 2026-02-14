@@ -69,6 +69,7 @@ export function ForwardModal({
   const [emailTo, setEmailTo] = useState("");
   const [comment, setComment] = useState("");
   const [sending, setSending] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(20);
 
   const sortedRooms = useMemo(() => {
     // Sort: bridged rooms first (they're actual conversations), then by name
@@ -80,21 +81,25 @@ export function ForwardModal({
     });
   }, [rooms]);
 
-  const filteredRooms = useMemo(() => {
-    const source = roomSearch.trim()
-      ? sortedRooms.filter((r) => {
-          const lower = roomSearch.toLowerCase();
-          const nameMatch = r.name.toLowerCase().includes(lower);
-          const bridgeMatch = r.bridgeType
-            ? (BRIDGE_LABELS[r.bridgeType] || r.bridgeType)
-                .toLowerCase()
-                .includes(lower)
-            : false;
-          return nameMatch || bridgeMatch;
-        })
-      : sortedRooms;
-    return source.slice(0, 50);
+  const allFilteredRooms = useMemo(() => {
+    if (!roomSearch.trim()) return sortedRooms;
+    const lower = roomSearch.toLowerCase();
+    return sortedRooms.filter((r) => {
+      const nameMatch = r.name.toLowerCase().includes(lower);
+      const bridgeMatch = r.bridgeType
+        ? (BRIDGE_LABELS[r.bridgeType] || r.bridgeType)
+            .toLowerCase()
+            .includes(lower)
+        : false;
+      return nameMatch || bridgeMatch;
+    });
   }, [sortedRooms, roomSearch]);
+
+  const filteredRooms = useMemo(
+    () => allFilteredRooms.slice(0, visibleCount),
+    [allFilteredRooms, visibleCount],
+  );
+  const hasMore = allFilteredRooms.length > visibleCount;
 
   const formatForwardBody = useCallback(
     (msg: ForwardMessage, extraComment: string) => {
@@ -168,6 +173,7 @@ export function ForwardModal({
     setEmailTo("");
     setComment("");
     setTarget("chat");
+    setVisibleCount(20);
   }, []);
 
   if (!message) return null;
@@ -227,7 +233,10 @@ export function ForwardModal({
             <Input
               placeholder="Search conversations..."
               value={roomSearch}
-              onChange={(e) => setRoomSearch(e.target.value)}
+              onChange={(e) => {
+                setRoomSearch(e.target.value);
+                setVisibleCount(20);
+              }}
               className="text-sm"
             />
             <div className="max-h-48 overflow-y-auto rounded-lg border">
@@ -236,23 +245,33 @@ export function ForwardModal({
                   No conversations found
                 </p>
               ) : (
-                filteredRooms.map((room) => (
-                  <button
-                    key={room.roomId}
-                    className={cn(
-                      "w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors flex items-center gap-2",
-                      selectedRoomId === room.roomId && "bg-brand-50 dark:bg-brand-950/30",
-                    )}
-                    onClick={() => setSelectedRoomId(room.roomId)}
-                  >
-                    {room.bridgeType && (
-                      <span className="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
-                        {BRIDGE_LABELS[room.bridgeType] || room.bridgeType}
-                      </span>
-                    )}
-                    <span className="truncate">{room.name || room.roomId}</span>
-                  </button>
-                ))
+                <>
+                  {filteredRooms.map((room) => (
+                    <button
+                      key={room.roomId}
+                      className={cn(
+                        "w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors flex items-center gap-2",
+                        selectedRoomId === room.roomId && "bg-brand-50 dark:bg-brand-950/30",
+                      )}
+                      onClick={() => setSelectedRoomId(room.roomId)}
+                    >
+                      {room.bridgeType && (
+                        <span className="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
+                          {BRIDGE_LABELS[room.bridgeType] || room.bridgeType}
+                        </span>
+                      )}
+                      <span className="truncate">{room.name || room.roomId}</span>
+                    </button>
+                  ))}
+                  {hasMore && (
+                    <button
+                      className="w-full px-3 py-2 text-xs text-center text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+                      onClick={() => setVisibleCount((c) => c + 20)}
+                    >
+                      Load more ({allFilteredRooms.length - visibleCount} remaining)
+                    </button>
+                  )}
+                </>
               )}
             </div>
           </div>
