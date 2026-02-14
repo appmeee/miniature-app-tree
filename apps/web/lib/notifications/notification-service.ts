@@ -61,7 +61,7 @@ const STORAGE_KEY = "notification-preferences";
 
 class NotificationService {
   private static instance: NotificationService;
-  private preferences: NotificationPreferences = DEFAULT_PREFERENCES;
+  private preferences: NotificationPreferences = structuredClone(DEFAULT_PREFERENCES);
   private audioContext: AudioContext | null = null;
 
   private constructor() {
@@ -360,7 +360,7 @@ class NotificationService {
    * Reset preferences to defaults
    */
   resetPreferences(): void {
-    this.preferences = { ...DEFAULT_PREFERENCES };
+    this.preferences = structuredClone(DEFAULT_PREFERENCES);
     this.savePreferences();
   }
 }
