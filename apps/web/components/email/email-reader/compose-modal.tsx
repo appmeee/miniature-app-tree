@@ -1114,7 +1114,7 @@ export function ComposeEmailModal({
               </div>
 
               {/* Form */}
-              <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              <div className="flex-1 overflow-y-auto p-6 space-y-4 max-h-[60vh]">
                 {/* TO Field - Standalone */}
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
@@ -1307,7 +1307,7 @@ export function ComposeEmailModal({
                         }
                       }}
                       placeholder={t("email.compose.writeYourMessage")}
-                      rows={8}
+                      rows={5}
                       className="w-full px-4 py-3 rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none focus:border-brand-500 dark:focus:border-brand-500/50 focus:ring-1 focus:ring-brand-500/20 transition-colors resize-none leading-relaxed"
                       style={{ fontFamily: "'IBM Plex Serif', Georgia, serif" }}
                     />

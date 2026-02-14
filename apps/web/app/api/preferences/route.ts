@@ -63,6 +63,11 @@ const updatePreferencesSchema = z.object({
   language: z.string().min(2).max(10).nullable().optional(),
   timezone: z.string().nullable().optional(),
 
+  // Availability / Working Hours
+  workingHoursStart: z.number().min(0).max(23).optional(),
+  workingHoursEnd: z.number().min(1).max(24).optional(),
+  workingDays: z.array(z.number().min(0).max(6)).optional(),
+
   // Notification & Privacy
   notificationPreferences: notificationPreferencesSchema,
   privacySettings: privacySettingsSchema,

@@ -167,16 +167,42 @@ export class KeyRequestHelper {
       // First, try to restore from key backup
       await this.tryRestoreFromBackup(crypto);
 
-      // If we have session info, we could potentially request keys
-      // The SDK should handle m.room_key_request automatically for mautrix bridges
-      // with allow_key_sharing: true, but we need to ensure the bridge is trusted
-
+      // Trust the sender's devices
       if (failure.sender) {
-        // Ensure we trust the sender's devices (important for bridge bots)
         await this.ensureSenderDevicesTrusted(crypto, failure.sender);
       }
+
+      // Also trust bridge bots in this room — they hold the Megolm session keys
+      // that we need. The sender is often a ghost user (e.g. @discord_123:server)
+      // but the bridge bot (e.g. @discordbot:server) is the one sharing keys.
+      await this.trustBridgeBotsInRoom(crypto, failure.roomId);
     } catch (error) {
       log.warn("Failed to request keys:", (error as Error).message);
+    }
+  }
+
+  /**
+   * Find and trust bridge bot devices in a specific room
+   */
+  private async trustBridgeBotsInRoom(
+    crypto: CryptoApi,
+    roomId: string,
+  ): Promise<void> {
+    if (!this.client) return;
+
+    const room = this.client.getRoom?.(roomId);
+    if (!room) return;
+
+    const bridgeBotPatterns = [
+      /^@(whatsapp|discord|slack|signal|telegram|imessage|gmessages|gvoice|linkedin)bot:/i,
+      /^@mautrix-/i,
+    ];
+
+    const members = room.getJoinedMembers?.() || [];
+    for (const member of members) {
+      if (bridgeBotPatterns.some((p) => p.test(member.userId))) {
+        await this.ensureSenderDevicesTrusted(crypto, member.userId);
+      }
     }
   }
 

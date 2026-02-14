@@ -167,7 +167,8 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
             toStartOfTimeline === true || event.getAge() > 30000;
           if (event.isBeingDecrypted?.()) return;
           if (event.isDecryptionFailure?.()) {
-            console.log("[Matrix] Decryption failed for event:", eventId);
+            // Queue for key request and retry instead of silently dropping
+            await getKeyRequestHelper().handleDecryptionFailure(event);
             return;
           }
 

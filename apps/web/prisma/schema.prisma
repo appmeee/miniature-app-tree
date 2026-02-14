@@ -750,6 +750,11 @@ model UserPreferences {
   // Structure: { readReceipts: boolean, dataCollection: boolean, messageHistory: number (days, 0=forever) }
   privacySettings Json?
 
+  // Availability / Working Hours
+  workingHoursStart Int   @default(9)          // 0-23, hour of day
+  workingHoursEnd   Int   @default(17)         // 0-24, hour of day
+  workingDays       Int[] @default([1,2,3,4,5]) // 0=Sun, 1=Mon, ... 6=Sat
+
   // ─────────────────────────────────────────────────────────────────────────
   // EMAIL AUTOMATION SETTINGS
   // ─────────────────────────────────────────────────────────────────────────
