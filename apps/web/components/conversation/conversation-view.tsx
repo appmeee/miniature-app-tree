@@ -80,6 +80,11 @@ import {
   stripMatrixQuotePrefix,
   cleanMatrixUrls,
 } from "@/lib/utils/message-sanitize";
+import {
+  parseMentionSegments,
+  extractMentionUserIds,
+  renderMentionSegments,
+} from "@/lib/utils/mention-renderer";
 import { getKeyRequestHelper } from "@/components/providers/matrix/helpers/key-request-helper";
 import type { DetectedMeeting } from "@/lib/agent/capabilities/meeting-detector";
 import { ConversationInsights } from "@/components/agent/insights/conversation-insights";
@@ -198,6 +203,7 @@ interface Message {
   mediaInfo?: { w?: number; h?: number; size?: number };
   isEncryptedMedia?: boolean;
   encryptionInfo?: { key: any; iv: string; hashes: any };
+  mentionedUserIds?: string[];
 }
 
 interface ConversationDetails {
@@ -620,6 +626,20 @@ export function ConversationView({
           const rawContent = event.getContent?.();
           const clearContent = event.getClearContent?.();
           const content = (rawContent?.body ? rawContent : clearContent) || rawContent;
+
+          // Extract mention data from m.mentions and formatted_body
+          const mMentions = content?.["m.mentions"] as { user_ids?: string[] } | undefined;
+          const formattedBody = content?.formatted_body as string | undefined;
+          const mentionedUserIds: string[] = [];
+          if (mMentions?.user_ids) {
+            mentionedUserIds.push(...mMentions.user_ids);
+          }
+          if (formattedBody) {
+            for (const uid of extractMentionUserIds(formattedBody)) {
+              if (!mentionedUserIds.includes(uid)) mentionedUserIds.push(uid);
+            }
+          }
+
           const sender = event.getSender?.();
           const eventType = event.getType?.();
           const isEncrypted = event.isEncrypted?.();
@@ -848,6 +868,7 @@ export function ConversationView({
             mediaInfo,
             isEncryptedMedia,
             encryptionInfo,
+            mentionedUserIds: mentionedUserIds.length > 0 ? mentionedUserIds : undefined,
           } as Message;
         })
         .sort(
@@ -2714,7 +2735,17 @@ export function ConversationView({
                           </span>
                         ) : (
                           <span className="break-all [word-break:break-all] whitespace-pre-wrap text-inherit">
-                            {cleanMatrixUrls(stripMatrixQuotePrefix(msg.content))}
+                            {msg.mentionedUserIds && msg.mentionedUserIds.length > 0
+                              ? renderMentionSegments(
+                                  parseMentionSegments(
+                                    cleanMatrixUrls(stripMatrixQuotePrefix(msg.content)),
+                                    msg.mentionedUserIds,
+                                    matrixClient?.getUserId?.() || "",
+                                    (userId: string) =>
+                                      matrixClient?.getRoom?.(conversation?.metadata?.matrixRoomId)?.getMember?.(userId) || null,
+                                  ),
+                                )
+                              : cleanMatrixUrls(stripMatrixQuotePrefix(msg.content))}
                           </span>
                         )}
 

@@ -1572,6 +1572,16 @@ export const Inbox = React.memo(function Inbox({
       // Don't process keyboard shortcuts when a modal/popover/menu is open
       if (isOverlayOpen()) return;
 
+      // Don't process shortcuts when typing in an input or textarea (e.g. reply box)
+      const target = e.target as HTMLElement;
+      if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target.isContentEditable
+      ) {
+        return;
+      }
+
       switch (e.key) {
         case "Enter":
         case " ":
