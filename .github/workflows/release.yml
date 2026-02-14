@@ -60,6 +60,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Install libolm
+        run: brew install libolm
+
       - name: Build mautrix-imessage bridge
         run: |
           mkdir -p apps/desktop/resources/bridges/imessage
@@ -69,15 +72,21 @@ jobs:
           cd /tmp/mautrix-imessage
           git checkout ${{ env.MAUTRIX_IMESSAGE_COMMIT }}
 
-          # Build for macOS ARM64 with goolm (pure Go Olm replacement)
-          # CGO_ENABLED=1 is required for go-sqlite3 and macOS native APIs
-          CGO_ENABLED=1 GOOS=darwin GOARCH=arm64 go build -tags goolm -o mautrix-imessage .
+          # Build for macOS ARM64 with libolm
+          CGO_ENABLED=1 GOOS=darwin GOARCH=arm64 go build -o mautrix-imessage .
 
-          # Move binary to resources
-          mv mautrix-imessage "$GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/"
-          chmod +x "$GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/mautrix-imessage"
+          # Fix dylib paths so the binary finds libolm at runtime next to itself
+          install_name_tool -change /opt/homebrew/opt/libolm/lib/libolm.3.dylib @rpath/libolm.3.dylib mautrix-imessage
+          install_name_tool -add_rpath @executable_path mautrix-imessage
 
-          ls -la "$GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/"
+          BRIDGE_DIR="$GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage"
+          mv mautrix-imessage "$BRIDGE_DIR/"
+          chmod +x "$BRIDGE_DIR/mautrix-imessage"
+
+          # Bundle libolm alongside the binary
+          cp /opt/homebrew/opt/libolm/lib/libolm.3.dylib "$BRIDGE_DIR/"
+
+          ls -la "$BRIDGE_DIR/"
 
       - name: Generate bridge config from template
         env:
