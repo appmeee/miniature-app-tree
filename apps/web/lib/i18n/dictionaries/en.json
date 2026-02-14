@@ -1583,6 +1583,19 @@
           "imessageData": {
             "title": "iMessage Data (Desktop App)",
             "content": "If you use our desktop application with iMessage integration, we access your local Messages database with your explicit permission (Full Disk Access). This data is processed locally and synced via our self-hosted Matrix bridge infrastructure with end-to-end encryption. iMessage content is encrypted both in transit (TLS 1.3) and at rest (AES-256-GCM) throughout the sync process."
+          },
+          "cookies": {
+            "title": "Cookies",
+            "content": "AppMeee uses only essential cookies required for the application to function. We do not use advertising, analytics, or third-party tracking cookies.",
+            "items": {
+              "session": "A session token cookie for authentication (required to keep you signed in)",
+              "locale": "A locale preference cookie to remember your chosen language"
+            },
+            "labels": {
+              "session": "Session Token:",
+              "locale": "Language Preference:"
+            },
+            "note": "No cookie consent banner is needed because we do not use any non-essential cookies."
           }
         },
         "googleApi": {

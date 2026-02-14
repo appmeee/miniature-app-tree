@@ -1584,6 +1584,19 @@
           "imessageData": {
             "title": "iMessageデータ（デスクトップアプリ）",
             "content": "iMessage連携を含むデスクトップアプリケーションをご利用の場合、お客様の明示的な許可（フルディスクアクセス）のもと、ローカルのMessagesデータベースにアクセスします。このデータはローカルで処理され、安全なMatrixブリッジインフラストラクチャを通じて同期されます。"
+          },
+          "cookies": {
+            "title": "Cookie",
+            "content": "AppMeeeはアプリケーションの動作に必要な必須Cookieのみを使用します。広告、分析、またはサードパーティのトラッキングCookieは一切使用しません。",
+            "items": {
+              "session": "認証用のセッショントークンCookie（ログイン状態を維持するために必要）",
+              "locale": "選択した言語を記憶するための言語設定Cookie"
+            },
+            "labels": {
+              "session": "セッショントークン：",
+              "locale": "言語設定："
+            },
+            "note": "非必須Cookieを使用していないため、Cookie同意バナーは不要です。"
           }
         },
         "googleApi": {

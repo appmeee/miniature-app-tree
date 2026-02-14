@@ -1583,6 +1583,19 @@
           "imessageData": {
             "title": "iMessage-Daten (Desktop-App)",
             "content": "Wenn Sie unsere Desktop-Anwendung mit iMessage-Integration nutzen, greifen wir mit Ihrer ausdrücklichen Erlaubnis (Voller Festplattenzugriff) auf Ihre lokale Nachrichten-Datenbank zu. Diese Daten werden lokal verarbeitet und über unsere sichere Matrix-Bridge-Infrastruktur synchronisiert."
+          },
+          "cookies": {
+            "title": "Cookies",
+            "content": "AppMeee verwendet ausschließlich essenzielle Cookies, die für die Funktion der Anwendung erforderlich sind. Wir verwenden keine Werbe-, Analyse- oder Drittanbieter-Tracking-Cookies.",
+            "items": {
+              "session": "Ein Sitzungstoken-Cookie zur Authentifizierung (erforderlich, um Sie angemeldet zu halten)",
+              "locale": "Ein Sprachpräferenz-Cookie, um Ihre gewählte Sprache zu speichern"
+            },
+            "labels": {
+              "session": "Sitzungstoken:",
+              "locale": "Spracheinstellung:"
+            },
+            "note": "Ein Cookie-Zustimmungsbanner ist nicht erforderlich, da wir keine nicht-essenziellen Cookies verwenden."
           }
         },
         "googleApi": {
