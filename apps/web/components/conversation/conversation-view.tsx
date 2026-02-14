@@ -961,12 +961,21 @@ export function ConversationView({
     };
 
     // Listen for successful decryptions - when keys arrive from backup,
-    // events that previously failed to decrypt will fire this event
+    // events that previously failed to decrypt will fire this event.
+    // Use a dedicated debounce timer so decryption events aren't blocked
+    // by the main load debounce (which causes stale "encrypted" UI).
+    let decryptionRefreshTimer: NodeJS.Timeout | null = null;
     const handleDecrypted = (event: any) => {
       const eventRoomId = event.getRoomId?.();
       if (eventRoomId === matrixRoomId && !event.isDecryptionFailure?.()) {
-        // Event successfully decrypted, reload messages to show decrypted content
-        loadMatrixMessages();
+        // Batch multiple rapid decryption events into a single reload
+        if (decryptionRefreshTimer) clearTimeout(decryptionRefreshTimer);
+        decryptionRefreshTimer = setTimeout(() => {
+          decryptionRefreshTimer = null;
+          // Reset debounce so the reload isn't blocked
+          matrixLoadTimeRef.current = 0;
+          loadMatrixMessages();
+        }, 200);
       }
     };
 
@@ -1043,6 +1052,7 @@ export function ConversationView({
     return () => {
       cancelled = true;
       clearTimeout(refreshTimeout);
+      if (decryptionRefreshTimer) clearTimeout(decryptionRefreshTimer);
 
       if (listenersAttached && offFn) {
         try {
