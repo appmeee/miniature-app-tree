@@ -101,15 +101,15 @@ export function WaitlistModal({
             transition={{ type: "spring", duration: 0.3, bounce: 0.1 }}
             className="relative w-full max-w-md mx-4"
           >
-            <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl shadow-black/20 overflow-hidden">
+            <div className="bg-background rounded-2xl shadow-2xl shadow-black/20 overflow-hidden border border-border">
               {/* Header */}
-              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800">
-                <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+              <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+                <h2 className="text-lg font-semibold text-foreground">
                   Desktop App Waitlist
                 </h2>
                 <button
                   onClick={handleClose}
-                  className="p-2 -mr-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
+                  className="p-2 -mr-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
                 >
                   <CuteXIcon className="w-5 h-5" />
                 </button>
@@ -119,7 +119,7 @@ export function WaitlistModal({
               <div className="p-6">
                 {!isSubmitted ? (
                   <>
-                    <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
+                    <p className="text-sm text-muted-foreground mb-6">
                       Get notified when the desktop app launches. Web app
                       available now.
                     </p>
@@ -128,7 +128,7 @@ export function WaitlistModal({
                       <div>
                         <label
                           htmlFor="modal-email"
-                          className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2"
+                          className="block text-sm font-medium text-foreground mb-2"
                         >
                           Email
                         </label>
@@ -140,17 +140,17 @@ export function WaitlistModal({
                           placeholder="you@company.com"
                           required
                           autoFocus
-                          className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                          className="w-full px-4 py-3 rounded-xl bg-muted/50 border border-border text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                         />
                       </div>
 
                       <div>
                         <label
                           htmlFor="modal-name"
-                          className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2"
+                          className="block text-sm font-medium text-foreground mb-2"
                         >
                           Name{" "}
-                          <span className="text-slate-400 font-normal">
+                          <span className="text-muted-foreground font-normal">
                             (optional)
                           </span>
                         </label>
@@ -160,7 +160,7 @@ export function WaitlistModal({
                           value={name}
                           onChange={(e) => setName(e.target.value)}
                           placeholder="Your name"
-                          className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                          className="w-full px-4 py-3 rounded-xl bg-muted/50 border border-border text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                         />
                       </div>
 
@@ -185,7 +185,7 @@ export function WaitlistModal({
                       </Button>
                     </form>
 
-                    <p className="mt-4 text-xs text-slate-400 dark:text-slate-500 text-center">
+                    <p className="mt-4 text-xs text-muted-foreground/60 text-center">
                       No spam. We only email about access.
                     </p>
                   </>
@@ -195,24 +195,24 @@ export function WaitlistModal({
                     animate={{ opacity: 1, scale: 1 }}
                     className="text-center py-4"
                   >
-                    <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-emerald-100 dark:bg-emerald-500/20 flex items-center justify-center">
-                      <CuteCheckCircleIcon className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
+                    <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-emerald-500/20 flex items-center justify-center">
+                      <CuteCheckCircleIcon className="h-8 w-8 text-emerald-400" />
                     </div>
-                    <h3 className="text-xl font-semibold mb-2 text-slate-900 dark:text-white">
+                    <h3 className="text-xl font-semibold mb-2 text-foreground">
                       You&apos;re on the list!
                     </h3>
-                    <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
+                    <p className="text-sm text-muted-foreground mb-4">
                       We&apos;ll reach out when it&apos;s your turn.
                     </p>
                     {position && (
-                      <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-400 text-sm font-medium">
+                      <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500/20 text-brand-400 text-sm font-medium">
                         <CuteUsersIcon className="h-4 w-4" />
                         Position #{position}
                       </div>
                     )}
                     <Button
                       onClick={handleClose}
-                      className="mt-6 w-full h-12 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium"
+                      className="mt-6 w-full h-12 bg-muted hover:bg-muted/80 text-foreground font-medium"
                     >
                       Done
                     </Button>
