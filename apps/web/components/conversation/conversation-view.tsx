@@ -92,6 +92,7 @@ import {
 } from "@/components/conversation/conversation-search";
 import { BookmarksPanel } from "@/components/conversation/bookmarks-panel";
 import { ForwardModal } from "@/components/conversation/forward-modal";
+import { detectBridgeType } from "@/components/providers/matrix/utils/bridge-detection";
 import { AnimatePresence } from "framer-motion";
 
 class InsightsErrorBoundary extends React.Component<
@@ -3267,10 +3268,16 @@ export function ConversationView({
               }
             : null
         }
-        rooms={(rooms || []).map((r) => ({
-          roomId: r.roomId,
-          name: r.name,
-        }))}
+        rooms={(rooms || []).map((r: any) => {
+          const members = (r.getJoinedMembers?.() || []).map((m: any) => ({
+            userId: m.userId,
+          }));
+          return {
+            roomId: r.roomId,
+            name: r.name,
+            bridgeType: detectBridgeType(members),
+          };
+        })}
         onForwardToRoom={async (roomId, text) => {
           await sendMessage(roomId, text);
         }}

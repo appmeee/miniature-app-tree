@@ -27,7 +27,21 @@ interface ForwardMessage {
 interface MatrixRoom {
   roomId: string;
   name: string;
+  bridgeType?: string;
 }
+
+const BRIDGE_LABELS: Record<string, string> = {
+  DISCORD: "Discord",
+  WHATSAPP: "WhatsApp",
+  SIGNAL: "Signal",
+  TELEGRAM: "Telegram",
+  IMESSAGE: "iMessage",
+  LINKEDIN: "LinkedIn",
+  SLACK: "Slack",
+  GOOGLEMESSAGES: "Messages",
+  GOOGLEVOICE: "Voice",
+  GMAIL: "Gmail",
+};
 
 interface ForwardModalProps {
   open: boolean;
@@ -56,13 +70,31 @@ export function ForwardModal({
   const [comment, setComment] = useState("");
   const [sending, setSending] = useState(false);
 
+  const sortedRooms = useMemo(() => {
+    // Sort: bridged rooms first (they're actual conversations), then by name
+    return [...rooms].sort((a, b) => {
+      const aHasBridge = a.bridgeType ? 1 : 0;
+      const bHasBridge = b.bridgeType ? 1 : 0;
+      if (aHasBridge !== bHasBridge) return bHasBridge - aHasBridge;
+      return (a.name || "").localeCompare(b.name || "");
+    });
+  }, [rooms]);
+
   const filteredRooms = useMemo(() => {
-    if (!roomSearch.trim()) return rooms.slice(0, 20);
-    const lower = roomSearch.toLowerCase();
-    return rooms
-      .filter((r) => r.name.toLowerCase().includes(lower))
-      .slice(0, 20);
-  }, [rooms, roomSearch]);
+    const source = roomSearch.trim()
+      ? sortedRooms.filter((r) => {
+          const lower = roomSearch.toLowerCase();
+          const nameMatch = r.name.toLowerCase().includes(lower);
+          const bridgeMatch = r.bridgeType
+            ? (BRIDGE_LABELS[r.bridgeType] || r.bridgeType)
+                .toLowerCase()
+                .includes(lower)
+            : false;
+          return nameMatch || bridgeMatch;
+        })
+      : sortedRooms;
+    return source.slice(0, 50);
+  }, [sortedRooms, roomSearch]);
 
   const formatForwardBody = useCallback(
     (msg: ForwardMessage, extraComment: string) => {
@@ -198,7 +230,7 @@ export function ForwardModal({
               onChange={(e) => setRoomSearch(e.target.value)}
               className="text-sm"
             />
-            <div className="max-h-36 overflow-y-auto rounded-lg border">
+            <div className="max-h-48 overflow-y-auto rounded-lg border">
               {filteredRooms.length === 0 ? (
                 <p className="p-3 text-xs text-muted-foreground text-center">
                   No conversations found
@@ -208,12 +240,17 @@ export function ForwardModal({
                   <button
                     key={room.roomId}
                     className={cn(
-                      "w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors",
+                      "w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors flex items-center gap-2",
                       selectedRoomId === room.roomId && "bg-brand-50 dark:bg-brand-950/30",
                     )}
                     onClick={() => setSelectedRoomId(room.roomId)}
                   >
-                    {room.name || room.roomId}
+                    {room.bridgeType && (
+                      <span className="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
+                        {BRIDGE_LABELS[room.bridgeType] || room.bridgeType}
+                      </span>
+                    )}
+                    <span className="truncate">{room.name || room.roomId}</span>
                   </button>
                 ))
               )}
