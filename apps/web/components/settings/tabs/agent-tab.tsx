@@ -30,6 +30,7 @@ import {
   CuteTagIcon,
 } from "@/components/icons/cute-icons";
 import { useAgentSettings } from "@/hooks/use-agent-settings";
+import { OpenClawSection } from "../openclaw-section";
 import { ControlMode, AgentAction } from "@prisma/client";
 import type { ModeConfigRecord, AgentFeature } from "../types";
 
@@ -625,6 +626,11 @@ export function AgentTab() {
           </div>
         </>
       )}
+
+      <Separator />
+
+      {/* OpenClaw Agent Integration */}
+      <OpenClawSection />
     </TabsContent>
   );
 }

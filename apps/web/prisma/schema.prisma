@@ -76,6 +76,7 @@ model User {
   // World Model (event-sourced state for intelligent auto-complete)
   worldEvents            WorldEvent[]
   worldStateProjections  WorldStateProjection[]
+  openClawConnection     OpenClawConnection?
 }
 
 model Account {
@@ -630,6 +631,10 @@ enum AuditLogAction {
   USER_DELETED
   USER_DELETION_SCHEDULED
   USER_DELETION_CANCELLED
+  OPENCLAW_AGENT_CONNECTED
+  OPENCLAW_AGENT_DISCONNECTED
+  OPENCLAW_AGENT_ACTION
+  OPENCLAW_AGENT_ERROR
 }
 
 // Bridge type enum for Matrix bridges
@@ -1770,4 +1775,30 @@ model WorldStateProjection {
 
   @@unique([userId, threadId])
   @@index([userId, threadId])
+}
+
+// OpenClaw AI agent connection (stores user's gateway credentials)
+// OpenClaw navigates the UI as a browser agent — NO direct DB access
+model OpenClawConnection {
+  id                    String    @id @default(cuid())
+  userId                String    @unique
+  gatewayUrl            String
+  webhookToken          String    @db.Text
+  tokenHash             String?
+  isActive              Boolean   @default(true)
+  isVerified            Boolean   @default(false)
+  verificationChallenge String?
+  verificationMethod    String?
+  verifiedAt            DateTime?
+  riskAcknowledgedAt    DateTime
+  lastConnectedAt       DateTime?
+  lastError             String?   @db.Text
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([isActive])
+  @@index([tokenHash])
 }

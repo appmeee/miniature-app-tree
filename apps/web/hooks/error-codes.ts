@@ -148,6 +148,16 @@ export const HOOK_ERROR_CODES = {
     CLIENT_NOT_INITIALIZED: "matrix.clientNotInitialized",
   },
 
+  // OpenClaw hook
+  OPENCLAW: {
+    CONNECT_FAILED: "openclaw.connectFailed",
+    DISCONNECT_FAILED: "openclaw.disconnectFailed",
+    VERIFY_FAILED: "openclaw.verifyFailed",
+    TEST_FAILED: "openclaw.testFailed",
+    FETCH_STATUS_FAILED: "openclaw.fetchStatusFailed",
+    RISK_NOT_ACKNOWLEDGED: "openclaw.riskNotAcknowledged",
+  },
+
   // Electron hook
   ELECTRON: {
     MATRIX_API_NOT_AVAILABLE: "electron.matrixApiNotAvailable",
@@ -177,6 +187,7 @@ export type HookErrorCode =
   | (typeof HOOK_ERROR_CODES.TEMPLATES)[keyof typeof HOOK_ERROR_CODES.TEMPLATES]
   | (typeof HOOK_ERROR_CODES.SUBSCRIPTION)[keyof typeof HOOK_ERROR_CODES.SUBSCRIPTION]
   | (typeof HOOK_ERROR_CODES.MATRIX)[keyof typeof HOOK_ERROR_CODES.MATRIX]
+  | (typeof HOOK_ERROR_CODES.OPENCLAW)[keyof typeof HOOK_ERROR_CODES.OPENCLAW]
   | (typeof HOOK_ERROR_CODES.ELECTRON)[keyof typeof HOOK_ERROR_CODES.ELECTRON];
 
 /**
