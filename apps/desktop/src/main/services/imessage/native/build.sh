@@ -30,8 +30,12 @@ cp swift/.build/release/libIMessageBridge.dylib build/Release/
 
 # Step 3: Build Node.js native bindings
 echo "Step 3: Building Node.js native bindings..."
-npx node-gyp configure
-npx node-gyp build
+# Resolve desktop package root (5 levels up from native/)
+DESKTOP_ROOT="$(cd ../../../../.. && pwd)"
+# Use node-gyp from desktop node_modules to avoid npx cwd issues
+NODE_GYP="$DESKTOP_ROOT/node_modules/.bin/node-gyp"
+"$NODE_GYP" configure
+"$NODE_GYP" build
 
 # Step 4: Set up runtime paths
 echo "Step 4: Setting up runtime paths..."
