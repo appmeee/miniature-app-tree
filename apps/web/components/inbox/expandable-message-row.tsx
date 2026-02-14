@@ -375,6 +375,8 @@ export function ExpandableMessageRow({
                     placeholder="Quick reply..."
                     className="w-full bg-muted/50 text-foreground placeholder:text-muted-foreground/60 outline-none resize-none text-sm leading-relaxed rounded-lg border border-border/50 px-3 py-2 min-h-[72px] focus:ring-1 focus:ring-brand-500/50 focus:border-brand-500/50"
                     onKeyDown={(e) => {
+                      // Stop ALL key events from bubbling to parent row's shortcut handler
+                      e.stopPropagation();
                       if (e.key === "Escape") {
                         setShowReplyInput(false);
                         setReplyText("");

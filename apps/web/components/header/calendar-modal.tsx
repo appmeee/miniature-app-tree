@@ -125,8 +125,8 @@ function EventItem({
           "absolute left-0 top-4 bottom-4 w-1 rounded-full",
           status === "now" && "bg-brand-400",
           status === "soon" && "bg-amber-400",
-          status === "later" && "bg-gray-500",
-          status === "past" && "bg-gray-600",
+          status === "later" && "bg-muted-foreground",
+          status === "past" && "bg-muted-foreground/60",
         )}
         aria-hidden="true"
       />
@@ -351,8 +351,8 @@ export function CalendarModal({
       <DialogContent
         className={cn(
           "w-[95vw] max-w-3xl max-h-[85vh] p-0 overflow-hidden",
-          "bg-white dark:bg-gray-900",
-          "border border-gray-200 dark:border-gray-800",
+          "bg-background",
+          "border border-border",
           "shadow-2xl",
         )}
         aria-describedby="calendar-modal-description"
@@ -367,7 +367,7 @@ export function CalendarModal({
         </DialogHeader>
 
         {/* Header */}
-        <div className="relative px-6 pt-6 pb-4 border-b border-gray-200 dark:border-gray-800">
+        <div className="relative px-6 pt-6 pb-4 border-b border-border">
           {/* Ambient glow */}
           <div
             className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-24 bg-brand-500/5 dark:bg-brand-500/10 blur-3xl pointer-events-none"
@@ -392,7 +392,7 @@ export function CalendarModal({
             <div className="flex items-center gap-3">
               {/* View toggle */}
               <div
-                className="flex items-center bg-gray-100 dark:bg-gray-800 rounded-lg p-1"
+                className="flex items-center bg-muted rounded-lg p-1"
                 role="tablist"
                 aria-label="Calendar view"
               >
@@ -402,8 +402,8 @@ export function CalendarModal({
                     "px-3 py-1.5 text-xs font-medium rounded-md transition-all",
                     "focus:outline-none focus:ring-2 focus:ring-brand-500/50",
                     view === "day"
-                      ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
-                      : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white",
+                      ? "bg-background shadow-sm text-foreground"
+                      : "text-muted-foreground hover:text-foreground",
                   )}
                   role="tab"
                   aria-selected={view === "day"}
@@ -417,8 +417,8 @@ export function CalendarModal({
                     "px-3 py-1.5 text-xs font-medium rounded-md transition-all",
                     "focus:outline-none focus:ring-2 focus:ring-brand-500/50",
                     view === "week"
-                      ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
-                      : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white",
+                      ? "bg-background shadow-sm text-foreground"
+                      : "text-muted-foreground hover:text-foreground",
                   )}
                   role="tab"
                   aria-selected={view === "week"}
@@ -602,7 +602,7 @@ export function CalendarModal({
         </ScrollArea>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/50 flex items-center justify-between">
+        <div className="px-6 py-4 border-t border-border bg-muted/50 flex items-center justify-between">
           <Button
             variant="ghost"
             size="sm"

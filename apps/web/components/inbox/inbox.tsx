@@ -1601,7 +1601,7 @@ export const Inbox = React.memo(function Inbox({
           e.preventDefault();
           toggleStar(message.id, e);
           break;
-        case "a":
+        case "e":
           e.preventDefault();
           toggleArchive(message.id, e);
           break;
