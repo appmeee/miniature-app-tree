@@ -36,6 +36,15 @@ export type TemplateCategory =
   | "scheduling"
   | "custom";
 
+export const TEMPLATE_CATEGORIES = [
+  "sales",
+  "support",
+  "follow-up",
+  "introduction",
+  "scheduling",
+  "custom",
+] as const;
+
 /**
  * Variable values for template application
  */
@@ -295,6 +304,200 @@ It really means a lot, and I truly appreciate it.
 
 Warm regards`,
     variables: ["firstName", "reason", "personalNote"],
+    category: "follow-up",
+  },
+  {
+    name: "Cold Outreach",
+    subject: "Helping {company} with {painPoint}",
+    body: `Hi {firstName},
+
+I came across {company} and noticed you might be dealing with {painPoint}.
+
+At {myCompany}, we've helped similar teams solve this by {solution}.
+
+Would you be open to a quick 10-minute chat to see if we could help? No pressure at all.
+
+Best,
+{myName}`,
+    variables: ["firstName", "company", "painPoint", "myCompany", "solution", "myName"],
+    category: "sales",
+  },
+  {
+    name: "Payment Reminder",
+    subject: "Friendly reminder: Invoice #{invoiceNumber} due {dueDate}",
+    body: `Hi {firstName},
+
+I hope you're doing well. I wanted to send a quick reminder that invoice #{invoiceNumber} for {amount} is due on {dueDate}.
+
+If you've already sent the payment, please disregard this message. Otherwise, please let me know if you have any questions or need anything from our side.
+
+Thank you!`,
+    variables: ["firstName", "invoiceNumber", "amount", "dueDate"],
+    category: "follow-up",
+  },
+  {
+    name: "Project Update",
+    subject: "Update on {projectName}: {status}",
+    body: `Hi {firstName},
+
+I wanted to give you a quick update on {projectName}.
+
+Current status: {status}
+
+Key progress since last update:
+- {highlight1}
+- {highlight2}
+
+Next milestone: {nextMilestone}
+
+Let me know if you have any questions or concerns.
+
+Best regards`,
+    variables: ["firstName", "projectName", "status", "highlight1", "highlight2", "nextMilestone"],
+    category: "follow-up",
+  },
+  {
+    name: "Job Application Follow-up",
+    subject: "Following up on my application for {position}",
+    body: `Hi {firstName},
+
+I recently applied for the {position} role at {companyName} and wanted to follow up to express my continued interest.
+
+I'm excited about the opportunity and believe my experience in {relevantSkill} would be a great fit for your team.
+
+I'd love the chance to discuss how I can contribute. Please let me know if there's any additional information I can provide.
+
+Thank you for your time and consideration!`,
+    variables: ["firstName", "position", "companyName", "relevantSkill"],
+    category: "follow-up",
+  },
+  {
+    name: "Event Invitation",
+    subject: "You're invited: {eventName} on {date}",
+    body: `Hi {firstName},
+
+I'd love to invite you to {eventName}!
+
+Date: {date}
+Time: {time}
+Location: {location}
+
+{eventDescription}
+
+It would be great to have you there. Please let me know if you can make it.
+
+Looking forward to seeing you!`,
+    variables: ["firstName", "eventName", "date", "time", "location", "eventDescription"],
+    category: "scheduling",
+  },
+  {
+    name: "Feedback Request",
+    subject: "Quick feedback on {productName}?",
+    body: `Hi {firstName},
+
+I hope you've been enjoying {productName}! We're always looking to improve, and your feedback would mean a lot.
+
+Would you mind taking a couple of minutes to share your thoughts? Specifically, I'd love to know:
+- What's working well for you?
+- Anything you'd like to see improved?
+
+You can reply directly to this email or fill out our quick survey: {surveyLink}
+
+Thank you so much for your time!`,
+    variables: ["firstName", "productName", "surveyLink"],
+    category: "follow-up",
+  },
+  {
+    name: "Apology / Issue Resolution",
+    subject: "We're sorry about {issue}",
+    body: `Hi {firstName},
+
+I want to sincerely apologize for {issue}. I understand how frustrating this must have been, and I take full responsibility.
+
+Here's what we've done to resolve it:
+{resolution}
+
+To make it right, {compensation}.
+
+Please don't hesitate to reach out if there's anything else I can do. We value your trust and want to make sure you're taken care of.
+
+Best regards`,
+    variables: ["firstName", "issue", "resolution", "compensation"],
+    category: "support",
+  },
+  {
+    name: "Proposal Submission",
+    subject: "Proposal: {proposalTopic} for {company}",
+    body: `Hi {firstName},
+
+Thank you for the opportunity to put together this proposal for {company}.
+
+Based on our conversation, here's a summary of what we're proposing:
+
+{proposalSummary}
+
+Timeline: {timeline}
+Investment: {investment}
+
+I've attached the detailed proposal document for your review. I'd love to walk you through it at your convenience.
+
+Looking forward to your thoughts!
+
+Best regards,
+{myName}`,
+    variables: ["firstName", "company", "proposalTopic", "proposalSummary", "timeline", "investment", "myName"],
+    category: "sales",
+  },
+  {
+    name: "Welcome Onboarding",
+    subject: "Welcome to {company}, {firstName}!",
+    body: `Hi {firstName},
+
+Welcome aboard! We're thrilled to have you join {company}.
+
+Here are a few things to help you get started:
+1. Check out our getting started guide: {resourceLink}
+2. Join our team channel for introductions
+3. Feel free to reach out with any questions
+
+Your onboarding buddy is {buddyName}, who will be your go-to person for the first few weeks.
+
+We're excited to have you on the team!
+
+Best regards`,
+    variables: ["firstName", "company", "resourceLink", "buddyName"],
+    category: "introduction",
+  },
+  {
+    name: "Referral Request",
+    subject: "Could you connect me with {referralName}?",
+    body: `Hi {firstName},
+
+I hope you're doing well! I'm reaching out because {context}.
+
+I noticed you're connected with {referralName}, and I think a conversation with them could be really valuable. Would you be comfortable making an introduction?
+
+Of course, no pressure at all — I completely understand if it's not the right time.
+
+Thank you so much for considering it!
+
+Best regards`,
+    variables: ["firstName", "referralName", "context"],
+    category: "introduction",
+  },
+  {
+    name: "Quick Check-in",
+    subject: "Quick check-in, {firstName}",
+    body: `Hi {firstName},
+
+Just wanted to drop a quick note to see how things are going on your end.
+
+It's been a while since we last connected, and I'd love to catch up. Any updates or anything I can help with?
+
+Hope all is well!
+
+Best regards`,
+    variables: ["firstName"],
     category: "follow-up",
   },
 ];

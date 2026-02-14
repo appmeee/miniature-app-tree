@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
 import {
   getTemplate,
   updateTemplate,
@@ -121,6 +122,41 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     console.error("[Templates] Delete error:", error);
     return NextResponse.json(
       { error: "Failed to delete template" },
+      { status: 500 },
+    );
+  }
+}
+
+/**
+ * PUT /api/templates/[id]
+ *
+ * Track template usage. Increments usageCount.
+ */
+export async function PUT(request: NextRequest, { params }: RouteParams) {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { id } = await params;
+    const template = await prisma.emailTemplate.updateMany({
+      where: { id, userId: session.user.id },
+      data: { usageCount: { increment: 1 } },
+    });
+
+    if (template.count === 0) {
+      return NextResponse.json(
+        { error: "Template not found" },
+        { status: 404 },
+      );
+    }
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("[Templates] Usage tracking error:", error);
+    return NextResponse.json(
+      { error: "Failed to track usage" },
       { status: 500 },
     );
   }

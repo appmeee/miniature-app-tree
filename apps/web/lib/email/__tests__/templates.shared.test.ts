@@ -819,7 +819,7 @@ describe("TEMPLATE_VALIDATION_DEFAULTS", () => {
 
 describe("DEFAULT_TEMPLATES", () => {
   it("has expected number of templates", () => {
-    expect(DEFAULT_TEMPLATES.length).toBe(4);
+    expect(DEFAULT_TEMPLATES.length).toBe(15);
   });
 
   it("all templates have required fields", () => {

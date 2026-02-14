@@ -1599,8 +1599,9 @@ model EmailTemplate {
   name      String // Template display name
   subject   String // Email subject with {variable} placeholders
   body      String   @db.Text // Email body with {variable} placeholders
-  variables String[] // Extracted variable names for UI
-  category  String? // Optional category for organization
+  variables  String[] // Extracted variable names for UI
+  category   String? // Optional category for organization
+  usageCount Int      @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

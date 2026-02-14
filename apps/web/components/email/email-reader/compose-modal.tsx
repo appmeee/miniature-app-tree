@@ -50,6 +50,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { SaveAsTemplateDialog } from "@/components/compose/save-as-template-dialog";
 import type { SendNewEmailParams } from "./types";
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -608,6 +609,7 @@ export function ComposeEmailModal({
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showTemplates, setShowTemplates] = useState(false);
+  const [showSaveAsTemplate, setShowSaveAsTemplate] = useState(false);
   const toInputRef = useRef<HTMLInputElement>(null);
 
   // Email validation state
@@ -1392,6 +1394,19 @@ export function ComposeEmailModal({
                     <span>{t("email.compose.templates")}</span>
                   </button>
 
+                  {/* Save as template */}
+                  {(subject.trim() || body.trim()) && (
+                    <button
+                      type="button"
+                      onClick={() => setShowSaveAsTemplate(true)}
+                      className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-gray-600 dark:text-white/50 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors"
+                      title="Save current email as template"
+                    >
+                      <CuteFileTextIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Save as Template</span>
+                    </button>
+                  )}
+
                   {/* Signature selector */}
                   <SignatureSelector
                     selectedId={selectedSignature?.id || null}
@@ -1602,6 +1617,13 @@ export function ComposeEmailModal({
           </div>
         </div>
       </motion.div>
+
+      <SaveAsTemplateDialog
+        open={showSaveAsTemplate}
+        onOpenChange={setShowSaveAsTemplate}
+        initialSubject={subject}
+        initialBody={body}
+      />
     </>,
     document.body,
   );
