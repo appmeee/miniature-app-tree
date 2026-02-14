@@ -1583,6 +1583,19 @@
           "imessageData": {
             "title": "iMessage 数据（桌面应用）",
             "content": "如果您使用我们的桌面应用程序与 iMessage 集成，我们会在您明确授权（完全磁盘访问权限）的情况下访问您本地的消息数据库。这些数据在本地处理，并通过我们安全的 Matrix 桥接基础设施进行同步。"
+          },
+          "cookies": {
+            "title": "Cookies",
+            "content": "AppMeee 仅使用应用程序正常运行所需的必要 Cookie。我们不使用任何广告、分析或第三方跟踪 Cookie。",
+            "items": {
+              "session": "用于身份验证的会话令牌 Cookie（保持您的登录状态所必需）",
+              "locale": "语言偏好 Cookie，用于记住您选择的语言"
+            },
+            "labels": {
+              "session": "会话令牌：",
+              "locale": "语言偏好："
+            },
+            "note": "由于我们不使用任何非必要 Cookie，因此无需显示 Cookie 同意横幅。"
           }
         },
         "googleApi": {

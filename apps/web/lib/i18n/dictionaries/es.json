@@ -1584,6 +1584,19 @@
           "imessageData": {
             "title": "Datos de iMessage (Aplicación de Escritorio)",
             "content": "Si utiliza nuestra aplicación de escritorio con integración de iMessage, accedemos a su base de datos local de Mensajes con su permiso explícito (Acceso Completo al Disco). Estos datos se procesan localmente y se sincronizan a través de nuestra infraestructura segura de puente Matrix."
+          },
+          "cookies": {
+            "title": "Cookies",
+            "content": "AppMeee utiliza únicamente cookies esenciales necesarias para el funcionamiento de la aplicación. No utilizamos cookies de publicidad, análisis ni de seguimiento de terceros.",
+            "items": {
+              "session": "Una cookie de token de sesión para autenticación (necesaria para mantener su sesión iniciada)",
+              "locale": "Una cookie de preferencia de idioma para recordar su idioma elegido"
+            },
+            "labels": {
+              "session": "Token de sesión:",
+              "locale": "Preferencia de idioma:"
+            },
+            "note": "No se necesita un banner de consentimiento de cookies porque no utilizamos cookies no esenciales."
           }
         },
         "googleApi": {

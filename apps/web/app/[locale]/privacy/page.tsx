@@ -120,6 +120,45 @@ export default function PrivacyPage() {
                   )}
                 </p>
               </div>
+              <div>
+                <h3 className="text-lg font-medium text-foreground mb-2">
+                  {t(
+                    "legal.privacy.sections.informationWeCollect.cookies.title",
+                  )}
+                </h3>
+                <p className="leading-relaxed">
+                  {t(
+                    "legal.privacy.sections.informationWeCollect.cookies.content",
+                  )}
+                </p>
+                <ul className="list-disc list-inside space-y-1 mt-2 ml-4">
+                  <li>
+                    <strong>
+                      {t(
+                        "legal.privacy.sections.informationWeCollect.cookies.labels.session",
+                      )}
+                    </strong>{" "}
+                    {t(
+                      "legal.privacy.sections.informationWeCollect.cookies.items.session",
+                    )}
+                  </li>
+                  <li>
+                    <strong>
+                      {t(
+                        "legal.privacy.sections.informationWeCollect.cookies.labels.locale",
+                      )}
+                    </strong>{" "}
+                    {t(
+                      "legal.privacy.sections.informationWeCollect.cookies.items.locale",
+                    )}
+                  </li>
+                </ul>
+                <p className="leading-relaxed mt-3 text-sm bg-green-50 dark:bg-green-950/30 p-3 rounded-lg border border-green-200 dark:border-green-800">
+                  {t(
+                    "legal.privacy.sections.informationWeCollect.cookies.note",
+                  )}
+                </p>
+              </div>
             </div>
           </section>
 
