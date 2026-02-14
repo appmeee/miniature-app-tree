@@ -1564,13 +1564,17 @@
           },
           "connectedServices": {
             "title": "Connected Services Data",
-            "content": "To provide our unified inbox feature, we request access to your messaging platforms (Discord, Slack, Gmail, iMessage, etc.). We collect:",
+            "content": "To provide our unified inbox feature, we request access to your messaging and communication platforms. Currently supported: Gmail, iMessage, WhatsApp, Discord, Slack, Signal, Telegram, Google Messages, Google Voice, and LinkedIn. Upcoming: Instagram, Messenger, Outlook, and Microsoft Teams. We collect:",
             "items": {
-              "oauthTokens": "OAuth tokens (encrypted at rest)",
-              "contactInfo": "Contact information from connected services",
-              "channelData": "Channel/conversation membership data"
+              "oauthTokens": "OAuth tokens and API credentials (encrypted at rest with AES-256-GCM)",
+              "contactInfo": "Contact information from connected services (name, email, avatar)",
+              "channelData": "Channel/conversation membership data and metadata",
+              "messageSnippets": "For email services (Gmail): only short encrypted preview snippets are stored for inbox display (AES-256-GCM). Full email bodies are never stored—they are fetched in real-time from your email provider when you open a thread",
+              "labels": "User-created labels, conversation organization preferences, snooze schedules, and starred/archived status",
+              "recoveryKeys": "End-to-end encryption recovery keys, encrypted with AES-256-GCM using PBKDF2 key derivation before storage",
+              "smartReplies": "AI-generated smart reply suggestions and confidence scores (generated on demand, not from bulk analysis)"
             },
-            "important": "We do NOT store your message content or email bodies on our servers. Messages and emails are fetched in real-time from your connected platforms and displayed locally on your device. Your conversations remain on the original platforms."
+            "important": "We do NOT store your message content or email bodies on our servers. For email, only short encrypted preview snippets (AES-256-GCM) are stored for inbox display—full content is fetched in real-time from your email provider. For messaging platforms (WhatsApp, Discord, Signal, iMessage, etc.), conversations are synced through our self-hosted Matrix server with end-to-end encryption (E2EE) and cross-signed device verification, and displayed locally on your device. All stored credentials and sensitive data are encrypted at rest using AES-256-GCM. Your conversations remain on their respective platforms."
           },
           "serverLogs": {
             "title": "Server Logs and Analytics",
@@ -1578,7 +1582,7 @@
           },
           "imessageData": {
             "title": "iMessage Data (Desktop App)",
-            "content": "If you use our desktop application with iMessage integration, we access your local Messages database with your explicit permission (Full Disk Access). This data is processed locally and synced via our secure Matrix bridge infrastructure."
+            "content": "If you use our desktop application with iMessage integration, we access your local Messages database with your explicit permission (Full Disk Access). This data is processed locally and synced via our self-hosted Matrix bridge infrastructure with end-to-end encryption. iMessage content is encrypted both in transit (TLS 1.3) and at rest (AES-256-GCM) throughout the sync process."
           }
         },
         "googleApi": {
@@ -1591,13 +1595,13 @@
             "noAds": "Do not use Google user data for serving advertisements",
             "noHumanRead": "Do not allow humans to read your Google data unless you provide affirmative consent, it is necessary for security purposes, to comply with law, or the data is aggregated and anonymized for internal operations"
           },
-          "gmailAccess": "We request access to read your Gmail messages and send emails on your behalf when you reply through AppMeee. Email content and bodies are NOT stored on our servers - they are fetched in real-time and displayed locally on your device. We do not modify or delete your existing emails."
+          "gmailAccess": "We request access to read your Gmail messages and send emails on your behalf when you reply through AppMeee. Full email bodies are NOT stored on our servers—they are fetched in real-time when you open a thread. Only short preview snippets are stored, encrypted at rest (AES-256-GCM), for inbox display. Sender information, subject lines, and metadata are also encrypted before storage. We do not modify or delete your existing emails. You can disconnect Gmail and delete all synced data at any time."
         },
         "howWeUse": {
           "title": "4. How We Use Your Information",
           "items": {
             "provide": "To provide, maintain, and improve our unified messaging service with cross-platform relationship context",
-            "fetch": "To fetch and display messages in real-time from your connected platforms (messages are not stored on our servers)",
+            "fetch": "To fetch and display messages in real-time from your connected platforms—for email, only encrypted preview snippets are stored for inbox display; message content is not stored on our servers",
             "ai": "To power AI features according to your trust level settings—meeting detection, calendar invites, reminders, and smart replies (content is processed transiently through five validation layers and not retained)",
             "notifications": "To send service-related notifications, security alerts, and missed message reminders",
             "security": "To detect, prevent, and address technical issues and security threats through our five-layer validation system",
@@ -1622,15 +1626,18 @@
         },
         "dataSecurity": {
           "title": "6. Data Security",
-          "intro": "Security is foundational to AppMeee, not an afterthought. We implement five validation layers to protect your data:",
+          "intro": "Security is foundational to AppMeee, not an afterthought. We implement multiple layers of encryption and validation to protect your data:",
           "items": {
             "validationLayers": "All AI actions pass through five security validation layers before execution—no bypass configurations exist",
-            "encryptionAtRest": "AES-256-GCM encryption for all stored credentials and sensitive data",
-            "encryptionInTransit": "TLS 1.3 for all network communications between your device and our servers",
-            "oauthAuth": "OAuth 2.0 authentication for all platform connections—we never store your passwords",
-            "e2e": "Matrix protocol with end-to-end encryption for secure message bridging",
-            "accessControls": "Role-based access with principle of least privilege and comprehensive audit logging",
-            "securityReviews": "Regular security assessments and penetration testing"
+            "encryptionAtRest": "AES-256-GCM encryption for all stored credentials, OAuth tokens, and sensitive data. Encryption keys are managed separately from the encrypted data",
+            "encryptionInTransit": "TLS 1.3 for all network communications between your device and our servers. HTTP Strict Transport Security (HSTS) enforced across all endpoints",
+            "oauthAuth": "OAuth 2.0 authentication for all platform connections—we never store your platform passwords. OAuth tokens are encrypted before database storage",
+            "e2e": "Self-hosted Matrix Synapse server with end-to-end encryption (Megolm/Olm protocols) for secure message bridging. Cross-signed device verification ensures only your authorized devices can decrypt messages",
+            "recoveryKeys": "E2EE recovery keys are encrypted using AES-256-GCM with PBKDF2 key derivation (100,000 iterations) before storage, ensuring they cannot be accessed even in the event of a database breach",
+            "selfHostedInfra": "Our Matrix bridge infrastructure is self-hosted on our own servers. Messages are delivered to their respective platforms (e.g., WhatsApp via Meta, LinkedIn via Microsoft) but are never stored or processed by third-party messaging middleware",
+            "securityHeaders": "Content Security Policy (CSP), X-Frame-Options, X-Content-Type-Options, and other security headers enforced on all routes to prevent XSS, clickjacking, and MIME sniffing attacks",
+            "accessControls": "Role-based access with principle of least privilege, comprehensive audit logging of all security events, and automated security monitoring",
+            "securityReviews": "Regular security assessments, vulnerability scanning, and dependency auditing"
           },
           "labels": {
             "validationLayers": "Five Validation Layers:",
@@ -1638,15 +1645,18 @@
             "encryptionInTransit": "Encryption in Transit:",
             "oauthAuth": "OAuth Authentication:",
             "e2e": "End-to-End Encryption:",
+            "recoveryKeys": "Recovery Key Protection:",
+            "selfHostedInfra": "Self-Hosted Infrastructure:",
+            "securityHeaders": "Security Headers:",
             "accessControls": "Access Controls:",
             "securityReviews": "Regular Security Reviews:"
           }
         },
         "dataRetention": {
           "title": "7. Data Retention and Deletion",
-          "activeAccounts": "We retain your account information (email, preferences, connected service tokens) for as long as your account is active.",
-          "accountDeletion": "Upon account deletion request, we will delete your personal data within 30 days, except where we are required to retain it for legal or regulatory purposes.",
-          "messageData": "We do not store your message content. Messages are fetched in real-time from your connected platforms and displayed locally. When you disconnect a service, we revoke access tokens immediately.",
+          "activeAccounts": "We retain your account information (email, preferences, encrypted service tokens, and labels) for as long as your account is active. All credentials and sensitive data are encrypted at rest using AES-256-GCM.",
+          "accountDeletion": "Upon account deletion request, we will delete your personal data—including contacts, labels, encrypted credentials, and E2EE recovery keys—within 30 days, except where we are required to retain it for legal or regulatory purposes.",
+          "messageData": "We do not store message content or email bodies. For email, only encrypted preview snippets are stored for inbox display. Messages are fetched in real-time from your connected platforms and displayed locally. When you disconnect a service, we revoke access tokens immediately.",
           "labels": {
             "activeAccounts": "Active Accounts:",
             "accountDeletion": "Account Deletion:",
@@ -1752,7 +1762,7 @@
         },
         "descriptionOfService": {
           "title": "2. Description of Service",
-          "content": "AppMeee is a secure unified messaging platform that aggregates messages from iMessage, WhatsApp, Gmail, Slack, Discord, and Matrix into a single inbox with cross-platform context. Someone emails you, texts you, Slacks you? Same relationship. Same context. The AI knows the history across all channels. The service includes AI-powered features such as meeting detection with automatic calendar invites, missed message reminders, smart replies, and prioritization—all protected by five security validation layers. You control the AI through adjustable trust levels (manual, semi-auto, or full-auto). The service is provided on an \"as available\" basis and features may change without notice."
+          "content": "AppMeee is a secure unified messaging platform that aggregates messages from iMessage, WhatsApp, Gmail, Slack, Discord, Signal, Telegram, LinkedIn, and Matrix into a single inbox with cross-platform context. Someone emails you, texts you, Slacks you? Same relationship. Same context. The AI knows the history across all channels. Messages are synced through our self-hosted Matrix server with end-to-end encryption and displayed locally—we do not store message content on our servers. All stored credentials and sensitive data are encrypted at rest (AES-256-GCM). The service includes AI-powered features such as meeting detection with automatic calendar invites, missed message reminders, smart replies, and prioritization—all protected by five security validation layers. You control the AI through adjustable trust levels (manual, semi-auto, or full-auto). The service is provided on an \"as available\" basis and features may change without notice."
         },
         "eligibility": {
           "title": "3. Eligibility",
@@ -1828,7 +1838,7 @@
           },
           "yourContent": {
             "label": "Your Content:",
-            "content": "You retain full ownership of your messages and content. We do not store your message content on our servers. Messages are accessed in real-time from your connected platforms and displayed locally. When you use AI features, content is processed transiently and not retained. This privacy-first approach means your data remains under your control."
+            "content": "You retain full ownership of your messages and content. We do not store your message content on our servers—messages are fetched in real-time from your connected platforms and displayed locally. For email, only encrypted preview snippets are stored for inbox display. All stored credentials are protected by AES-256-GCM encryption at rest, and messages bridged through Matrix use end-to-end encryption. When you use AI features, content is processed transiently and not retained. This privacy-first approach means your data remains under your control."
           },
           "feedback": {
             "label": "Feedback:",

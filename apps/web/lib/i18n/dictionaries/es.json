@@ -1569,7 +1569,11 @@
             "items": {
               "oauthTokens": "Tokens OAuth (cifrados en reposo)",
               "contactInfo": "Información de contacto de los servicios conectados",
-              "channelData": "Datos de membresía de canales/conversaciones"
+              "channelData": "Datos de membresía de canales/conversaciones",
+              "messageSnippets": "For email services (Gmail): only short encrypted preview snippets are stored for inbox display (AES-256-GCM). Full email bodies are never stored—they are fetched in real-time from your email provider when you open a thread",
+              "labels": "User-created labels, conversation organization preferences, snooze schedules, and starred/archived status",
+              "recoveryKeys": "End-to-end encryption recovery keys, encrypted with AES-256-GCM using PBKDF2 key derivation before storage",
+              "smartReplies": "AI-generated smart reply suggestions and confidence scores (generated on demand, not from bulk analysis)"
             },
             "important": "NO almacenamos el contenido de sus mensajes ni el cuerpo de sus correos electrónicos en nuestros servidores. Los mensajes y correos electrónicos se obtienen en tiempo real desde sus plataformas conectadas y se muestran localmente en su dispositivo. Sus conversaciones permanecen en las plataformas originales."
           },
@@ -1630,6 +1634,9 @@
             "encryptionInTransit": "TLS 1.3 para todas las comunicaciones de red entre su dispositivo y nuestros servidores",
             "oauthAuth": "Autenticación OAuth 2.0 para todas las conexiones de plataforma—nunca almacenamos sus contraseñas",
             "e2e": "Protocolo Matrix con cifrado de extremo a extremo para puente de mensajes seguro",
+            "recoveryKeys": "E2EE recovery keys are encrypted using AES-256-GCM with PBKDF2 key derivation (100,000 iterations) before storage, ensuring they cannot be accessed even in the event of a database breach",
+            "selfHostedInfra": "All Matrix messaging infrastructure is self-hosted on our own servers—your messages never pass through third-party messaging infrastructure",
+            "securityHeaders": "Content Security Policy (CSP), X-Frame-Options, X-Content-Type-Options, and other security headers enforced on all routes to prevent XSS, clickjacking, and MIME sniffing attacks",
             "accessControls": "Acceso basado en roles con principio de mínimo privilegio y registro de auditoría completo",
             "securityReviews": "Evaluaciones de seguridad y pruebas de penetración regulares"
           },
@@ -1639,6 +1646,9 @@
             "encryptionInTransit": "Cifrado en Tránsito:",
             "oauthAuth": "Autenticación OAuth:",
             "e2e": "Cifrado de Extremo a Extremo:",
+            "recoveryKeys": "Recovery Key Protection:",
+            "selfHostedInfra": "Self-Hosted Infrastructure:",
+            "securityHeaders": "Security Headers:",
             "accessControls": "Controles de Acceso:",
             "securityReviews": "Revisiones de Seguridad Regulares:"
           }

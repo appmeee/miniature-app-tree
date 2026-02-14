@@ -29,7 +29,7 @@ export default function TermsPage() {
       <main className="max-w-4xl mx-auto px-4 py-16">
         <h1 className="text-4xl font-bold mb-2">{t("legal.terms.title")}</h1>
         <p className="text-muted-foreground mb-12">
-          {t("legal.terms.lastUpdated", { date: "December 2025" })}
+          {t("legal.terms.lastUpdated", { date: "February 2026" })}
         </p>
 
         <div className="prose prose dark:prose-invert max-w-none space-y-8">
