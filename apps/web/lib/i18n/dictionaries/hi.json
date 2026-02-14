@@ -1741,8 +1741,8 @@
           "title": "15. हमसे संपर्क करें",
           "intro": "यदि आपके इस गोपनीयता नीति या हमारी डेटा प्रथाओं के बारे में प्रश्न, चिंताएं या अनुरोध हैं, तो कृपया हमसे संपर्क करें:",
           "companyName": "Vox Match, Corp (DBA AppMeee)",
-          "privacyEmail": "privacy@voxmatch.org",
-          "dpoEmail": "dpo@voxmatch.org",
+          "privacyEmail": "privacy@appmeee.com",
+          "dpoEmail": "dpo@appmeee.com",
           "privacyLabel": "ईमेल:",
           "dpoLabel": "डेटा सुरक्षा पूछताछ:"
         }
@@ -1790,7 +1790,14 @@
             "notLiable": "हम तृतीय-पक्ष सेवा एकीकरण से उत्पन्न किसी भी डेटा हानि, भ्रष्टाचार या समस्याओं के लिए उत्तरदायी नहीं हैं",
             "googleApi": "Google APIs से प्राप्त डेटा का उपयोग Google API सेवाएं उपयोगकर्ता डेटा नीति के अनुसार किया जाएगा"
           },
-          "appleDisclaimer": "AppMeee Apple Inc. से संबद्ध, समर्थित या प्रायोजित नहीं है। iMessage एकीकरण के लिए macOS और पूर्ण डिस्क एक्सेस अनुमति की आवश्यकता होती है। iMessage कार्यक्षमता को प्रभावित करने वाले Apple के सॉफ्टवेयर अपडेट या नीति परिवर्तनों से उत्पन्न किसी भी समस्या के लिए हम जिम्मेदार नहीं हैं।"
+          "appleDisclaimer": "AppMeee Apple Inc. से संबद्ध, समर्थित या प्रायोजित नहीं है। iMessage एकीकरण के लिए macOS और पूर्ण डिस्क एक्सेस अनुमति की आवश्यकता होती है। iMessage कार्यक्षमता को प्रभावित करने वाले Apple के सॉफ्टवेयर अपडेट या नीति परिवर्तनों से उत्पन्न किसी भी समस्या के लिए हम जिम्मेदार नहीं हैं।",
+          "metaDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Meta Platforms, Inc. WhatsApp, Instagram, and Messenger are trademarks of Meta. Integration relies on third-party bridge protocols and may be affected by Meta's platform changes or policy updates.",
+          "googleDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Google LLC. Gmail, Google Messages, and Google Voice are trademarks of Google. Our use of Google APIs complies with the Google API Services User Data Policy. We are not responsible for changes to Google's APIs or services.",
+          "microsoftDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Microsoft Corporation. LinkedIn, Outlook, and Microsoft Teams are trademarks of Microsoft. Integration may be affected by Microsoft's platform changes or policy updates.",
+          "discordDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Discord Inc. Discord is a trademark of Discord Inc. Integration relies on third-party bridge protocols and may be affected by Discord's platform changes or policy updates.",
+          "slackDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Salesforce, Inc. Slack is a trademark of Salesforce. Integration may be affected by Slack's platform changes or policy updates.",
+          "signalDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by the Signal Technology Foundation. Signal is a trademark of the Signal Technology Foundation. Integration relies on third-party bridge protocols and may be affected by Signal's protocol or policy changes.",
+          "telegramDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Telegram FZ-LLC. Telegram is a trademark of Telegram. Integration relies on third-party bridge protocols and may be affected by Telegram's platform changes or policy updates."
         },
         "acceptableUse": {
           "title": "6. स्वीकार्य उपयोग नीति",
@@ -1873,7 +1880,7 @@
         },
         "limitationOfLiability": {
           "title": "12. देयता की सीमा",
-          "intro": "लागू कानून द्वारा अनुमत अधिकतम सीमा तक, किसी भी स्थिति में VOXMATCH, उसके निदेशक, कर्मचारी, भागीदार, एजेंट, आपूर्तिकर्ता या सहयोगी किसी भी अप्रत्यक्ष, आकस्मिक, विशेष, परिणामी, दंडात्मक या अनुकरणीय नुकसान के लिए उत्तरदायी नहीं होंगे, जिसमें लाभ, सद्भावना, उपयोग, डेटा, या अन्य अमूर्त हानियों के लिए नुकसान शामिल है लेकिन इन्हीं तक सीमित नहीं है (भले ही हमें ऐसे नुकसान की संभावना के बारे में सूचित किया गया हो), जो निम्नलिखित से उत्पन्न होते हैं:",
+          "intro": "लागू कानून द्वारा अनुमत अधिकतम सीमा तक, किसी भी स्थिति में VOX MATCH, CORP, उसके निदेशक, कर्मचारी, भागीदार, एजेंट, आपूर्तिकर्ता या सहयोगी किसी भी अप्रत्यक्ष, आकस्मिक, विशेष, परिणामी, दंडात्मक या अनुकरणीय नुकसान के लिए उत्तरदायी नहीं होंगे, जिसमें लाभ, सद्भावना, उपयोग, डेटा, या अन्य अमूर्त हानियों के लिए नुकसान शामिल है लेकिन इन्हीं तक सीमित नहीं है (भले ही हमें ऐसे नुकसान की संभावना के बारे में सूचित किया गया हो), जो निम्नलिखित से उत्पन्न होते हैं:",
           "items": {
             "access": "सेवा तक आपकी पहुंच या उपयोग या पहुंच या उपयोग करने में असमर्थता",
             "conduct": "सेवा पर किसी तृतीय पक्ष का कोई आचरण या सामग्री",
@@ -1906,7 +1913,7 @@
             "label": "बाध्यकारी मध्यस्थता:",
             "content": "इन शर्तों या सेवा से उत्पन्न या संबंधित कोई भी विवाद, विवाद या दावा जो अनौपचारिक रूप से हल नहीं किया जा सकता है, अमेरिकन आर्बिट्रेशन एसोसिएशन (\"AAA\") द्वारा इसके वाणिज्यिक मध्यस्थता नियमों के तहत प्रशासित बाध्यकारी मध्यस्थता द्वारा हल किया जाएगा। मध्यस्थता डेलावेयर, यूएसए में होगी, जब तक कि आपसी सहमति न हो। मध्यस्थ का निर्णय अंतिम और बाध्यकारी होगा।"
           },
-          "classActionWaiver": "वर्ग कार्रवाई छूट: आप और VOXMATCH सहमत होते हैं कि प्रत्येक दूसरे के खिलाफ केवल आपकी या इसकी व्यक्तिगत क्षमता में दावे ला सकता है न कि किसी कथित वर्ग, सामूहिक या प्रतिनिधि कार्रवाई में वादी या वर्ग सदस्य के रूप में। जब तक दोनों पक्ष सहमत न हों, कोई भी मध्यस्थ या न्यायाधीश एक से अधिक व्यक्तियों के दावों को समेकित नहीं कर सकता है या अन्यथा किसी प्रतिनिधि या वर्ग कार्यवाही की अध्यक्षता नहीं कर सकता है।",
+          "classActionWaiver": "वर्ग कार्रवाई छूट: आप और VOX MATCH, CORP सहमत होते हैं कि प्रत्येक दूसरे के खिलाफ केवल आपकी या इसकी व्यक्तिगत क्षमता में दावे ला सकता है न कि किसी कथित वर्ग, सामूहिक या प्रतिनिधि कार्रवाई में वादी या वर्ग सदस्य के रूप में। जब तक दोनों पक्ष सहमत न हों, कोई भी मध्यस्थ या न्यायाधीश एक से अधिक व्यक्तियों के दावों को समेकित नहीं कर सकता है या अन्यथा किसी प्रतिनिधि या वर्ग कार्यवाही की अध्यक्षता नहीं कर सकता है।",
           "exceptions": {
             "label": "अपवाद:",
             "content": "कोई भी पक्ष पात्र होने पर छोटे दावों की अदालत में दावे ला सकता है। कोई भी पक्ष बौद्धिक संपदा अधिकारों के वास्तविक या धमकी भरे उल्लंघन को रोकने के लिए किसी भी सक्षम क्षेत्राधिकार की अदालत में निषेधाज्ञा या अन्य न्यायसंगत राहत मांग सकता है।"
@@ -1960,7 +1967,7 @@
           "intro": "इन शर्तों के बारे में प्रश्नों, चिंताओं या सूचनाओं के लिए, कृपया हमसे संपर्क करें:",
           "companyName": "Vox Match, Corp (DBA AppMeee)",
           "department": "कानूनी विभाग",
-          "email": "legal@voxmatch.org",
+          "email": "legal@appmeee.com",
           "emailLabel": "ईमेल:"
         }
       }

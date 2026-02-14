@@ -1741,8 +1741,8 @@
           "title": "15. Kontakt",
           "intro": "Wenn Sie Fragen, Bedenken oder Anfragen zu dieser Datenschutzrichtlinie oder unseren Datenpraktiken haben, kontaktieren Sie uns bitte:",
           "companyName": "Vox Match, Corp (DBA AppMeee)",
-          "privacyEmail": "privacy@voxmatch.org",
-          "dpoEmail": "dpo@voxmatch.org",
+          "privacyEmail": "privacy@appmeee.com",
+          "dpoEmail": "dpo@appmeee.com",
           "privacyLabel": "E-Mail:",
           "dpoLabel": "Datenschutzanfragen:"
         }
@@ -1790,7 +1790,14 @@
             "notLiable": "Wir haften nicht für Datenverlust, Beschädigung oder Probleme, die aus Drittanbieter-Dienst-Integrationen entstehen",
             "googleApi": "Von Google APIs erhaltene Daten werden gemäß der Google API Services User Data Policy verwendet"
           },
-          "appleDisclaimer": "AppMeee ist nicht mit Apple Inc. verbunden, wird nicht von Apple unterstützt oder gesponsert. Die iMessage-Integration erfordert macOS und die Berechtigung für vollen Festplattenzugriff. Wir sind nicht verantwortlich für Probleme, die aus Apples Software-Updates oder Richtlinienänderungen entstehen, die die iMessage-Funktionalität beeinträchtigen."
+          "appleDisclaimer": "AppMeee ist nicht mit Apple Inc. verbunden, wird nicht von Apple unterstützt oder gesponsert. Die iMessage-Integration erfordert macOS und die Berechtigung für vollen Festplattenzugriff. Wir sind nicht verantwortlich für Probleme, die aus Apples Software-Updates oder Richtlinienänderungen entstehen, die die iMessage-Funktionalität beeinträchtigen.",
+          "metaDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Meta Platforms, Inc. WhatsApp, Instagram, and Messenger are trademarks of Meta. Integration relies on third-party bridge protocols and may be affected by Meta's platform changes or policy updates.",
+          "googleDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Google LLC. Gmail, Google Messages, and Google Voice are trademarks of Google. Our use of Google APIs complies with the Google API Services User Data Policy. We are not responsible for changes to Google's APIs or services.",
+          "microsoftDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Microsoft Corporation. LinkedIn, Outlook, and Microsoft Teams are trademarks of Microsoft. Integration may be affected by Microsoft's platform changes or policy updates.",
+          "discordDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Discord Inc. Discord is a trademark of Discord Inc. Integration relies on third-party bridge protocols and may be affected by Discord's platform changes or policy updates.",
+          "slackDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Salesforce, Inc. Slack is a trademark of Salesforce. Integration may be affected by Slack's platform changes or policy updates.",
+          "signalDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by the Signal Technology Foundation. Signal is a trademark of the Signal Technology Foundation. Integration relies on third-party bridge protocols and may be affected by Signal's protocol or policy changes.",
+          "telegramDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Telegram FZ-LLC. Telegram is a trademark of Telegram. Integration relies on third-party bridge protocols and may be affected by Telegram's platform changes or policy updates."
         },
         "acceptableUse": {
           "title": "6. Richtlinie zur akzeptablen Nutzung",
@@ -1873,7 +1880,7 @@
         },
         "limitationOfLiability": {
           "title": "12. HAFTUNGSBESCHRÄNKUNG",
-          "intro": "SOWEIT NACH GELTENDEM RECHT ZULÄSSIG, HAFTEN VOXMATCH, SEINE GESCHÄFTSFÜHRER, MITARBEITER, PARTNER, VERTRETER, LIEFERANTEN ODER VERBUNDENEN UNTERNEHMEN IN KEINEM FALL FÜR INDIREKTE, ZUFÄLLIGE, BESONDERE, FOLGE-, STRAF- ODER EXEMPLARISCHE SCHÄDEN, EINSCHLIESSLICH, ABER NICHT BESCHRÄNKT AUF SCHÄDEN DURCH ENTGANGENEN GEWINN, GESCHÄFTSWERT, NUTZUNG, DATEN ODER ANDERE IMMATERIELLE VERLUSTE (SELBST WENN WIR AUF DIE MÖGLICHKEIT SOLCHER SCHÄDEN HINGEWIESEN WURDEN), DIE SICH ERGEBEN AUS:",
+          "intro": "SOWEIT NACH GELTENDEM RECHT ZULÄSSIG, HAFTEN VOX MATCH, CORP, SEINE GESCHÄFTSFÜHRER, MITARBEITER, PARTNER, VERTRETER, LIEFERANTEN ODER VERBUNDENEN UNTERNEHMEN IN KEINEM FALL FÜR INDIREKTE, ZUFÄLLIGE, BESONDERE, FOLGE-, STRAF- ODER EXEMPLARISCHE SCHÄDEN, EINSCHLIESSLICH, ABER NICHT BESCHRÄNKT AUF SCHÄDEN DURCH ENTGANGENEN GEWINN, GESCHÄFTSWERT, NUTZUNG, DATEN ODER ANDERE IMMATERIELLE VERLUSTE (SELBST WENN WIR AUF DIE MÖGLICHKEIT SOLCHER SCHÄDEN HINGEWIESEN WURDEN), DIE SICH ERGEBEN AUS:",
           "items": {
             "access": "IHREM ZUGRIFF AUF ODER IHRER NUTZUNG ODER UNFÄHIGKEIT ZUM ZUGRIFF AUF ODER ZUR NUTZUNG DES DIENSTES",
             "conduct": "JEGLICHEM VERHALTEN ODER INHALT DRITTER IM DIENST",
@@ -1906,7 +1913,7 @@
             "label": "Verbindliches Schiedsverfahren:",
             "content": "Jeder Streit, jede Kontroverse oder jeder Anspruch, der sich aus diesen Bedingungen oder dem Dienst ergibt oder damit zusammenhängt und nicht informell beigelegt werden kann, wird durch ein verbindliches Schiedsverfahren gelöst, das von der American Arbitration Association ('AAA') nach ihren Handelsschiedsregeln durchgeführt wird. Das Schiedsverfahren findet in Delaware, USA, statt, sofern nicht anders vereinbart. Die Entscheidung des Schiedsrichters ist endgültig und bindend."
           },
-          "classActionWaiver": "SAMMELKLAGEVERZICHT: SIE UND VOXMATCH VEREINBAREN, DASS JEDER NUR IN EIGENER EIGENSCHAFT UND NICHT ALS KLÄGER ODER MITGLIED EINER KLASSE IN EINER VERMEINTLICHEN SAMMEL-, KOLLEKTIV- ODER REPRÄSENTATIVKLAGE ANSPRÜCHE GEGEN DEN ANDEREN GELTEND MACHEN KANN. Sofern beide Parteien nicht zustimmen, darf kein Schiedsrichter oder Richter die Ansprüche mehrerer Personen zusammenfassen oder anderweitig ein repräsentatives oder Sammelverfahren leiten.",
+          "classActionWaiver": "SAMMELKLAGEVERZICHT: SIE UND VOX MATCH, CORP VEREINBAREN, DASS JEDER NUR IN EIGENER EIGENSCHAFT UND NICHT ALS KLÄGER ODER MITGLIED EINER KLASSE IN EINER VERMEINTLICHEN SAMMEL-, KOLLEKTIV- ODER REPRÄSENTATIVKLAGE ANSPRÜCHE GEGEN DEN ANDEREN GELTEND MACHEN KANN. Sofern beide Parteien nicht zustimmen, darf kein Schiedsrichter oder Richter die Ansprüche mehrerer Personen zusammenfassen oder anderweitig ein repräsentatives oder Sammelverfahren leiten.",
           "exceptions": {
             "label": "Ausnahmen:",
             "content": "Jede Partei kann Ansprüche vor einem Amtsgericht geltend machen, wenn die Voraussetzungen erfüllt sind. Jede Partei kann einstweilige Verfügungen oder andere Billigkeitsmaßnahmen bei jedem zuständigen Gericht beantragen, um tatsächliche oder drohende Verletzungen geistiger Eigentumsrechte zu verhindern."
@@ -1960,7 +1967,7 @@
           "intro": "Bei Fragen, Bedenken oder Mitteilungen zu diesen Bedingungen kontaktieren Sie uns bitte:",
           "companyName": "Vox Match, Corp (DBA AppMeee)",
           "department": "Rechtsabteilung",
-          "email": "legal@voxmatch.org",
+          "email": "legal@appmeee.com",
           "emailLabel": "E-Mail:"
         }
       }

@@ -1742,8 +1742,8 @@
           "title": "15. Nous contacter",
           "intro": "Si vous avez des questions, des préoccupations ou des demandes concernant cette Politique de Confidentialité ou nos pratiques en matière de données, veuillez nous contacter :",
           "companyName": "Vox Match, Corp (opérant sous le nom AppMeee)",
-          "privacyEmail": "privacy@voxmatch.org",
-          "dpoEmail": "dpo@voxmatch.org",
+          "privacyEmail": "privacy@appmeee.com",
+          "dpoEmail": "dpo@appmeee.com",
           "privacyLabel": "E-mail :",
           "dpoLabel": "Demandes de protection des données :"
         }
@@ -1791,7 +1791,14 @@
             "notLiable": "Nous ne sommes pas responsables de toute perte de données, corruption ou problème résultant des intégrations de services tiers",
             "googleApi": "Les données obtenues via les API Google seront utilisées conformément à la Politique des données utilisateur des services API Google"
           },
-          "appleDisclaimer": "AppMeee n'est pas affilié, approuvé ou sponsorisé par Apple Inc. L'intégration iMessage nécessite macOS et l'autorisation d'accès complet au disque. Nous ne sommes pas responsables des problèmes résultant des mises à jour logicielles ou des changements de politique d'Apple affectant la fonctionnalité iMessage."
+          "appleDisclaimer": "AppMeee n'est pas affilié, approuvé ou sponsorisé par Apple Inc. L'intégration iMessage nécessite macOS et l'autorisation d'accès complet au disque. Nous ne sommes pas responsables des problèmes résultant des mises à jour logicielles ou des changements de politique d'Apple affectant la fonctionnalité iMessage.",
+          "metaDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Meta Platforms, Inc. WhatsApp, Instagram, and Messenger are trademarks of Meta. Integration relies on third-party bridge protocols and may be affected by Meta's platform changes or policy updates.",
+          "googleDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Google LLC. Gmail, Google Messages, and Google Voice are trademarks of Google. Our use of Google APIs complies with the Google API Services User Data Policy. We are not responsible for changes to Google's APIs or services.",
+          "microsoftDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Microsoft Corporation. LinkedIn, Outlook, and Microsoft Teams are trademarks of Microsoft. Integration may be affected by Microsoft's platform changes or policy updates.",
+          "discordDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Discord Inc. Discord is a trademark of Discord Inc. Integration relies on third-party bridge protocols and may be affected by Discord's platform changes or policy updates.",
+          "slackDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Salesforce, Inc. Slack is a trademark of Salesforce. Integration may be affected by Slack's platform changes or policy updates.",
+          "signalDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by the Signal Technology Foundation. Signal is a trademark of the Signal Technology Foundation. Integration relies on third-party bridge protocols and may be affected by Signal's protocol or policy changes.",
+          "telegramDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Telegram FZ-LLC. Telegram is a trademark of Telegram. Integration relies on third-party bridge protocols and may be affected by Telegram's platform changes or policy updates."
         },
         "acceptableUse": {
           "title": "6. Politique d'utilisation acceptable",
@@ -1874,7 +1881,7 @@
         },
         "limitationOfLiability": {
           "title": "12. LIMITATION DE RESPONSABILITÉ",
-          "intro": "DANS TOUTE LA MESURE PERMISE PAR LA LOI APPLICABLE, EN AUCUN CAS VOXMATCH, SES DIRIGEANTS, EMPLOYÉS, PARTENAIRES, AGENTS, FOURNISSEURS OU AFFILIÉS NE SERONT RESPONSABLES DE TOUT DOMMAGE INDIRECT, ACCESSOIRE, SPÉCIAL, CONSÉCUTIF, PUNITIF OU EXEMPLAIRE, Y COMPRIS MAIS SANS S'Y LIMITER LES DOMMAGES POUR PERTE DE PROFITS, DE CLIENTÈLE, D'UTILISATION, DE DONNÉES OU AUTRES PERTES INTANGIBLES (MÊME SI NOUS AVONS ÉTÉ INFORMÉS DE LA POSSIBILITÉ DE TELS DOMMAGES), RÉSULTANT DE :",
+          "intro": "DANS TOUTE LA MESURE PERMISE PAR LA LOI APPLICABLE, EN AUCUN CAS VOX MATCH, CORP, SES DIRIGEANTS, EMPLOYÉS, PARTENAIRES, AGENTS, FOURNISSEURS OU AFFILIÉS NE SERONT RESPONSABLES DE TOUT DOMMAGE INDIRECT, ACCESSOIRE, SPÉCIAL, CONSÉCUTIF, PUNITIF OU EXEMPLAIRE, Y COMPRIS MAIS SANS S'Y LIMITER LES DOMMAGES POUR PERTE DE PROFITS, DE CLIENTÈLE, D'UTILISATION, DE DONNÉES OU AUTRES PERTES INTANGIBLES (MÊME SI NOUS AVONS ÉTÉ INFORMÉS DE LA POSSIBILITÉ DE TELS DOMMAGES), RÉSULTANT DE :",
           "items": {
             "access": "VOTRE ACCÈS OU UTILISATION OU INCAPACITÉ D'ACCÉDER OU D'UTILISER LE SERVICE",
             "conduct": "TOUT COMPORTEMENT OU CONTENU DE TOUT TIERS SUR LE SERVICE",
@@ -1907,7 +1914,7 @@
             "label": "Arbitrage obligatoire :",
             "content": "Tout litige, controverse ou réclamation découlant de ou lié à ces Conditions ou au service qui ne peut être résolu de manière informelle sera résolu par arbitrage obligatoire administré par l'American Arbitration Association (« AAA ») selon ses règles d'arbitrage commercial. L'arbitrage aura lieu dans le Delaware, États-Unis, sauf accord mutuel contraire. La décision de l'arbitre sera définitive et contraignante."
           },
-          "classActionWaiver": "RENONCIATION AUX ACTIONS COLLECTIVES : VOUS ET VOXMATCH CONVENEZ QUE CHACUN NE PEUT INTENTER DES RÉCLAMATIONS CONTRE L'AUTRE QU'À TITRE INDIVIDUEL ET NON EN TANT QUE DEMANDEUR OU MEMBRE D'UNE CLASSE DANS TOUTE ACTION COLLECTIVE, REPRÉSENTATIVE OU CONSOLIDÉE PRÉSUMÉE. Sauf accord des deux parties, aucun arbitre ou juge ne peut consolider les réclamations de plus d'une personne ou présider autrement toute forme de procédure représentative ou collective.",
+          "classActionWaiver": "RENONCIATION AUX ACTIONS COLLECTIVES : VOUS ET VOX MATCH, CORP CONVENEZ QUE CHACUN NE PEUT INTENTER DES RÉCLAMATIONS CONTRE L'AUTRE QU'À TITRE INDIVIDUEL ET NON EN TANT QUE DEMANDEUR OU MEMBRE D'UNE CLASSE DANS TOUTE ACTION COLLECTIVE, REPRÉSENTATIVE OU CONSOLIDÉE PRÉSUMÉE. Sauf accord des deux parties, aucun arbitre ou juge ne peut consolider les réclamations de plus d'une personne ou présider autrement toute forme de procédure représentative ou collective.",
           "exceptions": {
             "label": "Exceptions :",
             "content": "L'une ou l'autre partie peut intenter des réclamations devant le tribunal des petites créances si éligible. L'une ou l'autre partie peut demander une injonction ou toute autre réparation équitable devant tout tribunal compétent pour prévenir une violation réelle ou menacée des droits de propriété intellectuelle."
@@ -1961,7 +1968,7 @@
           "intro": "Pour toute question, préoccupation ou notification concernant ces Conditions, veuillez nous contacter :",
           "companyName": "Vox Match, Corp (opérant sous le nom AppMeee)",
           "department": "Service juridique",
-          "email": "legal@voxmatch.org",
+          "email": "legal@appmeee.com",
           "emailLabel": "E-mail :"
         }
       }

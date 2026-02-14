@@ -456,10 +456,10 @@ export default function PrivacyPage() {
             <p className="text-muted-foreground mt-4">
               {t("legal.privacy.sections.privacyRights.contact")}{" "}
               <a
-                href="mailto:privacy@voxmatch.org"
+                href="mailto:privacy@appmeee.com"
                 className="text-brand-600 dark:text-brand-400 hover:underline"
               >
-                privacy@voxmatch.org
+                privacy@appmeee.com
               </a>
               .
             </p>
@@ -506,10 +506,10 @@ export default function PrivacyPage() {
             <p className="text-foreground/80 dark:text-foreground/80 mt-4 text-sm">
               {t("legal.privacy.sections.ccpa.submitRequest", { email: "" })}
               <a
-                href="mailto:privacy@voxmatch.org"
+                href="mailto:privacy@appmeee.com"
                 className="text-amber-600 hover:underline"
               >
-                privacy@voxmatch.org
+                privacy@appmeee.com
               </a>
             </p>
           </section>
@@ -524,10 +524,10 @@ export default function PrivacyPage() {
                 email: "",
               })}
               <a
-                href="mailto:privacy@voxmatch.org"
+                href="mailto:privacy@appmeee.com"
                 className="text-brand-600 dark:text-brand-400 hover:underline"
               >
-                privacy@voxmatch.org
+                privacy@appmeee.com
               </a>
             </p>
           </section>

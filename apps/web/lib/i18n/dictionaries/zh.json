@@ -1741,8 +1741,8 @@
           "title": "15. 联系我们",
           "intro": "如果您对本隐私政策或我们的数据处理方式有任何疑问、顾虑或请求，请联系我们：",
           "companyName": "Vox Match, Corp（商号 AppMeee）",
-          "privacyEmail": "privacy@voxmatch.org",
-          "dpoEmail": "dpo@voxmatch.org",
+          "privacyEmail": "privacy@appmeee.com",
+          "dpoEmail": "dpo@appmeee.com",
           "privacyLabel": "电子邮件：",
           "dpoLabel": "数据保护咨询："
         }
@@ -1790,7 +1790,14 @@
             "notLiable": "我们不对因第三方服务集成而导致的任何数据丢失、损坏或问题承担责任",
             "googleApi": "从 Google API 获取的数据将按照 Google API 服务用户数据政策使用"
           },
-          "appleDisclaimer": "AppMeee 与 Apple Inc. 没有关联，也未获得其认可或赞助。iMessage 集成需要 macOS 和完全磁盘访问权限。我们不对因 Apple 软件更新或影响 iMessage 功能的政策变更而引起的任何问题负责。"
+          "appleDisclaimer": "AppMeee 与 Apple Inc. 没有关联，也未获得其认可或赞助。iMessage 集成需要 macOS 和完全磁盘访问权限。我们不对因 Apple 软件更新或影响 iMessage 功能的政策变更而引起的任何问题负责。",
+          "metaDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Meta Platforms, Inc. WhatsApp, Instagram, and Messenger are trademarks of Meta. Integration relies on third-party bridge protocols and may be affected by Meta's platform changes or policy updates.",
+          "googleDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Google LLC. Gmail, Google Messages, and Google Voice are trademarks of Google. Our use of Google APIs complies with the Google API Services User Data Policy. We are not responsible for changes to Google's APIs or services.",
+          "microsoftDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Microsoft Corporation. LinkedIn, Outlook, and Microsoft Teams are trademarks of Microsoft. Integration may be affected by Microsoft's platform changes or policy updates.",
+          "discordDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Discord Inc. Discord is a trademark of Discord Inc. Integration relies on third-party bridge protocols and may be affected by Discord's platform changes or policy updates.",
+          "slackDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Salesforce, Inc. Slack is a trademark of Salesforce. Integration may be affected by Slack's platform changes or policy updates.",
+          "signalDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by the Signal Technology Foundation. Signal is a trademark of the Signal Technology Foundation. Integration relies on third-party bridge protocols and may be affected by Signal's protocol or policy changes.",
+          "telegramDisclaimer": "AppMeee is not affiliated with, endorsed by, or sponsored by Telegram FZ-LLC. Telegram is a trademark of Telegram. Integration relies on third-party bridge protocols and may be affected by Telegram's platform changes or policy updates."
         },
         "acceptableUse": {
           "title": "6. 可接受使用政策",
@@ -1873,7 +1880,7 @@
         },
         "limitationOfLiability": {
           "title": "12. 责任限制",
-          "intro": "在适用法律允许的最大范围内，VOXMATCH 及其董事、员工、合作伙伴、代理人、供应商或关联公司在任何情况下均不对以下原因造成的任何间接、附带、特殊、后果性、惩罚性或惩戒性损害承担责任，包括但不限于利润、商誉、使用、数据或其他无形损失（即使我们已被告知可能发生此类损害）：",
+          "intro": "在适用法律允许的最大范围内，VOX MATCH, CORP 及其董事、员工、合作伙伴、代理人、供应商或关联公司在任何情况下均不对以下原因造成的任何间接、附带、特殊、后果性、惩罚性或惩戒性损害承担责任，包括但不限于利润、商誉、使用、数据或其他无形损失（即使我们已被告知可能发生此类损害）：",
           "items": {
             "access": "您访问或使用或无法访问或使用本服务",
             "conduct": "服务上任何第三方的任何行为或内容",
@@ -1906,7 +1913,7 @@
             "label": "约束性仲裁：",
             "content": "任何无法非正式解决的、因这些条款或服务引起的或与之相关的争议、争论或索赔，应通过美国仲裁协会（「AAA」）根据其商业仲裁规则管理的约束性仲裁解决。除非双方另有约定，仲裁应在美国特拉华州进行。仲裁员的决定为最终决定并具有约束力。"
           },
-          "classActionWaiver": "集体诉讼弃权：您和 VOXMATCH 同意，双方只能以个人身份而非作为任何声称的集体、集体或代表性诉讼中的原告或集体成员向对方提出索赔。除非双方同意，否则任何仲裁员或法官不得合并多人的索赔或以其他方式主持任何形式的代表性或集体诉讼。",
+          "classActionWaiver": "集体诉讼弃权：您和 VOX MATCH, CORP 同意，双方只能以个人身份而非作为任何声称的集体、集体或代表性诉讼中的原告或集体成员向对方提出索赔。除非双方同意，否则任何仲裁员或法官不得合并多人的索赔或以其他方式主持任何形式的代表性或集体诉讼。",
           "exceptions": {
             "label": "例外情况：",
             "content": "如果符合条件，任何一方都可以在小额索赔法院提出索赔。任何一方都可以在任何有管辖权的法院寻求禁令或其他衡平法救济，以防止实际或威胁性的知识产权侵权。"
@@ -1960,7 +1967,7 @@
           "intro": "如有关于这些条款的问题、顾虑或通知，请联系我们：",
           "companyName": "Vox Match, Corp（商号 AppMeee）",
           "department": "法务部",
-          "email": "legal@voxmatch.org",
+          "email": "legal@appmeee.com",
           "emailLabel": "电子邮件："
         }
       }
