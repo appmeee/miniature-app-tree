@@ -400,19 +400,29 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         });
         console.timeEnd("[Matrix PERF] 8. setupEventHandlers");
 
-        // Start the client
-        // Note: Don't pass a plain object as 'filter' - the SDK expects a Filter instance
-        // with methods like setLazyLoadMembers(). Using lazyLoadMembers: true lets the SDK
-        // create its own filter properly.
-        console.time("[Matrix PERF] 9. startClient");
+        // Trust bridge bots BEFORE starting sync (critical for E2E encryption)
+        // Bridges use cross-signed-tofu: they only share Megolm keys with trusted devices.
+        // If sync starts first, initial messages arrive before trust is established,
+        // causing permanent "Message unavailable (encrypted)" for those messages.
+        if (cryptoResult.isCryptoEnabled) {
+          try {
+            console.time("[Matrix PERF] 9. trustBridgeBots");
+            await trustBridgeBots(matrixClient);
+            console.timeEnd("[Matrix PERF] 9. trustBridgeBots");
+          } catch (err) {
+            log.warn(" Failed to trust bridge bots:", err);
+          }
+        }
+
+        // Start the client AFTER trust is established
+        console.time("[Matrix PERF] 10. startClient");
         await matrixClient.startClient({
           initialSyncLimit: 5,
           lazyLoadMembers: true,
           pollTimeout: 30000,
-          // Use 'detached' to allow getPendingEvents() calls (required for redactions)
           pendingEventOrdering: PendingEventOrdering.Detached,
         });
-        console.timeEnd("[Matrix PERF] 9. startClient");
+        console.timeEnd("[Matrix PERF] 10. startClient");
 
         setClient(matrixClient);
         setUserId(matrixUserId);
@@ -422,21 +432,6 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         if (typeof window !== "undefined") {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           (window as any).__MATRIX_CLIENT__ = matrixClient;
-        }
-
-        // Trust bridge bots BEFORE processing messages (critical for E2E encryption)
-        // This must complete before encrypted messages arrive from bridges
-        // verifyAndSignDevice already called in checkAndSetupSecretStorage
-        if (cryptoResult.isCryptoEnabled) {
-          try {
-            // Now trust the bridge bot devices
-            console.time("[Matrix PERF] 10. trustBridgeBots");
-            await trustBridgeBots(matrixClient);
-            console.timeEnd("[Matrix PERF] 10. trustBridgeBots");
-          } catch (err) {
-            log.warn(" Failed to trust bridge bots:", err);
-            // Non-fatal - continue but encryption may not work properly
-          }
         }
 
         console.timeEnd("[Matrix PERF] Total initialization");
