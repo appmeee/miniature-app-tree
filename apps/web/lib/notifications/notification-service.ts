@@ -172,6 +172,8 @@ class NotificationService {
       googlevoice: "Google Voice",
       outlook: "Outlook",
       teams: "Teams",
+      messenger: "Messenger",
+      instagram: "Instagram",
     };
     return names[channelType.toLowerCase()] || "";
   }

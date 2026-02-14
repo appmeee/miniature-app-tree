@@ -360,6 +360,32 @@ export const TELEGRAM_BRIDGE_CAPABILITIES: BridgeCapabilities = {
   supportsContactSync: true,
 };
 
+export const MESSENGER_BRIDGE_CAPABILITIES: BridgeCapabilities = {
+  loginMethods: ["token"],
+  supportsGroups: true,
+  supportsReactions: true,
+  supportsReadReceipts: true,
+  supportsTyping: true,
+  supportsMedia: true,
+  supportsReplies: true,
+  supportsEditing: false,
+  supportsDeletion: true,
+  supportsContactSync: true,
+};
+
+export const INSTAGRAM_BRIDGE_CAPABILITIES: BridgeCapabilities = {
+  loginMethods: ["token"],
+  supportsGroups: true,
+  supportsReactions: true,
+  supportsReadReceipts: true,
+  supportsTyping: true,
+  supportsMedia: true,
+  supportsReplies: true,
+  supportsEditing: false,
+  supportsDeletion: true,
+  supportsContactSync: true,
+};
+
 export const GOOGLEVOICE_BRIDGE_CAPABILITIES: BridgeCapabilities = {
   loginMethods: ["oauth"],
   supportsGroups: false, // Google Voice is primarily 1:1

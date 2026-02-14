@@ -405,6 +405,82 @@ export function TelegramIcon({ className, size = 24 }: IconProps) {
   );
 }
 
+export function FacebookMessengerIcon({ className, size = 24 }: IconProps) {
+  const id = useId();
+  const gradientId = `messenger-grad-${id.replace(/:/g, "")}`;
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-label="Messenger"
+    >
+      <defs>
+        <linearGradient id={gradientId} x1="50%" y1="0%" x2="50%" y2="100%">
+          <stop offset="0%" stopColor="#00B2FF" />
+          <stop offset="100%" stopColor="#006AFF" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M12 2C6.36 2 2 6.13 2 11.7c0 2.91 1.2 5.42 3.15 7.15.16.14.26.35.27.57l.05 1.78c.02.63.67 1.04 1.24.78l1.99-.88c.17-.07.36-.1.54-.06.9.25 1.85.38 2.76.38 5.64 0 10-4.13 10-9.72C22 6.13 17.64 2 12 2z"
+        fill={`url(#${gradientId})`}
+      />
+      <path
+        d="M5.63 14.27l3.11-4.93c.5-.79 1.51-.99 2.26-.45l2.47 1.85c.23.17.54.17.76 0l3.33-2.53c.45-.34 1.03.2.73.68l-3.11 4.93c-.5.79-1.51.99-2.26.45l-2.47-1.85a.6.6 0 00-.76 0l-3.33 2.53c-.45.34-1.03-.2-.73-.68z"
+        fill="white"
+      />
+    </svg>
+  );
+}
+
+export function InstagramIcon({ className, size = 24 }: IconProps) {
+  const id = useId();
+  const gradientId = `instagram-grad-${id.replace(/:/g, "")}`;
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-label="Instagram"
+    >
+      <defs>
+        <radialGradient
+          id={gradientId}
+          cx="30%"
+          cy="107%"
+          r="150%"
+          fx="30%"
+          fy="107%"
+        >
+          <stop offset="0%" stopColor="#FFDD55" />
+          <stop offset="10%" stopColor="#FFDD55" />
+          <stop offset="50%" stopColor="#FF543E" />
+          <stop offset="100%" stopColor="#C837AB" />
+        </radialGradient>
+      </defs>
+      <rect x="2" y="2" width="20" height="20" rx="5" fill={`url(#${gradientId})`} />
+      <circle cx="12" cy="12" r="4" stroke="white" strokeWidth="1.5" fill="none" />
+      <circle cx="17.5" cy="6.5" r="1.2" fill="white" />
+      <rect
+        x="4.5"
+        y="4.5"
+        width="15"
+        height="15"
+        rx="3.5"
+        stroke="white"
+        strokeWidth="1.5"
+        fill="none"
+      />
+    </svg>
+  );
+}
+
 export function LinkedInIcon({ className, size = 24 }: IconProps) {
   return (
     <svg

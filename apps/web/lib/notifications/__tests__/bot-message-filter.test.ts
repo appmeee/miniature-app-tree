@@ -10,7 +10,7 @@ import { describe, it, expect } from "vitest";
 
 // Extracted regex patterns matching use-matrix-events.ts lines 216-225
 const BRIDGE_BOT_REGEX =
-  /^@(whatsapp|discord|slack|signal|telegram|imessage|gmessages|gvoice|linkedin)bot:/i;
+  /^@(whatsapp|discord|slack|signal|telegram|imessage|gmessages|gvoice|linkedin|messenger|instagram)bot:/i;
 const MAUTRIX_BOT_REGEX = /^@mautrix-/i;
 const STATUS_MESSAGE_REGEX =
   /logged in|signed in|authenticated|connected|bridge (is |has )?(now )?running|successfully|bridge state|your message was not bridged/i;
@@ -63,6 +63,14 @@ describe("bridge bot detection", () => {
 
     it("should detect LinkedIn bridge bot", () => {
       expect(isBridgeBot("@linkedinbot:appmeee.com")).toBe(true);
+    });
+
+    it("should detect Messenger bridge bot", () => {
+      expect(isBridgeBot("@messengerbot:appmeee.com")).toBe(true);
+    });
+
+    it("should detect Instagram bridge bot", () => {
+      expect(isBridgeBot("@instagrambot:appmeee.com")).toBe(true);
     });
 
     it("should detect mautrix bridge bots", () => {

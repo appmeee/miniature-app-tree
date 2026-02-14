@@ -25,6 +25,8 @@ import {
   LinkedInIcon,
   SignalIcon,
   TelegramIcon,
+  FacebookMessengerIcon,
+  InstagramIcon,
 } from "@/components/icons/channel-icons";
 import {
   CuteCheckCircleIcon,
@@ -51,6 +53,8 @@ import { SignalLogin } from "@/components/integrations/signal-login";
 import { GoogleMessagesLogin } from "@/components/integrations/google-messages-login";
 import { GoogleVoiceLogin } from "@/components/integrations/google-voice-login";
 import { TelegramLogin } from "@/components/integrations/telegram-login";
+import { MessengerLogin } from "@/components/integrations/messenger-login";
+import { InstagramLogin } from "@/components/integrations/instagram-login";
 
 // Platform configuration
 interface Platform {
@@ -59,7 +63,7 @@ interface Platform {
   icon: React.ComponentType<{ className?: string; size?: number }>;
   description: string;
   bridgeType?: BridgeType;
-  authType: "oauth" | "qr" | "phone" | "desktop";
+  authType: "oauth" | "qr" | "phone" | "desktop" | "cookie";
   color: string;
   bgColor: string;
   cloudNote?: string;
@@ -202,6 +206,30 @@ const platforms: Platform[] = [
     authType: "qr",
     color: "text-sky-500",
     bgColor: "bg-sky-100",
+    cloudNote:
+      "This integration runs on the cloud via Matrix bridge. Requires Pro plan or higher.",
+  },
+  {
+    id: "messenger",
+    name: "Messenger",
+    icon: FacebookMessengerIcon,
+    description: "Connect your Facebook Messenger account",
+    bridgeType: "messenger",
+    authType: "cookie",
+    color: "text-blue-500",
+    bgColor: "bg-blue-100",
+    cloudNote:
+      "This integration runs on the cloud via Matrix bridge. Requires Pro plan or higher.",
+  },
+  {
+    id: "instagram",
+    name: "Instagram",
+    icon: InstagramIcon,
+    description: "Connect your Instagram DMs",
+    bridgeType: "instagram",
+    authType: "cookie",
+    color: "text-pink-500",
+    bgColor: "bg-pink-100",
     cloudNote:
       "This integration runs on the cloud via Matrix bridge. Requires Pro plan or higher.",
   },
@@ -923,6 +951,38 @@ export function IntegrationsModal({
               <TelegramLogin
                 onSuccess={() => {
                   toast.success("Telegram connected", {
+                    description: "Your account has been linked successfully.",
+                  });
+                  if (selectedPlatform.bridgeType) {
+                    refreshBridgeStatus(selectedPlatform.bridgeType);
+                  }
+                  setTimeout(() => onOpenChange(false), 1500);
+                }}
+                onError={(err) => setError(err)}
+              />
+            )}
+
+            {/* Messenger uses cookie-based auth */}
+            {selectedPlatform.id === "messenger" && (
+              <MessengerLogin
+                onSuccess={() => {
+                  toast.success("Messenger connected", {
+                    description: "Your account has been linked successfully.",
+                  });
+                  if (selectedPlatform.bridgeType) {
+                    refreshBridgeStatus(selectedPlatform.bridgeType);
+                  }
+                  setTimeout(() => onOpenChange(false), 1500);
+                }}
+                onError={(err) => setError(err)}
+              />
+            )}
+
+            {/* Instagram uses cookie-based auth */}
+            {selectedPlatform.id === "instagram" && (
+              <InstagramLogin
+                onSuccess={() => {
+                  toast.success("Instagram connected", {
                     description: "Your account has been linked successfully.",
                   });
                   if (selectedPlatform.bridgeType) {

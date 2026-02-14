@@ -30,6 +30,8 @@ export const BRIDGE_BOTS = {
   googlevoice: `@gvoicebot:${MATRIX_CONFIG.serverName}`,
   linkedin: `@linkedinbot:${MATRIX_CONFIG.serverName}`,
   telegram: `@telegrambot:${MATRIX_CONFIG.serverName}`,
+  messenger: `@messengerbot:${MATRIX_CONFIG.serverName}`,
+  instagram: `@instagrambot:${MATRIX_CONFIG.serverName}`,
 } as const;
 
 export type BridgeType = keyof typeof BRIDGE_BOTS;
