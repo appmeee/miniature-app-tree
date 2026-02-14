@@ -8,18 +8,27 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogFooter,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { applyTemplate } from "@/lib/email/templates.shared";
+import {
+  applyTemplate,
+  extractAllVariables,
+  TEMPLATE_CATEGORIES,
+} from "@/lib/email/templates.shared";
 import {
   CuteSearchIcon,
   CuteFileTextIcon,
   CuteLoaderIcon,
 } from "@/components/icons";
+import { AITemplateGenerator } from "@/components/templates/ai-template-generator";
+import { toast } from "sonner";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
@@ -32,6 +41,7 @@ interface EmailTemplate {
   body: string;
   variables: string[];
   category: string | null;
+  usageCount?: number;
   updatedAt: string;
 }
 
@@ -39,8 +49,11 @@ interface TemplatePickerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSelect: (subject: string, body: string) => void;
-  /** Pre-fill variable values (e.g., from contact context) */
   defaultVariables?: Record<string, string>;
+  /** Current draft content for "Save as Template" pre-fill */
+  currentDraft?: { subject?: string; body?: string };
+  /** Conversation context for AI variable suggestions */
+  conversationContext?: string[];
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -73,19 +86,17 @@ function VariableHighlight({ content }: { content: string }) {
 // TEMPLATE LIST ITEM
 // ═══════════════════════════════════════════════════════════════════════════
 
-interface TemplateListItemProps {
-  template: EmailTemplate;
-  isSelected: boolean;
-  onSelect: () => void;
-  onHover: () => void;
-}
-
 function TemplateListItem({
   template,
   isSelected,
   onSelect,
   onHover,
-}: TemplateListItemProps) {
+}: {
+  template: EmailTemplate;
+  isSelected: boolean;
+  onSelect: () => void;
+  onHover: () => void;
+}) {
   return (
     <button
       type="button"
@@ -105,6 +116,11 @@ function TemplateListItem({
             {template.category}
           </span>
         )}
+        {template.usageCount && template.usageCount > 0 ? (
+          <span className="text-[10px] text-muted-foreground shrink-0">
+            {template.usageCount}x
+          </span>
+        ) : null}
       </div>
       {template.subject && (
         <div className="text-xs text-muted-foreground truncate pl-6">
@@ -119,20 +135,21 @@ function TemplateListItem({
 // PREVIEW PANEL
 // ═══════════════════════════════════════════════════════════════════════════
 
-interface PreviewPanelProps {
-  template: EmailTemplate | null;
-  variableValues: Record<string, string>;
-  onVariableChange: (name: string, value: string) => void;
-  onApply: () => void;
-}
-
 function PreviewPanel({
   template,
   variableValues,
   onVariableChange,
   onApply,
+  onAISuggest,
+  isLoadingSuggestions,
   t,
-}: PreviewPanelProps & {
+}: {
+  template: EmailTemplate | null;
+  variableValues: Record<string, string>;
+  onVariableChange: (name: string, value: string) => void;
+  onApply: () => void;
+  onAISuggest?: () => void;
+  isLoadingSuggestions?: boolean;
   t: (key: string, params?: Record<string, string | number>) => string;
 }) {
   if (!template) {
@@ -150,12 +167,27 @@ function PreviewPanel({
 
   return (
     <div className="flex flex-col h-full">
-      {/* Variable inputs */}
       {template.variables.length > 0 && (
         <div className="p-4 border-b space-y-3">
-          <h4 className="text-sm font-medium">
-            {t("compose.templatePicker.variables")}
-          </h4>
+          <div className="flex items-center justify-between">
+            <h4 className="text-sm font-medium">
+              {t("compose.templatePicker.variables")}
+            </h4>
+            {onAISuggest && missingVars.length > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onAISuggest}
+                disabled={isLoadingSuggestions}
+                className="text-xs h-7"
+              >
+                {isLoadingSuggestions ? (
+                  <CuteLoaderIcon className="h-3 w-3 mr-1 animate-spin" />
+                ) : null}
+                AI Suggest
+              </Button>
+            )}
+          </div>
           <div className="grid gap-2">
             {template.variables.map((variable) => (
               <div key={variable} className="flex items-center gap-2">
@@ -178,7 +210,6 @@ function PreviewPanel({
         </div>
       )}
 
-      {/* Preview */}
       <div className="flex-1 p-4 overflow-auto">
         <h4 className="text-sm font-medium mb-2">
           {t("compose.templatePicker.preview")}
@@ -203,7 +234,6 @@ function PreviewPanel({
         </div>
       </div>
 
-      {/* Apply button */}
       <div className="p-4 border-t">
         <Button
           onClick={onApply}
@@ -226,6 +256,137 @@ function PreviewPanel({
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
+// CREATE TEMPLATE DIALOG
+// ═══════════════════════════════════════════════════════════════════════════
+
+function CreateTemplateDialog({
+  open,
+  onOpenChange,
+  onCreated,
+  initialSubject,
+  initialBody,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onCreated: () => void;
+  initialSubject?: string;
+  initialBody?: string;
+}) {
+  const [name, setName] = useState("");
+  const [subject, setSubject] = useState(initialSubject || "");
+  const [body, setBody] = useState(initialBody || "");
+  const [category, setCategory] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setName("");
+      setSubject(initialSubject || "");
+      setBody(initialBody || "");
+      setCategory("");
+    }
+  }, [open, initialSubject, initialBody]);
+
+  const variables = useMemo(() => extractAllVariables(subject, body), [subject, body]);
+
+  const handleSave = async () => {
+    if (!name.trim() || !body.trim()) return;
+    setIsSaving(true);
+    try {
+      const response = await fetch("/api/templates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          subject,
+          body,
+          category: category || null,
+        }),
+      });
+      if (!response.ok) throw new Error("Failed to create template");
+      toast.success("Template created");
+      onOpenChange(false);
+      onCreated();
+    } catch {
+      toast.error("Failed to create template");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl z-[10002]">
+        <DialogHeader>
+          <DialogTitle>Create Template</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4 py-2">
+          <div>
+            <Label className="text-sm font-medium">Name</Label>
+            <Input
+              placeholder="Template name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="mt-1"
+            />
+          </div>
+          <div>
+            <Label className="text-sm font-medium">Subject</Label>
+            <Input
+              placeholder="Email subject with {variables}"
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              className="mt-1"
+            />
+          </div>
+          <div>
+            <Label className="text-sm font-medium">Body</Label>
+            <Textarea
+              placeholder="Hi {firstName}, ..."
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              rows={6}
+              className="mt-1 font-mono text-sm"
+            />
+          </div>
+          <div>
+            <Label className="text-sm font-medium">
+              Category <span className="text-muted-foreground font-normal">(optional)</span>
+            </Label>
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="mt-1 w-full px-3 py-2 rounded-md border border-input bg-background text-sm"
+            >
+              <option value="">None</option>
+              {TEMPLATE_CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>{cat}</option>
+              ))}
+            </select>
+          </div>
+          {variables.length > 0 && (
+            <div>
+              <Label className="text-sm font-medium">Variables detected</Label>
+              <div className="flex flex-wrap gap-1 mt-1">
+                {variables.map((v) => (
+                  <Badge key={v} variant="secondary">{`{${v}}`}</Badge>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button onClick={handleSave} disabled={isSaving || !name.trim() || !body.trim()}>
+            {isSaving ? "Saving..." : "Create"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
 // MAIN COMPONENT
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -234,6 +395,8 @@ export function TemplatePicker({
   onOpenChange,
   onSelect,
   defaultVariables = {},
+  currentDraft,
+  conversationContext,
 }: TemplatePickerProps) {
   const { t } = useTranslation();
   const [templates, setTemplates] = useState<EmailTemplate[]>([]);
@@ -249,7 +412,10 @@ export function TemplatePicker({
     {},
   );
 
-  // Fetch templates
+  const [showAIGenerator, setShowAIGenerator] = useState(false);
+  const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
+
   const fetchTemplates = useCallback(async () => {
     setIsLoading(true);
     setError(null);
@@ -260,9 +426,7 @@ export function TemplatePicker({
       if (activeCategory !== "all") params.set("category", activeCategory);
 
       const response = await fetch(`/api/templates?${params}`);
-      if (!response.ok) {
-        throw new Error("Failed to fetch templates");
-      }
+      if (!response.ok) throw new Error("Failed to fetch templates");
 
       const data = await response.json();
       setTemplates(data.templates);
@@ -273,16 +437,12 @@ export function TemplatePicker({
     } finally {
       setIsLoading(false);
     }
-  }, [search, activeCategory]);
+  }, [search, activeCategory, t]);
 
-  // Fetch on open and when filters change
   useEffect(() => {
-    if (open) {
-      fetchTemplates();
-    }
+    if (open) fetchTemplates();
   }, [open, fetchTemplates]);
 
-  // Reset state when closing
   useEffect(() => {
     if (!open) {
       setSearch("");
@@ -292,37 +452,100 @@ export function TemplatePicker({
     }
   }, [open]);
 
-  // Initialize variable values when template is selected
   useEffect(() => {
     if (selectedTemplate) {
       const initial: Record<string, string> = { ...defaultVariables };
       selectedTemplate.variables.forEach((v) => {
-        if (!initial[v]) {
-          initial[v] = "";
-        }
+        if (!initial[v]) initial[v] = "";
       });
       setVariableValues(initial);
     }
   }, [selectedTemplate, defaultVariables]);
 
-  // Handle variable change
   const handleVariableChange = useCallback((name: string, value: string) => {
     setVariableValues((prev) => ({ ...prev, [name]: value }));
   }, []);
 
-  // Handle apply
   const handleApply = useCallback(() => {
     if (!selectedTemplate) return;
 
     const result = applyTemplate(selectedTemplate, variableValues);
     onSelect(result.subject, result.body);
     onOpenChange(false);
+
+    // Track usage (fire-and-forget)
+    fetch(`/api/templates/${selectedTemplate.id}`, { method: "PUT" }).catch(
+      () => {},
+    );
   }, [selectedTemplate, variableValues, onSelect, onOpenChange]);
 
-  // Filter templates based on search (client-side filtering for instant feedback)
+  const handleAISuggest = useCallback(async () => {
+    if (!selectedTemplate || !conversationContext?.length) return;
+
+    const missingVars = selectedTemplate.variables.filter(
+      (v) => !variableValues[v] || variableValues[v].trim() === "",
+    );
+    if (missingVars.length === 0) return;
+
+    setIsLoadingSuggestions(true);
+    try {
+      const response = await fetch("/api/ai/suggest-variables", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          variables: missingVars,
+          conversationContext,
+        }),
+      });
+
+      const data = await response.json();
+      if (data.suggestions) {
+        for (const s of data.suggestions) {
+          if (s.confidence >= 0.3) {
+            handleVariableChange(s.variable, s.value);
+          }
+        }
+      }
+    } catch {
+      // Non-critical — don't toast
+    } finally {
+      setIsLoadingSuggestions(false);
+    }
+  }, [selectedTemplate, variableValues, conversationContext, handleVariableChange]);
+
+  const handleAISave = useCallback(
+    async (template: {
+      name: string;
+      subject?: string;
+      body?: string;
+      category: string;
+    }) => {
+      const response = await fetch("/api/templates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: template.name,
+          subject: template.subject || "",
+          body: template.body || "",
+          category: template.category,
+        }),
+      });
+      if (!response.ok) throw new Error("Failed to save template");
+      fetchTemplates();
+    },
+    [fetchTemplates],
+  );
+
+  const handleAIUseNow = useCallback(
+    (template: { subject?: string; body?: string }) => {
+      onSelect(template.subject || "", template.body || "");
+      onOpenChange(false);
+    },
+    [onSelect, onOpenChange],
+  );
+
   const filteredTemplates = useMemo(() => {
     if (!search) return templates;
-
     const lowerSearch = search.toLowerCase();
     return templates.filter(
       (t) =>
@@ -333,99 +556,135 @@ export function TemplatePicker({
   }, [templates, search]);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl h-[600px] flex flex-col p-0 z-[10001]">
-        <DialogHeader className="px-6 py-4 border-b shrink-0">
-          <DialogTitle>{t("compose.templatePicker.title")}</DialogTitle>
-        </DialogHeader>
-
-        <div className="flex flex-1 overflow-hidden">
-          {/* Left panel: Template list */}
-          <div className="w-1/2 border-r flex flex-col">
-            {/* Search */}
-            <div className="p-3 border-b">
-              <div className="relative">
-                <CuteSearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  placeholder={t("compose.templatePicker.searchPlaceholder")}
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="pl-9 h-9"
-                />
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-w-3xl h-[600px] flex flex-col p-0 z-[10001]">
+          <DialogHeader className="px-6 py-4 border-b shrink-0">
+            <div className="flex items-center justify-between">
+              <DialogTitle>{t("compose.templatePicker.title")}</DialogTitle>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowCreateDialog(true)}
+                >
+                  Create
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowAIGenerator(true)}
+                >
+                  AI Generate
+                </Button>
               </div>
             </div>
+          </DialogHeader>
 
-            {/* Category tabs */}
-            <Tabs
-              value={activeCategory}
-              onValueChange={setActiveCategory}
-              className="flex flex-col flex-1 overflow-hidden"
-            >
-              <TabsList className="mx-3 mt-2 shrink-0 justify-start w-auto h-auto p-1 overflow-x-auto">
-                <TabsTrigger value="all" className="text-xs px-2 py-1">
-                  {t("compose.templatePicker.all")}
-                </TabsTrigger>
-                {categories.map((cat) => (
-                  <TabsTrigger
-                    key={cat}
-                    value={cat}
-                    className="text-xs px-2 py-1 capitalize"
-                  >
-                    {cat}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
+          <div className="flex flex-1 overflow-hidden">
+            <div className="w-1/2 border-r flex flex-col">
+              <div className="p-3 border-b">
+                <div className="relative">
+                  <CuteSearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input
+                    placeholder={t("compose.templatePicker.searchPlaceholder")}
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="pl-9 h-9"
+                  />
+                </div>
+              </div>
 
-              <TabsContent
+              <Tabs
                 value={activeCategory}
-                className="flex-1 overflow-hidden m-0"
+                onValueChange={setActiveCategory}
+                className="flex flex-col flex-1 overflow-hidden"
               >
-                <ScrollArea className="h-full">
-                  <div className="p-2 space-y-1">
-                    {isLoading ? (
-                      <div className="flex items-center justify-center py-8">
-                        <CuteLoaderIcon className="w-5 h-5 text-muted-foreground" />
-                      </div>
-                    ) : error ? (
-                      <div className="text-center py-8 text-sm text-destructive">
-                        {error}
-                      </div>
-                    ) : filteredTemplates.length === 0 ? (
-                      <div className="text-center py-8 text-sm text-muted-foreground">
-                        {search
-                          ? t("compose.templatePicker.noTemplatesMatch")
-                          : t("compose.templatePicker.noTemplatesYet")}
-                      </div>
-                    ) : (
-                      filteredTemplates.map((template) => (
-                        <TemplateListItem
-                          key={template.id}
-                          template={template}
-                          isSelected={selectedTemplate?.id === template.id}
-                          onSelect={() => setSelectedTemplate(template)}
-                          onHover={() => setSelectedTemplate(template)}
-                        />
-                      ))
-                    )}
-                  </div>
-                </ScrollArea>
-              </TabsContent>
-            </Tabs>
-          </div>
+                <TabsList className="mx-3 mt-2 shrink-0 justify-start w-auto h-auto p-1 overflow-x-auto">
+                  <TabsTrigger value="all" className="text-xs px-2 py-1">
+                    {t("compose.templatePicker.all")}
+                  </TabsTrigger>
+                  {categories.map((cat) => (
+                    <TabsTrigger
+                      key={cat}
+                      value={cat}
+                      className="text-xs px-2 py-1 capitalize"
+                    >
+                      {cat}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
 
-          {/* Right panel: Preview */}
-          <div className="w-1/2 flex flex-col">
-            <PreviewPanel
-              template={selectedTemplate}
-              variableValues={variableValues}
-              onVariableChange={handleVariableChange}
-              onApply={handleApply}
-              t={t}
-            />
+                <TabsContent
+                  value={activeCategory}
+                  className="flex-1 overflow-hidden m-0"
+                >
+                  <ScrollArea className="h-full">
+                    <div className="p-2 space-y-1">
+                      {isLoading ? (
+                        <div className="flex items-center justify-center py-8">
+                          <CuteLoaderIcon className="w-5 h-5 text-muted-foreground" />
+                        </div>
+                      ) : error ? (
+                        <div className="text-center py-8 text-sm text-destructive">
+                          {error}
+                        </div>
+                      ) : filteredTemplates.length === 0 ? (
+                        <div className="text-center py-8 text-sm text-muted-foreground">
+                          {search
+                            ? t("compose.templatePicker.noTemplatesMatch")
+                            : t("compose.templatePicker.noTemplatesYet")}
+                        </div>
+                      ) : (
+                        filteredTemplates.map((template) => (
+                          <TemplateListItem
+                            key={template.id}
+                            template={template}
+                            isSelected={selectedTemplate?.id === template.id}
+                            onSelect={() => setSelectedTemplate(template)}
+                            onHover={() => setSelectedTemplate(template)}
+                          />
+                        ))
+                      )}
+                    </div>
+                  </ScrollArea>
+                </TabsContent>
+              </Tabs>
+            </div>
+
+            <div className="w-1/2 flex flex-col">
+              <PreviewPanel
+                template={selectedTemplate}
+                variableValues={variableValues}
+                onVariableChange={handleVariableChange}
+                onApply={handleApply}
+                onAISuggest={
+                  conversationContext?.length ? handleAISuggest : undefined
+                }
+                isLoadingSuggestions={isLoadingSuggestions}
+                t={t}
+              />
+            </div>
           </div>
-        </div>
-      </DialogContent>
-    </Dialog>
+        </DialogContent>
+      </Dialog>
+
+      <AITemplateGenerator
+        type="email"
+        open={showAIGenerator}
+        onOpenChange={setShowAIGenerator}
+        onSave={handleAISave}
+        onUseNow={handleAIUseNow}
+      />
+
+      <CreateTemplateDialog
+        open={showCreateDialog}
+        onOpenChange={setShowCreateDialog}
+        onCreated={fetchTemplates}
+        initialSubject={currentDraft?.subject}
+        initialBody={currentDraft?.body}
+      />
+    </>
   );
 }
 
@@ -436,12 +695,16 @@ export function TemplatePicker({
 interface TemplatePickerButtonProps {
   onSelect: (subject: string, body: string) => void;
   defaultVariables?: Record<string, string>;
+  currentDraft?: { subject?: string; body?: string };
+  conversationContext?: string[];
   className?: string;
 }
 
 export function TemplatePickerButton({
   onSelect,
   defaultVariables,
+  currentDraft,
+  conversationContext,
   className,
 }: TemplatePickerButtonProps) {
   const { t } = useTranslation();
@@ -464,6 +727,8 @@ export function TemplatePickerButton({
         onOpenChange={setOpen}
         onSelect={onSelect}
         defaultVariables={defaultVariables}
+        currentDraft={currentDraft}
+        conversationContext={conversationContext}
       />
     </>
   );

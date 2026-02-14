@@ -109,7 +109,7 @@ export async function listTemplates(
   const [templates, total, allTemplates] = await Promise.all([
     prisma.emailTemplate.findMany({
       where,
-      orderBy: [{ updatedAt: "desc" }],
+      orderBy: [{ usageCount: "desc" }, { updatedAt: "desc" }],
       skip: offset,
       take: limit,
     }),
@@ -225,4 +225,28 @@ export async function initializeDefaultTemplates(
       userId,
     })),
   });
+}
+
+/**
+ * Add any missing default templates for an existing user.
+ * Compares by name to avoid duplicates. Returns count of newly added templates.
+ */
+export async function addMissingDefaultTemplates(
+  userId: string,
+): Promise<number> {
+  const existing = await prisma.emailTemplate.findMany({
+    where: { userId },
+    select: { name: true },
+  });
+
+  const existingNames = new Set(existing.map((t) => t.name));
+  const missing = DEFAULT_TEMPLATES.filter((t) => !existingNames.has(t.name));
+
+  if (missing.length === 0) return 0;
+
+  await prisma.emailTemplate.createMany({
+    data: missing.map((t) => ({ ...t, userId })),
+  });
+
+  return missing.length;
 }

@@ -12,6 +12,7 @@ import {
   previewTemplate,
 } from "@/lib/templates/template-utils";
 import { useSubscription } from "@/hooks/use-subscription";
+import { AITemplateGenerator } from "@/components/templates/ai-template-generator";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -75,6 +76,7 @@ export function TemplateManager({
   } = useTemplates();
 
   const { tier } = useSubscription();
+  const [showAIGenerator, setShowAIGenerator] = useState(false);
 
   const [editor, setEditor] = useState<EditorState>(initialEditorState);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -184,17 +186,25 @@ export function TemplateManager({
             )}
           </p>
         </div>
-        <Button
-          onClick={handleCreate}
-          disabled={!canCreate}
-          title={
-            !canCreate
-              ? `Upgrade to create more templates (${tier} plan limit: ${limit})`
-              : undefined
-          }
-        >
-          New Template
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            onClick={() => setShowAIGenerator(true)}
+          >
+            AI Generate
+          </Button>
+          <Button
+            onClick={handleCreate}
+            disabled={!canCreate}
+            title={
+              !canCreate
+                ? `Upgrade to create more templates (${tier} plan limit: ${limit})`
+                : undefined
+            }
+          >
+            New Template
+          </Button>
+        </div>
       </div>
 
       {/* Limit warning */}
@@ -442,6 +452,20 @@ export function TemplateManager({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AITemplateGenerator
+        type="snippet"
+        open={showAIGenerator}
+        onOpenChange={setShowAIGenerator}
+        onSave={async (template) => {
+          await createTemplate({
+            name: template.name,
+            content: template.content || "",
+            shortcut: template.shortcut || null,
+            category: template.category || null,
+          });
+        }}
+      />
     </div>
   );
 }
@@ -486,7 +510,7 @@ function TemplateCard({
           <p className="text-sm text-muted-foreground line-clamp-2">
             {preview}
           </p>
-          {(template.category || variables.length > 0) && (
+          {(template.category || variables.length > 0 || template.usageCount > 0) && (
             <div className="flex items-center gap-2 mt-2">
               {template.category && (
                 <Badge variant="secondary" className="text-xs">
@@ -496,6 +520,11 @@ function TemplateCard({
               {variables.length > 0 && (
                 <span className="text-xs text-muted-foreground">
                   {variables.length} variable{variables.length !== 1 ? "s" : ""}
+                </span>
+              )}
+              {template.usageCount > 0 && (
+                <span className="text-xs text-muted-foreground">
+                  Used {template.usageCount}x
                 </span>
               )}
             </div>

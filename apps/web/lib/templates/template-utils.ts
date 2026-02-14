@@ -124,6 +124,12 @@ export interface AutoFillContext {
   recipientName?: string;
   /** Recipient's email */
   recipientEmail?: string;
+  /** Recipient's first name */
+  recipientFirstName?: string;
+  /** Recipient's last name */
+  recipientLastName?: string;
+  /** Recipient's company */
+  recipientCompany?: string;
   /** Current date in locale format */
   date?: string;
   /** Current time in locale format */
@@ -171,6 +177,17 @@ export function getAutoFillValues(
   }
   if (context.recipientEmail) {
     values.recipientEmail = context.recipientEmail;
+  }
+
+  // Contact-derived variables
+  if (context.recipientFirstName) {
+    values.firstName = context.recipientFirstName;
+  }
+  if (context.recipientLastName) {
+    values.lastName = context.recipientLastName;
+  }
+  if (context.recipientCompany) {
+    values.company = context.recipientCompany;
   }
 
   return values;
