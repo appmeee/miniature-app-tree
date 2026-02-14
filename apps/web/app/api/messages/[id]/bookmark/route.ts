@@ -35,13 +35,24 @@ export async function PATCH(
 
     const { isBookmarked } = result.data;
 
-    const message = await prisma.message.findFirst({
+    // Look up by Prisma id first, then by externalId (Matrix event IDs)
+    let message = await prisma.message.findFirst({
       where: {
         id,
         userId: session.user.id,
       },
       select: { id: true },
     });
+
+    if (!message) {
+      message = await prisma.message.findFirst({
+        where: {
+          externalId: id,
+          userId: session.user.id,
+        },
+        select: { id: true },
+      });
+    }
 
     if (!message) {
       return NextResponse.json(
@@ -51,7 +62,7 @@ export async function PATCH(
     }
 
     await prisma.message.update({
-      where: { id },
+      where: { id: message.id },
       data: { isBookmarked },
     });
 
