@@ -1568,7 +1568,11 @@
             "items": {
               "oauthTokens": "OAuth टोकन (आराम पर एन्क्रिप्टेड)",
               "contactInfo": "कनेक्टेड सेवाओं से संपर्क जानकारी",
-              "channelData": "चैनल/वार्तालाप सदस्यता डेटा"
+              "channelData": "चैनल/वार्तालाप सदस्यता डेटा",
+              "messageSnippets": "For email services (Gmail): only short encrypted preview snippets are stored for inbox display (AES-256-GCM). Full email bodies are never stored—they are fetched in real-time from your email provider when you open a thread",
+              "labels": "User-created labels, conversation organization preferences, snooze schedules, and starred/archived status",
+              "recoveryKeys": "End-to-end encryption recovery keys, encrypted with AES-256-GCM using PBKDF2 key derivation before storage",
+              "smartReplies": "AI-generated smart reply suggestions and confidence scores (generated on demand, not from bulk analysis)"
             },
             "important": "हम आपके संदेश सामग्री या ईमेल बॉडी को अपने सर्वर पर संग्रहीत नहीं करते। संदेश और ईमेल आपके कनेक्टेड प्लेटफॉर्म से रीयल-टाइम में प्राप्त किए जाते हैं और आपके डिवाइस पर स्थानीय रूप से प्रदर्शित होते हैं। आपकी बातचीत मूल प्लेटफॉर्म पर ही रहती है।"
           },
@@ -1629,6 +1633,9 @@
             "encryptionInTransit": "आपके डिवाइस और हमारे सर्वरों के बीच सभी नेटवर्क संचार के लिए TLS 1.3",
             "oauthAuth": "सभी प्लेटफ़ॉर्म कनेक्शन के लिए OAuth 2.0 प्रमाणीकरण—हम कभी भी आपके पासवर्ड संग्रहीत नहीं करते",
             "e2e": "सुरक्षित संदेश ब्रिजिंग के लिए एंड-टू-एंड एन्क्रिप्शन के साथ Matrix प्रोटोकॉल",
+            "recoveryKeys": "E2EE recovery keys are encrypted using AES-256-GCM with PBKDF2 key derivation (100,000 iterations) before storage, ensuring they cannot be accessed even in the event of a database breach",
+            "selfHostedInfra": "All Matrix messaging infrastructure is self-hosted on our own servers—your messages never pass through third-party messaging infrastructure",
+            "securityHeaders": "Content Security Policy (CSP), X-Frame-Options, X-Content-Type-Options, and other security headers enforced on all routes to prevent XSS, clickjacking, and MIME sniffing attacks",
             "accessControls": "न्यूनतम विशेषाधिकार के सिद्धांत और व्यापक ऑडिट लॉगिंग के साथ भूमिका-आधारित पहुंच",
             "securityReviews": "नियमित सुरक्षा आकलन और पेनेट्रेशन टेस्टिंग"
           },
@@ -1638,6 +1645,9 @@
             "encryptionInTransit": "ट्रांज़िट में एन्क्रिप्शन:",
             "oauthAuth": "OAuth प्रमाणीकरण:",
             "e2e": "एंड-टू-एंड एन्क्रिप्शन:",
+            "recoveryKeys": "Recovery Key Protection:",
+            "selfHostedInfra": "Self-Hosted Infrastructure:",
+            "securityHeaders": "Security Headers:",
             "accessControls": "पहुंच नियंत्रण:",
             "securityReviews": "नियमित सुरक्षा समीक्षा:"
           }

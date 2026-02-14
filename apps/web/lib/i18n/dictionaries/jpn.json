@@ -1569,7 +1569,11 @@
             "items": {
               "oauthTokens": "OAuthトークン（保存時に暗号化）",
               "contactInfo": "連携サービスからの連絡先情報",
-              "channelData": "チャンネル/会話のメンバーシップデータ"
+              "channelData": "チャンネル/会話のメンバーシップデータ",
+              "messageSnippets": "For email services (Gmail): only short encrypted preview snippets are stored for inbox display (AES-256-GCM). Full email bodies are never stored—they are fetched in real-time from your email provider when you open a thread",
+              "labels": "User-created labels, conversation organization preferences, snooze schedules, and starred/archived status",
+              "recoveryKeys": "End-to-end encryption recovery keys, encrypted with AES-256-GCM using PBKDF2 key derivation before storage",
+              "smartReplies": "AI-generated smart reply suggestions and confidence scores (generated on demand, not from bulk analysis)"
             },
             "important": "当社はお客様のメッセージ本文やメール本文をサーバーに保存いたしません。メッセージおよびメールは、連携プラットフォームからリアルタイムで取得され、お客様のデバイス上でローカルに表示されます。会話は元のプラットフォーム上に残ります。"
           },
@@ -1630,6 +1634,9 @@
             "encryptionInTransit": "お客様のデバイスと当社サーバー間のすべてのネットワーク通信にTLS 1.3を使用",
             "oauthAuth": "すべてのプラットフォーム接続にOAuth 2.0認証を使用—パスワードは一切保存しません",
             "e2e": "安全なメッセージブリッジングのためのエンドツーエンド暗号化付きMatrixプロトコル",
+            "recoveryKeys": "E2EE recovery keys are encrypted using AES-256-GCM with PBKDF2 key derivation (100,000 iterations) before storage, ensuring they cannot be accessed even in the event of a database breach",
+            "selfHostedInfra": "All Matrix messaging infrastructure is self-hosted on our own servers—your messages never pass through third-party messaging infrastructure",
+            "securityHeaders": "Content Security Policy (CSP), X-Frame-Options, X-Content-Type-Options, and other security headers enforced on all routes to prevent XSS, clickjacking, and MIME sniffing attacks",
             "accessControls": "最小権限の原則と包括的な監査ログに基づくロールベースアクセス制御",
             "securityReviews": "定期的なセキュリティ評価とペネトレーションテスト"
           },
@@ -1639,6 +1646,9 @@
             "encryptionInTransit": "転送時の暗号化：",
             "oauthAuth": "OAuth認証：",
             "e2e": "エンドツーエンド暗号化：",
+            "recoveryKeys": "Recovery Key Protection:",
+            "selfHostedInfra": "Self-Hosted Infrastructure:",
+            "securityHeaders": "Security Headers:",
             "accessControls": "アクセス制御：",
             "securityReviews": "定期セキュリティレビュー："
           }

@@ -69,8 +69,9 @@ jobs:
           cd /tmp/mautrix-imessage
           git checkout ${{ env.MAUTRIX_IMESSAGE_COMMIT }}
 
-          # Build for macOS ARM64 with goolm (pure Go, no libolm/CGO needed)
-          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -tags goolm -o mautrix-imessage .
+          # Build for macOS ARM64 with goolm (pure Go Olm replacement)
+          # CGO_ENABLED=1 is required for go-sqlite3 and macOS native APIs
+          CGO_ENABLED=1 GOOS=darwin GOARCH=arm64 go build -tags goolm -o mautrix-imessage .
 
           # Move binary to resources
           mv mautrix-imessage "$GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/"

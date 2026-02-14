@@ -29,7 +29,7 @@ export default function PrivacyPage() {
       <main className="max-w-4xl mx-auto px-4 py-16">
         <h1 className="text-4xl font-bold mb-2">{t("legal.privacy.title")}</h1>
         <p className="text-muted-foreground mb-12">
-          {t("legal.privacy.lastUpdated", { date: "December 2025" })}
+          {t("legal.privacy.lastUpdated", { date: "February 2026" })}
         </p>
 
         <div className="prose prose dark:prose-invert max-w-none space-y-8">
@@ -260,6 +260,34 @@ export default function PrivacyPage() {
                   {t("legal.privacy.sections.dataSecurity.labels.e2e")}
                 </strong>{" "}
                 {t("legal.privacy.sections.dataSecurity.items.e2e")}
+              </li>
+              <li>
+                <strong>
+                  {t(
+                    "legal.privacy.sections.dataSecurity.labels.recoveryKeys",
+                  )}
+                </strong>{" "}
+                {t("legal.privacy.sections.dataSecurity.items.recoveryKeys")}
+              </li>
+              <li>
+                <strong>
+                  {t(
+                    "legal.privacy.sections.dataSecurity.labels.selfHostedInfra",
+                  )}
+                </strong>{" "}
+                {t(
+                  "legal.privacy.sections.dataSecurity.items.selfHostedInfra",
+                )}
+              </li>
+              <li>
+                <strong>
+                  {t(
+                    "legal.privacy.sections.dataSecurity.labels.securityHeaders",
+                  )}
+                </strong>{" "}
+                {t(
+                  "legal.privacy.sections.dataSecurity.items.securityHeaders",
+                )}
               </li>
               <li>
                 <strong>
