@@ -212,6 +212,22 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
             sender !== client.getUserId() &&
             callbacks.onNewMessage
           ) {
+            // Skip bridge bot status/login messages
+            const isBridgeBot =
+              /^@(whatsapp|discord|slack|signal|telegram|imessage|gmessages|gvoice|linkedin)bot:/i.test(
+                sender,
+              ) || /^@mautrix-/i.test(sender);
+            const body = content.body || "";
+            const isBotStatusMessage =
+              isBridgeBot &&
+              /logged in|signed in|authenticated|connected|bridge (is |has )?(now )?running|successfully|bridge state|your message was not bridged/i.test(
+                body,
+              );
+            if (isBotStatusMessage) {
+              // Don't notify for bridge bot status messages
+              return;
+            }
+
             const senderMember = room?.getMember(sender);
             const members = room?.getJoinedMembers?.() || [];
             // eslint-disable-next-line @typescript-eslint/no-explicit-any

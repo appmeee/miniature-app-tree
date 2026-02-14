@@ -1,135 +1,139 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useMatrixCore } from "./core-provider";
 import { useElectronNotifications } from "@/hooks/use-electron";
+import { notificationService } from "@/lib/notifications";
 import type { NewMessageNotification } from "./types";
 
 /**
- * Component that connects Matrix message events to Electron notifications.
- * Must be rendered inside MatrixCoreProvider and when running in Electron.
+ * Connects Matrix message events to desktop notifications.
+ * Uses Electron notifications when available, falls back to browser Web Notifications API.
  */
 export function NotificationConnector() {
   const { onNewMessageNotification } = useMatrixCore();
-  const { isAvailable, isSupported, preferences, showMessageNotification } =
-    useElectronNotifications();
+  const electron = useElectronNotifications();
+  const permissionRequested = useRef(false);
 
   useEffect(() => {
-    // Don't register if not in Electron or notifications not supported
-    if (!isAvailable || !isSupported) {
-      console.log(
-        "[Notifications] Not available (isAvailable:",
-        isAvailable,
-        ", isSupported:",
-        isSupported,
-        ")",
-      );
+    const useElectron = electron.isAvailable && electron.isSupported;
+    const useBrowser = !useElectron && notificationService.isSupported();
+
+    if (!useElectron && !useBrowser) {
+      console.log("[Notifications] No notification backend available");
       return;
     }
 
-    // Don't register if notifications are disabled
-    if (preferences && !preferences.enabled) {
-      console.log("[Notifications] Disabled in preferences");
+    // Request browser notification permission once
+    if (useBrowser && !permissionRequested.current) {
+      permissionRequested.current = true;
+      if (notificationService.getPermission() === "default") {
+        notificationService.requestPermission();
+      }
+    }
+
+    // Check Electron preferences
+    if (useElectron && electron.preferences && !electron.preferences.enabled) {
+      console.log("[Notifications] Disabled in Electron preferences");
       return;
     }
 
-    console.log("[Notifications] Registering notification callback");
+    console.log(
+      "[Notifications] Registering callback (backend:",
+      useElectron ? "electron" : "browser",
+      ")",
+    );
 
-    // Register notification handler
     onNewMessageNotification((notification: NewMessageNotification) => {
-      console.log("[Notifications] New message notification:", notification);
+      // Shared filtering logic for DND
+      const preferences = useElectron
+        ? electron.preferences
+        : {
+            enabled: notificationService.getPreferences().enabled,
+            doNotDisturb: notificationService.getPreferences().doNotDisturb,
+            channels: notificationService.getPreferences().channels,
+            notifyFor: notificationService.getPreferences().notifyFor,
+          };
 
-      // Check DND settings
       if (preferences?.doNotDisturb?.enabled) {
         const now = new Date();
         const currentTime = `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}`;
         const { startTime, endTime } = preferences.doNotDisturb;
 
-        // Check if current time is within DND window
         if (startTime && endTime) {
           if (startTime <= endTime) {
-            // Normal range (e.g., 22:00 to 06:00 doesn't wrap)
-            if (currentTime >= startTime && currentTime <= endTime) {
-              console.log("[Notifications] In DND window, skipping");
-              return;
-            }
+            if (currentTime >= startTime && currentTime <= endTime) return;
           } else {
-            // Wrapping range (e.g., 22:00 to 06:00 wraps around midnight)
-            if (currentTime >= startTime || currentTime <= endTime) {
-              console.log("[Notifications] In DND window, skipping");
-              return;
-            }
+            if (currentTime >= startTime || currentTime <= endTime) return;
           }
         }
       }
 
-      // Check channel-specific settings
+      // Channel-specific filter
       const channelType = notification.bridgeType?.toUpperCase() || "MATRIX";
       if (
         preferences?.channels &&
         preferences.channels[channelType] === false
       ) {
-        console.log("[Notifications] Channel disabled:", channelType);
         return;
       }
 
-      // Check notifyFor preferences
-      // These settings allow users to filter which messages trigger notifications
+      // notifyFor filter
       const notifyFor = preferences?.notifyFor;
       if (notifyFor && !notifyFor.allMessages) {
-        // If allMessages is disabled, check specific conditions
         const shouldNotify =
           (notification.isMention && notifyFor.mentions) ||
           (notification.isDirectMessage && notifyFor.directMessages);
-
-        if (!shouldNotify) {
-          console.log("[Notifications] Filtered by notifyFor settings:", {
-            isMention: notification.isMention,
-            isDirectMessage: notification.isDirectMessage,
-            mentionsEnabled: notifyFor.mentions,
-            directMessagesEnabled: notifyFor.directMessages,
-          });
-          return;
-        }
+        if (!shouldNotify) return;
       }
 
-      // Determine sender name
+      // Build display strings
       const senderName =
         notification.senderDisplayName ||
         notification.sender.split(":")[0].replace("@", "");
       const displayName = notification.roomName
         ? `${senderName} in ${notification.roomName}`
         : senderName;
-
-      // Truncate message for notification
       const message =
         notification.content.length > 150
           ? notification.content.substring(0, 147) + "..."
           : notification.content;
 
-      // Show the notification
-      showMessageNotification({
-        senderName: displayName,
-        message,
-        conversationId: notification.roomId,
-        channelType,
-      }).catch((err) => {
-        console.error("[Notifications] Failed to show notification:", err);
-      });
+      if (useElectron) {
+        electron
+          .showMessageNotification({
+            senderName: displayName,
+            message,
+            conversationId: notification.roomId,
+            channelType,
+          })
+          .catch((err) => {
+            console.error("[Notifications] Electron notification failed:", err);
+          });
+      } else {
+        notificationService
+          .showMessageNotification({
+            senderName: displayName,
+            message,
+            conversationId: notification.roomId,
+            channelType,
+          })
+          .catch((err) => {
+            console.error("[Notifications] Browser notification failed:", err);
+          });
+      }
     });
 
-    // Cleanup: unregister on unmount
     return () => {
       onNewMessageNotification(null);
     };
   }, [
-    isAvailable,
-    isSupported,
-    preferences,
+    electron.isAvailable,
+    electron.isSupported,
+    electron.preferences,
+    electron.showMessageNotification,
     onNewMessageNotification,
-    showMessageNotification,
   ]);
 
-  // This component doesn't render anything
   return null;
 }
