@@ -100,7 +100,7 @@ function EventItem({ event, index }: { event: CalendarEvent; index: number }) {
       transition={{ delay: index * 0.05, duration: 0.2 }}
       className={cn(
         "group flex items-start gap-3 py-3 px-4",
-        "border-b border-gray-100 dark:border-gray-800 last:border-b-0",
+        "border-b border-border/50 last:border-b-0",
         status === "now" && "bg-brand-50/50 dark:bg-brand-950/30",
         status === "past" && "opacity-50",
       )}
@@ -112,7 +112,7 @@ function EventItem({ event, index }: { event: CalendarEvent; index: number }) {
             "text-sm font-medium tabular-nums",
             status === "now"
               ? "text-brand-600 dark:text-brand-400"
-              : "text-gray-600 dark:text-gray-400",
+              : "text-muted-foreground",
           )}
         >
           {timeStr}
@@ -125,7 +125,7 @@ function EventItem({ event, index }: { event: CalendarEvent; index: number }) {
           className="w-2.5 h-2.5 rounded-full flex-shrink-0"
           style={{ backgroundColor: color }}
         />
-        <div className="w-px flex-1 bg-gray-200 dark:bg-gray-700 mt-1" />
+        <div className="w-px flex-1 bg-border mt-1" />
       </div>
 
       {/* Content */}
@@ -134,8 +134,8 @@ function EventItem({ event, index }: { event: CalendarEvent; index: number }) {
           className={cn(
             "font-medium text-sm truncate",
             status === "now"
-              ? "text-gray-900 dark:text-white"
-              : "text-gray-700 dark:text-gray-200",
+              ? "text-foreground"
+              : "text-foreground/80",
           )}
         >
           {event.title}
@@ -159,7 +159,7 @@ function EventItem({ event, index }: { event: CalendarEvent; index: number }) {
         )}
 
         {!hasConference && event.location && (
-          <span className="text-xs text-gray-600 dark:text-gray-400 truncate block mt-0.5">
+          <span className="text-xs text-muted-foreground truncate block mt-0.5">
             {event.location}
           </span>
         )}
@@ -256,9 +256,9 @@ export function CalendarPeek({
         sideOffset={8}
         className={cn(
           "w-[340px] p-0 overflow-hidden",
-          "bg-white dark:bg-gray-900",
-          "border border-gray-200 dark:border-gray-800",
-          "shadow-xl shadow-gray-200/50 dark:shadow-black/30",
+          "bg-popover",
+          "border border-border",
+          "shadow-xl",
           "rounded-xl",
         )}
       >
@@ -268,11 +268,11 @@ export function CalendarPeek({
           transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
         >
           {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-gray-800">
-            <h3 className="font-semibold text-gray-900 dark:text-white">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-border/50">
+            <h3 className="font-semibold text-foreground">
               {t("header.calendar.todaysSchedule")}
             </h3>
-            <span className="text-sm text-gray-600 dark:text-gray-400">
+            <span className="text-sm text-muted-foreground">
               {dateDisplay}
             </span>
           </div>
@@ -287,9 +287,9 @@ export function CalendarPeek({
               <div className="text-center py-10 px-4">
                 <CalendarIcon
                   size={40}
-                  className="text-gray-300 dark:text-gray-600 mx-auto mb-3"
+                  className="text-muted-foreground/40 mx-auto mb-3"
                 />
-                <p className="text-sm text-gray-600 dark:text-gray-400">
+                <p className="text-sm text-muted-foreground">
                   {error.includes("refresh token")
                     ? t("header.calendar.calendarNotConnected")
                     : error}
@@ -311,10 +311,10 @@ export function CalendarPeek({
                     className="text-brand-500 dark:text-brand-400"
                   />
                 </div>
-                <p className="text-sm font-medium text-gray-900 dark:text-white">
+                <p className="text-sm font-medium text-foreground">
                   {t("header.calendar.allClear")}
                 </p>
-                <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                <p className="text-xs text-muted-foreground mt-1">
                   {t("header.calendar.noMoreEventsToday")}
                 </p>
               </div>
@@ -329,7 +329,7 @@ export function CalendarPeek({
 
           {/* Footer */}
           {onOpenFullCalendar && (
-            <div className="px-4 py-3 border-t border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50">
+            <div className="px-4 py-3 border-t border-border/50 bg-muted/50">
               <button
                 className={cn(
                   "w-full text-center text-sm font-medium",
