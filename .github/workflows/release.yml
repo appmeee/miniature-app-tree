@@ -283,7 +283,12 @@ jobs:
       - name: Update version from tag
         run: |
           cd apps/desktop
-          npm version ${{ steps.version.outputs.version }} --no-git-tag-version --allow-same-version
+          node -e "
+            const fs = require('fs');
+            const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+            pkg.version = '${{ steps.version.outputs.version }}';
+            fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
+          "
           echo "Set desktop app version to ${{ steps.version.outputs.version }}"
 
       - name: Build desktop application
