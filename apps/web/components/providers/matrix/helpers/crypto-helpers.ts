@@ -461,9 +461,16 @@ export async function trustBridgeBotDevices(
               `[Matrix Crypto] Device ${deviceId} marked as verified ✓`,
             );
           } else {
+            // Log all status fields to help debug trust failures
             console.warn(
-              `[Matrix Crypto] Device ${deviceId} verification may not have worked:`,
-              newStatus,
+              `[Matrix Crypto] Device ${deviceId} verification may not have persisted:`,
+              {
+                crossSigningVerified: newStatus?.crossSigningVerified,
+                locallyVerified: newStatus?.locallyVerified,
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                localVerified: (newStatus as any)?.localVerified,
+                signedByOwner: newStatus?.signedByOwner,
+              },
             );
           }
         } catch (deviceErr) {

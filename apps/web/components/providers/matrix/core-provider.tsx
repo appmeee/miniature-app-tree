@@ -374,6 +374,13 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         setupSyncHandlers(matrixClient, sdk, {
           onRoomsUpdated: setRooms,
           onConnectedChange: setIsConnected,
+          onInitialSyncComplete: cryptoResult.isCryptoEnabled
+            ? async (syncedClient) => {
+                console.time("[Matrix PERF] post-sync trustBridgeBots");
+                await trustBridgeBots(syncedClient);
+                console.timeEnd("[Matrix PERF] post-sync trustBridgeBots");
+              }
+            : undefined,
         });
         console.timeEnd("[Matrix PERF] 7. setupSyncHandlers");
 
