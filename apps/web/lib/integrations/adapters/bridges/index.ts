@@ -13,6 +13,9 @@ export { IMessageBridgeAdapter } from "./imessage";
 export { LinkedInBridgeAdapter } from "./linkedin";
 export { GoogleMessagesBridgeAdapter } from "./googlemessages";
 export { GoogleVoiceBridgeAdapter } from "./googlevoice";
+export { TelegramBridgeAdapter } from "./telegram";
+export { MessengerBridgeAdapter } from "./messenger";
+export { InstagramBridgeAdapter } from "./instagram";
 
 // Re-export types for convenience
 export type {

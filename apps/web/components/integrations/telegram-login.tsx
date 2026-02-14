@@ -363,18 +363,18 @@ export function TelegramLogin({ onSuccess, onError }: TelegramLoginProps) {
                 mimeType={state.qrData.encryptedImageData.mimeType}
                 alt="Telegram QR Code"
                 matrixClient={client}
-                className="w-[140px] h-[140px] rounded"
+                className="w-[200px] h-[200px] rounded"
               />
             ) : state.qrData.type === "image" ? (
               <img
                 src={mxcToHttps(state.qrData.value, homeserverUrl)}
                 alt="Telegram QR Code"
-                width={140}
-                height={140}
+                width={200}
+                height={200}
                 className="rounded"
               />
             ) : (
-              <QRCodeSVG value={state.qrData.value} size={140} level="M" marginSize={0} />
+              <QRCodeSVG value={state.qrData.value} size={200} level="L" marginSize={0} />
             )}
           </div>
         </div>

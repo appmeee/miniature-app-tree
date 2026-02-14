@@ -567,6 +567,8 @@ enum ChannelType {
   GOOGLEMESSAGES
   GOOGLEVOICE
   LINKEDIN
+  MESSENGER
+  INSTAGRAM
 }
 
 enum MessageDirection {
@@ -645,6 +647,8 @@ enum BridgeType {
   GOOGLEMESSAGES
   GOOGLEVOICE
   LINKEDIN
+  MESSENGER
+  INSTAGRAM
 }
 
 // Bridge status enum

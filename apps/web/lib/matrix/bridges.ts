@@ -292,6 +292,82 @@ export const googlevoiceBridge = {
   },
 };
 
+// Telegram bridge commands
+// mautrix-telegram uses QR code login
+export const telegramBridge = {
+  async login(client: sdk.MatrixClient): Promise<BridgeLoginResult> {
+    const response = await sendBridgeCommand(client, "telegram", "login qr");
+    if (response.includes("Scan") || response.includes("qr:")) {
+      return {
+        success: false,
+        message: "Scan QR code in Telegram mobile app",
+        qrCode: response,
+      };
+    }
+    return { success: true, message: response };
+  },
+
+  async logout(client: sdk.MatrixClient): Promise<string> {
+    return sendBridgeCommand(client, "telegram", "logout");
+  },
+
+  async sync(client: sdk.MatrixClient): Promise<string> {
+    return sendBridgeCommand(client, "telegram", "sync");
+  },
+};
+
+// Messenger bridge commands (mautrix-meta in messenger mode)
+export const messengerBridge = {
+  async login(
+    client: sdk.MatrixClient,
+    cookies: string,
+  ): Promise<BridgeLoginResult> {
+    const response = await sendBridgeCommand(
+      client,
+      "messenger",
+      `login-cookie ${cookies}`,
+    );
+    return {
+      success: !response.toLowerCase().includes("error"),
+      message: response,
+    };
+  },
+
+  async logout(client: sdk.MatrixClient): Promise<string> {
+    return sendBridgeCommand(client, "messenger", "logout");
+  },
+
+  async sync(client: sdk.MatrixClient): Promise<string> {
+    return sendBridgeCommand(client, "messenger", "sync");
+  },
+};
+
+// Instagram bridge commands (mautrix-meta in instagram mode)
+export const instagramBridge = {
+  async login(
+    client: sdk.MatrixClient,
+    cookies: string,
+  ): Promise<BridgeLoginResult> {
+    const response = await sendBridgeCommand(
+      client,
+      "instagram",
+      `login-cookie ${cookies}`,
+    );
+    return {
+      success: !response.toLowerCase().includes("error"),
+      message: response,
+    };
+  },
+
+  async logout(client: sdk.MatrixClient): Promise<string> {
+    return sendBridgeCommand(client, "instagram", "logout");
+  },
+
+  async sync(client: sdk.MatrixClient): Promise<string> {
+    return sendBridgeCommand(client, "instagram", "sync");
+  },
+};
+
 // Unified bridge interface
 export const bridges = {
   whatsapp: whatsappBridge,
@@ -302,4 +378,7 @@ export const bridges = {
   linkedin: linkedinBridge,
   googlemessages: googlemessagesBridge,
   googlevoice: googlevoiceBridge,
+  telegram: telegramBridge,
+  messenger: messengerBridge,
+  instagram: instagramBridge,
 };

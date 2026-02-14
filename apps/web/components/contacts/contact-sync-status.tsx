@@ -55,6 +55,8 @@ const platformConfig: Record<ChannelType, { name: string; color: string }> = {
   GOOGLEMESSAGES: { name: "Messages", color: "bg-blue-500" },
   GOOGLEVOICE: { name: "Voice", color: "bg-green-500" },
   LINKEDIN: { name: "LinkedIn", color: "bg-blue-700" },
+  MESSENGER: { name: "Messenger", color: "bg-blue-500" },
+  INSTAGRAM: { name: "Instagram", color: "bg-pink-500" },
 };
 
 // ═══════════════════════════════════════════════════════════════════════════

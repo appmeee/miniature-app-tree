@@ -214,7 +214,7 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
           ) {
             // Skip bridge bot status/login messages
             const isBridgeBot =
-              /^@(whatsapp|discord|slack|signal|telegram|imessage|gmessages|gvoice|linkedin)bot:/i.test(
+              /^@(whatsapp|discord|slack|signal|telegram|imessage|gmessages|gvoice|linkedin|messenger|instagram)bot:/i.test(
                 sender,
               ) || /^@mautrix-/i.test(sender);
             const body = content.body || "";
@@ -344,6 +344,8 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
         "@gmessagesbot:",
         "@gvoicebot:",
         "@linkedinbot:",
+        "@messengerbot:",
+        "@instagrambot:",
       ];
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -427,6 +429,10 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
                       bridgeType = "GOOGLEMESSAGES";
                     else if (sender.includes("@gvoicebot:"))
                       bridgeType = "GOOGLEVOICE";
+                    else if (sender.includes("@messengerbot:"))
+                      bridgeType = "MESSENGER";
+                    else if (sender.includes("@instagrambot:"))
+                      bridgeType = "INSTAGRAM";
 
                     const members = room.getJoinedMembers() || [];
 
