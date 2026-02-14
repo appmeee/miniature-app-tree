@@ -658,8 +658,11 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
         }
 
         // Successful decryption - sync to Prisma
+        // Use getClearContent() as fallback — some SDK versions return wire content from getContent()
         const content = event.getContent?.();
-        if (!content?.body) return;
+        const clearContent = event.getClearContent?.();
+        const resolvedContent = (content?.body ? content : clearContent) || content;
+        if (!resolvedContent?.body) return;
 
         const room = client.getRoom(roomId);
         const members = room?.getJoinedMembers?.() || [];
@@ -671,8 +674,8 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
               matrixRoomId: roomId,
               sender,
               senderDisplayName: room?.getMember(sender)?.name,
-              content: content.body,
-              htmlContent: content.formatted_body,
+              content: resolvedContent.body,
+              htmlContent: resolvedContent.formatted_body,
               timestamp: event.getTs?.() || Date.now(),
               isEncrypted: true,
               eventType: "m.room.encrypted",

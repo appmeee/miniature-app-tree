@@ -9,13 +9,15 @@ const syncedMessages = new Set<string>();
 
 /**
  * Sync a message to Prisma database
+ * @param forceUpdate - bypass client-side cache (used when updating encrypted messages with decrypted content)
  */
 export async function syncMessageToPrisma(
   message: SyncMessage,
   room: SyncRoom,
+  forceUpdate?: boolean,
 ): Promise<void> {
-  // Skip if already synced (client-side cache)
-  if (syncedMessages.has(message.matrixEventId)) {
+  // Skip if already synced (client-side cache), unless force updating
+  if (!forceUpdate && syncedMessages.has(message.matrixEventId)) {
     return;
   }
 
