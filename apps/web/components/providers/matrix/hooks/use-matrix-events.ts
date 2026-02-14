@@ -217,7 +217,7 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
             const bridgeType = detectBridgeType(
               members.map((m: any) => ({
                 userId: m.userId,
-                displayName: m.name,
+                displayName: m.name || undefined,
               })),
             );
 
@@ -296,7 +296,7 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
               members: room?.getJoinedMembers?.()?.map((m: any) => ({
                 userId: m.userId,
-                displayName: m.name,
+                displayName: m.name || undefined,
               })),
             },
           ).catch((err) => {
@@ -428,7 +428,7 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
                             // eslint-disable-next-line @typescript-eslint/no-explicit-any
                             members: members.map((m: any) => ({
                               userId: m.userId,
-                              displayName: m.name,
+                              displayName: m.name || undefined,
                             })),
                           },
                         }),
@@ -595,7 +595,7 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
               members: members.map((m: any) => ({
                 userId: m.userId,
-                displayName: m.name,
+                displayName: m.name || undefined,
               })),
             },
           );
@@ -684,7 +684,7 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
               members: members.map((m: any) => ({
                 userId: m.userId,
-                displayName: m.name,
+                displayName: m.name || undefined,
               })),
             },
           );

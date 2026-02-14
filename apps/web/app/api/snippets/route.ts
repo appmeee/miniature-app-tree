@@ -143,6 +143,9 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    // Seed missing default snippets on first access (lazy migration)
+    await addMissingDefaultSnippets(session.user.id);
+
     const { searchParams } = new URL(request.url);
     const category = searchParams.get("category");
     const search = searchParams.get("search");
@@ -220,4 +223,84 @@ function extractVariables(content: string): string[] {
   // Extract unique variable names
   const variables = new Set(matches.map((m) => m.slice(2, -2)));
   return [...variables];
+}
+
+const DEFAULT_SNIPPETS = [
+  {
+    name: "Quick Follow-up",
+    content:
+      "Hi {{firstName}}, just following up on our earlier conversation. Let me know if you have any questions!",
+    shortcut: "followup",
+    category: "follow-up",
+  },
+  {
+    name: "Thank You",
+    content:
+      "Thanks for getting back to me, {{firstName}}! I appreciate the quick response.",
+    shortcut: "thanks",
+    category: "general",
+  },
+  {
+    name: "Running Late",
+    content:
+      "Hi {{firstName}}, I'm running about {{minutes}} minutes late. Will be there shortly — sorry for the delay!",
+    shortcut: "late",
+    category: "general",
+  },
+  {
+    name: "Meeting Confirmation",
+    content:
+      "Confirming our meeting on {{date}} at {{time}}. Looking forward to it!",
+    shortcut: "confirm",
+    category: "scheduling",
+  },
+  {
+    name: "Intro Connection",
+    content:
+      "Hi {{firstName}}, I'd like to introduce you to {{contactName}}. I think you two would have a lot to talk about regarding {{topic}}. I'll let you take it from here!",
+    shortcut: "intro",
+    category: "introduction",
+  },
+  {
+    name: "Out of Office",
+    content:
+      "Thanks for your message! I'm currently out of the office and will be back on {{returnDate}}. I'll get back to you then.",
+    shortcut: "ooo",
+    category: "general",
+  },
+  {
+    name: "Schedule Request",
+    content:
+      "Hi {{firstName}}, would you be available for a quick call this week? I'm free {{availability}}. Let me know what works!",
+    shortcut: "schedule",
+    category: "scheduling",
+  },
+  {
+    name: "Quick Check-in",
+    content:
+      "Hey {{firstName}}, just checking in — how's everything going on your end?",
+    shortcut: "checkin",
+    category: "follow-up",
+  },
+];
+
+/**
+ * Seed missing default snippets for a user. Checks by name to avoid duplicates.
+ */
+async function addMissingDefaultSnippets(userId: string): Promise<number> {
+  const existing = await prisma.snippet.findMany({
+    where: { userId },
+    select: { name: true },
+  });
+
+  const existingNames = new Set(existing.map((s) => s.name));
+  const missing = DEFAULT_SNIPPETS.filter((s) => !existingNames.has(s.name));
+
+  if (missing.length === 0) return 0;
+
+  await prisma.snippet.createMany({
+    data: missing.map((s) => ({ ...s, userId, isTeam: false })),
+  });
+
+  return missing.length;
 }
