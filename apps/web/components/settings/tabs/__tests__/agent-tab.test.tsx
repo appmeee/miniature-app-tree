@@ -136,6 +136,39 @@ vi.mock("@/components/icons/cute-icons", () => ({
       Tag
     </span>
   ),
+  CuteLinkIcon: ({ className }: { className?: string }) => (
+    <span data-testid="link-icon" className={className}>
+      Link
+    </span>
+  ),
+  CuteGlobeIcon: ({ className }: { className?: string }) => (
+    <span data-testid="globe-icon" className={className}>
+      Globe
+    </span>
+  ),
+  CuteRefreshIcon: ({ className }: { className?: string }) => (
+    <span data-testid="refresh-icon" className={className}>
+      Refresh
+    </span>
+  ),
+  CuteShieldIcon: ({ className }: { className?: string }) => (
+    <span data-testid="shield-icon" className={className}>
+      Shield
+    </span>
+  ),
+}));
+
+vi.mock("@/hooks/use-openclaw", () => ({
+  useOpenClaw: vi.fn().mockReturnValue({
+    status: null,
+    isLoading: false,
+    error: null,
+    connect: vi.fn(),
+    disconnect: vi.fn(),
+    verify: vi.fn(),
+    testConnection: vi.fn(),
+    refreshStatus: vi.fn(),
+  }),
 }));
 
 // Mock ResizeObserver for Radix UI components
