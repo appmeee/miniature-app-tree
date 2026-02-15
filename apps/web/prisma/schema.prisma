@@ -27,6 +27,9 @@ model User {
   deletionRequestedAt DateTime? // When user requested deletion
   deletionScheduledAt DateTime? // When deletion will occur (15 days after request)
 
+  // Session security: increment to invalidate all existing JWT sessions
+  tokenVersion Int @default(0)
+
   accounts             Account[]
   sessions             Session[]
   apiKeys              ApiKey[]
@@ -637,6 +640,8 @@ enum AuditLogAction {
   OPENCLAW_AGENT_DISCONNECTED
   OPENCLAW_AGENT_ACTION
   OPENCLAW_AGENT_ERROR
+  SESSION_REVOKED
+  SUSPICIOUS_SESSION_DETECTED
 }
 
 // Bridge type enum for Matrix bridges

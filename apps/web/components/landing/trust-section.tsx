@@ -18,6 +18,11 @@ import {
   GoogleMessagesIcon,
   LinkedInIcon,
   GoogleCalendarIcon,
+  TelegramIcon,
+  FacebookMessengerIcon,
+  InstagramIcon,
+  GoogleVoiceIcon,
+  OpenClawIcon,
 } from "@/components/icons/channel-icons";
 import {
   CuteEyeIcon,
@@ -199,9 +204,14 @@ export function StarLightTrust() {
             SignalIcon,
             OutlookIcon,
             TeamsIcon,
+            TelegramIcon,
+            FacebookMessengerIcon,
+            InstagramIcon,
             GoogleMessagesIcon,
+            GoogleVoiceIcon,
             LinkedInIcon,
             GoogleCalendarIcon,
+            OpenClawIcon,
           ].map((Icon, i) => (
             <motion.div
               key={i}
@@ -217,7 +227,7 @@ export function StarLightTrust() {
         </div>
 
         <p className="text-muted-foreground/60 text-xs font-mono tracking-wider">
-          11 platforms • 5 safety layers • Free to start
+          15+ platforms • 5 safety layers • Free to start
         </p>
       </div>
 

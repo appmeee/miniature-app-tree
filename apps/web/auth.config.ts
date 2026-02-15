@@ -4,6 +4,13 @@ import Google from "next-auth/providers/google";
 import Discord from "next-auth/providers/discord";
 import { locales, defaultLocale } from "@/lib/i18n/config";
 
+// Randomized rotation window: 3-8 minutes (unpredictable to attackers)
+function randomRotationMs(): number {
+  const minMs = 3 * 60 * 1000;
+  const maxMs = 8 * 60 * 1000;
+  return minMs + Math.floor(Math.random() * (maxMs - minMs));
+}
+
 const localePattern = locales.join("|");
 
 // Check if we're on a production HTTPS deployment (not localhost or local dev)
@@ -40,6 +47,7 @@ export const authConfig: NextAuthConfig = {
   trustHost: true,
   session: {
     strategy: "jwt",
+    maxAge: 60 * 60, // 1 hour hard limit (was 30-day default)
   },
   // Cookie configuration - use prefixed names only for production HTTPS (not localhost)
   cookies: {
@@ -145,6 +153,11 @@ export const authConfig: NextAuthConfig = {
     jwt({ token, user }) {
       if (user) {
         token.id = user.id;
+        token.nextRotation = Date.now() + randomRotationMs();
+      }
+      // Randomized rotation: changing nextRotation triggers cookie rewrite
+      if (token.nextRotation && Date.now() > token.nextRotation) {
+        token.nextRotation = Date.now() + randomRotationMs();
       }
       return token;
     },

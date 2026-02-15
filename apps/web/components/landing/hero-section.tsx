@@ -4,9 +4,17 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  CuteBrainIcon,
   CuteSparklesIcon,
   CuteArrowRightIcon,
+  CuteArchiveIcon,
+  CuteStarIcon,
+  CuteMoonIcon,
+  CuteAlertCircleIcon,
+  CuteReplyIcon,
+  CuteBellOffIcon,
+  CuteLinkIcon,
+  CuteFolderIcon,
+  CuteListChecksIcon,
 } from "@/components/icons/cute-icons";
 import {
   GmailIcon,
@@ -20,19 +28,22 @@ import {
   LinkedInIcon,
   GoogleMessagesIcon,
   GoogleVoiceIcon,
+  TelegramIcon,
+  FacebookMessengerIcon,
+  InstagramIcon,
 } from "@/components/icons/channel-icons";
 import Link from "next/link";
 
 const allRules = [
-  { label: "Auto-archive newsletters", dot: "bg-brand-500 dark:bg-brand-400" },
-  { label: "Priority: family messages", dot: "bg-amber-500 dark:bg-amber-400" },
-  { label: "Snooze work after 6pm", dot: "bg-violet-500 dark:bg-violet-400" },
-  { label: "Flag urgent from boss", dot: "bg-rose-500 dark:bg-rose-400" },
-  { label: "Auto-reply when busy", dot: "bg-sky-500 dark:bg-sky-400" },
-  { label: "Mute group chats at night", dot: "bg-emerald-500 dark:bg-emerald-400" },
-  { label: "Star messages with links", dot: "bg-amber-500 dark:bg-amber-400" },
-  { label: "Route support to folder", dot: "bg-brand-500 dark:bg-brand-400" },
-  { label: "Digest: LinkedIn weekly", dot: "bg-blue-500 dark:bg-blue-400" },
+  { label: "Auto-archive newsletters", dot: "bg-brand-500 dark:bg-brand-400", color: "text-brand-500 dark:text-brand-400", Icon: CuteArchiveIcon },
+  { label: "Priority: family messages", dot: "bg-amber-500 dark:bg-amber-400", color: "text-amber-500 dark:text-amber-400", Icon: CuteStarIcon },
+  { label: "Snooze work after 6pm", dot: "bg-violet-500 dark:bg-violet-400", color: "text-violet-500 dark:text-violet-400", Icon: CuteMoonIcon },
+  { label: "Flag urgent from boss", dot: "bg-rose-500 dark:bg-rose-400", color: "text-rose-500 dark:text-rose-400", Icon: CuteAlertCircleIcon },
+  { label: "Auto-reply when busy", dot: "bg-sky-500 dark:bg-sky-400", color: "text-sky-500 dark:text-sky-400", Icon: CuteReplyIcon },
+  { label: "Mute group chats at night", dot: "bg-emerald-500 dark:bg-emerald-400", color: "text-emerald-500 dark:text-emerald-400", Icon: CuteBellOffIcon },
+  { label: "Star messages with links", dot: "bg-amber-500 dark:bg-amber-400", color: "text-amber-500 dark:text-amber-400", Icon: CuteLinkIcon },
+  { label: "Route support to folder", dot: "bg-brand-500 dark:bg-brand-400", color: "text-brand-500 dark:text-brand-400", Icon: CuteFolderIcon },
+  { label: "Digest: LinkedIn weekly", dot: "bg-blue-500 dark:bg-blue-400", color: "text-blue-500 dark:text-blue-400", Icon: CuteListChecksIcon },
 ];
 
 function CyclingRules() {
@@ -65,7 +76,7 @@ function CyclingRules() {
               transition={{ duration: 0.35, ease: "easeInOut" }}
               className="flex items-center gap-3 p-3 rounded-xl bg-muted/50 dark:bg-white/[0.04] border border-brand-200/50 dark:border-brand-500/10"
             >
-              <div className={`w-2 h-2 shrink-0 rounded-full ${rule.dot} shadow-[0_0_8px_rgba(20,184,166,0.4)]`} />
+              <rule.Icon className={`w-3.5 h-3.5 md:w-4 md:h-4 shrink-0 ${rule.color}`} />
               <span className="text-[10px] md:text-xs text-muted-foreground truncate">
                 {rule.label}
               </span>
@@ -119,7 +130,7 @@ export function StarLightHero() {
             transition={{ duration: 0.5, delay: 0.2 }}
             className="max-w-xl text-lg md:text-xl text-muted-foreground mb-12"
           >
-            11 platforms. One inbox. AI with safety rails.
+            15+ platforms. One inbox. AI with safety rails.
           </motion.p>
 
           {/* CTA Buttons */}
@@ -170,17 +181,20 @@ export function StarLightHero() {
                 {/* Left Side: Chaos */}
                 <div className="flex-1 h-32 md:h-64 relative">
                   {[
-                    { Icon: GmailIcon, top: "0%", left: "5%", delay: 0 },
+                    { Icon: GmailIcon, top: "0%", left: "3%", delay: 0 },
                     { Icon: SlackIcon, top: "55%", left: "0%", delay: 1 },
-                    { Icon: WhatsAppIcon, top: "10%", left: "50%", delay: 1.5 },
-                    { Icon: IMessageIcon, top: "40%", left: "75%", delay: 0.5 },
-                    { Icon: DiscordIcon, top: "25%", left: "20%", delay: 2 },
-                    { Icon: OutlookIcon, top: "70%", left: "35%", delay: 0.8 },
-                    { Icon: SignalIcon, top: "50%", left: "25%", delay: 1.2 },
-                    { Icon: TeamsIcon, top: "15%", left: "75%", delay: 0.3 },
-                    { Icon: LinkedInIcon, top: "75%", left: "60%", delay: 1.8 },
-                    { Icon: GoogleMessagesIcon, top: "35%", left: "45%", delay: 0.6 },
-                    { Icon: GoogleVoiceIcon, top: "65%", left: "70%", delay: 1.4 },
+                    { Icon: WhatsAppIcon, top: "8%", left: "42%", delay: 1.5 },
+                    { Icon: IMessageIcon, top: "38%", left: "78%", delay: 0.5 },
+                    { Icon: DiscordIcon, top: "22%", left: "18%", delay: 2 },
+                    { Icon: OutlookIcon, top: "68%", left: "28%", delay: 0.8 },
+                    { Icon: SignalIcon, top: "48%", left: "22%", delay: 1.2 },
+                    { Icon: TeamsIcon, top: "12%", left: "68%", delay: 0.3 },
+                    { Icon: LinkedInIcon, top: "72%", left: "55%", delay: 1.8 },
+                    { Icon: GoogleMessagesIcon, top: "32%", left: "42%", delay: 0.6 },
+                    { Icon: GoogleVoiceIcon, top: "62%", left: "68%", delay: 1.4 },
+                    { Icon: TelegramIcon, top: "5%", left: "82%", delay: 0.9 },
+                    { Icon: FacebookMessengerIcon, top: "75%", left: "78%", delay: 1.6 },
+                    { Icon: InstagramIcon, top: "45%", left: "58%", delay: 2.2 },
                   ].map((item, i) => (
                     <motion.div
                       key={i}
@@ -201,7 +215,7 @@ export function StarLightHero() {
                     </motion.div>
                   ))}
                   <div className="absolute bottom-0 inset-x-0 text-center text-[10px] md:text-xs text-muted-foreground/60 font-mono uppercase tracking-[0.2em]">
-                    11 Platforms
+                    15+ Platforms
                   </div>
                 </div>
 
@@ -209,7 +223,35 @@ export function StarLightHero() {
                 <div className="relative z-10">
                   <div className="absolute inset-[-12px] rounded-full bg-brand-500/10 blur-xl" />
                   <div className="relative w-16 h-16 md:w-24 md:h-24 rounded-full bg-gradient-to-br from-brand-400/20 to-brand-600/20 border border-brand-500/30 flex items-center justify-center backdrop-blur-sm">
-                    <CuteBrainIcon className="w-8 h-8 md:w-12 md:h-12 text-brand-500 dark:text-brand-400" />
+                    <svg
+                      viewBox="0 0 48 48"
+                      fill="none"
+                      className="w-8 h-8 md:w-12 md:h-12"
+                    >
+                      <defs>
+                        <linearGradient id="nexus-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" className="[stop-color:var(--color-brand-400)]" />
+                          <stop offset="100%" className="[stop-color:var(--color-brand-600)]" />
+                        </linearGradient>
+                      </defs>
+                      {/* Outer ring */}
+                      <circle cx="24" cy="24" r="20" stroke="url(#nexus-grad)" strokeWidth="1.5" opacity="0.3" />
+                      {/* Inner ring */}
+                      <circle cx="24" cy="24" r="13" stroke="url(#nexus-grad)" strokeWidth="2" opacity="0.6" />
+                      {/* Center filled circle */}
+                      <circle cx="24" cy="24" r="6" fill="url(#nexus-grad)" />
+                      {/* Four-point star sparkle */}
+                      <path
+                        d="M24 16l1.5 5.5L31 24l-5.5 1.5L24 31l-1.5-5.5L17 24l5.5-1.5z"
+                        fill="white"
+                        opacity="0.9"
+                      />
+                      {/* Corner accent dots */}
+                      <circle cx="24" cy="4" r="1.5" fill="url(#nexus-grad)" opacity="0.5" />
+                      <circle cx="44" cy="24" r="1.5" fill="url(#nexus-grad)" opacity="0.5" />
+                      <circle cx="24" cy="44" r="1.5" fill="url(#nexus-grad)" opacity="0.5" />
+                      <circle cx="4" cy="24" r="1.5" fill="url(#nexus-grad)" opacity="0.5" />
+                    </svg>
                   </div>
                   <div className="absolute top-1/2 -left-[200%] w-[500%] h-px bg-gradient-to-r from-transparent via-brand-500/20 to-transparent -z-10" />
                 </div>

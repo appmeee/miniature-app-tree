@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
 import { prisma } from "@/lib/db/prisma";
 import { Resend } from "resend";
 import { z } from "zod";
@@ -10,6 +9,12 @@ import {
   getClientIP,
   rateLimitResponse,
 } from "@/lib/security/rate-limit";
+import {
+  invalidateUserSessions,
+  requireSecureSession,
+} from "@/lib/security/session-guard";
+import { auditLogger } from "@/lib/monitoring/audit-logger";
+import { AuditLogAction } from "@prisma/client";
 
 const resend = process.env.RESEND_API_KEY
   ? new Resend(process.env.RESEND_API_KEY)
@@ -30,11 +35,8 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    // Must be authenticated
-    const session = await auth();
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const guard = await requireSecureSession(request);
+    if (!guard.valid) return guard.response;
 
     const body = await request.json();
     const validation = changePasswordSchema.safeParse(body);
@@ -50,7 +52,7 @@ export async function POST(request: NextRequest) {
 
     // Get user with password
     const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
+      where: { id: guard.userId },
       select: { id: true, email: true, password: true },
     });
 
@@ -84,6 +86,15 @@ export async function POST(request: NextRequest) {
     await prisma.user.update({
       where: { id: user.id },
       data: { password: hashedPassword },
+    });
+
+    // Invalidate all existing sessions (forces re-login everywhere)
+    await invalidateUserSessions(user.id);
+    await auditLogger.log({
+      userId: user.id,
+      action: AuditLogAction.SESSION_REVOKED,
+      level: "SECURITY",
+      message: "All sessions revoked after password change",
     });
 
     // Send confirmation email

@@ -3,9 +3,22 @@ import { PrismaAdapter } from "@auth/prisma-adapter";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import Discord from "next-auth/providers/discord";
+import { headers } from "next/headers";
+import { createHash } from "crypto";
 import { prisma } from "@/lib/db/prisma";
 import bcrypt from "bcryptjs";
 import { authConfig } from "./auth.config";
+
+function hashUserAgent(ua: string): string {
+  return createHash("sha256").update(ua).digest("hex").slice(0, 16);
+}
+
+// Randomized rotation window (mirrors auth.config.ts for Node.js runtime)
+function randomRotationMs(): number {
+  const minMs = 3 * 60 * 1000;
+  const maxMs = 8 * 60 * 1000;
+  return minMs + Math.floor(Math.random() * (maxMs - minMs));
+}
 
 /**
  * Full auth configuration with database adapter
@@ -39,7 +52,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         }
 
         try {
-          // Find user by email
           const user = await prisma.user.findUnique({
             where: { email: credentials.email as string },
           });
@@ -48,7 +60,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             return null;
           }
 
-          // Verify password
           const isValid = await bcrypt.compare(
             credentials.password as string,
             user.password,
@@ -69,4 +80,44 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       },
     }),
   ],
+  callbacks: {
+    authorized: authConfig.callbacks!.authorized,
+    redirect: authConfig.callbacks!.redirect,
+    async jwt({ token, user }) {
+      if (user) {
+        token.id = user.id;
+        token.nextRotation = Date.now() + randomRotationMs();
+
+        // Fetch tokenVersion from DB on sign-in
+        const dbUser = await prisma.user.findUnique({
+          where: { id: user.id as string },
+          select: { tokenVersion: true },
+        });
+        token.tokenVersion = dbUser?.tokenVersion ?? 0;
+
+        // Store hashed user-agent for session binding (16 chars, not full UA)
+        try {
+          const headersList = await headers();
+          const ua = headersList.get("user-agent") || "";
+          token.userAgent = hashUserAgent(ua);
+        } catch {
+          token.userAgent = "";
+        }
+      }
+
+      // Randomized rotation: changing nextRotation triggers cookie rewrite
+      if (token.nextRotation && Date.now() > token.nextRotation) {
+        token.nextRotation = Date.now() + randomRotationMs();
+      }
+
+      return token;
+    },
+    session({ session, token }) {
+      if (session.user && token) {
+        session.user.id = token.id as string;
+        session.tokenVersion = token.tokenVersion as number;
+      }
+      return session;
+    },
+  },
 });

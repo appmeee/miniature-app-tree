@@ -16,6 +16,7 @@ import {
   API_SCOPES,
   type ApiScope,
 } from "@/lib/api/api-keys";
+import { requireSecureSession } from "@/lib/security/session-guard";
 
 const validScopes = Object.keys(API_SCOPES) as ApiScope[];
 
@@ -73,11 +74,8 @@ export async function GET() {
  * Returns the full key ONCE - it cannot be retrieved later
  */
 export async function POST(request: Request) {
-  const session = await auth();
-
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const guard = await requireSecureSession(request);
+  if (!guard.valid) return guard.response;
 
   try {
     const body = await request.json();
@@ -109,7 +107,7 @@ export async function POST(request: Request) {
       }
     }
 
-    const apiKey = await createApiKey(session.user.id, name, scopes, expiresAt);
+    const apiKey = await createApiKey(guard.userId, name, scopes, expiresAt);
 
     return NextResponse.json(
       {

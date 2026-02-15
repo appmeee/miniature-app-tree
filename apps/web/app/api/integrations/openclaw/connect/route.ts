@@ -1,10 +1,10 @@
-import { auth } from "@/auth";
 import { prisma } from "@/lib/db/prisma";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { randomBytes } from "crypto";
 import { encryptFast, hashData } from "@/lib/security/encryption";
 import { auditLogger } from "@/lib/monitoring/audit-logger";
+import { requireSecureSession } from "@/lib/security/session-guard";
 
 const connectSchema = z.object({
   gatewayUrl: z.string().url().max(512),
@@ -19,10 +19,8 @@ function generateChallenge(): string {
 }
 
 export async function POST(request: Request) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const guard = await requireSecureSession(request);
+  if (!guard.valid) return guard.response;
 
   try {
     const body = await request.json();
@@ -41,9 +39,9 @@ export async function POST(request: Request) {
     const challenge = generateChallenge();
 
     await prisma.openClawConnection.upsert({
-      where: { userId: session.user.id },
+      where: { userId: guard.userId },
       create: {
-        userId: session.user.id,
+        userId: guard.userId,
         gatewayUrl,
         webhookToken: encryptedToken,
         tokenHash,
@@ -67,7 +65,7 @@ export async function POST(request: Request) {
     });
 
     await auditLogger.log({
-      userId: session.user.id,
+      userId: guard.userId,
       action: "OPENCLAW_AGENT_CONNECTED",
       level: "SECURITY",
       message: `OpenClaw agent connected at ${gatewayUrl} (pending verification)`,
