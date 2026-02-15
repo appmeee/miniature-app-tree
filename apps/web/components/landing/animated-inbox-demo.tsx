@@ -698,7 +698,7 @@ export function AnimatedInboxDemo() {
                   controlMode === "manual"
                     ? "rgba(59, 130, 246, 0.1)"
                     : controlMode === "semi_auto"
-                      ? "rgba(20, 184, 166, 0.1)"
+                      ? "rgba(74, 137, 104, 0.1)"
                       : "rgba(245, 158, 11, 0.1)",
               }}
             >

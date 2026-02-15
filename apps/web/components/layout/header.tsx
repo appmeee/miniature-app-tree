@@ -323,7 +323,7 @@ function AgentStatusIcon({
           <motion.div
             className="absolute inset-[-4px] rounded-full"
             style={{
-              background: "radial-gradient(circle, rgba(20,184,166,0.25) 0%, transparent 70%)",
+              background: "radial-gradient(circle, rgba(74,137,104,0.25) 0%, transparent 70%)",
             }}
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{

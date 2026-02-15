@@ -7,7 +7,7 @@ const baseStyles = {
   text: "margin: 0; font-size: 16px; line-height: 1.6; color: #64748b;",
   smallText: "margin: 0; font-size: 13px; color: #94a3b8; line-height: 1.6;",
   button:
-    "display: inline-block; padding: 14px 28px; font-size: 15px; font-weight: 600; color: #ffffff; text-decoration: none; background-color: #0d9488; border-radius: 8px;",
+    "display: inline-block; padding: 14px 28px; font-size: 15px; font-weight: 600; color: #ffffff; text-decoration: none; background-color: #3B6F54; border-radius: 8px;",
 };
 
 function emailWrapper(content: string): string {
@@ -49,9 +49,9 @@ export function waitlistConfirmationEmail(position?: number): string {
   const isFirst = position === 1;
   const positionText = position
     ? isFirst
-      ? `<p style="margin: 0 0 8px 0; font-size: 48px; font-weight: 700; color: #0d9488;">🏆 #1</p>
+      ? `<p style="margin: 0 0 8px 0; font-size: 48px; font-weight: 700; color: #3B6F54;">🏆 #1</p>
          <p style="${baseStyles.text}">You're our very first sign-up! You'll be the first to know when we launch.</p>`
-      : `<p style="margin: 0 0 8px 0; font-size: 36px; font-weight: 700; color: #0d9488;">#${position}</p>
+      : `<p style="margin: 0 0 8px 0; font-size: 36px; font-weight: 700; color: #3B6F54;">#${position}</p>
          <p style="${baseStyles.text}">You're number ${position} on the waitlist!</p>`
     : "";
 
@@ -68,7 +68,7 @@ export function waitlistConfirmationEmail(position?: number): string {
       <td align="center" style="padding-bottom: 24px;">
         <table cellspacing="0" cellpadding="0" border="0">
           <tr>
-            <td align="center" style="background-color: #f0fdfa; border: 2px solid #14b8a6; border-radius: 12px; padding: 24px 48px;">
+            <td align="center" style="background-color: #F0F5F2; border: 2px solid #4A8968; border-radius: 12px; padding: 24px 48px;">
               ${positionText}
             </td>
           </tr>
@@ -123,9 +123,9 @@ export function waitlistInviteEmail(name?: string): string {
     </tr>
     <tr>
       <td align="center" style="padding-bottom: 12px;">
-        <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f0fdfa; border-radius: 8px;">
+        <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #F0F5F2; border-radius: 8px;">
           <tr>
-            <td width="40" align="center" style="padding: 12px 0 12px 16px; color: #0d9488; font-weight: 700;">1.</td>
+            <td width="40" align="center" style="padding: 12px 0 12px 16px; color: #3B6F54; font-weight: 700;">1.</td>
             <td style="padding: 12px 16px 12px 8px; font-size: 15px; color: #374151;">Download and install AppMeee for Mac</td>
           </tr>
         </table>
@@ -133,9 +133,9 @@ export function waitlistInviteEmail(name?: string): string {
     </tr>
     <tr>
       <td align="center" style="padding-bottom: 12px;">
-        <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f0fdfa; border-radius: 8px;">
+        <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #F0F5F2; border-radius: 8px;">
           <tr>
-            <td width="40" align="center" style="padding: 12px 0 12px 16px; color: #0d9488; font-weight: 700;">2.</td>
+            <td width="40" align="center" style="padding: 12px 0 12px 16px; color: #3B6F54; font-weight: 700;">2.</td>
             <td style="padding: 12px 16px 12px 8px; font-size: 15px; color: #374151;">Connect your messaging platforms (iMessage, Discord, Slack)</td>
           </tr>
         </table>
@@ -143,9 +143,9 @@ export function waitlistInviteEmail(name?: string): string {
     </tr>
     <tr>
       <td align="center" style="padding-bottom: 40px;">
-        <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f0fdfa; border-radius: 8px;">
+        <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #F0F5F2; border-radius: 8px;">
           <tr>
-            <td width="40" align="center" style="padding: 12px 0 12px 16px; color: #0d9488; font-weight: 700;">3.</td>
+            <td width="40" align="center" style="padding: 12px 0 12px 16px; color: #3B6F54; font-weight: 700;">3.</td>
             <td style="padding: 12px 16px 12px 8px; font-size: 15px; color: #374151;">Enjoy all your messages in one unified inbox!</td>
           </tr>
         </table>
@@ -180,7 +180,7 @@ export function verifyEmailTemplate(code: string, verifyLink: string): string {
           <tr>
             <td align="center" style="background-color: #f1f5f9; border: 2px dashed #cbd5e1; border-radius: 12px; padding: 24px 48px;">
               <p style="margin: 0 0 8px 0; font-size: 11px; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: 1.5px;">Your code</p>
-              <p style="margin: 0; font-size: 36px; font-weight: 700; color: #0d9488; letter-spacing: 8px; font-family: monospace;">${code}</p>
+              <p style="margin: 0; font-size: 36px; font-weight: 700; color: #3B6F54; letter-spacing: 8px; font-family: monospace;">${code}</p>
             </td>
           </tr>
         </table>
@@ -233,7 +233,7 @@ export function welcomeEmail(name?: string): string {
       <td align="center" style="padding-bottom: 12px;">
         <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f8fafa; border-radius: 8px;">
           <tr>
-            <td width="40" align="center" style="padding: 12px 0 12px 16px; color: #0d9488; font-weight: 700;">1.</td>
+            <td width="40" align="center" style="padding: 12px 0 12px 16px; color: #3B6F54; font-weight: 700;">1.</td>
             <td style="padding: 12px 16px 12px 8px; font-size: 15px; color: #374151;">Connect your first messaging platform</td>
           </tr>
         </table>
@@ -243,7 +243,7 @@ export function welcomeEmail(name?: string): string {
       <td align="center" style="padding-bottom: 12px;">
         <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f8fafa; border-radius: 8px;">
           <tr>
-            <td width="40" align="center" style="padding: 12px 0 12px 16px; color: #0d9488; font-weight: 700;">2.</td>
+            <td width="40" align="center" style="padding: 12px 0 12px 16px; color: #3B6F54; font-weight: 700;">2.</td>
             <td style="padding: 12px 16px 12px 8px; font-size: 15px; color: #374151;">Download the desktop app for iMessage</td>
           </tr>
         </table>
@@ -253,7 +253,7 @@ export function welcomeEmail(name?: string): string {
       <td align="center" style="padding-bottom: 40px;">
         <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f8fafa; border-radius: 8px;">
           <tr>
-            <td width="40" align="center" style="padding: 12px 0 12px 16px; color: #0d9488; font-weight: 700;">3.</td>
+            <td width="40" align="center" style="padding: 12px 0 12px 16px; color: #3B6F54; font-weight: 700;">3.</td>
             <td style="padding: 12px 16px 12px 8px; font-size: 15px; color: #374151;">Enable AI-powered smart replies</td>
           </tr>
         </table>
@@ -411,7 +411,7 @@ export function tosUpdateBroadcastEmail(effectiveDate: string): string {
               <a href="https://appmeee.com/terms" style="${baseStyles.button}">View Terms</a>
             </td>
             <td align="center">
-              <a href="https://appmeee.com/privacy" style="display: inline-block; padding: 14px 28px; font-size: 15px; font-weight: 600; color: #0d9488; text-decoration: none; background-color: #f0fdfa; border-radius: 8px; border: 1px solid #99f6e4;">Privacy Policy</a>
+              <a href="https://appmeee.com/privacy" style="display: inline-block; padding: 14px 28px; font-size: 15px; font-weight: 600; color: #3B6F54; text-decoration: none; background-color: #F0F5F2; border-radius: 8px; border: 1px solid #B6D5C4;">Privacy Policy</a>
             </td>
           </tr>
         </table>
@@ -420,7 +420,7 @@ export function tosUpdateBroadcastEmail(effectiveDate: string): string {
     <tr>
       <td align="center" style="padding-bottom: 16px;">
         <p style="${baseStyles.smallText}">
-          Questions? Reply to this email or contact us at <a href="mailto:support@appmeee.com" style="color: #0d9488;">support@appmeee.com</a>
+          Questions? Reply to this email or contact us at <a href="mailto:support@appmeee.com" style="color: #3B6F54;">support@appmeee.com</a>
         </p>
       </td>
     </tr>
@@ -452,11 +452,11 @@ export function contactSalesConfirmationEmail(name: string): string {
     </tr>
     <tr>
       <td align="center" style="padding-bottom: 40px;">
-        <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f0fdfa; border-radius: 12px;">
+        <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #F0F5F2; border-radius: 12px;">
           <tr>
             <td style="padding: 24px; text-align: center;">
-              <p style="margin: 0 0 16px 0; font-size: 14px; font-weight: 600; color: #0d9488;">In the meantime, you can:</p>
-              <p style="${baseStyles.text}">• Start a free trial to explore AppMeee<br>• Check out our <a href="https://appmeee.com/pricing" style="color: #0d9488;">pricing page</a> for plan details<br>• Reply to this email with any questions</p>
+              <p style="margin: 0 0 16px 0; font-size: 14px; font-weight: 600; color: #3B6F54;">In the meantime, you can:</p>
+              <p style="${baseStyles.text}">• Start a free trial to explore AppMeee<br>• Check out our <a href="https://appmeee.com/pricing" style="color: #3B6F54;">pricing page</a> for plan details<br>• Reply to this email with any questions</p>
             </td>
           </tr>
         </table>
@@ -501,7 +501,7 @@ export function contactSalesAdminEmail(data: {
           </tr>
           <tr>
             <td style="padding: 8px 24px; font-size: 14px; color: #64748b;"><strong>Email:</strong></td>
-            <td style="padding: 8px 24px; font-size: 14px; color: #0f172a;"><a href="mailto:${data.email}" style="color: #0d9488;">${data.email}</a></td>
+            <td style="padding: 8px 24px; font-size: 14px; color: #0f172a;"><a href="mailto:${data.email}" style="color: #3B6F54;">${data.email}</a></td>
           </tr>
           ${
             data.company

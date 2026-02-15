@@ -29,7 +29,7 @@ export const premiumThemes: PremiumTheme[] = [
     preview: {
       background: "#ffffff",
       foreground: "#0a0a0a",
-      accent: "#14b8a6",
+      accent: "#4A8968",
       card: "#f8fafc",
     },
     light: {
@@ -267,7 +267,7 @@ export function getThemeById(id: string): PremiumTheme | undefined {
  * Preset accent colors for the color picker
  */
 export const accentColorPresets = [
-  { name: "Teal", value: "173 80% 40%", hex: "#14b8a6" },
+  { name: "Jade", value: "150 30% 41%", hex: "#4A8968" },
   { name: "Blue", value: "217 91% 60%", hex: "#3b82f6" },
   { name: "Purple", value: "262 83% 58%", hex: "#8b5cf6" },
   { name: "Pink", value: "330 81% 60%", hex: "#ec4899" },

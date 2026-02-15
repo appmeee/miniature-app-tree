@@ -122,7 +122,7 @@ function IdentityVisual() {
         className="relative"
       >
         <div className="absolute inset-[-3px] rounded-full bg-brand-500/20 blur-md" />
-        <div className="relative w-11 h-11 rounded-full bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center text-white text-sm font-bold shadow-[0_0_15px_rgba(20,184,166,0.3)]">
+        <div className="relative w-11 h-11 rounded-full bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center text-white text-sm font-bold shadow-[0_0_15px_rgba(74,137,104,0.3)]">
           JS
         </div>
       </motion.div>
@@ -142,7 +142,7 @@ function ControlVisual() {
           <CuteEyeIcon size={16} />
         </div>
         <div className="h-[2px] flex-1 bg-gradient-to-r from-blue-500/60 via-brand-500/60 to-amber-500/20 rounded-full" />
-        <div className="p-2 rounded-lg bg-brand-50 dark:bg-brand-500/10 border border-brand-200 dark:border-brand-500/20 shadow-sm dark:shadow-[0_0_8px_rgba(20,184,166,0.15)]">
+        <div className="p-2 rounded-lg bg-brand-50 dark:bg-brand-500/10 border border-brand-200 dark:border-brand-500/20 shadow-sm dark:shadow-[0_0_8px_rgba(74,137,104,0.15)]">
           <CuteSuggestIcon size={16} />
         </div>
         <div className="h-[2px] flex-1 bg-gradient-to-r from-brand-500/40 to-amber-500/60 rounded-full" />

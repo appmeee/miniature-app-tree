@@ -195,7 +195,7 @@ const COLORS = [
   { name: "Orange", value: "#ea580c" },
   { name: "Yellow", value: "#ca8a04" },
   { name: "Green", value: "#16a34a" },
-  { name: "Teal", value: "#0d9488" },
+  { name: "Jade", value: "#3B6F54" },
   { name: "Blue", value: "#2563eb" },
   { name: "Indigo", value: "#4f46e5" },
   { name: "Purple", value: "#9333ea" },

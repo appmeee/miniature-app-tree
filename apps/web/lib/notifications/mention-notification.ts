@@ -127,7 +127,7 @@ function mentionNotificationEmailTemplate(
     text: "margin: 0; font-size: 16px; line-height: 1.6; color: #64748b;",
     smallText: "margin: 0; font-size: 13px; color: #94a3b8; line-height: 1.6;",
     button:
-      "display: inline-block; padding: 14px 28px; font-size: 15px; font-weight: 600; color: #ffffff; text-decoration: none; background-color: #0d9488; border-radius: 8px;",
+      "display: inline-block; padding: 14px 28px; font-size: 15px; font-weight: 600; color: #ffffff; text-decoration: none; background-color: #3B6F54; border-radius: 8px;",
   };
 
   return `

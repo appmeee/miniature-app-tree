@@ -13,7 +13,7 @@
 export const philosophy = {
   aesthetic: "Warm Minimalism with Motion",
   principles: {
-    warmth: "Use warm coral/peach tones for approachable personality",
+    warmth: "Use smoky jade tones for grounded, human-first personality",
     clarity: "Clean layouts with generous whitespace",
     motion: "Framer Motion animations as differentiator",
     humanity: "Design that feels human and inviting",
@@ -62,33 +62,33 @@ export const typography = {
 } as const;
 
 // ============================================
-// COLOR SYSTEM - Teal meets Gray with Attitude
+// COLOR SYSTEM - Smoky Jade meets Gray with Intention
 // ============================================
 export const colors = {
-  // Brand colors - Teal
+  // Brand colors - Smoky Jade (Hidden Gem)
   brand: {
-    50: "#f0fdfa",
-    100: "#ccfbf1",
-    200: "#99f6e4",
-    300: "#5eead4",
-    400: "#2dd4bf",
-    500: "#14b8a6", // Primary
-    600: "#0d9488", // Secondary
-    700: "#0f766e", // Tertiary
-    800: "#115e59",
-    950: "#042f2e",
+    50: "#F0F5F2",
+    100: "#DAEAE1",
+    200: "#B6D5C4",
+    300: "#8BBDA2",
+    400: "#65A282",
+    500: "#4A8968", // Primary
+    600: "#3B6F54", // Secondary
+    700: "#2F5843", // Tertiary
+    800: "#244334",
+    950: "#142821",
 
     // Gradients
     gradient: {
-      soft: "linear-gradient(135deg, #5eead4 0%, #14b8a6 100%)",
-      bold: "linear-gradient(135deg, #2dd4bf 0%, #0d9488 100%)",
-      dark: "linear-gradient(135deg, #0f766e 0%, #042f2e 100%)",
+      soft: "linear-gradient(135deg, #8BBDA2 0%, #4A8968 100%)",
+      bold: "linear-gradient(135deg, #65A282 0%, #3B6F54 100%)",
+      dark: "linear-gradient(135deg, #2F5843 0%, #142821 100%)",
     },
   },
 
   // Accent colors
   accent: {
-    mint: "#7dd3c0",
+    mint: "#8BBDA2",
     cream: "#fef9f4",
   },
 
@@ -160,7 +160,7 @@ export const colors = {
         primary: "#0a0a0a",
         secondary: "#111111",
         tertiary: "#0d0d0d",
-        accent: "rgba(20, 184, 166, 0.08)",
+        accent: "rgba(74, 137, 104, 0.08)",
       },
       surface: {
         primary: "rgba(255, 255, 255, 0.05)",
@@ -180,7 +180,7 @@ export const colors = {
         subtle: "#52525b", // gray-600
       },
       gradient: {
-        page: "linear-gradient(to bottom, #0a1a1a, #0d1515, #0a1212)",
+        page: "linear-gradient(to bottom, #0a0f0c, #0d1210, #0a0e0c)",
       },
     },
   },
@@ -207,7 +207,7 @@ export const colors = {
   // Special effects
   effects: {
     glow: {
-      brand: "0 0 40px rgba(20, 184, 166, 0.3)",
+      brand: "0 0 40px rgba(74, 137, 104, 0.3)",
       white: "0 0 40px rgba(255, 255, 255, 0.1)",
       color: (color: string) => `0 0 40px ${color}40`,
     },
@@ -355,9 +355,9 @@ export const shadows = {
 
   // Glow effects
   glow: {
-    sm: "0 0 10px rgba(20, 184, 166, 0.2)",
-    base: "0 0 20px rgba(20, 184, 166, 0.3)",
-    lg: "0 0 40px rgba(20, 184, 166, 0.4)",
+    sm: "0 0 10px rgba(74, 137, 104, 0.2)",
+    base: "0 0 20px rgba(74, 137, 104, 0.3)",
+    lg: "0 0 40px rgba(74, 137, 104, 0.4)",
     colored: (color: string) => `0 0 30px ${color}`,
   },
 
@@ -519,7 +519,7 @@ export const effects = {
     none: "none",
     // Custom cursors
     custom: {
-      dot: `url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='6' fill='%2314b8a6'/%3E%3C/svg%3E") 10 10, auto`,
+      dot: `url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='6' fill='%234A8968'/%3E%3C/svg%3E") 10 10, auto`,
     },
   },
 } as const;

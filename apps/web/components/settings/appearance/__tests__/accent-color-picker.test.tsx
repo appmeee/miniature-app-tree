@@ -123,7 +123,7 @@ describe("AccentColorPicker", () => {
       render(<AccentColorPicker />);
 
       const colorButtons = screen.getAllByTitle(
-        /^(Teal|Blue|Purple|Pink|Red|Orange|Yellow|Green|Cyan|Indigo)$/,
+        /^(Jade|Blue|Purple|Pink|Red|Orange|Yellow|Green|Cyan|Indigo)$/,
       );
       expect(colorButtons).toHaveLength(accentColorPresets.length);
     });
@@ -150,7 +150,7 @@ describe("AccentColorPicker", () => {
     });
 
     it("renders reset button when accent color is set", () => {
-      mockPremiumThemeContext.accentColor = "173 80% 40%";
+      mockPremiumThemeContext.accentColor = "150 30% 41%";
 
       render(<AccentColorPicker />);
 
@@ -176,7 +176,7 @@ describe("AccentColorPicker", () => {
     it("renders each preset with its name as title attribute", () => {
       render(<AccentColorPicker />);
 
-      expect(screen.getByTitle("Teal")).toBeInTheDocument();
+      expect(screen.getByTitle("Jade")).toBeInTheDocument();
       expect(screen.getByTitle("Blue")).toBeInTheDocument();
       expect(screen.getByTitle("Purple")).toBeInTheDocument();
       expect(screen.getByTitle("Pink")).toBeInTheDocument();
@@ -198,11 +198,11 @@ describe("AccentColorPicker", () => {
       const user = userEvent.setup();
       render(<AccentColorPicker />);
 
-      const tealButton = screen.getByTitle("Teal");
+      const tealButton = screen.getByTitle("Jade");
       await user.click(tealButton);
 
       expect(mockSetAccentColor).toHaveBeenCalledTimes(1);
-      expect(mockSetAccentColor).toHaveBeenCalledWith("173 80% 40%");
+      expect(mockSetAccentColor).toHaveBeenCalledWith("150 30% 41%");
     });
 
     it("calls setAccentColor with correct value for each preset", async () => {
@@ -220,7 +220,7 @@ describe("AccentColorPicker", () => {
       const user = userEvent.setup();
       render(<AccentColorPicker />);
 
-      const tealButton = screen.getByTitle("Teal");
+      const tealButton = screen.getByTitle("Jade");
       await user.click(tealButton);
 
       expect(mockSetAccentColor).not.toHaveBeenCalled();
@@ -230,12 +230,12 @@ describe("AccentColorPicker", () => {
       const user = userEvent.setup();
       render(<AccentColorPicker />);
 
-      await user.click(screen.getByTitle("Teal"));
+      await user.click(screen.getByTitle("Jade"));
       await user.click(screen.getByTitle("Blue"));
       await user.click(screen.getByTitle("Purple"));
 
       expect(mockSetAccentColor).toHaveBeenCalledTimes(3);
-      expect(mockSetAccentColor).toHaveBeenNthCalledWith(1, "173 80% 40%");
+      expect(mockSetAccentColor).toHaveBeenNthCalledWith(1, "150 30% 41%");
       expect(mockSetAccentColor).toHaveBeenNthCalledWith(2, "217 91% 60%");
       expect(mockSetAccentColor).toHaveBeenNthCalledWith(3, "262 83% 58%");
     });
@@ -247,18 +247,18 @@ describe("AccentColorPicker", () => {
 
   describe("active color indication", () => {
     it("shows checkmark on selected preset color", () => {
-      mockPremiumThemeContext.accentColor = "173 80% 40%"; // Teal
+      mockPremiumThemeContext.accentColor = "150 30% 41%"; // Jade
 
       render(<AccentColorPicker />);
 
       // The selected button should have a checkmark icon inside
-      const tealButton = screen.getByTitle("Teal");
+      const tealButton = screen.getByTitle("Jade");
       const checkIcon = tealButton.querySelector('[data-testid="check-icon"]');
       expect(checkIcon).toBeInTheDocument();
     });
 
     it("does not show checkmark on unselected preset colors", () => {
-      mockPremiumThemeContext.accentColor = "173 80% 40%"; // Teal
+      mockPremiumThemeContext.accentColor = "150 30% 41%"; // Jade
 
       render(<AccentColorPicker />);
 
@@ -289,15 +289,15 @@ describe("AccentColorPicker", () => {
     });
 
     it("shows color preview dot with the selected color", () => {
-      mockPremiumThemeContext.accentColor = "173 80% 40%";
+      mockPremiumThemeContext.accentColor = "150 30% 41%";
 
       render(<AccentColorPicker />);
 
       // There should be a preview dot with the accent color as background
-      const hslText = screen.getByText("173 80% 40%");
+      const hslText = screen.getByText("150 30% 41%");
       const container = hslText.parentElement;
       const colorDot = container?.querySelector("div[style]");
-      expect(colorDot).toHaveStyle({ backgroundColor: "hsl(173 80% 40%)" });
+      expect(colorDot).toHaveStyle({ backgroundColor: "hsl(150 30% 41%)" });
     });
   });
 
@@ -314,14 +314,14 @@ describe("AccentColorPicker", () => {
       expect(colorInput).toBeInTheDocument();
     });
 
-    it("color input has default value of #14b8a6 (teal)", () => {
+    it("color input has default value of #4A8968 (jade)", () => {
       render(<AccentColorPicker />);
 
       const customColorButton = screen.getByTitle("Custom color");
       const colorInput = customColorButton.querySelector(
         'input[type="color"]',
       ) as HTMLInputElement;
-      expect(colorInput.value).toBe("#14b8a6");
+      expect(colorInput.value).toBe("#4a8968");
     });
 
     it("calls setAccentColor with HSL value when custom color is changed", async () => {
@@ -466,7 +466,7 @@ describe("AccentColorPicker", () => {
 
   describe("reset to default", () => {
     it("renders reset button when accent color is set", () => {
-      mockPremiumThemeContext.accentColor = "173 80% 40%";
+      mockPremiumThemeContext.accentColor = "150 30% 41%";
 
       render(<AccentColorPicker />);
 
@@ -482,7 +482,7 @@ describe("AccentColorPicker", () => {
     });
 
     it("calls setAccentColor with null when reset is clicked", async () => {
-      mockPremiumThemeContext.accentColor = "173 80% 40%";
+      mockPremiumThemeContext.accentColor = "150 30% 41%";
       const user = userEvent.setup();
 
       render(<AccentColorPicker />);
@@ -494,7 +494,7 @@ describe("AccentColorPicker", () => {
     });
 
     it("reset button has correct styling classes", () => {
-      mockPremiumThemeContext.accentColor = "173 80% 40%";
+      mockPremiumThemeContext.accentColor = "150 30% 41%";
 
       render(<AccentColorPicker />);
 
@@ -530,7 +530,7 @@ describe("AccentColorPicker", () => {
 
       render(<AccentColorPicker />);
 
-      const tealButton = screen.getByTitle("Teal");
+      const tealButton = screen.getByTitle("Jade");
       expect(tealButton).toBeDisabled();
     });
 
@@ -539,7 +539,7 @@ describe("AccentColorPicker", () => {
 
       render(<AccentColorPicker />);
 
-      const tealButton = screen.getByTitle("Teal");
+      const tealButton = screen.getByTitle("Jade");
       expect(tealButton).not.toBeDisabled();
     });
 
@@ -566,7 +566,7 @@ describe("AccentColorPicker", () => {
 
       render(<AccentColorPicker />);
 
-      const tealButton = screen.getByTitle("Teal");
+      const tealButton = screen.getByTitle("Jade");
       expect(tealButton).toHaveClass("opacity-60");
       expect(tealButton).toHaveClass("cursor-not-allowed");
     });
@@ -576,7 +576,7 @@ describe("AccentColorPicker", () => {
 
       render(<AccentColorPicker />);
 
-      const tealButton = screen.getByTitle("Teal");
+      const tealButton = screen.getByTitle("Jade");
       expect(tealButton).not.toHaveClass("cursor-not-allowed");
     });
 
@@ -616,7 +616,7 @@ describe("AccentColorPicker", () => {
 
       // Tab to first color button
       await user.tab();
-      expect(screen.getByTitle("Teal")).toHaveFocus();
+      expect(screen.getByTitle("Jade")).toHaveFocus();
 
       // Tab through colors
       await user.tab();
@@ -627,11 +627,11 @@ describe("AccentColorPicker", () => {
       const user = userEvent.setup();
       render(<AccentColorPicker />);
 
-      const tealButton = screen.getByTitle("Teal");
+      const tealButton = screen.getByTitle("Jade");
       tealButton.focus();
       await user.keyboard("{Enter}");
 
-      expect(mockSetAccentColor).toHaveBeenCalledWith("173 80% 40%");
+      expect(mockSetAccentColor).toHaveBeenCalledWith("150 30% 41%");
     });
 
     it("color buttons can be activated with Space key", async () => {
@@ -650,7 +650,7 @@ describe("AccentColorPicker", () => {
       render(<AccentColorPicker />);
 
       // When buttons are disabled, they should not receive focus via tab
-      const tealButton = screen.getByTitle("Teal");
+      const tealButton = screen.getByTitle("Jade");
       expect(tealButton).toBeDisabled();
     });
 
@@ -746,7 +746,7 @@ describe("AccentColorPicker", () => {
       render(<AccentColorPicker />);
 
       // Rapid clicks on different colors
-      await user.click(screen.getByTitle("Teal"));
+      await user.click(screen.getByTitle("Jade"));
       await user.click(screen.getByTitle("Blue"));
       await user.click(screen.getByTitle("Purple"));
       await user.click(screen.getByTitle("Pink"));
@@ -759,12 +759,12 @@ describe("AccentColorPicker", () => {
       const user = userEvent.setup();
       render(<AccentColorPicker />);
 
-      await user.click(screen.getByTitle("Teal"));
-      await user.click(screen.getByTitle("Teal"));
-      await user.click(screen.getByTitle("Teal"));
+      await user.click(screen.getByTitle("Jade"));
+      await user.click(screen.getByTitle("Jade"));
+      await user.click(screen.getByTitle("Jade"));
 
       expect(mockSetAccentColor).toHaveBeenCalledTimes(3);
-      expect(mockSetAccentColor).toHaveBeenCalledWith("173 80% 40%");
+      expect(mockSetAccentColor).toHaveBeenCalledWith("150 30% 41%");
     });
 
     it("handles toggling premium status", async () => {
@@ -789,11 +789,11 @@ describe("AccentColorPicker", () => {
       expect(screen.queryByText("Reset")).not.toBeInTheDocument();
 
       // External update to accent color
-      mockPremiumThemeContext.accentColor = "173 80% 40%";
+      mockPremiumThemeContext.accentColor = "150 30% 41%";
       rerender(<AccentColorPicker />);
 
       expect(screen.getByText("Reset")).toBeInTheDocument();
-      expect(screen.getByText("173 80% 40%")).toBeInTheDocument();
+      expect(screen.getByText("150 30% 41%")).toBeInTheDocument();
     });
 
     it("handles color input with unusual values", async () => {
