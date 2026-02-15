@@ -29,6 +29,10 @@ import {
   GoogleMessagesIcon,
   GoogleVoiceIcon,
   LinkedInIcon,
+  TelegramIcon,
+  FacebookMessengerIcon,
+  InstagramIcon,
+  SignalIcon,
 } from "@/components/icons/channel-icons";
 import { AppLogo } from "@/components/icons/app-logo";
 
@@ -159,10 +163,50 @@ const messages: Message[] = [
     Icon: GoogleVoiceIcon,
     priority: "medium",
   },
+  {
+    id: 11,
+    avatar: "L",
+    avatarColor: "bg-sky-500",
+    name: "Lisa Nguyen",
+    preview: "Forwarded you the contract draft",
+    platform: "telegram",
+    Icon: TelegramIcon,
+    priority: "high",
+  },
+  {
+    id: 12,
+    avatar: "K",
+    avatarColor: "bg-violet-500",
+    name: "Kevin O'Brien",
+    preview: "Check out this reel I tagged you in",
+    platform: "instagram",
+    Icon: InstagramIcon,
+    priority: "low",
+  },
+  {
+    id: 13,
+    avatar: "N",
+    avatarColor: "bg-purple-500",
+    name: "Nadia Petrov",
+    preview: "Hey! Are we still meeting at 3?",
+    platform: "messenger",
+    Icon: FacebookMessengerIcon,
+    priority: "medium",
+  },
+  {
+    id: 14,
+    avatar: "P",
+    avatarColor: "bg-blue-600",
+    name: "Paul Martinez",
+    preview: "Sent you a disappearing photo",
+    platform: "signal",
+    Icon: SignalIcon,
+    priority: "low",
+  },
 ];
 
 const channels = [
-  { name: "All Messages", key: "all", count: 10, Icon: null },
+  { name: "All Messages", key: "all", count: 14, Icon: null },
   { name: "Gmail", key: "gmail", count: 1, Icon: GmailIcon },
   { name: "Outlook", key: "outlook", count: 1, Icon: OutlookIcon },
   { name: "Teams", key: "teams", count: 1, Icon: TeamsIcon },
@@ -178,6 +222,15 @@ const channels = [
     Icon: GoogleMessagesIcon,
   },
   { name: "Voice", key: "googlevoice", count: 1, Icon: GoogleVoiceIcon },
+  { name: "Telegram", key: "telegram", count: 1, Icon: TelegramIcon },
+  { name: "Instagram", key: "instagram", count: 1, Icon: InstagramIcon },
+  {
+    name: "Messenger",
+    key: "messenger",
+    count: 1,
+    Icon: FacebookMessengerIcon,
+  },
+  { name: "Signal", key: "signal", count: 1, Icon: SignalIcon },
 ];
 
 const calendarEvents = [
@@ -237,6 +290,22 @@ const aiReplies: Record<number, { text: string; confidence: number }> = {
   9: {
     text: "Thanks for the voicemail. I'll call them back within the hour to discuss the project timeline.",
     confidence: 85,
+  },
+  10: {
+    text: "Thanks Lisa! I'll review the contract draft now and get back to you with any questions.",
+    confidence: 90,
+  },
+  11: {
+    text: "Ha, that's hilarious Kevin! Thanks for the tag.",
+    confidence: 88,
+  },
+  12: {
+    text: "Hey Nadia! Yes, 3pm still works for me. See you there!",
+    confidence: 93,
+  },
+  13: {
+    text: "Thanks Paul! I'll check it out before it disappears.",
+    confidence: 86,
   },
 };
 

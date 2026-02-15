@@ -843,7 +843,7 @@ export function CuteMessageIcon({
   );
 }
 
-// Cute eye for Observe mode
+// Clean eye icon for Manual/Observe mode
 export function CuteEyeIcon({
   className = "",
   size = 24,
@@ -863,39 +863,36 @@ export function CuteEyeIcon({
           <stop offset="100%" stopColor="#06B6D4" />
         </linearGradient>
       </defs>
-      {/* Eye outline */}
+      {/* Eye shape */}
       <path
         d="M4 24s8-14 20-14 20 14 20 14-8 14-20 14S4 24 4 24z"
         fill="url(#eye-grad)"
-        opacity="0.3"
+        opacity="0.15"
       />
-      {/* Eye white */}
-      <ellipse cx="24" cy="24" rx="12" ry="10" fill="white" />
-      {/* Iris */}
-      <circle cx="24" cy="24" r="8" fill="url(#eye-grad)" />
-      {/* Pupil */}
+      <path
+        d="M4 24s8-14 20-14 20 14 20 14-8 14-20 14S4 24 4 24z"
+        stroke="url(#eye-grad)"
+        strokeWidth="2.5"
+        fill="none"
+      />
+      {/* Iris ring */}
+      <circle cx="24" cy="24" r="9" stroke="url(#eye-grad)" strokeWidth="2.5" fill="white" fillOpacity="0.9" />
+      {/* Pupil with subtle movement */}
       <motion.circle
         cx="24"
         cy="24"
-        r="4"
-        fill="#1E40AF"
-        animate={animated ? { cx: [24, 26, 22, 24] } : undefined}
-        transition={{ duration: 3, repeat: Infinity }}
+        r="5"
+        fill="url(#eye-grad)"
+        animate={animated ? { cx: [24, 25.5, 22.5, 24] } : undefined}
+        transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
       />
-      {/* Sparkle */}
-      <circle cx="27" cy="21" r="2" fill="white" />
-      {/* Cute lashes */}
-      <path
-        d="M10 18l-2-4M14 14l-1-4M38 18l2-4M34 14l1-4"
-        stroke="url(#eye-grad)"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
+      {/* Light reflection */}
+      <circle cx="27" cy="21" r="2" fill="white" opacity="0.9" />
     </motion.svg>
   );
 }
 
-// Cute message with plus for Suggest mode
+// Clean suggest icon for Semi-Auto mode
 export function CuteSuggestIcon({
   className = "",
   size = 24,
@@ -908,8 +905,6 @@ export function CuteSuggestIcon({
       viewBox="0 0 48 48"
       fill="none"
       className={className}
-      animate={animated ? { scale: [1, 1.05, 1] } : undefined}
-      transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
     >
       <defs>
         <linearGradient id="suggest-grad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -917,39 +912,37 @@ export function CuteSuggestIcon({
           <stop offset="100%" stopColor="#0EA5E9" />
         </linearGradient>
       </defs>
-      {/* Message bubble */}
+      {/* Message bubble outline */}
       <path
         d="M6 10a4 4 0 014-4h22a4 4 0 014 4v16a4 4 0 01-4 4H18l-6 6v-6h-2a4 4 0 01-4-4V10z"
         fill="url(#suggest-grad)"
+        opacity="0.15"
       />
-      {/* Plus sign */}
       <path
-        d="M21 13v10M16 18h10"
-        stroke="white"
-        strokeWidth="3"
-        strokeLinecap="round"
+        d="M6 10a4 4 0 014-4h22a4 4 0 014 4v16a4 4 0 01-4 4H18l-6 6v-6h-2a4 4 0 01-4-4V10z"
+        stroke="url(#suggest-grad)"
+        strokeWidth="2.5"
+        fill="none"
       />
-      {/* Floating sparkle */}
+      {/* Lines representing text suggestion */}
+      <rect x="14" y="14" width="18" height="2.5" rx="1.25" fill="url(#suggest-grad)" opacity="0.6" />
+      <rect x="14" y="20" width="12" height="2.5" rx="1.25" fill="url(#suggest-grad)" opacity="0.4" />
+      {/* Sparkle/AI indicator */}
       <motion.g
-        animate={
-          animated ? { y: [0, -3, 0], opacity: [0.5, 1, 0.5] } : undefined
-        }
-        transition={{ duration: 1.5, repeat: Infinity }}
+        animate={animated ? { opacity: [0.4, 1, 0.4], scale: [0.9, 1.1, 0.9] } : undefined}
+        transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+        style={{ transformOrigin: "40px 10px" }}
       >
-        <circle cx="40" cy="12" r="3" fill="#0EA5E9" opacity="0.6" />
         <path
-          d="M40 8v8M36 12h8"
-          stroke="#14B8A6"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          opacity="0.8"
+          d="M40 4l1.5 3.5L45 9l-3.5 1.5L40 14l-1.5-3.5L35 9l3.5-1.5z"
+          fill="url(#suggest-grad)"
         />
       </motion.g>
     </motion.svg>
   );
 }
 
-// Cute robot for Delegate mode
+// Clean autopilot icon for Full-Auto/Delegate mode
 export function CuteDelegateIcon({
   className = "",
   size = 24,
@@ -962,8 +955,6 @@ export function CuteDelegateIcon({
       viewBox="0 0 48 48"
       fill="none"
       className={className}
-      animate={animated ? { y: [0, -2, 0] } : undefined}
-      transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
     >
       <defs>
         <linearGradient id="delegate-grad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -971,79 +962,28 @@ export function CuteDelegateIcon({
           <stop offset="100%" stopColor="#EF4444" />
         </linearGradient>
       </defs>
-      {/* Robot head */}
-      <rect
-        x="10"
-        y="14"
-        width="28"
-        height="22"
-        rx="4"
+      {/* Outer gear ring */}
+      <motion.g
+        animate={animated ? { rotate: [0, 360] } : undefined}
+        transition={{ duration: 12, repeat: Infinity, ease: "linear" }}
+        style={{ transformOrigin: "24px 24px" }}
+      >
+        <path
+          d="M24 4l3 5h5.5l1.5 5 4.5 2.5-1 5.5 3.5 4.5-3.5 4.5 1 5.5-4.5 2.5-1.5 5H27l-3 5-3-5h-5.5l-1.5-5-4.5-2.5 1-5.5L7 24l3.5-4.5-1-5.5 4.5-2.5 1.5-5H21l3-5z"
+          stroke="url(#delegate-grad)"
+          strokeWidth="2"
+          fill="url(#delegate-grad)"
+          fillOpacity="0.1"
+        />
+      </motion.g>
+      {/* Inner circle */}
+      <circle cx="24" cy="24" r="11" stroke="url(#delegate-grad)" strokeWidth="2.5" fill="white" fillOpacity="0.9" />
+      {/* Lightning bolt — automation/speed */}
+      <motion.path
+        d="M26 16l-7 10h5l-1 6 7-10h-5l1-6z"
         fill="url(#delegate-grad)"
-      />
-      {/* Antenna */}
-      <line
-        x1="24"
-        y1="14"
-        x2="24"
-        y2="6"
-        stroke="url(#delegate-grad)"
-        strokeWidth="2"
-      />
-      <motion.circle
-        cx="24"
-        cy="4"
-        r="3"
-        fill="#F59E0B"
-        animate={animated ? { scale: [1, 1.3, 1] } : undefined}
-        transition={{ duration: 1, repeat: Infinity }}
-      />
-      {/* Eyes */}
-      <rect x="16" y="20" width="6" height="6" rx="1" fill="white" />
-      <rect x="26" y="20" width="6" height="6" rx="1" fill="white" />
-      <motion.circle
-        cx="19"
-        cy="23"
-        r="2"
-        fill="#B45309"
-        animate={animated ? { x: [0, 1, -1, 0] } : undefined}
-        transition={{ duration: 2, repeat: Infinity }}
-      />
-      <motion.circle
-        cx="29"
-        cy="23"
-        r="2"
-        fill="#B45309"
-        animate={animated ? { x: [0, 1, -1, 0] } : undefined}
-        transition={{ duration: 2, repeat: Infinity }}
-      />
-      {/* Smile */}
-      <rect
-        x="18"
-        y="30"
-        width="12"
-        height="3"
-        rx="1.5"
-        fill="white"
-        opacity="0.8"
-      />
-      {/* Side panels */}
-      <rect
-        x="6"
-        y="20"
-        width="4"
-        height="10"
-        rx="2"
-        fill="#F59E0B"
-        opacity="0.7"
-      />
-      <rect
-        x="38"
-        y="20"
-        width="4"
-        height="10"
-        rx="2"
-        fill="#EF4444"
-        opacity="0.7"
+        animate={animated ? { opacity: [0.7, 1, 0.7] } : undefined}
+        transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
       />
     </motion.svg>
   );

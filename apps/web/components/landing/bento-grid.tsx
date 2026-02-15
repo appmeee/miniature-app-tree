@@ -279,7 +279,7 @@ export function StarLightBento() {
 
             <div className="p-8 md:p-10 flex flex-col md:flex-row items-center justify-around gap-8 text-center">
               {[
-                { value: "11", label: "Platforms", accent: "text-brand-600 dark:text-brand-400" },
+                { value: "15+", label: "Platforms", accent: "text-brand-600 dark:text-brand-400" },
                 { value: "5", label: "Safety Layers", accent: "text-emerald-600 dark:text-emerald-400" },
                 { value: "85%", label: "Default Confidence", accent: "text-blue-600 dark:text-blue-400" },
                 { value: "Zero", label: "Data Sold", accent: "text-foreground" },

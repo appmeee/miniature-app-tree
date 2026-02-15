@@ -18,6 +18,12 @@ import {
   IMessageIcon,
   WhatsAppIcon,
   SignalIcon,
+  TelegramIcon,
+  OutlookIcon,
+  TeamsIcon,
+  FacebookMessengerIcon,
+  InstagramIcon,
+  LinkedInIcon,
 } from "@/components/icons/channel-icons";
 import { useTranslation } from "@/lib/i18n";
 
@@ -54,6 +60,36 @@ const platforms = [
     name: "Signal",
     icon: SignalIcon,
     color: "text-blue-500 dark:text-blue-300",
+  },
+  {
+    name: "Telegram",
+    icon: TelegramIcon,
+    color: "text-sky-500 dark:text-sky-400",
+  },
+  {
+    name: "Outlook",
+    icon: OutlookIcon,
+    color: "text-blue-500 dark:text-blue-400",
+  },
+  {
+    name: "Teams",
+    icon: TeamsIcon,
+    color: "text-violet-500 dark:text-violet-400",
+  },
+  {
+    name: "Messenger",
+    icon: FacebookMessengerIcon,
+    color: "text-violet-500 dark:text-violet-400",
+  },
+  {
+    name: "Instagram",
+    icon: InstagramIcon,
+    color: "text-pink-500 dark:text-pink-400",
+  },
+  {
+    name: "LinkedIn",
+    icon: LinkedInIcon,
+    color: "text-blue-600 dark:text-blue-400",
   },
 ];
 

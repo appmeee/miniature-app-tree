@@ -1,0 +1,232 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+
+// ── Mocks (must be before imports) ──────────────────────────────────────────
+
+vi.mock("@/auth", () => ({
+  auth: vi.fn(),
+}));
+
+vi.mock("@/lib/db/prisma", () => ({
+  prisma: {
+    user: {
+      findUnique: vi.fn(),
+      update: vi.fn(),
+    },
+  },
+}));
+
+vi.mock("@/lib/monitoring/audit-logger", () => ({
+  auditLogger: {
+    log: vi.fn().mockResolvedValue(undefined),
+  },
+}));
+
+vi.mock("next/headers", () => ({
+  headers: vi.fn().mockResolvedValue({
+    get: vi.fn().mockReturnValue("Mozilla/5.0 Test Agent"),
+  }),
+}));
+
+// ── Imports ─────────────────────────────────────────────────────────────────
+
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import {
+  validateTokenVersion,
+  invalidateUserSessions,
+  requireSecureSession,
+  tokenVersionCache,
+  versionBumpTimestamps,
+} from "@/lib/security/session-guard";
+
+// ── Typed mock references ───────────────────────────────────────────────────
+
+const mockAuth = vi.mocked(auth);
+const mockPrisma = prisma as unknown as {
+  user: {
+    findUnique: ReturnType<typeof vi.fn>;
+    update: ReturnType<typeof vi.fn>;
+  };
+};
+
+// ── Helpers ─────────────────────────────────────────────────────────────────
+
+function makeRequest(ua = "Mozilla/5.0 Test Agent"): Request {
+  return new Request("http://localhost:3000/api/test", {
+    headers: { "user-agent": ua },
+  });
+}
+
+// ── Tests ───────────────────────────────────────────────────────────────────
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  tokenVersionCache.clear();
+  versionBumpTimestamps.clear();
+});
+
+describe("validateTokenVersion", () => {
+  it("returns true when token version matches DB", async () => {
+    mockPrisma.user.findUnique.mockResolvedValue({ tokenVersion: 3 });
+
+    const result = await validateTokenVersion("user-1", 3);
+    expect(result).toBe(true);
+  });
+
+  it("returns false when token version is stale", async () => {
+    mockPrisma.user.findUnique.mockResolvedValue({ tokenVersion: 4 });
+
+    const result = await validateTokenVersion("user-1", 3);
+    expect(result).toBe(false);
+  });
+
+  it("returns false when user not found", async () => {
+    mockPrisma.user.findUnique.mockResolvedValue(null);
+
+    const result = await validateTokenVersion("nonexistent", 0);
+    expect(result).toBe(false);
+  });
+
+  it("uses cached version on subsequent calls", async () => {
+    mockPrisma.user.findUnique.mockResolvedValue({ tokenVersion: 1 });
+
+    await validateTokenVersion("user-1", 1);
+    await validateTokenVersion("user-1", 1);
+
+    expect(mockPrisma.user.findUnique).toHaveBeenCalledTimes(1);
+  });
+
+  it("cache respects different user IDs", async () => {
+    mockPrisma.user.findUnique
+      .mockResolvedValueOnce({ tokenVersion: 1 })
+      .mockResolvedValueOnce({ tokenVersion: 2 });
+
+    await validateTokenVersion("user-1", 1);
+    await validateTokenVersion("user-2", 2);
+
+    expect(mockPrisma.user.findUnique).toHaveBeenCalledTimes(2);
+  });
+
+  it("allows previous version during grace period", async () => {
+    // Simulate: version was just bumped from 1 to 2
+    mockPrisma.user.findUnique.mockResolvedValue({ tokenVersion: 2 });
+    versionBumpTimestamps.set("user-1", Date.now());
+
+    // Old token with version 1 should still be accepted during grace period
+    const result = await validateTokenVersion("user-1", 1);
+    expect(result).toBe(true);
+  });
+
+  it("rejects previous version after grace period expires", async () => {
+    mockPrisma.user.findUnique.mockResolvedValue({ tokenVersion: 2 });
+    // Set bump 15 seconds ago (beyond 10-second grace)
+    versionBumpTimestamps.set("user-1", Date.now() - 15_000);
+
+    const result = await validateTokenVersion("user-1", 1);
+    expect(result).toBe(false);
+  });
+});
+
+describe("invalidateUserSessions", () => {
+  it("increments tokenVersion in DB", async () => {
+    mockPrisma.user.update.mockResolvedValue({ tokenVersion: 2 });
+
+    await invalidateUserSessions("user-1");
+
+    expect(mockPrisma.user.update).toHaveBeenCalledWith({
+      where: { id: "user-1" },
+      data: { tokenVersion: { increment: 1 } },
+    });
+  });
+
+  it("busts the token version cache for that user", async () => {
+    mockPrisma.user.findUnique.mockResolvedValue({ tokenVersion: 1 });
+    await validateTokenVersion("user-1", 1);
+    expect(tokenVersionCache.has("user-1")).toBe(true);
+
+    mockPrisma.user.update.mockResolvedValue({ tokenVersion: 2 });
+    await invalidateUserSessions("user-1");
+
+    expect(tokenVersionCache.has("user-1")).toBe(false);
+  });
+
+  it("records bump timestamp for grace period", async () => {
+    mockPrisma.user.update.mockResolvedValue({ tokenVersion: 2 });
+
+    await invalidateUserSessions("user-1");
+
+    expect(versionBumpTimestamps.has("user-1")).toBe(true);
+    const bumpTime = versionBumpTimestamps.get("user-1")!;
+    expect(Date.now() - bumpTime).toBeLessThan(1000);
+  });
+
+  it("does not bust cache for other users", async () => {
+    mockPrisma.user.findUnique.mockResolvedValue({ tokenVersion: 1 });
+    await validateTokenVersion("user-1", 1);
+    await validateTokenVersion("user-2", 1);
+
+    mockPrisma.user.update.mockResolvedValue({ tokenVersion: 2 });
+    await invalidateUserSessions("user-1");
+
+    expect(tokenVersionCache.has("user-1")).toBe(false);
+    expect(tokenVersionCache.has("user-2")).toBe(true);
+  });
+});
+
+describe("requireSecureSession", () => {
+  it("returns 401 when no session exists", async () => {
+    mockAuth.mockResolvedValue(null as never);
+
+    const result = await requireSecureSession(makeRequest());
+
+    expect(result.valid).toBe(false);
+    if (!result.valid) {
+      expect(result.response.status).toBe(401);
+    }
+  });
+
+  it("returns valid when session and token version match", async () => {
+    mockAuth.mockResolvedValue({
+      user: { id: "user-1" },
+      tokenVersion: 0,
+      expires: new Date(Date.now() + 3600000).toISOString(),
+    } as never);
+    mockPrisma.user.findUnique.mockResolvedValue({ tokenVersion: 0 });
+
+    const result = await requireSecureSession(makeRequest());
+
+    expect(result.valid).toBe(true);
+    if (result.valid) {
+      expect(result.userId).toBe("user-1");
+    }
+  });
+
+  it("returns 401 when token version is stale", async () => {
+    mockAuth.mockResolvedValue({
+      user: { id: "user-1" },
+      tokenVersion: 0,
+      expires: new Date(Date.now() + 3600000).toISOString(),
+    } as never);
+    mockPrisma.user.findUnique.mockResolvedValue({ tokenVersion: 1 });
+
+    const result = await requireSecureSession(makeRequest());
+
+    expect(result.valid).toBe(false);
+    if (!result.valid) {
+      expect(result.response.status).toBe(401);
+      const body = await result.response.json();
+      expect(body.error).toContain("Session expired");
+    }
+  });
+
+  it("passes when tokenVersion is undefined (legacy sessions)", async () => {
+    mockAuth.mockResolvedValue({
+      user: { id: "user-1" },
+      expires: new Date(Date.now() + 3600000).toISOString(),
+    } as never);
+
+    const result = await requireSecureSession(makeRequest());
+
+    expect(result.valid).toBe(true);
+  });
+});

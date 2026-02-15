@@ -48,6 +48,51 @@ const platforms = [
     dot: "bg-blue-500",
     glow: "shadow-blue-500/5",
   },
+  {
+    platform: "Telegram",
+    handle: "Alex Chen",
+    context: '"Forwarded a file"',
+    gradient: "from-sky-500/[0.06] dark:from-sky-500/[0.08] to-transparent",
+    border: "border-sky-200/40 dark:border-sky-500/10",
+    dot: "bg-sky-500",
+    glow: "shadow-sky-500/5",
+  },
+  {
+    platform: "Signal",
+    handle: "Alex C.",
+    context: '"Can we talk?"',
+    gradient: "from-blue-600/[0.06] dark:from-blue-600/[0.08] to-transparent",
+    border: "border-blue-300/40 dark:border-blue-600/10",
+    dot: "bg-blue-600",
+    glow: "shadow-blue-600/5",
+  },
+  {
+    platform: "Outlook",
+    handle: "alex@work...",
+    context: '"RE: Q1 budget"',
+    gradient: "from-blue-500/[0.06] dark:from-blue-500/[0.08] to-transparent",
+    border: "border-blue-200/40 dark:border-blue-500/10",
+    dot: "bg-blue-500",
+    glow: "shadow-blue-500/5",
+  },
+  {
+    platform: "Instagram",
+    handle: "@alexchen",
+    context: '"Replied to your story"',
+    gradient: "from-pink-500/[0.06] dark:from-pink-500/[0.08] to-transparent",
+    border: "border-pink-200/40 dark:border-pink-500/10",
+    dot: "bg-pink-500",
+    glow: "shadow-pink-500/5",
+  },
+  {
+    platform: "Messenger",
+    handle: "Alex Chen",
+    context: '"Sent a photo"',
+    gradient: "from-violet-500/[0.06] dark:from-violet-500/[0.08] to-transparent",
+    border: "border-violet-200/40 dark:border-violet-500/10",
+    dot: "bg-violet-500",
+    glow: "shadow-violet-500/5",
+  },
 ];
 
 export function ProblemSection() {
@@ -64,7 +109,7 @@ export function ProblemSection() {
           <h2 className="text-4xl md:text-6xl font-bold text-foreground">
             Same person.{" "}
             <span className="bg-gradient-to-r from-brand-500 to-brand-400 dark:from-brand-400 dark:to-brand-300 bg-clip-text text-transparent">
-              Five apps.
+              Ten apps.
             </span>
           </h2>
         </motion.div>
@@ -74,7 +119,7 @@ export function ProblemSection() {
           initial={{ opacity: 0, scale: 0.95 }}
           whileInView={{ opacity: 1, scale: 1 }}
           viewport={{ once: true }}
-          className="grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-4"
+          className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 md:gap-4"
         >
           {platforms.map((item, i) => (
             <motion.div

@@ -13,6 +13,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db/prisma";
 import { auditLogger } from "@/lib/monitoring/audit-logger";
+import { requireSecureSession } from "@/lib/security/session-guard";
 import { z } from "zod";
 
 const deleteAccountSchema = z.object({
@@ -26,13 +27,10 @@ const RATE_LIMIT_HOURS = 1;
  * POST - Schedule account for deletion (15-day grace period)
  */
 export async function POST(request: Request) {
-  const session = await auth();
+  const guard = await requireSecureSession(request);
+  if (!guard.valid) return guard.response;
 
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  const userId = session.user.id;
+  const userId = guard.userId;
 
   try {
     // Parse and validate request
