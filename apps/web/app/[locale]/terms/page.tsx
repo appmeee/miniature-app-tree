@@ -226,7 +226,36 @@ export default function TermsPage() {
             </ul>
           </section>
 
-          {/* Section 8: Intellectual Property */}
+          {/* Section 8: Third-Party Agents (OpenClaw) */}
+          <section className="bg-amber-50 dark:bg-amber-950/30 p-6 rounded-xl border border-amber-200 dark:border-amber-800">
+            <h2 className="text-2xl font-semibold mb-4 text-amber-700 dark:text-amber-400">
+              {t("legal.terms.sections.thirdPartyAgents.title")}
+            </h2>
+            <p className="text-foreground/80 dark:text-foreground/80 leading-relaxed mb-4">
+              {t("legal.terms.sections.thirdPartyAgents.intro")}
+            </p>
+            <ul className="list-disc list-inside space-y-2 text-foreground/80 dark:text-foreground/80">
+              <li>{t("legal.terms.sections.thirdPartyAgents.items.userResponsibility")}</li>
+              <li>
+                <strong>{t("legal.terms.sections.thirdPartyAgents.items.noEndorsement")}</strong>
+              </li>
+              <li>{t("legal.terms.sections.thirdPartyAgents.items.securityGuidance")}</li>
+              <li>{t("legal.terms.sections.thirdPartyAgents.items.agentActions")}</li>
+              <li>{t("legal.terms.sections.thirdPartyAgents.items.dataAccess")}</li>
+              <li>
+                <strong>{t("legal.terms.sections.thirdPartyAgents.items.noLiability")}</strong>
+              </li>
+              <li>{t("legal.terms.sections.thirdPartyAgents.items.terminationRight")}</li>
+              <li>{t("legal.terms.sections.thirdPartyAgents.items.noGuarantee")}</li>
+            </ul>
+            <div className="mt-4 p-4 bg-red-100 dark:bg-red-950/50 rounded-lg border border-red-300 dark:border-red-800">
+              <p className="text-red-800 dark:text-red-300 text-sm font-medium">
+                {t("legal.terms.sections.thirdPartyAgents.warning")}
+              </p>
+            </div>
+          </section>
+
+          {/* Section 9: Intellectual Property */}
           <section>
             <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
               {t("legal.terms.sections.intellectualProperty.title")}

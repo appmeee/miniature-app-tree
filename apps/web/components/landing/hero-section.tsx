@@ -110,10 +110,10 @@ export function StarLightHero() {
             </span>
           </motion.div>
 
-          {/* Headline */}
+          {/* Headline — no opacity animation to avoid delaying LCP */}
           <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={{ y: 20 }}
+            animate={{ y: 0 }}
             transition={{ duration: 0.6, delay: 0.1 }}
             className="text-5xl md:text-8xl font-bold tracking-tight mb-6 leading-[1.05]"
           >

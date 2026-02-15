@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,11 +28,12 @@ import {
 import { useTranslation } from "@/lib/i18n";
 
 import { StarLightHero } from "@/components/landing/hero-section";
-import { AnimatedInboxDemo } from "@/components/landing/animated-inbox-demo";
-import { StarLightTrust } from "@/components/landing/trust-section";
-import { ProblemSection } from "@/components/landing/problem-section";
-import { StarLightBento } from "@/components/landing/bento-grid";
 import { AtmosphericBackground } from "@/components/ui/atmospheric-background";
+
+const ProblemSection = lazy(() => import("@/components/landing/problem-section").then(m => ({ default: m.ProblemSection })));
+const StarLightBento = lazy(() => import("@/components/landing/bento-grid").then(m => ({ default: m.StarLightBento })));
+const AnimatedInboxDemo = lazy(() => import("@/components/landing/animated-inbox-demo").then(m => ({ default: m.AnimatedInboxDemo })));
+const StarLightTrust = lazy(() => import("@/components/landing/trust-section").then(m => ({ default: m.StarLightTrust })));
 
 const platforms = [
   {
@@ -202,36 +203,38 @@ function WebLandingPage() {
         </AnimatePresence>
       </nav>
 
-      <main>
+      <main id="main-content">
         <StarLightHero />
-        <ProblemSection />
-        <StarLightBento />
-        {/* Animated Demo Section */}
-        <section
-          id="how-it-works"
-          className="py-24 px-4 bg-background relative overflow-hidden scroll-mt-16"
-        >
-          <div className="max-w-6xl mx-auto relative z-10">
-            <div className="text-center mb-12">
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white dark:bg-white/5 border border-black/10 dark:border-white/10 mb-6">
-                <span className="text-sm font-medium text-muted-foreground">
-                  {t("landing.demo.badge")}
-                </span>
+        <Suspense>
+          <ProblemSection />
+          <StarLightBento />
+          {/* Animated Demo Section */}
+          <section
+            id="how-it-works"
+            className="py-24 px-4 bg-background relative overflow-hidden scroll-mt-16"
+          >
+            <div className="max-w-6xl mx-auto relative z-10">
+              <div className="text-center mb-12">
+                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white dark:bg-white/5 border border-black/10 dark:border-white/10 mb-6">
+                  <span className="text-sm font-medium text-muted-foreground">
+                    {t("landing.demo.badge")}
+                  </span>
+                </div>
+                <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
+                  {t("landing.demo.title")}{" "}
+                  <span className="text-brand-600 dark:text-brand-400">
+                    {t("landing.demo.titleHighlight")}
+                  </span>
+                </h2>
+                <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+                  {t("landing.demo.description")}
+                </p>
               </div>
-              <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
-                {t("landing.demo.title")}{" "}
-                <span className="text-brand-600 dark:text-brand-400">
-                  {t("landing.demo.titleHighlight")}
-                </span>
-              </h2>
-              <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-                {t("landing.demo.description")}
-              </p>
+              <AnimatedInboxDemo />
             </div>
-            <AnimatedInboxDemo />
-          </div>
-        </section>
-        <StarLightTrust />
+          </section>
+          <StarLightTrust />
+        </Suspense>
       </main>
 
       {/* Footer */}
@@ -459,22 +462,14 @@ function DesktopLandingPage() {
 
 export default function LandingPage() {
   const [isElectron, setIsElectron] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const electronAPI =
       typeof window !== "undefined" ? (window as any).electronAPI : null;
-    setIsElectron(electronAPI?.isElectron?.() ?? false);
-    setIsLoading(false);
+    if (electronAPI?.isElectron?.()) {
+      setIsElectron(true);
+    }
   }, []);
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
-  }
 
   return isElectron ? <DesktopLandingPage /> : <WebLandingPage />;
 }

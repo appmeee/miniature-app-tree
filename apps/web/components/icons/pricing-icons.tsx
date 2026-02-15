@@ -680,7 +680,7 @@ export function CuteClockIcon({
   );
 }
 
-// Cute lightning bolt for Ruthless Prioritization
+// Unified identity icon — converging nodes into one
 export function CuteLightningIcon({
   className = "",
   size = 24,
@@ -693,48 +693,39 @@ export function CuteLightningIcon({
       viewBox="0 0 48 48"
       fill="none"
       className={className}
-      animate={animated ? { scale: [1, 1.1, 1] } : undefined}
-      transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
     >
       <defs>
-        <linearGradient id="lightning-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#FBBF24" />
-          <stop offset="100%" stopColor="#F97316" />
+        <linearGradient id="identity-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#14B8A6" />
+          <stop offset="100%" stopColor="#0D9488" />
         </linearGradient>
       </defs>
-      {/* Glow */}
-      <motion.circle
-        cx="24"
-        cy="24"
-        r="16"
-        fill="#FBBF24"
-        opacity="0.2"
-        animate={
-          animated ? { r: [16, 18, 16], opacity: [0.2, 0.35, 0.2] } : undefined
-        }
-        transition={{ duration: 1, repeat: Infinity }}
-      />
-      {/* Bolt */}
-      <path
-        d="M27 8L13 26h9l-3 14 14-18h-9l3-14z"
-        fill="url(#lightning-grad)"
-      />
-      {/* Cute sparkle eyes */}
-      <circle cx="18" cy="24" r="1.5" fill="white" />
-      <circle cx="24" cy="24" r="1.5" fill="white" />
-      {/* Smile */}
-      <path
-        d="M17 28c2 2 7 2 9 0"
-        stroke="white"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        fill="none"
-      />
+      {/* Central merged circle */}
+      <circle cx="24" cy="24" r="12" fill="url(#identity-grad)" opacity="0.12" />
+      <circle cx="24" cy="24" r="12" stroke="url(#identity-grad)" strokeWidth="2.5" fill="none" />
+      {/* Converging outer nodes */}
+      <motion.g
+        animate={animated ? { opacity: [0.5, 1, 0.5] } : undefined}
+        transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+      >
+        {/* Top node */}
+        <circle cx="24" cy="6" r="4" fill="url(#identity-grad)" opacity="0.5" />
+        <line x1="24" y1="10" x2="24" y2="12" stroke="url(#identity-grad)" strokeWidth="2" strokeLinecap="round" opacity="0.4" />
+        {/* Bottom-left node */}
+        <circle cx="8" cy="36" r="4" fill="url(#identity-grad)" opacity="0.5" />
+        <line x1="11" y1="33.5" x2="14.5" y2="31" stroke="url(#identity-grad)" strokeWidth="2" strokeLinecap="round" opacity="0.4" />
+        {/* Bottom-right node */}
+        <circle cx="40" cy="36" r="4" fill="url(#identity-grad)" opacity="0.5" />
+        <line x1="37" y1="33.5" x2="33.5" y2="31" stroke="url(#identity-grad)" strokeWidth="2" strokeLinecap="round" opacity="0.4" />
+      </motion.g>
+      {/* Person silhouette in center */}
+      <circle cx="24" cy="21" r="4" fill="url(#identity-grad)" />
+      <path d="M17 32a7 7 0 0114 0" fill="url(#identity-grad)" opacity="0.7" />
     </motion.svg>
   );
 }
 
-// Cute shield for E2E Encryption
+// Clean layered shield for Safety
 export function CuteEncryptionIcon({
   className = "",
   size = 24,
@@ -747,39 +738,50 @@ export function CuteEncryptionIcon({
       viewBox="0 0 48 48"
       fill="none"
       className={className}
-      animate={animated ? { y: [0, -2, 0] } : undefined}
-      transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
     >
       <defs>
         <linearGradient id="shield-grad" x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#10B981" />
-          <stop offset="100%" stopColor="#14B8A6" />
+          <stop offset="100%" stopColor="#059669" />
         </linearGradient>
       </defs>
-      {/* Shield */}
+      {/* Outer shield glow */}
       <path
         d="M24 4L8 10v12c0 10 16 18 16 18s16-8 16-18V10L24 4z"
         fill="url(#shield-grad)"
+        opacity="0.1"
+      />
+      {/* Shield outline */}
+      <path
+        d="M24 6L10 11v11c0 9 14 16 14 16s14-7 14-16V11L24 6z"
+        stroke="url(#shield-grad)"
+        strokeWidth="2.5"
+        fill="none"
+      />
+      {/* Inner shield layer */}
+      <path
+        d="M24 12L14 16v7c0 6 10 11 10 11s10-5 10-11v-7L24 12z"
+        stroke="url(#shield-grad)"
+        strokeWidth="2"
+        fill="url(#shield-grad)"
+        fillOpacity="0.15"
       />
       {/* Check mark */}
       <motion.path
-        d="M16 24l5 5 10-10"
-        stroke="white"
-        strokeWidth="3"
+        d="M18 24l4 4 8-8"
+        stroke="url(#shield-grad)"
+        strokeWidth="2.5"
         strokeLinecap="round"
         strokeLinejoin="round"
         fill="none"
         animate={animated ? { pathLength: [0, 1] } : undefined}
-        transition={{ duration: 1, repeat: Infinity, repeatDelay: 2 }}
+        transition={{ duration: 1.2, repeat: Infinity, repeatDelay: 3, ease: "easeOut" }}
       />
-      {/* Cute blush */}
-      <ellipse cx="14" cy="28" rx="2" ry="1" fill="white" opacity="0.4" />
-      <ellipse cx="34" cy="28" rx="2" ry="1" fill="white" opacity="0.4" />
     </motion.svg>
   );
 }
 
-// Cute message bubble for Drafts
+// Clean extraction icon — document with highlighted commitment
 export function CuteMessageIcon({
   className = "",
   size = 24,
@@ -792,53 +794,44 @@ export function CuteMessageIcon({
       viewBox="0 0 48 48"
       fill="none"
       className={className}
-      animate={animated ? { rotate: [-2, 2, -2] } : undefined}
-      transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
     >
       <defs>
-        <linearGradient id="message-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#3B82F6" />
-          <stop offset="100%" stopColor="#6366F1" />
+        <linearGradient id="extract-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#F59E0B" />
+          <stop offset="100%" stopColor="#D97706" />
         </linearGradient>
       </defs>
-      {/* Message bubble */}
-      <path
-        d="M8 12a4 4 0 014-4h24a4 4 0 014 4v18a4 4 0 01-4 4H20l-8 8v-8H12a4 4 0 01-4-4V12z"
-        fill="url(#message-grad)"
+      {/* Document background */}
+      <rect x="8" y="4" width="24" height="34" rx="3" fill="url(#extract-grad)" opacity="0.1" />
+      <rect x="8" y="4" width="24" height="34" rx="3" stroke="url(#extract-grad)" strokeWidth="2.5" fill="none" />
+      {/* Text lines */}
+      <rect x="13" y="11" width="14" height="2" rx="1" fill="url(#extract-grad)" opacity="0.3" />
+      <rect x="13" y="17" width="10" height="2" rx="1" fill="url(#extract-grad)" opacity="0.3" />
+      {/* Highlighted commitment line */}
+      <motion.rect
+        x="12"
+        y="22"
+        width="16"
+        height="5"
+        rx="2"
+        fill="url(#extract-grad)"
+        opacity="0.25"
+        animate={animated ? { opacity: [0.15, 0.35, 0.15] } : undefined}
+        transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
       />
-      {/* Cute face */}
-      <circle cx="18" cy="20" r="2" fill="white" />
-      <circle cx="30" cy="20" r="2" fill="white" />
-      <circle cx="17.5" cy="19.5" r="1" fill="currentColor" opacity="0.6" />
-      <circle cx="29.5" cy="19.5" r="1" fill="currentColor" opacity="0.6" />
-      {/* Typing dots animation */}
-      <motion.circle
-        cx="18"
-        cy="28"
-        r="2"
-        fill="white"
-        opacity="0.6"
-        animate={animated ? { y: [0, -2, 0] } : undefined}
-        transition={{ duration: 0.5, repeat: Infinity, delay: 0 }}
-      />
-      <motion.circle
-        cx="24"
-        cy="28"
-        r="2"
-        fill="white"
-        opacity="0.6"
-        animate={animated ? { y: [0, -2, 0] } : undefined}
-        transition={{ duration: 0.5, repeat: Infinity, delay: 0.15 }}
-      />
-      <motion.circle
-        cx="30"
-        cy="28"
-        r="2"
-        fill="white"
-        opacity="0.6"
-        animate={animated ? { y: [0, -2, 0] } : undefined}
-        transition={{ duration: 0.5, repeat: Infinity, delay: 0.3 }}
-      />
+      <rect x="14" y="23.5" width="12" height="2" rx="1" fill="url(#extract-grad)" opacity="0.7" />
+      {/* More text below */}
+      <rect x="13" y="30" width="8" height="2" rx="1" fill="url(#extract-grad)" opacity="0.3" />
+      {/* Checkmark badge */}
+      <motion.g
+        animate={animated ? { scale: [0.95, 1.05, 0.95] } : undefined}
+        transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
+        style={{ transformOrigin: "38px 34px" }}
+      >
+        <circle cx="38" cy="34" r="8" fill="url(#extract-grad)" opacity="0.15" />
+        <circle cx="38" cy="34" r="8" stroke="url(#extract-grad)" strokeWidth="2" fill="white" fillOpacity="0.9" />
+        <path d="M34 34l2.5 2.5 5-5" stroke="url(#extract-grad)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      </motion.g>
     </motion.svg>
   );
 }
@@ -878,14 +871,12 @@ export function CuteEyeIcon({
       {/* Iris ring */}
       <circle cx="24" cy="24" r="9" stroke="url(#eye-grad)" strokeWidth="2.5" fill="white" fillOpacity="0.9" />
       {/* Pupil with subtle movement */}
-      <motion.circle
-        cx="24"
-        cy="24"
-        r="5"
-        fill="url(#eye-grad)"
-        animate={animated ? { cx: [24, 25.5, 22.5, 24] } : undefined}
+      <motion.g
+        animate={animated ? { x: [0, 1.5, -1.5, 0] } : undefined}
         transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-      />
+      >
+        <circle cx="24" cy="24" r="5" fill="url(#eye-grad)" />
+      </motion.g>
       {/* Light reflection */}
       <circle cx="27" cy="21" r="2" fill="white" opacity="0.9" />
     </motion.svg>

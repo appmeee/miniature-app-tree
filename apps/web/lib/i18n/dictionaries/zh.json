@@ -1850,6 +1850,21 @@
             "notLiable": "我们不对因依赖 AI 生成内容而产生的任何后果承担责任"
           }
         },
+        "thirdPartyAgents": {
+          "title": "8. Third-Party Agents (OpenClaw)",
+          "intro": "AppMeee allows you to connect third-party AI agents through the OpenClaw integration. By connecting an OpenClaw agent to your account, you acknowledge and agree to the following:",
+          "items": {
+            "userResponsibility": "You are solely responsible for any OpenClaw agent you connect to your account, including its configuration, behavior, and any actions it takes on your behalf",
+            "noEndorsement": "Vox Match, Corp does not sponsor, endorse, certify, or guarantee the safety, reliability, or accuracy of any third-party OpenClaw agent. The availability of the OpenClaw integration does not constitute an endorsement of any particular agent or agent provider",
+            "securityGuidance": "You must not connect an OpenClaw agent without implementing appropriate security infrastructure, including but not limited to: access controls, action logging, rate limiting, and human-in-the-loop oversight for high-risk actions",
+            "agentActions": "Any actions performed by a connected OpenClaw agent—including sending messages, modifying data, or interacting with your connected platforms—are treated as actions performed by you. You bear full responsibility for these actions",
+            "dataAccess": "Connected OpenClaw agents may access your account data, message content, and connected platform credentials within the scope you authorize. You are responsible for limiting agent permissions to the minimum necessary",
+            "noLiability": "We are not liable for any damages, losses, data breaches, unauthorized actions, or other consequences arising from the use of third-party OpenClaw agents",
+            "terminationRight": "We reserve the right to disconnect, suspend, or block any OpenClaw agent that violates these Terms, poses a security risk, or is used in a manner inconsistent with the Acceptable Use Policy",
+            "noGuarantee": "We do not guarantee the availability, uptime, or compatibility of the OpenClaw integration with any specific agent or agent provider"
+          },
+          "warning": "Using autonomous AI agents without proper security guardrails, monitoring, and human oversight can result in unintended actions, data exposure, or account compromise. Proceed with caution and implement appropriate safeguards before granting any agent access to your account."
+        },
         "intellectualProperty": {
           "title": "8. 知识产权",
           "ourProperty": {
