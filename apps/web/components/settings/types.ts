@@ -39,6 +39,8 @@ export interface ChannelConfig {
     | "googlevoice"
     | "linkedin"
     | "telegram"
+    | "messenger"
+    | "instagram"
     | null;
   description: string;
 }

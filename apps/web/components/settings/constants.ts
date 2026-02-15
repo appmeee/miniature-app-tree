@@ -16,6 +16,8 @@ import {
   GoogleVoiceIcon,
   LinkedInIcon,
   TelegramIcon,
+  FacebookMessengerIcon,
+  InstagramIcon,
 } from "@/components/icons/channel-icons";
 import { CuteMessageIcon } from "@/components/icons/cute-icons";
 import type { ChannelConfig } from "./types";
@@ -116,6 +118,20 @@ export const availableChannels: ChannelConfig[] = [
     icon: TelegramIcon,
     bridgeType: "telegram",
     description: "Telegram messaging",
+  },
+  {
+    id: "messenger",
+    name: "Messenger",
+    icon: FacebookMessengerIcon,
+    bridgeType: "messenger",
+    description: "Facebook Messenger",
+  },
+  {
+    id: "instagram",
+    name: "Instagram",
+    icon: InstagramIcon,
+    bridgeType: "instagram",
+    description: "Instagram direct messages",
   },
   {
     id: "matrix",

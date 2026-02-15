@@ -27,6 +27,8 @@ import {
   LinkedInIcon,
   SignalIcon,
   TelegramIcon,
+  FacebookMessengerIcon,
+  InstagramIcon,
 } from "@/components/icons/channel-icons";
 import {
   PriorityPulseIcon,
@@ -159,6 +161,22 @@ const channels: ChannelConfig[] = [
     count: 0,
     bridgeType: "telegram",
     description: "Telegram messaging",
+  },
+  {
+    id: "messenger",
+    name: "Messenger",
+    icon: FacebookMessengerIcon,
+    count: 0,
+    bridgeType: "messenger",
+    description: "Facebook Messenger",
+  },
+  {
+    id: "instagram",
+    name: "Instagram",
+    icon: InstagramIcon,
+    count: 0,
+    bridgeType: "instagram",
+    description: "Instagram direct messages",
   },
 ];
 
