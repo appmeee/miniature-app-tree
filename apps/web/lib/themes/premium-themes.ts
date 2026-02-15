@@ -255,6 +255,32 @@ export const premiumThemes: PremiumTheme[] = [
       "--particle-color": "205 82% 45%",
     },
   },
+  {
+    id: "teal",
+    name: "Teal",
+    description: "Classic teal, the original AppMeee accent",
+    preview: {
+      background: "#f0fdfa",
+      foreground: "#0a0a0a",
+      accent: "#14b8a6",
+      card: "#ccfbf1",
+    },
+    light: {
+      "--primary": "173 80% 40%", // #14b8a6
+      "--primary-foreground": "0 0% 100%",
+      "--ring": "173 80% 40%",
+      "--accent": "166 76% 47%", // #0d9488 darker teal
+      "--accent-foreground": "0 0% 100%",
+    },
+    dark: {
+      "--primary": "173 80% 40%", // #14b8a6
+      "--primary-foreground": "0 0% 100%",
+      "--ring": "173 80% 40%",
+      "--accent": "174 60% 51%", // #2dd4bf lighter teal
+      "--accent-foreground": "220 13% 12%",
+      "--particle-color": "173 80% 40%",
+    },
+  },
 ];
 
 export const defaultTheme = premiumThemes[0];
@@ -275,6 +301,7 @@ export const accentColorPresets = [
   { name: "Orange", value: "25 95% 53%", hex: "#f97316" },
   { name: "Yellow", value: "48 96% 53%", hex: "#eab308" },
   { name: "Green", value: "142 71% 45%", hex: "#22c55e" },
+  { name: "Teal", value: "173 80% 40%", hex: "#14b8a6" },
   { name: "Cyan", value: "186 94% 41%", hex: "#06b6d4" },
   { name: "Indigo", value: "239 84% 67%", hex: "#6366f1" },
 ];
