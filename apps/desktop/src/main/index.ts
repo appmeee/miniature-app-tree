@@ -672,6 +672,20 @@ ipcMain.handle("imessage:stop", async () => {
 });
 
 // ============================================================
+// IPC Handlers - iMessage-Matrix Bridge
+// ============================================================
+
+ipcMain.handle("imessage-bridge:initialize", async (_, config) => {
+  if (!bridgeManager) throw new Error("Bridge manager not initialized");
+  await bridgeManager.initializeImessageMatrixBridge(config);
+});
+
+ipcMain.handle("imessage-bridge:getStatus", async () => {
+  if (!bridgeManager) return null;
+  return bridgeManager.getImessageMatrixBridgeStatus();
+});
+
+// ============================================================
 // IPC Handlers - iMessage Bridge (mautrix-imessage:* channels)
 // Kept for web app compatibility — backed by ImessageBridgeService
 // ============================================================

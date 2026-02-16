@@ -5,6 +5,8 @@ import {
   getImessageBridgeService,
   ImessageBridgeService,
 } from "../imessage-bridge-service";
+import { ImessageMatrixBridge } from "./imessage-matrix-bridge/imessage-matrix-bridge";
+import type { ImessageMatrixBridgeConfig } from "./imessage-matrix-bridge/types";
 import { getGmailBridge, GmailBridge } from "./gmail-bridge";
 import {
   MautrixClient,
@@ -49,6 +51,7 @@ export class BridgeManager extends EventEmitter {
   private store: Store;
   private matrixService = getMatrixService();
   private imessageBridge: ImessageBridgeService | null = null;
+  private imessageMatrixBridge: ImessageMatrixBridge | null = null;
   private gmailBridge: GmailBridge | null = null;
   private mautrixClients: Map<BridgeType, MautrixClient> = new Map();
   private bridgeConfigs: Map<BridgeType, BridgeConfig> = new Map();
@@ -198,7 +201,7 @@ export class BridgeManager extends EventEmitter {
   }
 
   /**
-   * Initialize iMessage bridge (appmeee-imsg-protocol)
+   * Initialize iMessage bridge (appmeee-imsg-protocol + Matrix bridge)
    */
   private async initializeImessageBridge(): Promise<void> {
     this.imessageBridge = getImessageBridgeService();
@@ -212,6 +215,72 @@ export class BridgeManager extends EventEmitter {
     });
 
     await this.imessageBridge.initialize();
+
+    // Initialize Matrix bridge coordinator if Matrix is connected
+    if (this.matrixService.isConnected()) {
+      await this.initializeImessageMatrixBridge();
+    }
+  }
+
+  /**
+   * Initialize the iMessage-Matrix bridge coordinator.
+   * Requires both Matrix and iMessage services to be running.
+   */
+  async initializeImessageMatrixBridge(
+    config?: Partial<ImessageMatrixBridgeConfig>,
+  ): Promise<void> {
+    if (!this.imessageBridge) {
+      throw new Error("iMessage bridge must be initialized first");
+    }
+
+    const matrixConfig = this.store.get("matrixConfig") as
+      | { homeserverUrl: string; accessToken: string; userId: string }
+      | undefined;
+
+    const asToken =
+      config?.asToken ||
+      (this.store.get("imessageMatrixBridge.asToken") as string | undefined);
+    const homeserverUrl =
+      config?.homeserverUrl || matrixConfig?.homeserverUrl || "";
+    const botUserId =
+      config?.botUserId ||
+      (this.store.get("imessageMatrixBridge.botUserId") as string | undefined) ||
+      "@imessagebot:appmeee.com";
+
+    if (!asToken) {
+      console.warn(
+        "[BridgeManager] No AS token configured for iMessage-Matrix bridge. Skipping.",
+      );
+      return;
+    }
+
+    this.imessageMatrixBridge = new ImessageMatrixBridge(
+      this.matrixService,
+      this.imessageBridge,
+    );
+
+    this.imessageMatrixBridge.on("error", (err) => {
+      this.emit("bridge:error", {
+        type: "imessage",
+        error: err instanceof Error ? err.message : String(err),
+      });
+    });
+
+    await this.imessageMatrixBridge.initialize({
+      dbPath: config?.dbPath || "",
+      asToken,
+      homeserverUrl,
+      botUserId,
+    });
+
+    console.log("[BridgeManager] iMessage-Matrix bridge initialized");
+  }
+
+  /**
+   * Get iMessage-Matrix bridge status
+   */
+  getImessageMatrixBridgeStatus() {
+    return this.imessageMatrixBridge?.getStatus() ?? null;
   }
 
   /**
@@ -459,9 +528,15 @@ export class BridgeManager extends EventEmitter {
       this.saveConfigs();
 
       // Stop the bridge if running
-      if (type === "imessage" && this.imessageBridge) {
-        await this.imessageBridge.stop();
-        this.imessageBridge = null;
+      if (type === "imessage") {
+        if (this.imessageMatrixBridge) {
+          await this.imessageMatrixBridge.stop();
+          this.imessageMatrixBridge = null;
+        }
+        if (this.imessageBridge) {
+          await this.imessageBridge.stop();
+          this.imessageBridge = null;
+        }
       }
 
       if (type === "gmail" && this.gmailBridge) {
@@ -573,6 +648,11 @@ export class BridgeManager extends EventEmitter {
    * Stop all bridges
    */
   async stopAll(): Promise<void> {
+    if (this.imessageMatrixBridge) {
+      await this.imessageMatrixBridge.stop();
+      this.imessageMatrixBridge = null;
+    }
+
     if (this.imessageBridge) {
       await this.imessageBridge.stop();
       this.imessageBridge = null;
