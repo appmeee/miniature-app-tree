@@ -150,7 +150,7 @@ export function PriorityRadar({
             exit={{ x: -360, opacity: 0 }}
             transition={{ type: "spring", damping: 25, stiffness: 300 }}
             className={cn(
-              "fixed lg:absolute left-0 top-0 bottom-0 z-50 lg:z-10 w-[360px]",
+              "fixed lg:absolute left-0 top-0 bottom-0 z-50 lg:z-10 w-full sm:w-[360px]",
               "border-r border-border bg-background/95 backdrop-blur-xl overflow-hidden",
               "lg:top-14", // Below header on desktop
               !isDark && "border-border bg-background/95",

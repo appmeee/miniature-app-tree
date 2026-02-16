@@ -3218,7 +3218,7 @@ export function ConversationView({
                   }}
                   placeholder={t("conversation.typeMessage")}
                   aria-label={t("conversation.typeMessage")}
-                  className="w-full h-11 px-4 rounded-full border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
+                  className="w-full h-11 px-4 rounded-full border border-border bg-card text-foreground text-base placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
                   onKeyDown={(e) => {
                     if (e.key === "Tab" && autocomplete.ghostText) {
                       e.preventDefault();

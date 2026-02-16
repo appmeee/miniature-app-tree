@@ -109,7 +109,7 @@ export function AppShell({
   return (
     <div
       className={cn(
-        "flex flex-col h-screen w-full overflow-hidden",
+        "flex flex-col h-dvh w-full overflow-hidden",
         "bg-background",
         className,
       )}
@@ -155,7 +155,7 @@ export function AppShell({
           role="main"
           className={cn(
             "flex-1 overflow-hidden relative",
-            "pb-14 lg:pb-0",
+            "pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-0",
           )}
         >
           {children}

@@ -369,6 +369,19 @@ nav.sidebar,
    Disables animations for users who prefer reduced motion
    ============================================ */
 
+/* ============================================
+   SAFE AREA - iOS notch / home indicator
+   ============================================ */
+
+.safe-area-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* ============================================
+   REDUCED MOTION - Accessibility
+   Disables animations for users who prefer reduced motion
+   ============================================ */
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
