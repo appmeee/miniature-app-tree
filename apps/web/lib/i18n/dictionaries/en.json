@@ -272,6 +272,7 @@
       "unread": "Unread",
       "priority": "Priority",
       "archived": "Archived",
+      "bridges": "Bridges",
       "hideEmpty": "Hide empty"
     },
     "actionOverlay": {

@@ -77,7 +77,7 @@ export const semanticColors = {
 
 // ============================================
 // BRAND COLORS
-// Warm coral/peach palette - primary brand identity
+// Smoky Jade palette - primary brand identity
 // ============================================
 
 /**

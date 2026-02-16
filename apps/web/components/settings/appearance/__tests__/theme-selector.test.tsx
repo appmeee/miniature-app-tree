@@ -68,7 +68,7 @@ const mockThemes: PremiumTheme[] = [
     preview: {
       background: "#ffffff",
       foreground: "#0a0a0a",
-      accent: "#14b8a6",
+      accent: "#4A8968",
       card: "#f8fafc",
     },
     light: {},

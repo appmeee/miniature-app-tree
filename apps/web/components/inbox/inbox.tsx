@@ -43,6 +43,7 @@ import {
   CuteInboxIcon,
   CuteCheckIcon,
   CuteFolderIcon,
+  CuteSettingsIcon,
 } from "@/components/icons/cute-icons";
 import {
   DropdownMenu,
@@ -382,7 +383,7 @@ export const Inbox = React.memo(function Inbox({
   const [starredOnly, setStarredOnly] = React.useState(false);
   const [focusedIndex, setFocusedIndex] = React.useState(-1);
   const [activeFilter, setActiveFilter] = React.useState<
-    "all" | "unread" | "priority" | "archived"
+    "all" | "unread" | "priority" | "archived" | "bridges"
   >("all");
   const [hideEmpty, setHideEmpty] = React.useState(true); // Hide conversations with no messages by default
 
@@ -1290,8 +1291,8 @@ export const Inbox = React.memo(function Inbox({
     const isBridgeBotRoom = (name: string) =>
       bridgeBotPatterns.some((pattern) => pattern.test(name));
 
-    // If not viewing Matrix channel, filter out bridge bot rooms
-    if (selectedChannel !== "matrix") {
+    // If not viewing Matrix channel (and not in Bridges filter), filter out bridge bot rooms
+    if (selectedChannel !== "matrix" && activeFilter !== "bridges") {
       filtered = filtered.filter((m) => {
         const meta = m.metadata as Record<string, unknown> | undefined;
         if (meta?.isBridgeBotOnly) return false;
@@ -1373,6 +1374,18 @@ export const Inbox = React.memo(function Inbox({
       case "archived":
         filtered = filtered.filter((m) => m.isArchived);
         break;
+      case "bridges": {
+        const botRooms = [...allMessages].filter((m) => {
+          const meta = m.metadata as Record<string, unknown> | undefined;
+          if (meta?.isBridgeBotOnly) return true;
+          const name = m.from?.name || "";
+          return isBridgeBotRoom(name);
+        });
+        return botRooms.sort(
+          (a, b) =>
+            new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+        );
+      }
       case "all":
       default:
         // Exclude archived from "all" view
@@ -1721,6 +1734,8 @@ export const Inbox = React.memo(function Inbox({
                         t("inbox.filters.priority")}
                       {activeFilter === "archived" &&
                         t("inbox.filters.archived")}
+                      {activeFilter === "bridges" &&
+                        t("inbox.filters.bridges")}
                     </span>
                     <CuteChevronDownIcon className="h-3 w-3 opacity-50" />
                   </Button>
@@ -1764,6 +1779,16 @@ export const Inbox = React.memo(function Inbox({
                     <CuteArchiveIcon className="h-4 w-4" />
                     {t("inbox.filters.archived")}
                     {activeFilter === "archived" && (
+                      <CuteCheckIcon className="h-4 w-4 ml-auto" />
+                    )}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => setActiveFilter("bridges")}
+                    className="gap-2"
+                  >
+                    <CuteSettingsIcon className="h-4 w-4" />
+                    {t("inbox.filters.bridges")}
+                    {activeFilter === "bridges" && (
                       <CuteCheckIcon className="h-4 w-4 ml-auto" />
                     )}
                   </DropdownMenuItem>

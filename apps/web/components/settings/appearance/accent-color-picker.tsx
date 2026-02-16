@@ -13,7 +13,7 @@ import { CuteCheckIcon, CuteLockIcon } from "@/components/icons/cute-icons";
  */
 export function AccentColorPicker() {
   const { accentColor, setAccentColor, isPremium } = usePremiumTheme();
-  const [customColor, setCustomColor] = useState("#14b8a6");
+  const [customColor, setCustomColor] = useState("#4A8968");
   const colorInputRef = useRef<HTMLInputElement>(null);
 
   const handlePresetClick = (colorValue: string) => {

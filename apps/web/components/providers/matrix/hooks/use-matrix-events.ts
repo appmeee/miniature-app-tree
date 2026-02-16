@@ -212,20 +212,24 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
             sender !== client.getUserId() &&
             callbacks.onNewMessage
           ) {
-            // Skip bridge bot status/login messages
+            // Skip all messages from bridge bot management rooms
             const isBridgeBot =
               /^@(whatsapp|discord|slack|signal|telegram|imessage|gmessages|gvoice|linkedin|messenger|instagram)bot:/i.test(
                 sender,
               ) || /^@mautrix-/i.test(sender);
-            const body = content.body || "";
-            const isBotStatusMessage =
-              isBridgeBot &&
-              /logged in|signed in|authenticated|connected|bridge (is |has )?(now )?running|successfully|bridge state|your message was not bridged/i.test(
-                body,
-              );
-            if (isBotStatusMessage) {
-              // Don't notify for bridge bot status messages
-              return;
+            if (isBridgeBot) {
+              const myUserId = client.getUserId() || "";
+              const roomMembers = room?.getJoinedMembers?.() || [];
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              const hasRealContact = roomMembers.some((m: any) => {
+                const uid = m.userId;
+                if (uid === myUserId) return false;
+                if (uid.includes("bot:") || /^@mautrix-/i.test(uid))
+                  return false;
+                if (uid.startsWith("@appmeee_")) return false;
+                return true;
+              });
+              if (!hasRealContact) return;
             }
 
             const senderMember = room?.getMember(sender);

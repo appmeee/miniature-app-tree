@@ -105,7 +105,7 @@ export function SplitInboxTabs({
             "text-sm font-medium transition-all duration-200",
             "whitespace-nowrap select-none",
             activeSection === null
-              ? "bg-brand-500/20 text-brand-300 shadow-[0_0_12px_rgba(20,184,166,0.15)]"
+              ? "bg-brand-500/20 text-brand-300 shadow-[0_0_12px_rgba(74,137,104,0.15)]"
               : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50",
           )}
           whileHover={{ scale: 1.02 }}

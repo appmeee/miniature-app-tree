@@ -116,6 +116,8 @@ export function ChannelsTab() {
               "googlevoice",
               "linkedin",
               "telegram",
+              "messenger",
+              "instagram",
             ] as const;
             const isSupportedBridge =
               channel.bridgeType &&

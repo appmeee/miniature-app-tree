@@ -272,6 +272,7 @@
       "unread": "未读",
       "priority": "优先",
       "archived": "已归档",
+      "bridges": "Bridges",
       "hideEmpty": "隐藏空的"
     },
     "actionOverlay": {

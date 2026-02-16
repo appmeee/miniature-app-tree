@@ -143,7 +143,7 @@ export function StarLightHero() {
             <Link href="/auth/signup">
               <Button
                 size="lg"
-                className="w-full sm:w-auto text-lg h-14 px-8 bg-foreground text-background rounded-full font-semibold hover:bg-foreground/90 transition-all duration-300 shadow-[0_0_30px_rgba(20,184,166,0.25)] hover:shadow-[0_0_50px_rgba(20,184,166,0.4)]"
+                className="w-full sm:w-auto text-lg h-14 px-8 bg-foreground text-background rounded-full font-semibold hover:bg-foreground/90 transition-all duration-300 shadow-[0_0_30px_rgba(74,137,104,0.25)] hover:shadow-[0_0_50px_rgba(74,137,104,0.4)]"
               >
                 Get Started
                 <CuteArrowRightIcon className="ml-2 w-5 h-5" />

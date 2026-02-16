@@ -23,6 +23,8 @@ import {
   LinkedInIcon,
   SignalIcon,
   TelegramIcon,
+  FacebookMessengerIcon,
+  InstagramIcon,
 } from "@/components/icons/channel-icons";
 import { WorkspaceFlowIcon } from "@/components/icons/custom-icons";
 import {
@@ -52,6 +54,8 @@ const defaultChannels: NavItem[] = [
   { id: "googlevoice", name: "Voice", icon: GoogleVoiceIcon },
   { id: "linkedin", name: "LinkedIn", icon: LinkedInIcon },
   { id: "telegram", name: "Telegram", icon: TelegramIcon },
+  { id: "messenger", name: "Messenger", icon: FacebookMessengerIcon },
+  { id: "instagram", name: "Instagram", icon: InstagramIcon },
 ];
 
 interface NavRailProps {

@@ -59,7 +59,7 @@ const eventColors: Record<string, string> = {
   "9": "#3F51B5", // Blueberry
   "10": "#0B8043", // Basil
   "11": "#D50000", // Tomato
-  default: "#14B8A6", // Teal (our brand)
+  default: "#4A8968", // Jade (our brand)
 };
 
 function getEventColor(colorId?: string): string {

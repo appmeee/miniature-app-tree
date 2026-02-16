@@ -2,16 +2,16 @@ import type { Config } from "tailwindcss";
 
 // Inlined from lib/design-tokens.ts to avoid jiti module resolution issues
 const brandColors = {
-  50: "#f0fdfa",
-  100: "#ccfbf1",
-  200: "#99f6e4",
-  300: "#5eead4",
-  400: "#2dd4bf",
-  500: "#14b8a6",
-  600: "#0d9488",
-  700: "#0f766e",
-  800: "#115e59",
-  950: "#042f2e",
+  50: "#F0F5F2",
+  100: "#DAEAE1",
+  200: "#B6D5C4",
+  300: "#8BBDA2",
+  400: "#65A282",
+  500: "#4A8968",
+  600: "#3B6F54",
+  700: "#2F5843",
+  800: "#244334",
+  950: "#142821",
 };
 
 const platformColors = {
@@ -86,9 +86,9 @@ const transitionTimingFunction = {
 };
 
 const glowShadows = {
-  sm: "0 0 10px rgba(20, 184, 166, 0.2)",
-  DEFAULT: "0 0 20px rgba(20, 184, 166, 0.3)",
-  lg: "0 0 40px rgba(20, 184, 166, 0.4)",
+  sm: "0 0 10px rgba(74, 137, 104, 0.2)",
+  DEFAULT: "0 0 20px rgba(74, 137, 104, 0.3)",
+  lg: "0 0 40px rgba(74, 137, 104, 0.4)",
 };
 
 const config: Config = {
@@ -167,7 +167,7 @@ const config: Config = {
 
         // Design system colors (from design-tokens.ts)
         brand: brandColors,
-        mint: "#7dd3c0",
+        mint: "#8BBDA2",
         cream: "#fef9f4",
         platform: platformColors,
         "platform-bg": platformBgColors,

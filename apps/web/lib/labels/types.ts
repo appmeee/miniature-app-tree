@@ -98,7 +98,7 @@ export const DEFAULT_LABEL_COLORS = [
   "#eab308", // yellow
   "#84cc16", // lime
   "#22c55e", // green
-  "#14b8a6", // teal
+  "#4A8968", // jade
   "#06b6d4", // cyan
   "#0ea5e9", // sky
   "#3b82f6", // blue

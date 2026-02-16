@@ -1,42 +1,42 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <defs>
-    <!-- Vibrant teal gradient background -->
+    <!-- Smoky jade gradient background -->
     <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#2dd4bf"/>
-      <stop offset="50%" stop-color="#14b8a6"/>
-      <stop offset="100%" stop-color="#0d9488"/>
+      <stop offset="0%" stop-color="#65A282"/>
+      <stop offset="50%" stop-color="#4A8968"/>
+      <stop offset="100%" stop-color="#3B6F54"/>
     </linearGradient>
 
     <!-- White bubble with slight warmth -->
     <linearGradient id="bubbleWhite" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="100%" stop-color="#f8fafa"/>
+      <stop offset="100%" stop-color="#F6F9F7"/>
     </linearGradient>
 
     <!-- Slightly darker white for middle bubble -->
     <linearGradient id="bubbleMid" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#f0fdfa"/>
-      <stop offset="100%" stop-color="#e0f7f4"/>
+      <stop offset="0%" stop-color="#F0F5F2"/>
+      <stop offset="100%" stop-color="#E2EDE7"/>
     </linearGradient>
 
     <!-- Even darker for back bubble -->
     <linearGradient id="bubbleBack" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ccfbf1"/>
-      <stop offset="100%" stop-color="#b0f0e6"/>
+      <stop offset="0%" stop-color="#DAEAE1"/>
+      <stop offset="100%" stop-color="#C8DFCE"/>
     </linearGradient>
 
     <!-- Soft drop shadow -->
     <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#0a5a52" flood-opacity="0.35"/>
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#1B3D2D" flood-opacity="0.35"/>
     </filter>
 
     <!-- Lighter shadow for front bubble -->
     <filter id="shadowLight" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="10" stdDeviation="16" flood-color="#0a5a52" flood-opacity="0.25"/>
+      <feDropShadow dx="0" dy="10" stdDeviation="16" flood-color="#1B3D2D" flood-opacity="0.25"/>
     </filter>
   </defs>
 
-  <!-- Background: macOS rounded square with teal gradient -->
+  <!-- Background: macOS rounded square with jade gradient -->
   <rect width="1024" height="1024" rx="228" fill="url(#bgGrad)"/>
 
   <!-- Subtle inner shadow at top for depth -->
@@ -102,10 +102,10 @@
     />
   </g>
 
-  <!-- Three dots in front bubble (typing indicator) - teal colored -->
+  <!-- Three dots in front bubble (typing indicator) - jade colored -->
   <g>
-    <circle cx="420" cy="565" r="28" fill="#0d9488"/>
-    <circle cx="512" cy="565" r="28" fill="#0d9488"/>
-    <circle cx="604" cy="565" r="28" fill="#0d9488"/>
+    <circle cx="420" cy="565" r="28" fill="#3B6F54"/>
+    <circle cx="512" cy="565" r="28" fill="#3B6F54"/>
+    <circle cx="604" cy="565" r="28" fill="#3B6F54"/>
   </g>
 </svg>
