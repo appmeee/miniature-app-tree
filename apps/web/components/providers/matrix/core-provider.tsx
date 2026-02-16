@@ -1399,17 +1399,18 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           // so upgrading incompatible keys is legitimate (not creating from scratch)
           if (
             errMsg.includes("supported algorithm") ||
-            errMsg.includes("Could not decrypt")
+            errMsg.includes("Could not decrypt") ||
+            errMsg.includes("doesn't match the public key")
           ) {
             log.warn(
-              "[Restore] Cross-signing keys use incompatible algorithm, upgrading...",
+              "[Restore] Cross-signing keys mismatch or incompatible, re-creating...",
             );
             await crypto.bootstrapCrossSigning({
-              setupNewCrossSigning: true, // Upgrade keys with new algorithm
+              setupNewCrossSigning: true,
               authUploadDeviceSigningKeys: authHandler,
             });
             didUpgradeKeys = true;
-            log.log("[Restore] Cross-signing keys upgraded successfully");
+            log.log("[Restore] Cross-signing keys re-created successfully");
           } else {
             throw crossSignErr;
           }
@@ -1561,13 +1562,14 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           // so upgrading incompatible keys is legitimate (not creating from scratch)
           if (
             errMsg.includes("supported algorithm") ||
-            errMsg.includes("Could not decrypt")
+            errMsg.includes("Could not decrypt") ||
+            errMsg.includes("doesn't match the public key")
           ) {
             log.warn(
-              "[Restore] Cross-signing keys use incompatible algorithm, upgrading...",
+              "[Restore] Cross-signing keys mismatch or incompatible, re-creating...",
             );
             await crypto.bootstrapCrossSigning({
-              setupNewCrossSigning: true, // Upgrade keys with new algorithm
+              setupNewCrossSigning: true,
               authUploadDeviceSigningKeys: passphraseAuthHandler,
             });
             didUpgradeKeysPassphrase = true;

@@ -136,7 +136,8 @@ export function useDeviceVerification(
           // Give a helpful error message based on the failure
           if (
             errMsg.includes("supported algorithm") ||
-            errMsg.includes("Could not decrypt")
+            errMsg.includes("Could not decrypt") ||
+            errMsg.includes("doesn't match the public key")
           ) {
             throw new Error(
               "Please enter your recovery key first to unlock encryption",

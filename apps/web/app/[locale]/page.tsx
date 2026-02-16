@@ -102,7 +102,7 @@ function WebLandingPage() {
     <div className="min-h-screen bg-background font-sans text-foreground selection:bg-brand-500/30 transition-colors duration-300 relative">
       <AtmosphericBackground />
       {/* Navigation — floating glass pill */}
-      <nav role="navigation" aria-label="Site navigation" className="fixed top-4 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-5xl z-50 bg-white/70 dark:bg-white/[0.03] backdrop-blur-xl border border-black/[0.08] dark:border-white/[0.05] rounded-full shadow-lg shadow-black/[0.04] dark:shadow-black/20 transition-colors duration-300">
+      <nav role="navigation" aria-label="Site navigation" className="fixed top-4 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-5xl z-50 bg-white/80 dark:bg-black/60 backdrop-blur-xl border border-black/[0.08] dark:border-white/[0.08] rounded-2xl md:rounded-full shadow-lg shadow-black/[0.04] dark:shadow-black/20 transition-colors duration-300">
         <div className="px-5 md:px-6">
           <div className="flex justify-between h-14 items-center">
             {/* Logo — no teal hover glow */}
@@ -171,7 +171,7 @@ function WebLandingPage() {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
-              className="md:hidden bg-white/80 dark:bg-white/[0.04] backdrop-blur-xl border-t border-black/[0.05] dark:border-white/[0.05] overflow-hidden rounded-b-2xl"
+              className="md:hidden bg-white/90 dark:bg-black/70 backdrop-blur-xl border-t border-black/[0.05] dark:border-white/[0.05] overflow-hidden rounded-b-2xl"
             >
               <div className="px-4 py-6 space-y-4">
                 <Link
