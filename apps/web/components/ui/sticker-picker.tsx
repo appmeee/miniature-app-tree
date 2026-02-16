@@ -195,7 +195,7 @@ export function StickerPicker({
     return (
       <div
         className={cn(
-          "bg-white dark:bg-gray-900 rounded-xl border border-slate-200 dark:border-gray-700 shadow-xl w-[360px]",
+          "bg-white dark:bg-gray-900 rounded-xl border border-slate-200 dark:border-gray-700 shadow-xl w-[360px] max-w-[calc(100vw-2rem)]",
           className,
         )}
       >
@@ -229,7 +229,7 @@ export function StickerPicker({
   return (
     <div
       className={cn(
-        "bg-white dark:bg-gray-900 rounded-xl border border-slate-200 dark:border-gray-700 shadow-xl w-[360px]",
+        "bg-white dark:bg-gray-900 rounded-xl border border-slate-200 dark:border-gray-700 shadow-xl w-[360px] max-w-[calc(100vw-2rem)]",
         className,
       )}
     >

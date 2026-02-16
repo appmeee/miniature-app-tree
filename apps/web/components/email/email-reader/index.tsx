@@ -283,13 +283,16 @@ export function EmailReaderConcept({
 
       {/* Main content area */}
       <div className="relative h-full flex">
-        {/* Email List Panel */}
-        <motion.div
-          className="h-full border-r border-gray-200 dark:border-white/5"
-          animate={{
-            width: isReading ? 320 : 420,
-          }}
-          transition={{ duration: tokens.timing.smooth, ease: tokens.ease.out }}
+        {/* Email List Panel — full width on mobile, fixed width on desktop */}
+        <div
+          className={cn(
+            "h-full md:border-r border-gray-200 dark:border-white/5",
+            // Mobile: full width when showing list, hidden when reading
+            isReading
+              ? "hidden md:block md:w-[320px]"
+              : "w-full md:w-[420px]",
+            "md:shrink-0 md:transition-[width] md:duration-300 md:ease-out",
+          )}
         >
           <EmailList
             emails={emails}
@@ -307,7 +310,7 @@ export function EmailReaderConcept({
             onCompose={onSendNewEmail ? () => setIsComposing(true) : undefined}
             onShowDrafts={() => setShowDrafts(true)}
           />
-        </motion.div>
+        </div>
 
         {/* Reading Pane */}
         <AnimatePresence mode="wait">
@@ -340,14 +343,14 @@ export function EmailReaderConcept({
               />
             </motion.div>
           ) : emails.length > 0 ? (
-            /* Priority briefing when emails exist but none selected */
+            /* Priority briefing when emails exist but none selected — desktop only */
             <motion.div
               key="empty-state"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: tokens.timing.fast }}
-              className="flex-1 h-full overflow-hidden"
+              className="hidden md:block flex-1 h-full overflow-hidden"
             >
               <EmailReaderEmptyState
                 unreadCount={unreadCount}
@@ -375,8 +378,10 @@ export function EmailReaderConcept({
         )}
       </div>
 
-      {/* Keyboard hints bar */}
-      <KeyboardHints isReading={isReading} />
+      {/* Keyboard hints bar — desktop only */}
+      <div className="hidden md:block">
+        <KeyboardHints isReading={isReading} />
+      </div>
 
       {/* Command palette */}
       <AnimatePresence>

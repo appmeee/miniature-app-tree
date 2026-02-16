@@ -105,7 +105,8 @@ export default function Home() {
     channelCounts,
   } = useNavigationState();
 
-  const { priorityPanelOpen, contactsPanelOpen, activeModal } = useUIState();
+  const { priorityPanelOpen, contactsPanelOpen, activeModal, mobileTab } =
+    useUIState();
 
   const {
     selectChannel,
@@ -117,6 +118,7 @@ export default function Home() {
     closeModal,
     setChannelCounts,
     toggleSidebar,
+    setMobileTab,
   } = useAppActions();
 
   // Convert store null values to undefined for component compatibility
@@ -503,6 +505,8 @@ export default function Home() {
             title: a.reasoning || `${a.action} action`,
             description: a.proposedContent || undefined,
           }))}
+          mobileTab={mobileTab}
+          onMobileTabChange={setMobileTab}
           onChannelSelect={(channelId) => selectChannel(channelId)}
           onSearchClick={() => setOmniSearchOpen(true)}
           onCommandPaletteClick={() => setOmniSearchOpen(true)}
