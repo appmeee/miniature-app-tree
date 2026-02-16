@@ -1400,17 +1400,30 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           if (
             errMsg.includes("supported algorithm") ||
             errMsg.includes("Could not decrypt") ||
-            errMsg.includes("doesn't match the public key")
+            errMsg.includes("doesn't match the public key") ||
+            errMsg.includes("One time key") ||
+            errMsg.includes("failed to import")
           ) {
             log.warn(
               "[Restore] Cross-signing keys mismatch or incompatible, re-creating...",
             );
-            await crypto.bootstrapCrossSigning({
-              setupNewCrossSigning: true,
-              authUploadDeviceSigningKeys: authHandler,
-            });
-            didUpgradeKeys = true;
-            log.log("[Restore] Cross-signing keys re-created successfully");
+            try {
+              await crypto.bootstrapCrossSigning({
+                setupNewCrossSigning: true,
+                authUploadDeviceSigningKeys: authHandler,
+              });
+              didUpgradeKeys = true;
+              log.log("[Restore] Cross-signing keys re-created successfully");
+            } catch (reCreateErr) {
+              const reCreateMsg = (reCreateErr as Error)?.message || "";
+              // OTK upload conflicts are non-fatal — device can re-upload later
+              if (reCreateMsg.includes("One time key")) {
+                log.warn("[Restore] OTK upload conflict (non-fatal), continuing...");
+                didUpgradeKeys = true;
+              } else {
+                throw reCreateErr;
+              }
+            }
           } else {
             throw crossSignErr;
           }
@@ -1426,7 +1439,17 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           }
         }
 
-        await verifyAndSignDevice(client, crypto);
+        try {
+          await verifyAndSignDevice(client, crypto);
+        } catch (verifyErr) {
+          const verifyMsg = (verifyErr as Error)?.message || "";
+          // OTK conflicts during device verification are non-fatal
+          if (verifyMsg.includes("One time key")) {
+            log.warn("[Restore] OTK conflict during device verify (non-fatal)");
+          } else {
+            throw verifyErr;
+          }
+        }
 
         const matrixUserId = client.getUserId();
         if (matrixUserId) {
@@ -1563,17 +1586,29 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           if (
             errMsg.includes("supported algorithm") ||
             errMsg.includes("Could not decrypt") ||
-            errMsg.includes("doesn't match the public key")
+            errMsg.includes("doesn't match the public key") ||
+            errMsg.includes("One time key") ||
+            errMsg.includes("failed to import")
           ) {
             log.warn(
               "[Restore] Cross-signing keys mismatch or incompatible, re-creating...",
             );
-            await crypto.bootstrapCrossSigning({
-              setupNewCrossSigning: true,
-              authUploadDeviceSigningKeys: passphraseAuthHandler,
-            });
-            didUpgradeKeysPassphrase = true;
-            log.log("[Restore] Cross-signing keys upgraded successfully");
+            try {
+              await crypto.bootstrapCrossSigning({
+                setupNewCrossSigning: true,
+                authUploadDeviceSigningKeys: passphraseAuthHandler,
+              });
+              didUpgradeKeysPassphrase = true;
+              log.log("[Restore] Cross-signing keys re-created successfully");
+            } catch (reCreateErr) {
+              const reCreateMsg = (reCreateErr as Error)?.message || "";
+              if (reCreateMsg.includes("One time key")) {
+                log.warn("[Restore] OTK upload conflict (non-fatal), continuing...");
+                didUpgradeKeysPassphrase = true;
+              } else {
+                throw reCreateErr;
+              }
+            }
           } else {
             throw crossSignErr;
           }
