@@ -78,6 +78,26 @@ export function useTyping({ client }: UseTypingOptions): UseTypingReturn {
         await client.sendTyping(roomId, isTyping, isTyping ? timeout : 0);
         lastTypingSentRef.current.set(roomId, now);
 
+        // Also send typing to iMessage via Electron bridge when available
+        const electronAPI = (window as unknown as Record<string, unknown>)
+          .electronAPI as
+          | {
+              mautrixImessage?: {
+                startTyping?: (target: Record<string, unknown>) => Promise<void>;
+                stopTyping?: (target: Record<string, unknown>) => Promise<void>;
+              };
+            }
+          | undefined;
+
+        if (electronAPI?.mautrixImessage) {
+          const target = { chatIdentifier: roomId };
+          if (isTyping) {
+            electronAPI.mautrixImessage.startTyping?.(target).catch(() => {});
+          } else {
+            electronAPI.mautrixImessage.stopTyping?.(target).catch(() => {});
+          }
+        }
+
         // Clear any existing timeout for this room
         const existingTimeout = typingTimeoutRef.current.get(roomId);
         if (existingTimeout) {

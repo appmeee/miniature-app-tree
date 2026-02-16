@@ -79,6 +79,13 @@ apps/desktop/src/main/services/imessage/native/swift/.build/
 # Infrastructure (separate git repo)
 Matrix-Infras/
 
+# Swift Package Manager
+**/.build/
+**/Package.resolved
+
+# imsg-protocol build output
+imsg-protocol/bin/
+
 # Claude Code
 .claude/settings.local.json
 .claude/plans/

@@ -21,9 +21,9 @@ import {
   BridgeType,
 } from "./services/matrix/bridge-manager";
 import {
-  getIMessageBridge,
-  IMessageBridge,
-} from "./services/matrix/imessage-bridge";
+  getImessageBridgeService,
+  ImessageBridgeService,
+} from "./services/imessage-bridge-service";
 import { getEncryptionService } from "./services/matrix/encryption-service";
 import {
   getDiscordLoginService,
@@ -41,10 +41,8 @@ import {
   getLinkedInLoginService,
   LinkedInLoginService,
 } from "./services/linkedin-login";
-import {
-  getMautrixImessageService,
-  MautrixImessageService,
-} from "./services/matrix/mautrix-imessage-service";
+// ImessageBridgeService replaces both MautrixImessageService and IMessageBridge
+// Import is above with getImessageBridgeService
 import {
   getNotificationService,
   NotificationService,
@@ -67,12 +65,11 @@ let tray: Tray | null = null;
 // Services
 let matrixService: MatrixService | null = null;
 let bridgeManager: BridgeManager | null = null;
-let imessageBridge: IMessageBridge | null = null;
+let imessageBridgeService: ImessageBridgeService | null = null;
 let discordLoginService: DiscordLoginService | null = null;
 let discordVoiceService: DiscordVoiceService | null = null;
 let slackLoginService: SlackLoginService | null = null;
 let linkedInLoginService: LinkedInLoginService | null = null;
-let mautrixImessageService: MautrixImessageService | null = null;
 let notificationService: NotificationService | null = null;
 let faceTimeService: FaceTimeService | null = null;
 let windowManager: WindowManager | null = null;
@@ -257,7 +254,7 @@ async function initializeServices() {
   // Get service instances
   matrixService = getMatrixService();
   bridgeManager = getBridgeManager();
-  imessageBridge = getIMessageBridge();
+  imessageBridgeService = getImessageBridgeService();
   notificationService = getNotificationService();
   notificationService.setMainWindow(mainWindow);
   windowManager = getWindowManager();
@@ -324,7 +321,7 @@ async function initializeServices() {
   });
 
   // Set up iMessage Bridge event forwarding
-  imessageBridge.on("message:bridged", (message) => {
+  imessageBridgeService.on("message:new", (message) => {
     mainWindow?.webContents.send("imessage:message:bridged", message);
   });
 
@@ -619,89 +616,81 @@ ipcMain.handle("bridges:logout", async (_, type: BridgeType) => {
 });
 
 // ============================================================
-// IPC Handlers - iMessage Bridge
+// IPC Handlers - iMessage Bridge (appmeee-imsg-protocol)
 // ============================================================
 
 ipcMain.handle("imessage:isAvailable", async () => {
-  return process.platform === "darwin";
+  if (process.platform !== "darwin") return false;
+  const svc = getImessageBridgeService();
+  return svc.isBinaryAvailable();
 });
 
-ipcMain.handle("imessage:getStatus", async () => {
-  return (
-    imessageBridge?.getStatus() ?? {
-      initialized: false,
-      matrixConnected: false,
-      imessageConnected: false,
-      bridgedRooms: 0,
-      pendingMessages: 0,
-    }
-  );
+ipcMain.handle("imessage:sendMessage", async (_, options) => {
+  if (!imessageBridgeService)
+    throw new Error("iMessage bridge not initialized");
+  await imessageBridgeService.send(options);
 });
 
-ipcMain.handle("imessage:initialize", async () => {
-  if (!imessageBridge) {
-    imessageBridge = getIMessageBridge();
-  }
-  // Get Matrix config from store
-  const matrixConfig = store.get("matrixConfig") as
-    | {
-        homeserverUrl: string;
-        accessToken: string;
-        userId: string;
-      }
-    | undefined;
-
-  if (!matrixConfig) {
-    throw new Error(
-      "Matrix configuration not found. Please configure Matrix first.",
-    );
-  }
-
-  await imessageBridge.initialize({
-    matrixHomeserver: matrixConfig.homeserverUrl,
-    matrixAccessToken: matrixConfig.accessToken,
-    matrixUserId: matrixConfig.userId,
-  });
+ipcMain.handle("imessage:listChats", async (_, limit) => {
+  if (!imessageBridgeService)
+    throw new Error("iMessage bridge not initialized");
+  return imessageBridgeService.listChats(limit);
 });
 
-ipcMain.handle("imessage:sendMessage", async (_, recipient, text) => {
-  if (!imessageBridge) throw new Error("iMessage bridge not initialized");
-  return imessageBridge.sendImessage(recipient, text);
+ipcMain.handle("imessage:getMessageHistory", async (_, chatId, options) => {
+  if (!imessageBridgeService)
+    throw new Error("iMessage bridge not initialized");
+  return imessageBridgeService.getMessageHistory(chatId, options);
 });
 
-ipcMain.handle("imessage:getRoomForContact", async (_, contact) => {
-  if (!imessageBridge) throw new Error("iMessage bridge not initialized");
-  return imessageBridge.getOrCreateRoomForContact(contact);
+ipcMain.handle("imessage:startTyping", async (_, target) => {
+  if (!imessageBridgeService)
+    throw new Error("iMessage bridge not initialized");
+  await imessageBridgeService.startTyping(target);
 });
 
-ipcMain.handle("imessage:getBridgedRooms", async () => {
-  return imessageBridge?.getBridgedRooms() ?? [];
+ipcMain.handle("imessage:stopTyping", async (_, target) => {
+  if (!imessageBridgeService)
+    throw new Error("iMessage bridge not initialized");
+  await imessageBridgeService.stopTyping(target);
+});
+
+ipcMain.handle("imessage:watchSubscribe", async (_, options) => {
+  if (!imessageBridgeService)
+    throw new Error("iMessage bridge not initialized");
+  return imessageBridgeService.watchSubscribe(options);
+});
+
+ipcMain.handle("imessage:watchUnsubscribe", async (_, subscriptionId) => {
+  if (!imessageBridgeService)
+    throw new Error("iMessage bridge not initialized");
+  await imessageBridgeService.watchUnsubscribe(subscriptionId);
 });
 
 ipcMain.handle("imessage:stop", async () => {
-  await imessageBridge?.stop();
+  await imessageBridgeService?.stop();
 });
 
 // ============================================================
-// IPC Handlers - Mautrix iMessage Bridge (Native macOS)
+// IPC Handlers - iMessage Bridge (mautrix-imessage:* channels)
+// Kept for web app compatibility — backed by ImessageBridgeService
 // ============================================================
 
 ipcMain.handle("mautrix-imessage:isAvailable", async () => {
-  // Only available on macOS
   if (process.platform !== "darwin") {
     return { available: false, reason: "iMessage is only available on macOS" };
   }
 
-  mautrixImessageService = getMautrixImessageService();
-  const binaryAvailable = mautrixImessageService.isBinaryAvailable();
-  const hasFDA = await mautrixImessageService.checkFullDiskAccess();
+  const svc = getImessageBridgeService();
+  const binaryAvailable = svc.isBinaryAvailable();
+  const hasFDA = await svc.checkFullDiskAccess();
 
   return {
     available: binaryAvailable,
     hasBinary: binaryAvailable,
     hasFullDiskAccess: hasFDA,
     reason: !binaryAvailable
-      ? "mautrix-imessage binary not found"
+      ? "appmeee-imsg-protocol binary not found"
       : !hasFDA
         ? "Full Disk Access permission required"
         : undefined,
@@ -724,49 +713,49 @@ ipcMain.handle(
       );
     }
 
-    mautrixImessageService = getMautrixImessageService();
+    imessageBridgeService = getImessageBridgeService();
 
     // Set up event forwarding to renderer
-    mautrixImessageService.on("started", (data) => {
+    imessageBridgeService.on("started", (data) => {
       mainWindow?.webContents.send("mautrix-imessage:started", data);
     });
 
-    mautrixImessageService.on("stopped", (data) => {
+    imessageBridgeService.on("stopped", (data) => {
       mainWindow?.webContents.send("mautrix-imessage:stopped", data);
     });
 
-    mautrixImessageService.on("connected", () => {
+    imessageBridgeService.on("connected", () => {
       mainWindow?.webContents.send("mautrix-imessage:connected");
     });
 
-    mautrixImessageService.on("error", (error) => {
+    imessageBridgeService.on("error", (error) => {
       mainWindow?.webContents.send("mautrix-imessage:error", {
         error: error.message,
       });
     });
 
-    mautrixImessageService.on("error:permission", (data) => {
+    imessageBridgeService.on("error:permission", (data) => {
       mainWindow?.webContents.send(
         "mautrix-imessage:permission-required",
         data,
       );
     });
 
-    mautrixImessageService.on("permission:contacts-required", (data) => {
+    imessageBridgeService.on("permission:contacts-required", (data) => {
       mainWindow?.webContents.send(
         "mautrix-imessage:contacts-permission-required",
         data,
       );
     });
 
-    mautrixImessageService.on("sync:complete", () => {
-      mainWindow?.webContents.send("mautrix-imessage:sync-complete");
+    imessageBridgeService.on("message:new", (message) => {
+      mainWindow?.webContents.send("mautrix-imessage:message", message);
     });
 
     // Extract server name from userId (e.g., @user:server.com -> server.com)
     const serverName = config.userId.split(":")[1] || "appmeee.local";
 
-    await mautrixImessageService.initialize({
+    await imessageBridgeService.initialize({
       homeserverUrl: config.homeserverUrl,
       matrixUserId: config.userId,
       serverName,
@@ -776,7 +765,7 @@ ipcMain.handle(
 
 ipcMain.handle("mautrix-imessage:getStatus", async () => {
   return (
-    mautrixImessageService?.getStatus() ?? {
+    imessageBridgeService?.getStatus() ?? {
       running: false,
       connected: false,
     }
@@ -784,24 +773,24 @@ ipcMain.handle("mautrix-imessage:getStatus", async () => {
 });
 
 ipcMain.handle("mautrix-imessage:start", async () => {
-  if (!mautrixImessageService) {
-    throw new Error("Mautrix iMessage service not initialized");
+  if (!imessageBridgeService) {
+    throw new Error("iMessage bridge service not initialized");
   }
-  await mautrixImessageService.start();
+  await imessageBridgeService.start();
 });
 
 ipcMain.handle("mautrix-imessage:stop", async () => {
-  await mautrixImessageService?.stop();
+  await imessageBridgeService?.stop();
 });
 
 ipcMain.handle("mautrix-imessage:checkFullDiskAccess", async () => {
-  mautrixImessageService = getMautrixImessageService();
-  return mautrixImessageService.checkFullDiskAccess();
+  const svc = getImessageBridgeService();
+  return svc.checkFullDiskAccess();
 });
 
 ipcMain.handle("mautrix-imessage:getFullDiskAccessInstructions", async () => {
-  mautrixImessageService = getMautrixImessageService();
-  return mautrixImessageService.getFullDiskAccessInstructions();
+  const svc = getImessageBridgeService();
+  return svc.getFullDiskAccessInstructions();
 });
 
 // ============================================================
@@ -1479,8 +1468,7 @@ app.on("before-quit", async () => {
 
   await matrixService?.stop();
   await bridgeManager?.stopAll();
-  await imessageBridge?.stop();
-  await mautrixImessageService?.stop();
+  await imessageBridgeService?.stop();
   windowManager?.cleanup();
   console.log("[App] Cleanup complete");
 });

@@ -437,6 +437,28 @@ contextBridge.exposeInMainWorld("electronAPI", {
       return () =>
         ipcRenderer.removeListener("mautrix-imessage:sync-complete", handler);
     },
+    onMessage: (callback: (message: unknown) => void) => {
+      const handler = (_: unknown, message: unknown) => callback(message);
+      ipcRenderer.on("mautrix-imessage:message", handler);
+      return () =>
+        ipcRenderer.removeListener("mautrix-imessage:message", handler);
+    },
+
+    // New appmeee-imsg-protocol methods
+    listChats: (limit?: number) =>
+      ipcRenderer.invoke("imessage:listChats", limit),
+    getMessageHistory: (chatId: number, options?: Record<string, unknown>) =>
+      ipcRenderer.invoke("imessage:getMessageHistory", chatId, options),
+    sendMessage: (options: Record<string, unknown>) =>
+      ipcRenderer.invoke("imessage:sendMessage", options),
+    startTyping: (target: Record<string, unknown>) =>
+      ipcRenderer.invoke("imessage:startTyping", target),
+    stopTyping: (target: Record<string, unknown>) =>
+      ipcRenderer.invoke("imessage:stopTyping", target),
+    watchSubscribe: (options?: Record<string, unknown>) =>
+      ipcRenderer.invoke("imessage:watchSubscribe", options),
+    watchUnsubscribe: (subscriptionId: number) =>
+      ipcRenderer.invoke("imessage:watchUnsubscribe", subscriptionId),
   },
 
   // ============================================================
@@ -1043,7 +1065,7 @@ export interface ElectronAPI {
     stop: () => Promise<void>;
   };
 
-  // Mautrix iMessage (native macOS bridge)
+  // iMessage bridge (appmeee-imsg-protocol)
   mautrixImessage: {
     isAvailable: () => Promise<{
       available: boolean;
@@ -1061,6 +1083,7 @@ export interface ElectronAPI {
       connected: boolean;
       error?: string;
       processId?: number;
+      version?: string;
     }>;
     start: () => Promise<void>;
     stop: () => Promise<void>;
@@ -1079,6 +1102,17 @@ export interface ElectronAPI {
       callback: (data: { message: string; instructions: string[] }) => void,
     ) => () => void;
     onSyncComplete: (callback: () => void) => () => void;
+    onMessage: (callback: (message: unknown) => void) => () => void;
+    listChats: (limit?: number) => Promise<unknown>;
+    getMessageHistory: (
+      chatId: number,
+      options?: Record<string, unknown>,
+    ) => Promise<unknown>;
+    sendMessage: (options: Record<string, unknown>) => Promise<void>;
+    startTyping: (target: Record<string, unknown>) => Promise<void>;
+    stopTyping: (target: Record<string, unknown>) => Promise<void>;
+    watchSubscribe: (options?: Record<string, unknown>) => Promise<number>;
+    watchUnsubscribe: (subscriptionId: number) => Promise<void>;
   };
 
   // Encryption

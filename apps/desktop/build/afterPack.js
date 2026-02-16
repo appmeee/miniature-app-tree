@@ -2,16 +2,15 @@
  * electron-builder afterPack hook
  * Runs after app files are packed but BEFORE code signing
  *
- * 1. Fixes mautrix-imessage to use bundled libolm instead of system paths
- * 2. Removes existing signatures so electron-builder can re-sign properly
+ * Removes existing signatures from bundled binaries so electron-builder
+ * can re-sign them with the app's certificate.
  */
 
-const { execSync } = require('child_process');
+const { execFileSync } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 
 exports.default = async function afterPack(context) {
-  // Only run on macOS builds
   if (process.platform !== 'darwin') {
     return;
   }
@@ -21,61 +20,23 @@ exports.default = async function afterPack(context) {
     `${context.packager.appInfo.productFilename}.app`
   );
 
-  const bridgeDir = path.join(appPath, 'Contents/Resources/bridges/imessage');
-  const mautrixBinary = path.join(bridgeDir, 'mautrix-imessage');
-  const libolmDylib = path.join(bridgeDir, 'libolm.3.dylib');
+  // appmeee-imsg-protocol binary
+  const imsgBinary = path.join(
+    appPath,
+    'Contents/Resources/bridges/imsg-protocol/appmeee-imsg-protocol'
+  );
 
-  // Check if bridge files exist
-  if (!fs.existsSync(mautrixBinary)) {
-    console.log('[afterPack] mautrix-imessage binary not found, skipping');
-    return;
-  }
-
-  if (!fs.existsSync(libolmDylib)) {
-    console.log('[afterPack] libolm.3.dylib not found, skipping');
-    return;
-  }
-
-  console.log('[afterPack] Fixing mautrix-imessage library paths...');
-
-  // Fix all possible libolm paths to use @executable_path
-  const libPaths = [
-    '/usr/local/opt/libolm/lib/libolm.3.dylib',  // Intel homebrew
-    '/opt/homebrew/opt/libolm/lib/libolm.3.dylib', // Apple Silicon homebrew
-    '@rpath/libolm.3.dylib', // Relative rpath
-  ];
-
-  for (const oldPath of libPaths) {
+  if (fs.existsSync(imsgBinary)) {
+    console.log('[afterPack] Removing signature from appmeee-imsg-protocol for re-signing...');
     try {
-      execSync(
-        `/usr/bin/install_name_tool -change "${oldPath}" "@executable_path/libolm.3.dylib" "${mautrixBinary}"`,
-        { stdio: 'pipe' }
-      );
+      execFileSync('codesign', ['--remove-signature', imsgBinary], { stdio: 'pipe' });
+      console.log('[afterPack] Removed signature from appmeee-imsg-protocol');
     } catch (e) {
-      // Path doesn't exist in binary, that's fine
+      // May not have signature, that's fine
     }
+  } else {
+    console.log('[afterPack] appmeee-imsg-protocol binary not found, skipping');
   }
 
-  console.log('[afterPack] Library paths fixed');
-
-  // Remove existing signatures so electron-builder signs with proper certificate
-  // This is important - install_name_tool invalidates signatures, and we want
-  // electron-builder to sign with the app's certificate (not ad-hoc)
-  console.log('[afterPack] Removing existing signatures for re-signing...');
-
-  try {
-    execSync(`codesign --remove-signature "${libolmDylib}"`, { stdio: 'pipe' });
-    console.log('[afterPack] Removed signature from libolm.3.dylib');
-  } catch (e) {
-    // May not have signature, that's fine
-  }
-
-  try {
-    execSync(`codesign --remove-signature "${mautrixBinary}"`, { stdio: 'pipe' });
-    console.log('[afterPack] Removed signature from mautrix-imessage');
-  } catch (e) {
-    // May not have signature, that's fine
-  }
-
-  console.log('[afterPack] electron-builder will sign these binaries with your certificate');
+  console.log('[afterPack] electron-builder will sign binaries with your certificate');
 };

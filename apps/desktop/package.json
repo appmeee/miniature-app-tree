@@ -13,9 +13,10 @@
     "dev:watch": "concurrently \"node esbuild.config.mjs --dev --watch\" \"pnpm run start:dev\"",
     "build": "node esbuild.config.mjs",
     "build:native": "cd src/main/services/imessage/native && ./build.sh",
+    "build:imsg-protocol": "cd ../../../imsg-protocol && make build && mkdir -p ../AppMeee/apps/desktop/resources/bridges/imsg-protocol && cp bin/appmeee-imsg-protocol ../AppMeee/apps/desktop/resources/bridges/imsg-protocol/",
     "build:web": "cd ../web && pnpm build",
     "copy:web": "node scripts/copy-web-build.js",
-    "build:all": "pnpm run build:web && pnpm run build && pnpm run build:native",
+    "build:all": "pnpm run build:web && pnpm run build && pnpm run build:native && pnpm run build:imsg-protocol",
     "start": "electron .",
     "start:dev": "NODE_ENV=development electron .",
     "pack": "pnpm run build:all && electron-builder --dir",
@@ -91,7 +92,8 @@
     ],
     "asar": true,
     "asarUnpack": [
-      "resources/native/**/*"
+      "resources/native/**/*",
+      "resources/bridges/imsg-protocol/**/*"
     ]
   },
   "dependencies": {
