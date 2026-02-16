@@ -1456,10 +1456,10 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         return true;
       } catch (err) {
         log.error(" Failed to restore:", err);
-        setSecuritySetupError(
-          err instanceof Error ? err.message : "Invalid recovery key",
-        );
-        return false;
+        const errMsg = err instanceof Error ? err.message : "Invalid recovery key";
+        setSecuritySetupError(errMsg);
+        // Throw so the dialog can display the specific error
+        throw new Error(errMsg);
       }
     },
     [client, userId],

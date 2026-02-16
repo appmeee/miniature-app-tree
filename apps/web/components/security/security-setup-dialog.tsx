@@ -149,16 +149,29 @@ export function SecuritySetupDialog({
       const isRecoveryKey = input.startsWith("E") && input.length > 40;
 
       let success = false;
+      let restoreError: string | null = null;
       if (isRecoveryKey) {
-        success = await onRestoreWithRecoveryKey(input);
+        try {
+          success = await onRestoreWithRecoveryKey(input);
+          if (!success) restoreError = "Restore returned false (check console)";
+        } catch (innerErr) {
+          restoreError = innerErr instanceof Error ? innerErr.message : String(innerErr);
+          success = false;
+        }
       } else {
-        success = await onRestoreWithPassphrase(input);
+        try {
+          success = await onRestoreWithPassphrase(input);
+          if (!success) restoreError = "Passphrase restore returned false";
+        } catch (innerErr) {
+          restoreError = innerErr instanceof Error ? innerErr.message : String(innerErr);
+          success = false;
+        }
       }
 
       if (success) {
         onPhaseChange("complete");
       } else {
-        setLocalError("Invalid recovery key or passphrase");
+        setLocalError(restoreError || "Invalid recovery key or passphrase");
         onPhaseChange("enter_recovery");
       }
     } catch (err) {
