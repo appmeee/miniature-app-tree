@@ -371,6 +371,7 @@ export const useUIState = () =>
       priorityPanelOpen: s.priorityPanelOpen,
       contactsPanelOpen: s.contactsPanelOpen,
       activeModal: s.activeModal,
+      mobileTab: s.mobileTab,
     })),
   );
 
@@ -388,6 +389,7 @@ export const useAppActions = () =>
       setChannelCounts: s.setChannelCounts,
       toggleSidebar: s.toggleSidebar,
       setSidebarCollapsed: s.setSidebarCollapsed,
+      setMobileTab: s.setMobileTab,
       reset: s.reset,
     })),
   );

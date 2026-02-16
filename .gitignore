@@ -76,6 +76,9 @@ apps/desktop/resources/bridges/*/*.dylib
 apps/desktop/src/main/services/imessage/native/build/
 apps/desktop/src/main/services/imessage/native/swift/.build/
 
+# Infrastructure (separate git repo)
+Matrix-Infras/
+
 # Claude Code
 .claude/settings.local.json
 .claude/plans/

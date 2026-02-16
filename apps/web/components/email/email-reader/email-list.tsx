@@ -168,94 +168,94 @@ const EmailRow = memo(function EmailRow({
         />
       )}
 
-      <div className={cn("px-4 py-3", isCompact ? "space-y-1" : "space-y-2")}>
-        {/* Top row: sender + time */}
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 min-w-0">
-            {/* Avatar */}
-            <div
-              className={cn(
-                "shrink-0 rounded-full flex items-center justify-center font-medium text-xs",
-                isCompact ? "w-6 h-6" : "w-8 h-8",
-                !email.isRead
-                  ? "bg-brand-100 text-brand-600 dark:bg-brand-500/20 dark:text-brand-400"
-                  : "bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-white/40",
-              )}
-            >
-              {email.from.name.charAt(0).toUpperCase()}
-            </div>
-
-            {/* Sender name */}
-            <span
-              className={cn(
-                "truncate",
-                isCompact ? "text-sm" : "text-[15px]",
-                !email.isRead
-                  ? "font-semibold text-gray-900 dark:text-white"
-                  : "font-medium text-gray-600 dark:text-white/70",
-              )}
-            >
-              {email.from.name}
-            </span>
-
-            {/* Unread dot */}
-            {!email.isRead && (
-              <span className="w-1.5 h-1.5 rounded-full bg-brand-400 shrink-0" />
-            )}
-          </div>
-
-          {/* Timestamp */}
-          <span className="text-xs text-gray-400 dark:text-white/30 shrink-0 font-mono tabular-nums">
-            {format(email.timestamp, "h:mm a")}
-          </span>
-        </div>
-
-        {/* Subject + Labels */}
-        <div className="flex items-center gap-2 min-w-0">
-          <p
+      <div className={cn("px-4 py-3 md:py-3", isCompact ? "space-y-1" : "space-y-1.5")}>
+        {/* Top row: avatar + sender/subject + time */}
+        <div className="flex items-start gap-3">
+          {/* Avatar — larger on mobile for touch targets */}
+          <div
             className={cn(
-              "truncate",
-              isCompact ? "text-xs" : "text-sm",
+              "shrink-0 rounded-full flex items-center justify-center font-medium",
+              isCompact ? "w-6 h-6 text-xs" : "w-10 h-10 md:w-8 md:h-8 text-sm md:text-xs",
               !email.isRead
-                ? "text-gray-800 dark:text-white/90"
-                : "text-gray-500 dark:text-white/50",
+                ? "bg-brand-100 text-brand-600 dark:bg-brand-500/20 dark:text-brand-400"
+                : "bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-white/40",
             )}
           >
-            {email.subject}
-          </p>
-          {/* Label chips */}
-          {email.labels && email.labels.length > 0 && (
-            <div className="flex items-center gap-1 shrink-0">
-              {email.labels.slice(0, 2).map((label) => (
+            {email.from.name.charAt(0).toUpperCase()}
+          </div>
+
+          {/* Content block */}
+          <div className="min-w-0 flex-1">
+            {/* Sender + timestamp row */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
                 <span
-                  key={label.id}
-                  className="px-1.5 py-0.5 rounded text-[9px] font-medium truncate max-w-[60px]"
-                  style={{
-                    backgroundColor: label.color
-                      ? `${label.color}20`
-                      : "#6b728020",
-                    color: label.color || "#6b7280",
-                  }}
-                  title={label.name}
+                  className={cn(
+                    "truncate",
+                    isCompact ? "text-sm" : "text-[15px]",
+                    !email.isRead
+                      ? "font-semibold text-gray-900 dark:text-white"
+                      : "font-medium text-gray-600 dark:text-white/70",
+                  )}
                 >
-                  {label.name}
+                  {email.from.name}
                 </span>
-              ))}
-              {email.labels.length > 2 && (
-                <span className="text-[9px] text-gray-400 dark:text-white/30">
-                  +{email.labels.length - 2}
-                </span>
+                {!email.isRead && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-brand-400 shrink-0" />
+                )}
+              </div>
+              <span className="text-xs text-gray-400 dark:text-white/30 shrink-0 font-mono tabular-nums">
+                {format(email.timestamp, "h:mm a")}
+              </span>
+            </div>
+
+            {/* Subject + Labels */}
+            <div className="flex items-center gap-2 min-w-0 mt-0.5">
+              <p
+                className={cn(
+                  "truncate",
+                  isCompact ? "text-xs" : "text-sm",
+                  !email.isRead
+                    ? "text-gray-800 dark:text-white/90"
+                    : "text-gray-500 dark:text-white/50",
+                )}
+              >
+                {email.subject}
+              </p>
+              {email.labels && email.labels.length > 0 && (
+                <div className="flex items-center gap-1 shrink-0">
+                  {email.labels.slice(0, 2).map((label) => (
+                    <span
+                      key={label.id}
+                      className="px-1.5 py-0.5 rounded text-[9px] font-medium truncate max-w-[60px]"
+                      style={{
+                        backgroundColor: label.color
+                          ? `${label.color}20`
+                          : "#6b728020",
+                        color: label.color || "#6b7280",
+                      }}
+                      title={label.name}
+                    >
+                      {label.name}
+                    </span>
+                  ))}
+                  {email.labels.length > 2 && (
+                    <span className="text-[9px] text-gray-400 dark:text-white/30">
+                      +{email.labels.length - 2}
+                    </span>
+                  )}
+                </div>
               )}
             </div>
-          )}
-        </div>
 
-        {/* Preview - hidden in compact mode */}
-        {!isCompact && (
-          <p className="text-sm text-gray-500 dark:text-white/40 line-clamp-2 leading-relaxed">
-            {stripHtmlForPreview(email.preview)}
-          </p>
-        )}
+            {/* Preview — always show on mobile list, hidden in compact (desktop reading mode) */}
+            {!isCompact && (
+              <p className="text-sm text-gray-500 dark:text-white/40 line-clamp-1 md:line-clamp-2 leading-relaxed mt-0.5">
+                {stripHtmlForPreview(email.preview)}
+              </p>
+            )}
+          </div>
+        </div>
 
         {/* AI priority indicator */}
         {email.aiPriority && email.aiPriority !== "normal" && (

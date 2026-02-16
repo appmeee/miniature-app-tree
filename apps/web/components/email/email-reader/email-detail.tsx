@@ -269,7 +269,7 @@ export function EmailReader({
   return (
     <div className="h-full flex flex-col bg-[hsl(var(--card))]">
       {/* Header */}
-      <div className="flex items-center justify-between px-8 py-5 border-b border-[hsl(var(--border))]">
+      <div className="flex items-center justify-between px-4 py-3 md:px-8 md:py-5 border-b border-[hsl(var(--border))]">
         <button
           onClick={onClose}
           className="flex items-center gap-2 text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] transition-colors text-sm font-mono"
@@ -310,10 +310,10 @@ export function EmailReader({
 
       {/* Content */}
       <div className="flex-1 overflow-y-auto pb-8">
-        <article className="max-w-4xl mx-auto px-6 py-10">
+        <article className="max-w-4xl mx-auto px-4 py-5 md:px-6 md:py-10">
           {/* Subject + Thread count */}
-          <div className="flex items-start justify-between gap-4 mb-4">
-            <h1 className="text-2xl font-semibold text-[hsl(var(--foreground))] tracking-tight leading-tight">
+          <div className="flex items-start justify-between gap-3 mb-3 md:mb-4">
+            <h1 className="text-xl md:text-2xl font-semibold text-[hsl(var(--foreground))] tracking-tight leading-tight">
               {email.subject}
             </h1>
             {email.messages && email.messages.length > 1 && (
@@ -375,8 +375,8 @@ export function EmailReader({
             /* Single message view (backward compatible) */
             <>
               {/* Sender info */}
-              <div className="flex items-center gap-4 mb-8 pb-6 border-b border-[hsl(var(--border))]">
-                <div className="w-12 h-12 rounded-full bg-[hsl(var(--primary))] flex items-center justify-center text-[hsl(var(--primary-foreground))] font-semibold text-lg">
+              <div className="flex items-center gap-3 md:gap-4 mb-6 md:mb-8 pb-4 md:pb-6 border-b border-[hsl(var(--border))]">
+                <div className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-[hsl(var(--primary))] flex items-center justify-center text-[hsl(var(--primary-foreground))] font-semibold text-base md:text-lg">
                   {email.from.name.charAt(0).toUpperCase()}
                 </div>
                 <div>
@@ -424,8 +424,8 @@ export function EmailReader({
       </div>
 
       {/* Reply bar - expanded with more spacing */}
-      <div className="border-t border-[hsl(var(--border))] bg-[hsl(var(--secondary))] mb-12">
-        <div className="max-w-4xl mx-auto px-6 py-5">
+      <div className="border-t border-[hsl(var(--border))] bg-[hsl(var(--secondary))] mb-0 md:mb-12">
+        <div className="max-w-4xl mx-auto px-4 py-3 md:px-6 md:py-5">
           {/* Reply mode tabs */}
           <div className="flex items-center gap-1 mb-4">
             <ReplyModeButton
@@ -683,7 +683,7 @@ function ThreadMessage({ message, isFirst, isLast }: ThreadMessageProps) {
     <div className={cn("relative", !isLast && "pb-6")}>
       {/* Thread line connector */}
       {!isLast && (
-        <div className="absolute left-6 top-14 bottom-0 w-px bg-[hsl(var(--border))]" />
+        <div className="absolute left-[1.4rem] md:left-6 top-14 bottom-0 w-px bg-[hsl(var(--border))]" />
       )}
 
       {/* Message header - clickable to expand/collapse */}
@@ -699,7 +699,7 @@ function ThreadMessage({ message, isFirst, isLast }: ThreadMessageProps) {
         {/* Avatar */}
         <div
           className={cn(
-            "w-12 h-12 shrink-0 rounded-full flex items-center justify-center font-semibold text-lg",
+            "w-10 h-10 md:w-12 md:h-12 shrink-0 rounded-full flex items-center justify-center font-semibold text-base md:text-lg",
             isFirst
               ? "bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]"
               : "bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))]",
@@ -760,7 +760,7 @@ function ThreadMessage({ message, isFirst, isLast }: ThreadMessageProps) {
             transition={{ duration: 0.2 }}
             className="overflow-hidden"
           >
-            <div className="pl-20 pr-4 pb-4">
+            <div className="pl-4 pr-4 pb-4 md:pl-20">
               {/* Email body */}
               <div className="max-w-none">
                 {message.htmlContent ? (

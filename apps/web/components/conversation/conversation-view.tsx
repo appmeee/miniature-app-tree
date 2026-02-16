@@ -2142,26 +2142,26 @@ export function ConversationView({
       )}
 
       {/* Header - minimal */}
-      <div className="h-16 px-6 border-b border-border flex items-center justify-between bg-background/50 backdrop-blur-sm">
-        <div className="flex items-center gap-3">
-          <Avatar className="h-9 w-9 ring-2 ring-border">
+      <div className="h-14 md:h-16 px-3 md:px-6 border-b border-border flex items-center justify-between bg-background/50 backdrop-blur-sm">
+        <div className="flex items-center gap-2 md:gap-3 min-w-0 flex-1 mr-2">
+          <Avatar className="h-8 w-8 md:h-9 md:w-9 ring-2 ring-border shrink-0">
             {conversation?.avatarUrl && (
               <AvatarImage src={conversation.avatarUrl} alt={conversation.title || ""} />
             )}
-            <AvatarFallback className="text-sm bg-muted text-foreground">
+            <AvatarFallback className="text-xs md:text-sm bg-muted text-foreground">
               {conversation?.title?.charAt(0).toUpperCase() || "?"}
             </AvatarFallback>
           </Avatar>
-          <div>
-            <p className="font-medium text-sm">
+          <div className="min-w-0">
+            <p className="font-medium text-sm truncate">
               {conversation?.title || "Loading..."}
             </p>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground truncate">
               {conversation?.channel.name || "Matrix"}
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5 md:gap-1 shrink-0">
           {/* FaceTime Buttons (iMessage only - native or Matrix-bridged) */}
           {faceTimeAvailable &&
             (conversation?.channel.type === "IMESSAGE" ||
@@ -2169,7 +2169,7 @@ export function ConversationView({
                 (conversation?.metadata as Record<string, unknown>)?.bridgeType
                   ?.toString()
                   .toLowerCase() === "imessage")) && (
-              <>
+              <div className="hidden md:flex items-center">
                 <Button
                   variant="ghost"
                   size="icon"
@@ -2220,11 +2220,12 @@ export function ConversationView({
                 >
                   <CuteVideoIcon className="h-4 w-4" />
                 </Button>
-              </>
+              </div>
             )}
 
-          {/* Disappearing Messages Button */}
+          {/* Disappearing Messages Button - hidden on mobile */}
           {conversationId?.startsWith("matrix:") && (
+            <div className="hidden md:block">
             <Popover
               open={showDisappearingSettings}
               onOpenChange={setShowDisappearingSettings}
@@ -2259,6 +2260,7 @@ export function ConversationView({
                 />
               </PopoverContent>
             </Popover>
+            </div>
           )}
 
           {/* Mute Conversation Button */}
@@ -2280,8 +2282,9 @@ export function ConversationView({
             />
           )}
 
-          {/* AI Insights Button */}
+          {/* AI Insights Button - hidden on mobile */}
           {conversationId && messages.length > 0 && (
+            <span className="hidden md:inline-flex">
             <Button
               variant="ghost"
               size="icon"
@@ -2303,14 +2306,17 @@ export function ConversationView({
                 className={cn("h-4 w-4", insightsLoading && "animate-pulse")}
               />
             </Button>
+            </span>
           )}
 
-          {/* In-conversation search (Cmd+F) */}
+          {/* In-conversation search (Cmd+F) - hidden on mobile */}
+          <span className="hidden md:inline-flex">
           <ConversationSearch
             ref={searchRef}
             messages={searchMessages}
             onHighlight={setHighlightedMessageId}
           />
+          </span>
 
           {/* Bookmarks toggle */}
           <Button
@@ -2328,8 +2334,9 @@ export function ConversationView({
             <CuteBookmarkIcon className="h-4 w-4" />
           </Button>
 
-          {/* Labels Picker */}
+          {/* Labels Picker - hidden on mobile */}
           {conversationId && (
+            <span className="hidden md:inline-flex">
             <LabelPicker
               labels={userLabels}
               selectedLabelIds={conversationLabelIds}
@@ -2339,16 +2346,17 @@ export function ConversationView({
               triggerClassName="text-muted-foreground hover:text-primary"
               align="end"
             />
+            </span>
           )}
 
-          {/* Pop-out Window Button (Business+ tier, Desktop only) */}
+          {/* Pop-out Window Button (Business+ tier, Desktop only) - hidden on mobile */}
           {conversationId && (
             <PopOutButton
               conversationId={conversationId}
               conversationTitle={conversation?.title || "Conversation"}
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-muted-foreground hover:text-primary"
+              className="hidden md:inline-flex h-8 w-8 text-muted-foreground hover:text-primary"
             />
           )}
 

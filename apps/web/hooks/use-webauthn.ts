@@ -125,9 +125,18 @@ export function useWebAuthn(): UseWebAuthnReturn {
   const [error, setError] = useState<string | null>(null);
 
   // Check WebAuthn support on mount
+  // Electron on macOS doesn't support navigator.credentials (Touch ID/passkey)
+  // due to Chromium sandbox limitations — see electron/electron#24573
   useEffect(() => {
     const checkSupport = () => {
-      if (typeof window !== "undefined" && window.PublicKeyCredential) {
+      if (typeof window === "undefined") return;
+
+      // Detect Electron — WebAuthn is broken in Electron's renderer
+      const isElectron =
+        "electron" in window || navigator.userAgent.includes("Electron");
+      if (isElectron) return;
+
+      if (window.PublicKeyCredential) {
         setIsSupported(true);
       }
     };
