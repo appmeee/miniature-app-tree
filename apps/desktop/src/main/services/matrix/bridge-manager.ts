@@ -1,7 +1,12 @@
 import { EventEmitter } from "events";
 import Store from "electron-store";
 import { getMatrixService } from "./matrix-service";
-import { getIMessageBridge, IMessageBridge } from "./imessage-bridge";
+import {
+  getImessageBridgeService,
+  ImessageBridgeService,
+} from "../imessage-bridge-service";
+import { ImessageMatrixBridge } from "./imessage-matrix-bridge/imessage-matrix-bridge";
+import type { ImessageMatrixBridgeConfig } from "./imessage-matrix-bridge/types";
 import { getGmailBridge, GmailBridge } from "./gmail-bridge";
 import {
   MautrixClient,
@@ -45,7 +50,8 @@ export interface BridgeConfig {
 export class BridgeManager extends EventEmitter {
   private store: Store;
   private matrixService = getMatrixService();
-  private imessageBridge: IMessageBridge | null = null;
+  private imessageBridge: ImessageBridgeService | null = null;
+  private imessageMatrixBridge: ImessageMatrixBridge | null = null;
   private gmailBridge: GmailBridge | null = null;
   private mautrixClients: Map<BridgeType, MautrixClient> = new Map();
   private bridgeConfigs: Map<BridgeType, BridgeConfig> = new Map();
@@ -195,42 +201,98 @@ export class BridgeManager extends EventEmitter {
   }
 
   /**
-   * Initialize iMessage bridge (local Swift bindings)
+   * Initialize iMessage bridge (appmeee-imsg-protocol + Matrix bridge)
    */
   private async initializeImessageBridge(): Promise<void> {
-    this.imessageBridge = getIMessageBridge();
+    this.imessageBridge = getImessageBridgeService();
 
-    // Set up event handlers
-    this.imessageBridge.on("message:bridged", (message) => {
+    this.imessageBridge.on("message:new", (message) => {
       this.emit("message", { bridge: "imessage", ...message });
-    });
-
-    this.imessageBridge.on("room:created", (room) => {
-      this.emit("room:created", { bridge: "imessage", ...room });
     });
 
     this.imessageBridge.on("error", (error) => {
       this.emit("bridge:error", { type: "imessage", error });
     });
 
-    // Get Matrix credentials from store
-    const matrixConfig = this.store.get("matrixConfig") as
-      | {
-          homeserverUrl: string;
-          accessToken: string;
-          userId: string;
-        }
-      | undefined;
+    await this.imessageBridge.initialize();
 
-    if (!matrixConfig) {
-      throw new Error("Matrix configuration not found");
+    // Initialize Matrix bridge coordinator if Matrix is connected,
+    // otherwise wait for Matrix to connect before starting
+    if (this.matrixService.isConnected()) {
+      await this.initializeImessageMatrixBridge();
+    } else {
+      const onMatrixConnected = async () => {
+        this.matrixService.off("connected", onMatrixConnected);
+        try {
+          await this.initializeImessageMatrixBridge();
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          console.error("[BridgeManager] Auto-init iMessage-Matrix bridge failed:", msg);
+        }
+      };
+      this.matrixService.on("connected", onMatrixConnected);
+    }
+  }
+
+  /**
+   * Initialize the iMessage-Matrix bridge coordinator.
+   * Requires both Matrix and iMessage services to be running.
+   */
+  async initializeImessageMatrixBridge(
+    config?: Partial<ImessageMatrixBridgeConfig>,
+  ): Promise<void> {
+    if (!this.imessageBridge) {
+      throw new Error("iMessage bridge must be initialized first");
     }
 
-    await this.imessageBridge.initialize({
-      matrixHomeserver: matrixConfig.homeserverUrl,
-      matrixAccessToken: matrixConfig.accessToken,
-      matrixUserId: matrixConfig.userId,
+    const matrixConfig = this.store.get("matrixConfig") as
+      | { homeserverUrl: string; accessToken: string; userId: string }
+      | undefined;
+
+    const asToken =
+      config?.asToken ||
+      (this.store.get("imessageMatrixBridge.asToken") as string | undefined);
+    const homeserverUrl =
+      config?.homeserverUrl || matrixConfig?.homeserverUrl || "";
+    const botUserId =
+      config?.botUserId ||
+      (this.store.get("imessageMatrixBridge.botUserId") as string | undefined) ||
+      "@imessagebot:appmeee.com";
+
+    if (!asToken) {
+      console.warn(
+        "[BridgeManager] No AS token configured for iMessage-Matrix bridge. Skipping.",
+      );
+      return;
+    }
+
+    this.imessageMatrixBridge = new ImessageMatrixBridge(
+      this.matrixService,
+      this.imessageBridge,
+    );
+
+    this.imessageMatrixBridge.on("error", (err) => {
+      this.emit("bridge:error", {
+        type: "imessage",
+        error: err instanceof Error ? err.message : String(err),
+      });
     });
+
+    await this.imessageMatrixBridge.initialize({
+      dbPath: config?.dbPath || "",
+      asToken,
+      homeserverUrl,
+      botUserId,
+    });
+
+    console.log("[BridgeManager] iMessage-Matrix bridge initialized");
+  }
+
+  /**
+   * Get iMessage-Matrix bridge status
+   */
+  getImessageMatrixBridgeStatus() {
+    return this.imessageMatrixBridge?.getStatus() ?? null;
   }
 
   /**
@@ -478,9 +540,15 @@ export class BridgeManager extends EventEmitter {
       this.saveConfigs();
 
       // Stop the bridge if running
-      if (type === "imessage" && this.imessageBridge) {
-        await this.imessageBridge.stop();
-        this.imessageBridge = null;
+      if (type === "imessage") {
+        if (this.imessageMatrixBridge) {
+          await this.imessageMatrixBridge.stop();
+          this.imessageMatrixBridge = null;
+        }
+        if (this.imessageBridge) {
+          await this.imessageBridge.stop();
+          this.imessageBridge = null;
+        }
       }
 
       if (type === "gmail" && this.gmailBridge) {
@@ -571,11 +639,8 @@ export class BridgeManager extends EventEmitter {
         if (!this.imessageBridge) {
           throw new Error("iMessage bridge not initialized");
         }
-        const message = await this.imessageBridge.sendImessage(
-          recipient,
-          content,
-        );
-        return message.id;
+        await this.imessageBridge.send({ to: recipient, text: content });
+        return `imessage_${Date.now()}`;
 
       default:
         // For Docker bridges, send via Matrix
@@ -595,6 +660,11 @@ export class BridgeManager extends EventEmitter {
    * Stop all bridges
    */
   async stopAll(): Promise<void> {
+    if (this.imessageMatrixBridge) {
+      await this.imessageMatrixBridge.stop();
+      this.imessageMatrixBridge = null;
+    }
+
     if (this.imessageBridge) {
       await this.imessageBridge.stop();
       this.imessageBridge = null;
