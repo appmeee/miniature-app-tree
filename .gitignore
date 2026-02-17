@@ -86,6 +86,9 @@ Matrix-Infras/
 # imsg-protocol build output
 imsg-protocol/bin/
 
+# Design docs / plans
+docs/
+
 # Claude Code
 .claude/settings.local.json
 .claude/plans/

@@ -216,9 +216,21 @@ export class BridgeManager extends EventEmitter {
 
     await this.imessageBridge.initialize();
 
-    // Initialize Matrix bridge coordinator if Matrix is connected
+    // Initialize Matrix bridge coordinator if Matrix is connected,
+    // otherwise wait for Matrix to connect before starting
     if (this.matrixService.isConnected()) {
       await this.initializeImessageMatrixBridge();
+    } else {
+      const onMatrixConnected = async () => {
+        this.matrixService.off("connected", onMatrixConnected);
+        try {
+          await this.initializeImessageMatrixBridge();
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          console.error("[BridgeManager] Auto-init iMessage-Matrix bridge failed:", msg);
+        }
+      };
+      this.matrixService.on("connected", onMatrixConnected);
     }
   }
 

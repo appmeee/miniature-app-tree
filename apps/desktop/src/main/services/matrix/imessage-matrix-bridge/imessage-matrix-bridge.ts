@@ -12,7 +12,7 @@ import type {
   ImessageMatrixBridgeStatus,
   BridgeHealth,
 } from "./types";
-import type { MatrixService } from "../matrix-service";
+import type { MatrixService, MatrixMessage } from "../matrix-service";
 import type { ImessageBridgeService } from "../../imessage-bridge-service";
 import type { ImsgMessage } from "../../imsg-types";
 
@@ -39,7 +39,7 @@ export class ImessageMatrixBridge extends EventEmitter {
   private pruneTimer: ReturnType<typeof setInterval> | null = null;
 
   private boundHandleImessage: (msg: ImsgMessage) => void;
-  private boundHandleMatrixMessage: (msg: unknown) => void;
+  private boundHandleMatrixMessage: (msg: MatrixMessage) => void;
 
   constructor(
     matrixService: MatrixService,
@@ -51,7 +51,7 @@ export class ImessageMatrixBridge extends EventEmitter {
 
     this.boundHandleImessage = (msg) => this.handleInboundMessage(msg);
     this.boundHandleMatrixMessage = (msg) =>
-      this.handleOutboundMessage(msg as MatrixMessageEvent);
+      this.handleOutboundMessage(msg);
   }
 
   // ── Lifecycle ──
@@ -235,7 +235,7 @@ export class ImessageMatrixBridge extends EventEmitter {
 
   // ── Outbound: Matrix → iMessage ──
 
-  private async handleOutboundMessage(event: MatrixMessageEvent): Promise<void> {
+  private async handleOutboundMessage(event: MatrixMessage): Promise<void> {
     try {
       const roomId = event.roomId;
       const eventId = event.id;
@@ -254,9 +254,11 @@ export class ImessageMatrixBridge extends EventEmitter {
       if (event.sender !== userId) return;
 
       // Transform Matrix → iMessage params
+      // Note: MatrixService strips m.relates_to from content, so outbound
+      // reactions/replies won't work until that's updated (v1 limitation)
       const sendParams = this.transformer.toImessageSendParams(
         roomId,
-        event.content,
+        event.content as Parameters<typeof this.transformer.toImessageSendParams>[1],
         eventId,
       );
       if (!sendParams) return;
@@ -358,25 +360,4 @@ export class ImessageMatrixBridge extends EventEmitter {
     this.cleanupTimer = null;
     this.pruneTimer = null;
   }
-}
-
-// Shape of Matrix message events emitted by MatrixService
-interface MatrixMessageEvent {
-  id: string;
-  roomId: string;
-  sender: string;
-  content: {
-    body: string;
-    msgtype: string;
-    format?: string;
-    formatted_body?: string;
-    "m.relates_to"?: {
-      rel_type?: string;
-      event_id?: string;
-      key?: string;
-      "m.in_reply_to"?: { event_id: string };
-    };
-  };
-  timestamp: number;
-  type: string;
 }
