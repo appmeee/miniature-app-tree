@@ -20,6 +20,8 @@ export type UnifiedMessage = {
     | "linkedin"
     | "googlemessages"
     | "googlevoice"
+    | "messenger"
+    | "instagram"
     | "matrix"
     | "gmail"
     | "outlook";

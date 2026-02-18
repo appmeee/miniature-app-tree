@@ -286,6 +286,56 @@ interface ElectronAPI {
     onLoginError: (callback: (data: { error: string }) => void) => () => void;
     onLoginCancelled: (callback: () => void) => () => void;
   };
+  // Messenger Browser Login (mautrix-meta bridge - Messenger mode)
+  messenger: {
+    startBrowserLogin: () => Promise<{
+      success: boolean;
+      c_user?: string;
+      xs?: string;
+      datr?: string;
+      sb?: string;
+      error?: string;
+    }>;
+    cancelLogin: () => Promise<void>;
+    clearSession: () => Promise<void>;
+    hasStoredSession: () => Promise<boolean>;
+    onLoginSuccess: (
+      callback: (data: {
+        c_user: string;
+        xs: string;
+        datr?: string;
+        sb?: string;
+      }) => void,
+    ) => () => void;
+    onLoginError: (callback: (data: { error: string }) => void) => () => void;
+    onLoginCancelled: (callback: () => void) => () => void;
+  };
+  // Instagram Browser Login (mautrix-meta bridge - Instagram mode)
+  instagram: {
+    startBrowserLogin: () => Promise<{
+      success: boolean;
+      sessionid?: string;
+      csrftoken?: string;
+      mid?: string;
+      ig_did?: string;
+      ds_user_id?: string;
+      error?: string;
+    }>;
+    cancelLogin: () => Promise<void>;
+    clearSession: () => Promise<void>;
+    hasStoredSession: () => Promise<boolean>;
+    onLoginSuccess: (
+      callback: (data: {
+        sessionid: string;
+        csrftoken?: string;
+        mid?: string;
+        ig_did?: string;
+        ds_user_id?: string;
+      }) => void,
+    ) => () => void;
+    onLoginError: (callback: (data: { error: string }) => void) => () => void;
+    onLoginCancelled: (callback: () => void) => () => void;
+  };
   // LinkedIn Browser Login (mautrix-linkedin bridge)
   // Returns full headers required by the bridge: cookie_header, x_li_track, x_li_page_instance
   linkedin: {

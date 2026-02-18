@@ -63,6 +63,8 @@ import {
   GoogleMessagesIcon,
   GoogleVoiceIcon,
   OutlookIcon,
+  FacebookMessengerIcon,
+  InstagramIcon,
 } from "@/components/icons/channel-icons";
 import { useInboxStore, type UnifiedMessage } from "@/stores/inbox-store";
 import { useEmailStore, type EmailMessage } from "@/stores/email-store";
@@ -126,6 +128,16 @@ const platformConfig = {
     icon: GoogleVoiceIcon,
     color: "#34a853",
     label: "Google Voice",
+  },
+  messenger: {
+    icon: FacebookMessengerIcon,
+    color: "#0084ff",
+    label: "Messenger",
+  },
+  instagram: {
+    icon: InstagramIcon,
+    color: "#e4405f",
+    label: "Instagram",
   },
   matrix: {
     icon: CuteMessageIcon,
@@ -740,6 +752,25 @@ export const Inbox = React.memo(function Inbox({
             return { bridgeType: "Telegram" };
           if (protocolId.includes("imessage"))
             return { bridgeType: "iMessage" };
+          if (protocolId.includes("linkedin"))
+            return { bridgeType: "LinkedIn" };
+          if (
+            protocolId.includes("gmessages") ||
+            protocolId.includes("googlemessages")
+          )
+            return { bridgeType: "Messages" };
+          if (
+            protocolId.includes("gvoice") ||
+            protocolId.includes("googlevoice")
+          )
+            return { bridgeType: "Voice" };
+          if (
+            protocolId.includes("messenger") ||
+            protocolId.includes("facebook")
+          )
+            return { bridgeType: "Messenger" };
+          if (protocolId.includes("instagram"))
+            return { bridgeType: "Instagram" };
         }
       }
 
@@ -765,6 +796,10 @@ export const Inbox = React.memo(function Inbox({
           return { bridgeType: "Messages" };
         if (userId.includes("@gvoicebot:") || userId.includes("@gvoice_"))
           return { bridgeType: "Voice" };
+        if (userId.includes("@messengerbot:") || userId.includes("@messenger_") || userId.includes("@facebookbot:") || userId.includes("@facebook_"))
+          return { bridgeType: "Messenger" };
+        if (userId.includes("@instagrambot:") || userId.includes("@instagram_"))
+          return { bridgeType: "Instagram" };
       }
     } catch {
       // Ignore errors
@@ -858,6 +893,8 @@ export const Inbox = React.memo(function Inbox({
           | "linkedin"
           | "googlemessages"
           | "googlevoice"
+          | "messenger"
+          | "instagram"
           | "matrix" = "matrix";
         if (bridgeType) {
           const bridgeLower = bridgeType.toLowerCase();
@@ -870,6 +907,8 @@ export const Inbox = React.memo(function Inbox({
           else if (bridgeLower === "googlemessages")
             platform = "googlemessages";
           else if (bridgeLower === "googlevoice") platform = "googlevoice";
+          else if (bridgeLower === "messenger") platform = "messenger";
+          else if (bridgeLower === "instagram") platform = "instagram";
           // gmail/outlook handled by email store, not inbox
         }
 
@@ -1140,7 +1179,7 @@ export const Inbox = React.memo(function Inbox({
       // Skip bridge bot admin rooms (rooms with ONLY the bridge bot, no real contact)
       if (
         !memberId &&
-        /^(imessage|whatsapp|discord|slack|signal|telegram|linkedin|googlemessages|googlevoice)\s*bridge\s*bot$/i.test(
+        /^(imessage|whatsapp|discord|slack|signal|telegram|linkedin|googlemessages|googlevoice|messenger|instagram)\s*bridge\s*bot$/i.test(
           name,
         )
       ) {
@@ -1284,9 +1323,9 @@ export const Inbox = React.memo(function Inbox({
 
     // Bridge bot duplicates and admin rooms - only show in Matrix channel
     const bridgeBotPatterns = [
-      /and\s+(imessage|whatsapp|discord|slack|signal|telegram|linkedin|googlemessages|googlevoice)\s*bridge/i,
+      /and\s+(imessage|whatsapp|discord|slack|signal|telegram|linkedin|googlemessages|googlevoice|messenger|instagram)\s*bridge/i,
       /^(imessage|whatsapp|discord|slack|signal|telegram|linkedin|googlemessages|googlevoice)\s*bridge\s*bot/i,
-      /^@(discord|whatsapp|slack|signal|telegram|imessage|linkedin|googlemessages|googlevoice)bot:/i,
+      /^@(discord|whatsapp|slack|signal|telegram|imessage|linkedin|googlemessages|googlevoice|messenger|instagram)bot:/i,
     ];
     const isBridgeBotRoom = (name: string) =>
       bridgeBotPatterns.some((pattern) => pattern.test(name));

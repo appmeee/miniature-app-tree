@@ -872,12 +872,20 @@ export function useBridgeBase({
           }));
           await updateBridgeStatusInDb(bridge, false);
         } else {
-          // Unclear response - could be "Unknown command" or other message
-          // Don't change status, log for debugging
+          // The bridge bot responded but with an unrecognized message
+          // (e.g. "Unknown command" from mautrix-linkedin/slack).
+          // If the bot can receive and respond to commands, the bridge
+          // is running. Treat as connected unless we saw explicit
+          // "not logged in" indicators above.
           console.log(
-            `[Matrix] ${bridge} ${statusCommand} response unclear, not changing status:`,
+            `[Matrix] ${bridge} ${statusCommand} response unrecognized, treating as connected (bot is responsive):`,
             response,
           );
+          setBridgeStatuses((prev) => ({
+            ...prev,
+            [bridge]: { bridge, connected: true },
+          }));
+          await updateBridgeStatusInDb(bridge, true);
         }
       } catch (err) {
         // If command fails, it might be because we can't reach the bot

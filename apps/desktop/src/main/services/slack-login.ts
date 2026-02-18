@@ -208,7 +208,14 @@ export class SlackLoginService extends EventEmitter {
         };
 
         // Allowed domains for Slack login flow
-        const allowedDomains = ["slack.com", "google.com", "apple.com"];
+        const allowedDomains = [
+          "slack.com",
+          "google.com",
+          "apple.com",
+          "microsoft.com",
+          "microsoftonline.com",
+          "live.com",
+        ];
         const isAllowedUrl = (urlStr: string): boolean => {
           try {
             const parsedUrl = new URL(urlStr);

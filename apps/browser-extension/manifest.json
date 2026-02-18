@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "AppMeee Connector",
   "version": "0.2.0",
-  "description": "Connect Slack, Discord, and LinkedIn to AppMeee - Works on Chrome, Firefox, Safari, Opera, Edge, and Brave",
+  "description": "Connect Slack, Discord, LinkedIn, Messenger, and Instagram to AppMeee - Works on Chrome, Firefox, Safari, Opera, Edge, and Brave",
   "permissions": [
     "cookies",
     "storage",
@@ -14,6 +14,9 @@
     "https://*.slack.com/*",
     "https://*.discord.com/*",
     "https://*.linkedin.com/*",
+    "https://*.facebook.com/*",
+    "https://*.messenger.com/*",
+    "https://*.instagram.com/*",
     "https://localhost:3000/*",
     "https://appmeee.com/*",
     "https://*.appmeee.com/*"
@@ -36,6 +39,16 @@
     {
       "matches": ["https://linkedin.com/*", "https://*.linkedin.com/*"],
       "js": ["browser-polyfill.js", "content-linkedin.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://facebook.com/*", "https://*.facebook.com/*", "https://messenger.com/*", "https://*.messenger.com/*"],
+      "js": ["browser-polyfill.js", "content-messenger.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://instagram.com/*", "https://*.instagram.com/*"],
+      "js": ["browser-polyfill.js", "content-instagram.js"],
       "run_at": "document_idle"
     },
     {
