@@ -307,6 +307,42 @@ export function useMessaging({
           }
         }
 
+        // Handle "Event blocked by other events not yet sent" - clear stuck queue and retry
+        if (
+          errMsg.includes("blocked by other events not yet sent") &&
+          retryCount === 0
+        ) {
+          console.warn(
+            `[Matrix] Stuck events in room ${roomId} send queue, clearing and retrying...`,
+          );
+          try {
+            const room = client.getRoom(roomId);
+            if (room) {
+              const pendingEvents = room.getPendingEvents();
+              for (const pendingEvent of pendingEvents) {
+                try {
+                  client.cancelPendingEvent(pendingEvent);
+                } catch {
+                  // Ignore cancel errors for individual events
+                }
+              }
+              console.log(
+                `[Matrix] Cleared ${pendingEvents.length} stuck events from room ${roomId}`,
+              );
+            }
+            await new Promise((resolve) => setTimeout(resolve, 300));
+            return sendMessage(roomId, message, replyToEventId, 1);
+          } catch (clearErr) {
+            console.error(
+              `[Matrix] Failed to clear stuck events:`,
+              clearErr,
+            );
+            throw new Error(
+              "Messages are stuck in the send queue. Try refreshing the page.",
+            );
+          }
+        }
+
         // Handle M_NOT_FOUND - room was purged from server
         if (errCode === "M_NOT_FOUND") {
           console.log(`[Matrix] Room ${roomId} not found on server, cleaning up stale reference`);
