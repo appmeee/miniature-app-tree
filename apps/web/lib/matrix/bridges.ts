@@ -322,11 +322,9 @@ export const messengerBridge = {
     client: sdk.MatrixClient,
     cookies: string,
   ): Promise<BridgeLoginResult> {
-    const response = await sendBridgeCommand(
-      client,
-      "messenger",
-      `login-cookie ${cookies}`,
-    );
+    // Interactive flow: send "login" first, then cookies when prompted
+    await sendBridgeCommand(client, "messenger", "login");
+    const response = await sendBridgeCommand(client, "messenger", cookies);
     return {
       success: !response.toLowerCase().includes("error"),
       message: response,
@@ -348,11 +346,9 @@ export const instagramBridge = {
     client: sdk.MatrixClient,
     cookies: string,
   ): Promise<BridgeLoginResult> {
-    const response = await sendBridgeCommand(
-      client,
-      "instagram",
-      `login-cookie ${cookies}`,
-    );
+    // Interactive flow: send "login" first, then cookies when prompted
+    await sendBridgeCommand(client, "instagram", "login");
+    const response = await sendBridgeCommand(client, "instagram", cookies);
     return {
       success: !response.toLowerCase().includes("error"),
       message: response,

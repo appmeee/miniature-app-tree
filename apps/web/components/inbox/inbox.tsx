@@ -1006,7 +1006,15 @@ export const Inbox = React.memo(function Inbox({
             }
           }
           // If no contact found but there's a bridge bot, this is a bridge management room
-          if (!contactMemberId && bridgeBotMember) {
+          // Exclude space rooms (Discord guild/category containers) — they're structural, not conversational
+          const createEvent = room.currentState?.getStateEvents?.(
+            "m.room.create",
+            "",
+          );
+          const isSpaceRoom =
+            createEvent?.getContent?.()?.type === "m.space";
+
+          if (!contactMemberId && bridgeBotMember && !isSpaceRoom) {
             isBridgeBotOnly = true;
             const botName =
               bridgeBotMember.name || bridgeBotMember.rawDisplayName;
@@ -1187,13 +1195,16 @@ export const Inbox = React.memo(function Inbox({
           emailMatch?.[0] ||
           (isGenericName ? roomId : name);
 
-      // Skip bridge bot admin rooms (rooms with ONLY the bridge bot, no real contact)
-      if (
+      // Bridge bot management rooms (e.g., "Instagram Bridge Bot") use roomId as dedup key
+      // so they're always included in allMessages for the Bridges filter to find
+      const isBotManagementRoom =
         !memberId &&
         /^(imessage|whatsapp|discord|slack|signal|telegram|linkedin|googlemessages|googlevoice|messenger|instagram)\s*bridge\s*bot$/i.test(
           name,
-        )
-      ) {
+        );
+      if (isBotManagementRoom) {
+        // Use roomId to prevent merging different bridge bot rooms
+        contactToRoom.set(roomId, msg);
         continue;
       }
 
