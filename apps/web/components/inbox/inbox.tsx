@@ -742,6 +742,16 @@ export const Inbox = React.memo(function Inbox({
             return { bridgeType: "iMessage" };
           if (protocolId.includes("linkedin"))
             return { bridgeType: "LinkedIn" };
+          if (
+            protocolId.includes("gmessages") ||
+            protocolId.includes("googlemessages")
+          )
+            return { bridgeType: "Messages" };
+          if (
+            protocolId.includes("gvoice") ||
+            protocolId.includes("googlevoice")
+          )
+            return { bridgeType: "Voice" };
         }
       }
 
