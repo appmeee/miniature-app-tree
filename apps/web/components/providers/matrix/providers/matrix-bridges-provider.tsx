@@ -398,6 +398,8 @@ export function MatrixBridgesProvider({
           "googlevoice",
           "linkedin",
           "telegram",
+          "messenger",
+          "instagram",
         ];
         for (const bridgeType of bridgeTypes) {
           // Skip iMessage - its status can only be verified from the desktop app.
