@@ -13,7 +13,7 @@ import {
 } from "@/components/icons/cute-icons";
 import { Inbox } from "@/components/inbox/inbox";
 import { cn } from "@/lib/utils";
-import type { DiscordFilter } from "@/components/sidebar/sidebar";
+import type { DiscordFilter } from "@/components/sidebar/inbox-sidebar";
 
 interface InboxPanelProps {
   isDark: boolean;

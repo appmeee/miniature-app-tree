@@ -6,7 +6,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import {
   type DiscordFilter,
   type SlackFilter,
-} from "@/components/sidebar/sidebar";
+} from "@/components/sidebar/inbox-sidebar";
 import { useMatrixBridges } from "@/components/providers/matrix/providers/matrix-bridges-provider";
 import { EmailReaderConcept } from "@/components/email";
 import { CalendarSidebar, CreateEventModal } from "@/components/calendar";

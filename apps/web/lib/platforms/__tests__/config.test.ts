@@ -17,12 +17,16 @@ describe("platformConfig", () => {
         "discord",
         "slack",
         "gmail",
+        "outlook",
         "imessage",
         "whatsapp",
         "signal",
+        "telegram",
         "linkedin",
         "googlemessages",
         "googlevoice",
+        "messenger",
+        "instagram",
         "matrix",
       ];
 
@@ -69,12 +73,16 @@ describe("platformConfig", () => {
       expect(platformConfig.discord.color).toBe("#5865f2");
       expect(platformConfig.slack.color).toBe("#4a154b");
       expect(platformConfig.gmail.color).toBe("#ea4335");
+      expect(platformConfig.outlook.color).toBe("#0078d4");
       expect(platformConfig.imessage.color).toBe("#34c759");
       expect(platformConfig.whatsapp.color).toBe("#25d366");
       expect(platformConfig.signal.color).toBe("#3a76f0");
+      expect(platformConfig.telegram.color).toBe("#26a5e4");
       expect(platformConfig.linkedin.color).toBe("#0077b5");
       expect(platformConfig.googlemessages.color).toBe("#1a73e8");
       expect(platformConfig.googlevoice.color).toBe("#34a853");
+      expect(platformConfig.messenger.color).toBe("#0084ff");
+      expect(platformConfig.instagram.color).toBe("#e4405f");
       expect(platformConfig.matrix.color).toBe("#0dbd8b");
     });
 
@@ -98,12 +106,16 @@ describe("platformConfig", () => {
       expect(platformConfig.discord.label).toBe("Discord");
       expect(platformConfig.slack.label).toBe("Slack");
       expect(platformConfig.gmail.label).toBe("Gmail");
+      expect(platformConfig.outlook.label).toBe("Outlook");
       expect(platformConfig.imessage.label).toBe("iMessage");
       expect(platformConfig.whatsapp.label).toBe("WhatsApp");
       expect(platformConfig.signal.label).toBe("Signal");
+      expect(platformConfig.telegram.label).toBe("Telegram");
       expect(platformConfig.linkedin.label).toBe("LinkedIn");
       expect(platformConfig.googlemessages.label).toBe("Google Messages");
       expect(platformConfig.googlevoice.label).toBe("Google Voice");
+      expect(platformConfig.messenger.label).toBe("Messenger");
+      expect(platformConfig.instagram.label).toBe("Instagram");
       expect(platformConfig.matrix.label).toBe("Matrix");
     });
   });
@@ -126,9 +138,12 @@ describe("platformConfig", () => {
         "imessage",
         "whatsapp",
         "signal",
+        "telegram",
         "linkedin",
         "googlemessages",
         "googlevoice",
+        "messenger",
+        "instagram",
       ];
 
       for (const platformId of bridgedPlatforms) {
@@ -138,7 +153,7 @@ describe("platformConfig", () => {
     });
 
     it("should not have bridgeType for non-bridged platforms", () => {
-      const nonBridgedPlatforms: PlatformId[] = ["gmail", "matrix"];
+      const nonBridgedPlatforms: PlatformId[] = ["gmail", "outlook", "matrix"];
 
       for (const platformId of nonBridgedPlatforms) {
         expect(platformConfig[platformId].bridgeType).toBeUndefined();
@@ -152,9 +167,12 @@ describe("platformConfig", () => {
         "imessage",
         "whatsapp",
         "signal",
+        "telegram",
         "linkedin",
         "googlemessages",
         "googlevoice",
+        "messenger",
+        "instagram",
       ];
 
       for (const platformId of bridgedPlatforms) {
@@ -170,12 +188,16 @@ describe("getPlatformConfig", () => {
       "discord",
       "slack",
       "gmail",
+      "outlook",
       "imessage",
       "whatsapp",
       "signal",
+      "telegram",
       "linkedin",
       "googlemessages",
       "googlevoice",
+      "messenger",
+      "instagram",
       "matrix",
     ];
 
@@ -256,12 +278,16 @@ describe("getPlatformIcon", () => {
       "discord",
       "slack",
       "gmail",
+      "outlook",
       "imessage",
       "whatsapp",
       "signal",
+      "telegram",
       "linkedin",
       "googlemessages",
       "googlevoice",
+      "messenger",
+      "instagram",
       "matrix",
     ];
 
@@ -299,12 +325,16 @@ describe("platformIds", () => {
       "discord",
       "slack",
       "gmail",
+      "outlook",
       "imessage",
       "whatsapp",
       "signal",
+      "telegram",
       "linkedin",
       "googlemessages",
       "googlevoice",
+      "messenger",
+      "instagram",
       "matrix",
     ];
 
@@ -343,6 +373,7 @@ describe("bridgedPlatformIds", () => {
 
   it("should not contain non-bridged platforms", () => {
     expect(bridgedPlatformIds).not.toContain("gmail");
+    expect(bridgedPlatformIds).not.toContain("outlook");
     expect(bridgedPlatformIds).not.toContain("matrix");
   });
 
@@ -353,9 +384,12 @@ describe("bridgedPlatformIds", () => {
       "imessage",
       "whatsapp",
       "signal",
+      "telegram",
       "linkedin",
       "googlemessages",
       "googlevoice",
+      "messenger",
+      "instagram",
     ];
 
     expect(bridgedPlatformIds).toEqual(expect.arrayContaining(expectedBridged));
@@ -390,16 +424,20 @@ describe("type exports", () => {
       "discord",
       "slack",
       "gmail",
+      "outlook",
       "imessage",
       "whatsapp",
       "signal",
+      "telegram",
       "linkedin",
       "googlemessages",
       "googlevoice",
+      "messenger",
+      "instagram",
       "matrix",
     ];
 
-    expect(validIds).toHaveLength(10);
+    expect(validIds).toHaveLength(14);
   });
 
   it("should have PlatformConfig interface with correct shape", () => {
@@ -435,8 +473,8 @@ describe("edge cases", () => {
 
   it("should be immutable in structure", () => {
     // Verify that the config object has expected structure
-    expect(Object.keys(platformConfig)).toHaveLength(10);
-    expect(platformIds).toHaveLength(10);
+    expect(Object.keys(platformConfig)).toHaveLength(14);
+    expect(platformIds).toHaveLength(14);
   });
 });
 
@@ -473,7 +511,7 @@ describe("consistency checks", () => {
     ).length;
 
     expect(bridgedCount + nonBridgedCount).toBe(totalPlatforms);
-    expect(bridgedCount).toBe(8); // 8 bridged platforms
-    expect(nonBridgedCount).toBe(2); // gmail and matrix
+    expect(bridgedCount).toBe(11); // 11 bridged platforms
+    expect(nonBridgedCount).toBe(3); // gmail, outlook, and matrix
   });
 });

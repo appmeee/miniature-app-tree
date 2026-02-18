@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { SlackSidebarSection } from "@/components/sidebar/slack-sidebar-section";
-import type { SlackFilter } from "@/components/sidebar/sidebar";
+import type { SlackFilter } from "@/components/sidebar/inbox-sidebar";
 
 interface SlackFilterPanelProps {
   isDark: boolean;

@@ -17,6 +17,7 @@ export type UnifiedMessage = {
     | "imessage"
     | "whatsapp"
     | "signal"
+    | "telegram"
     | "linkedin"
     | "googlemessages"
     | "googlevoice"
