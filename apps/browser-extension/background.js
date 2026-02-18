@@ -8,7 +8,9 @@ const api = typeof browser !== 'undefined' ? browser : chrome;
 let pendingCredentials = {
   slack: null,
   discord: null,
-  linkedin: null
+  linkedin: null,
+  messenger: null,
+  instagram: null
 };
 
 // LinkedIn request headers storage (captured via webRequest API)
@@ -287,6 +289,69 @@ async function getLinkedInCookies() {
   };
 }
 
+// Get Facebook/Messenger cookies required by mautrix-meta bridge
+// Bridge needs: c_user, xs, datr, sb (from facebook.com domain)
+async function getMessengerCookies() {
+  const cookieNames = ['c_user', 'xs', 'datr', 'sb'];
+  const cookies = {};
+
+  for (const name of cookieNames) {
+    // Try .facebook.com first, then facebook.com
+    let found = await api.cookies.getAll({ domain: '.facebook.com', name });
+    if (found.length === 0) {
+      found = await api.cookies.getAll({ domain: 'facebook.com', name });
+    }
+    if (found.length > 0) {
+      cookies[name] = found[0].value;
+    }
+  }
+
+  // c_user and xs are required for authentication
+  if (!cookies.c_user || !cookies.xs) {
+    return null;
+  }
+
+  return {
+    c_user: cookies.c_user,
+    xs: cookies.xs,
+    datr: cookies.datr || '',
+    sb: cookies.sb || '',
+    source: 'cookiesAPI'
+  };
+}
+
+// Get Instagram cookies required by mautrix-meta bridge
+// Bridge needs: sessionid, csrftoken, mid, ig_did, ds_user_id
+async function getInstagramCookies() {
+  const cookieNames = ['sessionid', 'csrftoken', 'mid', 'ig_did', 'ds_user_id'];
+  const cookies = {};
+
+  for (const name of cookieNames) {
+    // Try .instagram.com first, then instagram.com
+    let found = await api.cookies.getAll({ domain: '.instagram.com', name });
+    if (found.length === 0) {
+      found = await api.cookies.getAll({ domain: 'instagram.com', name });
+    }
+    if (found.length > 0) {
+      cookies[name] = found[0].value;
+    }
+  }
+
+  // sessionid is required for authentication
+  if (!cookies.sessionid) {
+    return null;
+  }
+
+  return {
+    sessionid: cookies.sessionid,
+    csrftoken: cookies.csrftoken || '',
+    mid: cookies.mid || '',
+    ig_did: cookies.ig_did || '',
+    ds_user_id: cookies.ds_user_id || '',
+    source: 'cookiesAPI'
+  };
+}
+
 // Handle messages from content scripts
 api.runtime.onMessage.addListener((message, sender, sendResponse) => {
   // Close the sender's tab (called after successful credential send)
@@ -422,6 +487,54 @@ api.runtime.onMessage.addListener((message, sender, sendResponse) => {
     })();
     return true;
   }
+
+  // Facebook Messenger connection AND notify AppMeee tab
+  if (message.type === 'CONNECT_MESSENGER_AND_NOTIFY') {
+    (async () => {
+      const cookies = await getMessengerCookies();
+
+      if (!cookies) {
+        sendResponse({ success: false, error: 'Could not find Facebook cookies. Make sure you are logged in to Facebook/Messenger.' });
+        return;
+      }
+
+      // Generate a nonce for secure credential retrieval
+      const nonce = generateNonce();
+      const credentials = { ...cookies, timestamp: Date.now(), nonce };
+
+      // Store credentials (fallback if direct message fails)
+      pendingCredentials.messenger = credentials;
+
+      // Notify the existing AppMeee tab (include nonce for verification)
+      const result = await notifyAppMeeeTab('messenger', { ...credentials, nonce });
+      sendResponse({ success: true, method: result.method, nonce });
+    })();
+    return true;
+  }
+
+  // Instagram connection AND notify AppMeee tab
+  if (message.type === 'CONNECT_INSTAGRAM_AND_NOTIFY') {
+    (async () => {
+      const cookies = await getInstagramCookies();
+
+      if (!cookies) {
+        sendResponse({ success: false, error: 'Could not find Instagram cookies. Make sure you are logged in to Instagram.' });
+        return;
+      }
+
+      // Generate a nonce for secure credential retrieval
+      const nonce = generateNonce();
+      const credentials = { ...cookies, timestamp: Date.now(), nonce };
+
+      // Store credentials (fallback if direct message fails)
+      pendingCredentials.instagram = credentials;
+
+      // Notify the existing AppMeee tab (include nonce for verification)
+      const result = await notifyAppMeeeTab('instagram', { ...credentials, nonce });
+      sendResponse({ success: true, method: result.method, nonce });
+    })();
+    return true;
+  }
 });
 
 // Handle messages from AppMeee web pages (via externally_connectable)
@@ -501,6 +614,50 @@ api.runtime.onMessageExternal.addListener((message, sender, sendResponse) => {
     return true;
   }
 
+  // Get pending Messenger credentials (requires nonce verification)
+  if (message.type === 'GET_MESSENGER_CREDENTIALS') {
+    if (!pendingCredentials.messenger) {
+      sendResponse({ success: false, error: 'No pending Messenger credentials' });
+      return true;
+    }
+
+    // Security: Verify nonce matches to prevent replay attacks
+    if (!message.nonce || message.nonce !== pendingCredentials.messenger.nonce) {
+      console.warn('[AppMeee Extension] Messenger credential request rejected: nonce mismatch');
+      sendResponse({ success: false, error: 'Invalid nonce' });
+      return true;
+    }
+
+    const creds = pendingCredentials.messenger;
+    pendingCredentials.messenger = null; // One-time use
+    // Don't return the nonce in the response
+    const { nonce: _, ...safeCreds } = creds;
+    sendResponse({ success: true, ...safeCreds });
+    return true;
+  }
+
+  // Get pending Instagram credentials (requires nonce verification)
+  if (message.type === 'GET_INSTAGRAM_CREDENTIALS') {
+    if (!pendingCredentials.instagram) {
+      sendResponse({ success: false, error: 'No pending Instagram credentials' });
+      return true;
+    }
+
+    // Security: Verify nonce matches to prevent replay attacks
+    if (!message.nonce || message.nonce !== pendingCredentials.instagram.nonce) {
+      console.warn('[AppMeee Extension] Instagram credential request rejected: nonce mismatch');
+      sendResponse({ success: false, error: 'Invalid nonce' });
+      return true;
+    }
+
+    const creds = pendingCredentials.instagram;
+    pendingCredentials.instagram = null; // One-time use
+    // Don't return the nonce in the response
+    const { nonce: _, ...safeCreds } = creds;
+    sendResponse({ success: true, ...safeCreds });
+    return true;
+  }
+
   // Check if extension is installed (for feature detection) - PING is safe, no credentials
   if (message.type === 'PING') {
     sendResponse({ success: true, version: api.runtime.getManifest().version });
@@ -513,13 +670,9 @@ setInterval(() => {
   const maxAge = 5 * 60 * 1000; // 5 minutes
   const now = Date.now();
 
-  if (pendingCredentials.slack && now - pendingCredentials.slack.timestamp > maxAge) {
-    pendingCredentials.slack = null;
-  }
-  if (pendingCredentials.discord && now - pendingCredentials.discord.timestamp > maxAge) {
-    pendingCredentials.discord = null;
-  }
-  if (pendingCredentials.linkedin && now - pendingCredentials.linkedin.timestamp > maxAge) {
-    pendingCredentials.linkedin = null;
+  for (const platform of ['slack', 'discord', 'linkedin', 'messenger', 'instagram']) {
+    if (pendingCredentials[platform] && now - pendingCredentials[platform].timestamp > maxAge) {
+      pendingCredentials[platform] = null;
+    }
   }
 }, 60000);
