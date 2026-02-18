@@ -243,7 +243,8 @@ export async function getOrCreateDMRoom(
     return roomId;
   }
 
-  // Create new encrypted DM room
+  // All DM rooms get Megolm encryption — including bridge bot rooms.
+  // Bridge configs on the VPS must have encryption: allow: true enabled.
   const result = await client.createRoom({
     is_direct: true,
     invite: [targetUserId],

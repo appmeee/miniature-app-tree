@@ -23,7 +23,6 @@ import { cn, htmlToText } from "@/lib/utils";
 import { designSystem as ds } from "@/lib/design-system";
 import { toast } from "sonner";
 import { useMatrixCore } from "@/components/providers/matrix/core-provider";
-import { BRIDGE_BOTS } from "@/lib/matrix/client";
 import { useMatrixBridges } from "@/components/providers/matrix/providers/matrix-bridges-provider";
 import { useTranslation } from "@/lib/i18n";
 import {
@@ -1433,79 +1432,10 @@ export const Inbox = React.memo(function Inbox({
           return isBridgeBotRoom(name);
         });
 
-        // Collect which bridge types already have rooms
-        const existingBridgeTypes = new Set<string>();
-        for (const room of botRooms) {
-          const bt = (
-            room.metadata as Record<string, unknown> | undefined
-          )?.bridgeType;
-          if (typeof bt === "string") existingBridgeTypes.add(bt.toLowerCase());
-          // Also detect from room name as fallback
-          const name = room.from?.name || "";
-          for (const key of Object.keys(BRIDGE_BOTS)) {
-            if (name.toLowerCase().includes(`@${key}bot:`)) {
-              existingBridgeTypes.add(key);
-            }
-          }
-        }
-
-        // Bridge display names
-        const bridgeDisplayNames: Record<string, string> = {
-          whatsapp: "WhatsApp",
-          discord: "Discord",
-          slack: "Slack",
-          signal: "Signal",
-          imessage: "iMessage",
-          googlemessages: "Messages",
-          googlevoice: "Voice",
-          linkedin: "LinkedIn",
-          telegram: "Telegram",
-          messenger: "Messenger",
-          instagram: "Instagram",
-        };
-
-        // Add placeholder entries for bridges that don't have rooms yet
-        const placeholders: typeof botRooms = [];
-        for (const bridgeKey of Object.keys(BRIDGE_BOTS)) {
-          if (!existingBridgeTypes.has(bridgeKey)) {
-            const displayName = bridgeDisplayNames[bridgeKey] || bridgeKey;
-            const status = bridgeStatuses[bridgeKey as keyof typeof bridgeStatuses];
-            const statusText = status?.connected
-              ? "Connected - no messages yet"
-              : "Not connected";
-
-            placeholders.push({
-              id: `bridge-placeholder:${bridgeKey}`,
-              conversationId: `bridge-placeholder:${bridgeKey}`,
-              platform: bridgeKey as any,
-              from: {
-                name: BRIDGE_BOTS[bridgeKey as keyof typeof BRIDGE_BOTS],
-                avatar: undefined,
-              },
-              content: statusText,
-              timestamp: new Date(0),
-              isRead: true,
-              category: "social" as const,
-              priority: 3 as const,
-              tags: [displayName],
-              isStarred: false,
-              isArchived: false,
-              attachments: 0,
-              metadata: {
-                bridgeType: displayName,
-                isBridgeBotOnly: true,
-              },
-            });
-          }
-        }
-
-        // Existing rooms first (sorted by timestamp), then placeholders (alphabetical)
-        const sorted = botRooms.sort(
+        return botRooms.sort(
           (a, b) =>
             new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
         );
-        placeholders.sort((a, b) => a.from.name.localeCompare(b.from.name));
-        return [...sorted, ...placeholders];
       }
       case "all":
       default:
