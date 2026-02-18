@@ -1590,14 +1590,23 @@ app.on("before-quit", async () => {
 
 // Security: Prevent new window creation
 app.on("web-contents-created", (_, contents) => {
-  // OAuth provider URLs that should stay within the app for authentication
-  // Includes platforms that use browser-login windows (Discord, Slack, LinkedIn, etc.)
+  // Domains that should stay within the app (login windows + OAuth/SSO flows)
+  // The isAllowedHost check matches exact domain AND subdomains,
+  // so "google.com" also allows "accounts.google.com", etc.
   const oauthProviders = [
-    "accounts.google.com",
-    "discord.com",
+    // SSO / OAuth providers
+    "google.com",
+    "microsoft.com",
+    "microsoftonline.com",
+    "live.com",
+    "apple.com",
     "github.com",
-    "login.microsoftonline.com",
-    "appleid.apple.com",
+    // CAPTCHA services used by login pages
+    "hcaptcha.com",
+    "recaptcha.net",
+    "gstatic.com",
+    // Platform login windows
+    "discord.com",
     "slack.com",
     "linkedin.com",
     "facebook.com",

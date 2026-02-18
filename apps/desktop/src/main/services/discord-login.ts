@@ -170,6 +170,52 @@ export class DiscordLoginService extends EventEmitter {
           }
         });
 
+        // Allowed domains for Discord login flow
+        const allowedDomains = [
+          "discord.com",
+          "discordapp.com",
+          "discord.gg",
+          "hcaptcha.com",
+          "google.com",
+          "apple.com",
+        ];
+        const isAllowedHost = (
+          hostname: string,
+          allowedDomain: string,
+        ): boolean => {
+          return (
+            hostname === allowedDomain || hostname.endsWith(`.${allowedDomain}`)
+          );
+        };
+        const isAllowedUrl = (urlStr: string): boolean => {
+          try {
+            const parsedUrl = new URL(urlStr);
+            return allowedDomains.some((domain) =>
+              isAllowedHost(parsedUrl.hostname, domain),
+            );
+          } catch {
+            return false;
+          }
+        };
+
+        // Handle new window requests - keep them in this window
+        this.loginWindow.webContents.setWindowOpenHandler(({ url }) => {
+          console.log("[Discord Login] New window requested");
+          if (isAllowedUrl(url)) {
+            this.loginWindow?.loadURL(url);
+          }
+          return { action: "deny" };
+        });
+
+        // Prevent navigation to external URLs
+        this.loginWindow.webContents.on("will-navigate", (event, url) => {
+          console.log("[Discord Login] Navigation requested");
+          if (!isAllowedUrl(url)) {
+            console.log("[Discord Login] Blocking external navigation");
+            event.preventDefault();
+          }
+        });
+
         // Load Discord login page
         this.loginWindow.loadURL("https://discord.com/login");
       } catch (error) {
