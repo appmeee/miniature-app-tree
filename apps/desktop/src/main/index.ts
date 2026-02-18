@@ -1591,12 +1591,19 @@ app.on("before-quit", async () => {
 // Security: Prevent new window creation
 app.on("web-contents-created", (_, contents) => {
   // OAuth provider URLs that should stay within the app for authentication
+  // Includes platforms that use browser-login windows (Discord, Slack, LinkedIn, etc.)
   const oauthProviders = [
     "accounts.google.com",
     "discord.com",
     "github.com",
     "login.microsoftonline.com",
     "appleid.apple.com",
+    "slack.com",
+    "linkedin.com",
+    "facebook.com",
+    "messenger.com",
+    "instagram.com",
+    "fbcdn.net",
   ];
 
   // Helper to safely check if a hostname matches an allowed domain
