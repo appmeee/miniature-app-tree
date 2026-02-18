@@ -55,6 +55,7 @@ import {
   EncryptedMedia,
   ImagePreviewModal,
 } from "@/components/conversation/encrypted-media";
+import { getCachedMessage } from "@/components/providers/matrix/utils/sent-message-cache";
 import { TypingIndicator } from "@/components/conversation/typing-indicator";
 import { ReactionBar } from "@/components/conversation/reaction-bar";
 import { ReactionPicker } from "@/components/conversation/reaction-picker";
@@ -794,10 +795,34 @@ export function ConversationView({
 
           // Check if this is a decryption failure
           if (event.isDecryptionFailure?.()) {
-            // Show user-friendly message instead of technical error
-            messageBody = "Message unavailable";
+            // For our own outbound messages, check the sent message cache
+            if (isOutbound && timestamp) {
+              const cached = getCachedMessage(
+                currentRoom.roomId,
+                timestamp.getTime(),
+              );
+              if (cached) {
+                messageBody = cached;
+              } else {
+                messageBody = "Message unavailable";
+              }
+            } else {
+              messageBody = "Message unavailable";
+            }
           } else if (event.isEncrypted?.() && !content?.body) {
-            messageBody = "Message unavailable";
+            if (isOutbound && timestamp) {
+              const cached = getCachedMessage(
+                currentRoom.roomId,
+                timestamp.getTime(),
+              );
+              if (cached) {
+                messageBody = cached;
+              } else {
+                messageBody = "Message unavailable";
+              }
+            } else {
+              messageBody = "Message unavailable";
+            }
           }
 
           // Get sender display name

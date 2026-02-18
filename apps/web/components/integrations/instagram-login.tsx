@@ -310,7 +310,14 @@ export function InstagramLogin({ onSuccess, onError }: InstagramLoginProps) {
       try {
         const cookieString = buildCookieString(credentials);
 
-        console.log("[InstagramLogin] Starting interactive login flow:", {
+        if (!cookieString || !credentials.sessionid) {
+          const errorMsg = "Missing required Instagram cookies (sessionid)";
+          setState({ status: "error", error: errorMsg });
+          onErrorRef.current(errorMsg);
+          return;
+        }
+
+        console.log("[InstagramLogin] Sending login-cookie command:", {
           hasSessionId: !!credentials.sessionid,
           hasCsrfToken: !!credentials.csrftoken,
           hasMid: !!credentials.mid,
@@ -318,17 +325,13 @@ export function InstagramLogin({ onSuccess, onError }: InstagramLoginProps) {
           hasDsUserId: !!credentials.ds_user_id,
         });
 
-        // Step 1: Send "login" to start the interactive flow
-        const step1 = await sendBridgeCommandRef.current("instagram", "login");
-        console.log("[InstagramLogin] Step 1 (login) response:", step1);
-
-        // Step 2: Send cookie string as response to bridge prompt
+        // Use login-cookie (non-interactive) to avoid stuck Login state
         const bridgeResponse = await sendBridgeCommandRef.current(
           "instagram",
-          cookieString,
+          `login-cookie ${cookieString}`,
         );
 
-        console.log("[InstagramLogin] Step 2 (cookies) response:", bridgeResponse);
+        console.log("[InstagramLogin] login-cookie response:", bridgeResponse);
 
         if (bridgeResponse && !bridgeResponse.toLowerCase().includes("error")) {
           const usernameMatch = bridgeResponse.match(
@@ -347,6 +350,12 @@ export function InstagramLogin({ onSuccess, onError }: InstagramLoginProps) {
           onErrorRef.current(errorMsg);
         }
       } catch (err) {
+        // Send cancel to exit any interactive state the bridge may be in
+        try {
+          await sendBridgeCommandRef.current("instagram", "cancel");
+        } catch {
+          // Ignore cancel errors
+        }
         const message =
           err instanceof Error ? err.message : "Failed to connect";
         setState({ status: "error", error: message });

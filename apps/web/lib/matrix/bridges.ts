@@ -207,22 +207,41 @@ export const imessageBridge = {
 };
 
 // LinkedIn bridge commands
-// mautrix-linkedin uses OAuth login via Linkedin credentials
+// mautrix-linkedin expects JSON credentials after the login command
 export const linkedinBridge = {
-  async login(client: sdk.MatrixClient): Promise<BridgeLoginResult> {
-    // mautrix-linkedin uses 'login' command which returns OAuth URL
-    const response = await sendBridgeCommand(client, "linkedin", "login");
-    // Response may contain OAuth URL for LinkedIn authentication
-    if (response.includes("http")) {
-      const urlMatch = response.match(/https?:\/\/[^\s]+/);
-      return {
-        success: false,
-        message: "Complete LinkedIn OAuth login",
-        loginUrl: urlMatch?.[0],
-      };
+  async login(
+    client: sdk.MatrixClient,
+    credentials?: {
+      cookie: string;
+      "x-li-track"?: string;
+      "x-li-page-instance"?: string;
+    },
+  ): Promise<BridgeLoginResult> {
+    if (!credentials) {
+      // Just start the interactive flow (used by adapter pattern)
+      const response = await sendBridgeCommand(client, "linkedin", "login");
+      if (response.includes("http")) {
+        const urlMatch = response.match(/https?:\/\/[^\s]+/);
+        return {
+          success: false,
+          message: "Complete LinkedIn OAuth login",
+          loginUrl: urlMatch?.[0],
+        };
+      }
+      return { success: true, message: response };
     }
-    // If already logged in or login completed
-    return { success: true, message: response };
+    // Step 1: Start login flow
+    await sendBridgeCommand(client, "linkedin", "login");
+    // Step 2: Send credentials as JSON
+    const response = await sendBridgeCommand(
+      client,
+      "linkedin",
+      JSON.stringify(credentials),
+    );
+    return {
+      success: !response.toLowerCase().includes("error"),
+      message: response,
+    };
   },
 
   async logout(client: sdk.MatrixClient): Promise<string> {
@@ -235,6 +254,10 @@ export const linkedinBridge = {
 
   async contacts(client: sdk.MatrixClient): Promise<string> {
     return sendBridgeCommand(client, "linkedin", "list-contacts");
+  },
+
+  async cancel(client: sdk.MatrixClient): Promise<string> {
+    return sendBridgeCommand(client, "linkedin", "cancel");
   },
 };
 
@@ -322,9 +345,12 @@ export const messengerBridge = {
     client: sdk.MatrixClient,
     cookies: string,
   ): Promise<BridgeLoginResult> {
-    // Interactive flow: send "login" first, then cookies when prompted
-    await sendBridgeCommand(client, "messenger", "login");
-    const response = await sendBridgeCommand(client, "messenger", cookies);
+    // Use login-cookie (non-interactive) to avoid stuck Login state
+    const response = await sendBridgeCommand(
+      client,
+      "messenger",
+      `login-cookie ${cookies}`,
+    );
     return {
       success: !response.toLowerCase().includes("error"),
       message: response,
@@ -338,6 +364,10 @@ export const messengerBridge = {
   async sync(client: sdk.MatrixClient): Promise<string> {
     return sendBridgeCommand(client, "messenger", "sync");
   },
+
+  async cancel(client: sdk.MatrixClient): Promise<string> {
+    return sendBridgeCommand(client, "messenger", "cancel");
+  },
 };
 
 // Instagram bridge commands (mautrix-meta in instagram mode)
@@ -346,9 +376,12 @@ export const instagramBridge = {
     client: sdk.MatrixClient,
     cookies: string,
   ): Promise<BridgeLoginResult> {
-    // Interactive flow: send "login" first, then cookies when prompted
-    await sendBridgeCommand(client, "instagram", "login");
-    const response = await sendBridgeCommand(client, "instagram", cookies);
+    // Use login-cookie (non-interactive) to avoid stuck Login state
+    const response = await sendBridgeCommand(
+      client,
+      "instagram",
+      `login-cookie ${cookies}`,
+    );
     return {
       success: !response.toLowerCase().includes("error"),
       message: response,
@@ -361,6 +394,10 @@ export const instagramBridge = {
 
   async sync(client: sdk.MatrixClient): Promise<string> {
     return sendBridgeCommand(client, "instagram", "sync");
+  },
+
+  async cancel(client: sdk.MatrixClient): Promise<string> {
+    return sendBridgeCommand(client, "instagram", "cancel");
   },
 };
 

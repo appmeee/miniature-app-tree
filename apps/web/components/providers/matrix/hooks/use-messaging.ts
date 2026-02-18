@@ -4,6 +4,7 @@
 
 import { useCallback, useRef } from "react";
 import { BRIDGE_BOTS } from "@/lib/matrix/client";
+import { cacheSentMessage } from "../utils/sent-message-cache";
 import type { MatrixClient, Room, NewMessageNotification } from "../types";
 
 export interface UseMessagingOptions {
@@ -215,6 +216,9 @@ export function useMessaging({
                 console.log(
                   `[Matrix] Manual encryption successful, sending encrypted event`,
                 );
+                // Cache plaintext so conversation-view can display it
+                // even if the SDK can't decrypt our own event later
+                cacheSentMessage(roomId, message);
                 await client.sendEvent(roomId, encryptedType, encryptedContent);
                 sentViaManualEncryption = true;
               }

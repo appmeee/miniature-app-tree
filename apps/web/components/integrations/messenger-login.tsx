@@ -303,24 +303,27 @@ export function MessengerLogin({ onSuccess, onError }: MessengerLoginProps) {
       try {
         const cookieString = buildCookieString(credentials);
 
-        console.log("[MessengerLogin] Starting interactive login flow:", {
+        if (!cookieString || !credentials.c_user || !credentials.xs) {
+          const errorMsg = "Missing required Messenger cookies (c_user, xs)";
+          setState({ status: "error", error: errorMsg });
+          onErrorRef.current(errorMsg);
+          return;
+        }
+
+        console.log("[MessengerLogin] Sending login-cookie command:", {
           hasCUser: !!credentials.c_user,
           hasXs: !!credentials.xs,
           hasDatr: !!credentials.datr,
           hasSb: !!credentials.sb,
         });
 
-        // Step 1: Send "login" to start the interactive flow
-        const step1 = await sendBridgeCommandRef.current("messenger", "login");
-        console.log("[MessengerLogin] Step 1 (login) response:", step1);
-
-        // Step 2: Send cookie string as response to bridge prompt
+        // Use login-cookie (non-interactive) to avoid stuck Login state
         const bridgeResponse = await sendBridgeCommandRef.current(
           "messenger",
-          cookieString,
+          `login-cookie ${cookieString}`,
         );
 
-        console.log("[MessengerLogin] Step 2 (cookies) response:", bridgeResponse);
+        console.log("[MessengerLogin] login-cookie response:", bridgeResponse);
 
         if (bridgeResponse && !bridgeResponse.toLowerCase().includes("error")) {
           const usernameMatch = bridgeResponse.match(
@@ -339,6 +342,12 @@ export function MessengerLogin({ onSuccess, onError }: MessengerLoginProps) {
           onErrorRef.current(errorMsg);
         }
       } catch (err) {
+        // Send cancel to exit any interactive state the bridge may be in
+        try {
+          await sendBridgeCommandRef.current("messenger", "cancel");
+        } catch {
+          // Ignore cancel errors
+        }
         const message =
           err instanceof Error ? err.message : "Failed to connect";
         setState({ status: "error", error: message });

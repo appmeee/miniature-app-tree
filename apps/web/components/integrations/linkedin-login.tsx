@@ -290,13 +290,21 @@ export function LinkedInLogin({ onSuccess, onError }: LinkedInLoginProps) {
 
     (async () => {
       try {
-        // mautrix-linkedin uses an interactive login flow:
-        // 1. Send "login" to start the flow
-        // 2. Bridge prompts for cookie_header
-        // 3. Bridge prompts for x_li_track
-        // 4. Bridge prompts for x_li_page_instance
+        if (!credentials.cookie_header) {
+          const errorMsg = "Missing required LinkedIn cookie header";
+          setState({ status: "error", error: errorMsg });
+          onErrorRef.current(errorMsg);
+          return;
+        }
 
-        console.log("[LinkedInLogin] Starting interactive login flow:", {
+        // mautrix-linkedin expects a JSON object with credentials after the login command
+        const credentialsJson = JSON.stringify({
+          cookie: credentials.cookie_header,
+          "x-li-track": credentials.x_li_track || "",
+          "x-li-page-instance": credentials.x_li_page_instance || "",
+        });
+
+        console.log("[LinkedInLogin] Sending login with JSON credentials:", {
           hasCookieHeader: !!credentials.cookie_header,
           hasXLiTrack: !!credentials.x_li_track,
           hasXLiPageInstance: !!credentials.x_li_page_instance,
@@ -306,29 +314,14 @@ export function LinkedInLogin({ onSuccess, onError }: LinkedInLoginProps) {
         const step1 = await sendBridgeCommandRef.current("linkedin", "login");
         console.log("[LinkedInLogin] Step 1 (login) response:", step1);
 
-        // Step 2: Send cookie_header value
-        const step2 = await sendBridgeCommandRef.current(
-          "linkedin",
-          credentials.cookie_header || "",
-        );
-        console.log("[LinkedInLogin] Step 2 (cookie_header) response:", step2);
-
-        // Step 3: Send x_li_track value
-        const step3 = await sendBridgeCommandRef.current(
-          "linkedin",
-          credentials.x_li_track || "",
-        );
-        console.log("[LinkedInLogin] Step 3 (x_li_track) response:", step3);
-
-        // Step 4: Send x_li_page_instance value
+        // Step 2: Send all credentials as a single JSON object
         const bridgeResponse = await sendBridgeCommandRef.current(
           "linkedin",
-          credentials.x_li_page_instance || "",
+          credentialsJson,
         );
-        console.log("[LinkedInLogin] Final response:", bridgeResponse);
+        console.log("[LinkedInLogin] Step 2 (JSON credentials) response:", bridgeResponse);
 
         if (bridgeResponse && !bridgeResponse.toLowerCase().includes("error")) {
-          // Extract username from bridge response
           const usernameMatch = bridgeResponse.match(
             /logged in as\s+([^\s]+)/i,
           );
@@ -341,6 +334,12 @@ export function LinkedInLogin({ onSuccess, onError }: LinkedInLoginProps) {
           onErrorRef.current(errorMsg);
         }
       } catch (err) {
+        // Send cancel to exit any interactive state the bridge may be in
+        try {
+          await sendBridgeCommandRef.current("linkedin", "cancel");
+        } catch {
+          // Ignore cancel errors
+        }
         const message =
           err instanceof Error ? err.message : "Failed to connect";
         setState({ status: "error", error: message });

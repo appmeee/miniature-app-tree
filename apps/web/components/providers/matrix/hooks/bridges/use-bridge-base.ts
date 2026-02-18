@@ -7,6 +7,7 @@ import type {
   MatrixClient,
 } from "../../types";
 import { BRIDGE_BOTS } from "@/lib/matrix/client";
+import { cacheSentMessage } from "../../utils/sent-message-cache";
 import { BRIDGE_COMMAND_TIMEOUT, BRIDGE_POLL_INTERVAL } from "../../constants";
 
 interface UseBridgeBaseOptions {
@@ -697,6 +698,8 @@ export function useBridgeBase({
           console.log(
             `[Matrix] Sending encrypted event type: ${encryptedType}`,
           );
+          // Cache plaintext so conversation-view can display it
+          cacheSentMessage(roomId, command);
           await client.sendEvent(roomId, encryptedType, encryptedContent);
         } else {
           // Fallback to regular sendMessage
