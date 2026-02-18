@@ -744,6 +744,123 @@ contextBridge.exposeInMainWorld("electronAPI", {
   },
 
   // ============================================================
+  // Messenger Browser Login API (mautrix-meta bridge - Facebook mode)
+  // Returns cookies required by the bridge: c_user, xs, datr, sb
+  // ============================================================
+  messenger: {
+    startBrowserLogin: () =>
+      ipcRenderer.invoke("messenger:startBrowserLogin") as Promise<{
+        success: boolean;
+        c_user?: string;
+        xs?: string;
+        datr?: string;
+        sb?: string;
+        error?: string;
+      }>,
+
+    cancelLogin: () => ipcRenderer.invoke("messenger:cancelLogin"),
+
+    clearSession: () => ipcRenderer.invoke("messenger:clearSession"),
+
+    hasStoredSession: () =>
+      ipcRenderer.invoke("messenger:hasStoredSession") as Promise<boolean>,
+
+    onLoginSuccess: (
+      callback: (data: {
+        c_user: string;
+        xs: string;
+        datr?: string;
+        sb?: string;
+      }) => void,
+    ) => {
+      const handler = (
+        _: unknown,
+        data: {
+          c_user: string;
+          xs: string;
+          datr?: string;
+          sb?: string;
+        },
+      ) => callback(data);
+      ipcRenderer.on("messenger:login-success", handler);
+      return () =>
+        ipcRenderer.removeListener("messenger:login-success", handler);
+    },
+    onLoginError: (callback: (data: { error: string }) => void) => {
+      const handler = (_: unknown, data: { error: string }) => callback(data);
+      ipcRenderer.on("messenger:login-error", handler);
+      return () =>
+        ipcRenderer.removeListener("messenger:login-error", handler);
+    },
+    onLoginCancelled: (callback: () => void) => {
+      const handler = () => callback();
+      ipcRenderer.on("messenger:login-cancelled", handler);
+      return () =>
+        ipcRenderer.removeListener("messenger:login-cancelled", handler);
+    },
+  },
+
+  // ============================================================
+  // Instagram Browser Login API (mautrix-meta bridge - Instagram mode)
+  // Returns cookies required by the bridge: sessionid, csrftoken, mid, ig_did, ds_user_id
+  // ============================================================
+  instagram: {
+    startBrowserLogin: () =>
+      ipcRenderer.invoke("instagram:startBrowserLogin") as Promise<{
+        success: boolean;
+        sessionid?: string;
+        csrftoken?: string;
+        mid?: string;
+        ig_did?: string;
+        ds_user_id?: string;
+        error?: string;
+      }>,
+
+    cancelLogin: () => ipcRenderer.invoke("instagram:cancelLogin"),
+
+    clearSession: () => ipcRenderer.invoke("instagram:clearSession"),
+
+    hasStoredSession: () =>
+      ipcRenderer.invoke("instagram:hasStoredSession") as Promise<boolean>,
+
+    onLoginSuccess: (
+      callback: (data: {
+        sessionid: string;
+        csrftoken?: string;
+        mid?: string;
+        ig_did?: string;
+        ds_user_id?: string;
+      }) => void,
+    ) => {
+      const handler = (
+        _: unknown,
+        data: {
+          sessionid: string;
+          csrftoken?: string;
+          mid?: string;
+          ig_did?: string;
+          ds_user_id?: string;
+        },
+      ) => callback(data);
+      ipcRenderer.on("instagram:login-success", handler);
+      return () =>
+        ipcRenderer.removeListener("instagram:login-success", handler);
+    },
+    onLoginError: (callback: (data: { error: string }) => void) => {
+      const handler = (_: unknown, data: { error: string }) => callback(data);
+      ipcRenderer.on("instagram:login-error", handler);
+      return () =>
+        ipcRenderer.removeListener("instagram:login-error", handler);
+    },
+    onLoginCancelled: (callback: () => void) => {
+      const handler = () => callback();
+      ipcRenderer.on("instagram:login-cancelled", handler);
+      return () =>
+        ipcRenderer.removeListener("instagram:login-cancelled", handler);
+    },
+  },
+
+  // ============================================================
   // FaceTime API (macOS only)
   // ============================================================
   facetime: {
@@ -1230,6 +1347,58 @@ export interface ElectronAPI {
         cookie_header: string;
         x_li_track?: string;
         x_li_page_instance?: string;
+      }) => void,
+    ) => () => void;
+    onLoginError: (callback: (data: { error: string }) => void) => () => void;
+    onLoginCancelled: (callback: () => void) => () => void;
+  };
+
+  // Messenger Browser Login (mautrix-meta bridge - Facebook mode)
+  messenger: {
+    startBrowserLogin: () => Promise<{
+      success: boolean;
+      c_user?: string;
+      xs?: string;
+      datr?: string;
+      sb?: string;
+      error?: string;
+    }>;
+    cancelLogin: () => Promise<void>;
+    clearSession: () => Promise<void>;
+    hasStoredSession: () => Promise<boolean>;
+    onLoginSuccess: (
+      callback: (data: {
+        c_user: string;
+        xs: string;
+        datr?: string;
+        sb?: string;
+      }) => void,
+    ) => () => void;
+    onLoginError: (callback: (data: { error: string }) => void) => () => void;
+    onLoginCancelled: (callback: () => void) => () => void;
+  };
+
+  // Instagram Browser Login (mautrix-meta bridge - Instagram mode)
+  instagram: {
+    startBrowserLogin: () => Promise<{
+      success: boolean;
+      sessionid?: string;
+      csrftoken?: string;
+      mid?: string;
+      ig_did?: string;
+      ds_user_id?: string;
+      error?: string;
+    }>;
+    cancelLogin: () => Promise<void>;
+    clearSession: () => Promise<void>;
+    hasStoredSession: () => Promise<boolean>;
+    onLoginSuccess: (
+      callback: (data: {
+        sessionid: string;
+        csrftoken?: string;
+        mid?: string;
+        ig_did?: string;
+        ds_user_id?: string;
       }) => void,
     ) => () => void;
     onLoginError: (callback: (data: { error: string }) => void) => () => void;

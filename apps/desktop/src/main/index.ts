@@ -42,6 +42,14 @@ import {
   LinkedInLoginService,
 } from "./services/linkedin-login";
 import {
+  getMessengerLoginService,
+  MessengerLoginService,
+} from "./services/messenger-login";
+import {
+  getInstagramLoginService,
+  InstagramLoginService,
+} from "./services/instagram-login";
+import {
   getMautrixImessageService,
   MautrixImessageService,
 } from "./services/matrix/mautrix-imessage-service";
@@ -72,6 +80,8 @@ let discordLoginService: DiscordLoginService | null = null;
 let discordVoiceService: DiscordVoiceService | null = null;
 let slackLoginService: SlackLoginService | null = null;
 let linkedInLoginService: LinkedInLoginService | null = null;
+let messengerLoginService: MessengerLoginService | null = null;
+let instagramLoginService: InstagramLoginService | null = null;
 let mautrixImessageService: MautrixImessageService | null = null;
 let notificationService: NotificationService | null = null;
 let faceTimeService: FaceTimeService | null = null;
@@ -1073,6 +1083,99 @@ ipcMain.handle("linkedin:hasStoredSession", async () => {
     linkedInLoginService = getLinkedInLoginService();
   }
   return linkedInLoginService.hasStoredSession();
+});
+
+// ============================================================
+// IPC Handlers - Facebook Messenger (mautrix-meta bridge)
+// ============================================================
+
+ipcMain.handle("messenger:startBrowserLogin", async () => {
+  messengerLoginService = getMessengerLoginService();
+
+  messengerLoginService.on(
+    "login-success",
+    (c_user, xs, datr, sb) => {
+      mainWindow?.webContents.send("messenger:login-success", {
+        c_user,
+        xs,
+        datr,
+        sb,
+      });
+    },
+  );
+
+  messengerLoginService.on("login-error", (error) => {
+    mainWindow?.webContents.send("messenger:login-error", { error });
+  });
+
+  messengerLoginService.on("login-cancelled", () => {
+    mainWindow?.webContents.send("messenger:login-cancelled");
+  });
+
+  const result = await messengerLoginService.startBrowserLogin();
+  return result;
+});
+
+ipcMain.handle("messenger:cancelLogin", async () => {
+  messengerLoginService?.cancel();
+});
+
+ipcMain.handle("messenger:clearSession", async () => {
+  await messengerLoginService?.clearSession();
+});
+
+ipcMain.handle("messenger:hasStoredSession", async () => {
+  if (!messengerLoginService) {
+    messengerLoginService = getMessengerLoginService();
+  }
+  return messengerLoginService.hasStoredSession();
+});
+
+// ============================================================
+// IPC Handlers - Instagram (mautrix-meta bridge)
+// ============================================================
+
+ipcMain.handle("instagram:startBrowserLogin", async () => {
+  instagramLoginService = getInstagramLoginService();
+
+  instagramLoginService.on(
+    "login-success",
+    (sessionid, csrftoken, mid, ig_did, ds_user_id) => {
+      mainWindow?.webContents.send("instagram:login-success", {
+        sessionid,
+        csrftoken,
+        mid,
+        ig_did,
+        ds_user_id,
+      });
+    },
+  );
+
+  instagramLoginService.on("login-error", (error) => {
+    mainWindow?.webContents.send("instagram:login-error", { error });
+  });
+
+  instagramLoginService.on("login-cancelled", () => {
+    mainWindow?.webContents.send("instagram:login-cancelled");
+  });
+
+  const result = await instagramLoginService.startBrowserLogin();
+  return result;
+});
+
+ipcMain.handle("instagram:cancelLogin", async () => {
+  instagramLoginService?.cancel();
+});
+
+ipcMain.handle("instagram:clearSession", async () => {
+  await instagramLoginService?.clearSession();
+});
+
+ipcMain.handle("instagram:hasStoredSession", async () => {
+  if (!instagramLoginService) {
+    instagramLoginService = getInstagramLoginService();
+  }
+  return instagramLoginService.hasStoredSession();
 });
 
 // ============================================================
