@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { DiscordSidebarSection } from "@/components/sidebar/discord-sidebar-section";
-import type { DiscordFilter } from "@/components/sidebar/sidebar";
+import type { DiscordFilter } from "@/components/sidebar/inbox-sidebar";
 
 interface DiscordFilterPanelProps {
   isDark: boolean;

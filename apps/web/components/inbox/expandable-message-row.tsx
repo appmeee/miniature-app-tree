@@ -27,10 +27,13 @@ import {
   IMessageIcon,
   WhatsAppIcon,
   SignalIcon,
+  TelegramIcon,
   LinkedInIcon,
   GoogleMessagesIcon,
   GoogleVoiceIcon,
   OutlookIcon,
+  FacebookMessengerIcon,
+  InstagramIcon,
 } from "@/components/icons/channel-icons";
 import { CuteForwardIcon } from "@/components/icons";
 import type { UnifiedMessage } from "@/stores/inbox-store";
@@ -52,6 +55,7 @@ const platformConfig: Record<
   imessage: { icon: IMessageIcon, color: "#34c759", label: "iMessage" },
   whatsapp: { icon: WhatsAppIcon, color: "#25d366", label: "WhatsApp" },
   signal: { icon: SignalIcon, color: "#3a76f0", label: "Signal" },
+  telegram: { icon: TelegramIcon, color: "#26a5e4", label: "Telegram" },
   linkedin: { icon: LinkedInIcon, color: "#0077b5", label: "LinkedIn" },
   googlemessages: {
     icon: GoogleMessagesIcon,
@@ -63,6 +67,8 @@ const platformConfig: Record<
     color: "#34a853",
     label: "Google Voice",
   },
+  messenger: { icon: FacebookMessengerIcon, color: "#0084ff", label: "Messenger" },
+  instagram: { icon: InstagramIcon, color: "#e4405f", label: "Instagram" },
   matrix: { icon: CuteMessageIcon, color: "#0dbd8b", label: "Matrix" },
   outlook: { icon: OutlookIcon, color: "#0078d4", label: "Outlook" },
 };

@@ -2,7 +2,7 @@
 
 import React from "react";
 import { cn } from "@/lib/utils";
-import { Sidebar } from "./sidebar";
+import { Sidebar } from "./channel-sidebar";
 import { MobileNav } from "./mobile-nav";
 import { Header } from "./header";
 import { AgentBar, type PendingAction } from "./agent-bar";
@@ -193,7 +193,7 @@ export function AppShell({
 
 // Re-export child components for convenience
 export { NavRail } from "./nav-rail";
-export { Sidebar, type SidebarProps } from "./sidebar";
+export { Sidebar, type SidebarProps } from "./channel-sidebar";
 export { MobileNav } from "./mobile-nav";
 export { Header } from "./header";
 export { AgentBar, type PendingAction } from "./agent-bar";

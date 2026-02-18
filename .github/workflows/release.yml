@@ -39,7 +39,12 @@ jobs:
           fi
           # Remove 'v' prefix if present for clean version number
           VERSION_CLEAN="${VERSION#v}"
-          echo "version=$VERSION_CLEAN" >> $GITHUB_OUTPUT
+          # Ensure version is valid semver for electron-builder (major.minor.patch only)
+          # Convert e.g. "0.0.2.1-RELEASE" → "0.0.21" by collapsing extra numeric segments
+          SEMVER=$(echo "$VERSION_CLEAN" | sed -E 's/^([0-9]+)\.([0-9]+)\.([0-9]+)\.([0-9]+).*/\1.\2.\3\4/')
+          # Strip any non-semver suffix like -RELEASE for electron-builder
+          SEMVER_CLEAN=$(echo "$SEMVER" | sed -E 's/-[A-Za-z]+$//')
+          echo "version=$SEMVER_CLEAN" >> $GITHUB_OUTPUT
           echo "tag=$VERSION" >> $GITHUB_OUTPUT
 
       - name: Setup Go
