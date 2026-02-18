@@ -740,6 +740,8 @@ export const Inbox = React.memo(function Inbox({
             return { bridgeType: "Telegram" };
           if (protocolId.includes("imessage"))
             return { bridgeType: "iMessage" };
+          if (protocolId.includes("linkedin"))
+            return { bridgeType: "LinkedIn" };
         }
       }
 

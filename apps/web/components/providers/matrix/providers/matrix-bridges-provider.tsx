@@ -406,13 +406,19 @@ export function MatrixBridgesProvider({
           if (bridgeType === "imessage") continue;
 
           // Use the returned statuses directly (not bridgeStatuses state which may not be updated yet)
+          // Only clean up rooms when bridge is EXPLICITLY disconnected (connected === false),
+          // not when status is unknown/null. Destroying rooms is irreversible and the bridge
+          // would need to re-sync them from scratch.
           const status = loadedStatuses[bridgeType];
-          if (!status?.connected) {
-            // Bridge is not connected, clean up any orphan rooms
+          if (status && status.connected === false) {
             console.log(
-              `[Matrix] Bridge ${bridgeType} not connected, cleaning up orphan rooms...`,
+              `[Matrix] Bridge ${bridgeType} explicitly disconnected, cleaning up orphan rooms...`,
             );
             await cleanupOrphanBridgeRooms(bridgeType);
+          } else if (!status) {
+            console.log(
+              `[Matrix] Bridge ${bridgeType} status unknown, skipping orphan cleanup (will verify later)`,
+            );
           } else {
             console.log(
               `[Matrix] Bridge ${bridgeType} is connected, skipping orphan cleanup`,
