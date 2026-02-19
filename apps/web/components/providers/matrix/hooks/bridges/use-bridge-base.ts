@@ -315,6 +315,14 @@ export function useBridgeBase({
         Array.from(botRoomIds),
       );
 
+      // Record baseline event counts per room so the poller skips stale events
+      const baselineEventCounts = new Map<string, number>();
+      for (const botRoomId of botRoomIds) {
+        const r = client.getRoom(botRoomId);
+        const count = r?.getLiveTimeline()?.getEvents()?.length || 0;
+        baselineEventCounts.set(botRoomId, count);
+      }
+
       // Create a promise that will resolve when we get a response
       const responsePromise = new Promise<string>((resolve, reject) => {
         let pollInterval: NodeJS.Timeout | null = null;
@@ -568,11 +576,11 @@ export function useBridgeBase({
               const events = timeline.getEvents();
               totalEvents += events.length;
 
-              for (
-                let i = events.length - 1;
-                i >= Math.max(0, events.length - 10);
-                i--
-              ) {
+              // Only check events that arrived AFTER we sent the command
+              const baseline = baselineEventCounts.get(botRoomId) || 0;
+              const startIdx = Math.max(baseline, events.length - 10);
+
+              for (let i = events.length - 1; i >= startIdx; i--) {
                 const event = events[i];
                 const sender = event.getSender?.();
                 const eventId = event.getId?.();

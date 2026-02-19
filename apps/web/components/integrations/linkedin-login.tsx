@@ -297,31 +297,51 @@ export function LinkedInLogin({ onSuccess, onError }: LinkedInLoginProps) {
           return;
         }
 
-        // Build JSON object for mautrix-linkedin login flow
-        // The bridge field is fi.mau.linkedin.login.cookie_header
-        // JSON key must be "cookie_header" (the flow field name), NOT "Cookie"
-        // Value must contain JSESSIONID (regex: \bJSESSIONID=[^;]+)
+        // Validate cookie_header contains JSESSIONID before sending
+        if (!credentials.cookie_header.includes("JSESSIONID")) {
+          const errorMsg =
+            "LinkedIn cookie is missing JSESSIONID. Please log in to LinkedIn again and retry.";
+          setState({ status: "error", error: errorMsg });
+          onErrorRef.current(errorMsg);
+          return;
+        }
+
+        // Build JSON with FULL qualified field IDs as keys
+        // mautrix-linkedin SubmitCookies expects map[string]string keyed by full field IDs:
+        //   fi.mau.linkedin.login.cookie_header → raw Cookie header string
+        //   fi.mau.linkedin.login.x_li_track → X-LI-Track header
+        //   fi.mau.linkedin.login.x_li_page_instance → X-LI-Page-Instance header
         const cookieJson = JSON.stringify({
-          cookie_header: credentials.cookie_header,
+          "fi.mau.linkedin.login.cookie_header": credentials.cookie_header,
+          "fi.mau.linkedin.login.x_li_track": credentials.x_li_track || "",
+          "fi.mau.linkedin.login.x_li_page_instance":
+            credentials.x_li_page_instance || "",
         });
 
         console.log("[LinkedInLogin] Starting flow-based login:", {
-          hasCookieHeader: !!credentials.cookie_header,
+          cookieHeaderLength: credentials.cookie_header.length,
+          hasJSESSIONID: credentials.cookie_header.includes("JSESSIONID"),
+          hasLiAt: credentials.cookie_header.includes("li_at"),
           hasXLiTrack: !!credentials.x_li_track,
           hasXLiPageInstance: !!credentials.x_li_page_instance,
-          jsonPayload: cookieJson.substring(0, 80) + "...",
         });
 
         // Step 1: Start the cookies login flow
-        const step1 = await sendBridgeCommandRef.current("linkedin", "login cookies");
+        const step1 = await sendBridgeCommandRef.current(
+          "linkedin",
+          "login cookies",
+        );
         console.log("[LinkedInLogin] Step 1 (login cookies) response:", step1);
 
-        // Step 2: Send credentials as JSON object (bridge parses headers from it)
+        // Wait for bridge to fully enter the login flow
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+
+        // Step 2: Send all three fields as JSON with full qualified field IDs
         const bridgeResponse = await sendBridgeCommandRef.current(
           "linkedin",
           cookieJson,
         );
-        console.log("[LinkedInLogin] Step 2 (JSON credentials) response:", bridgeResponse);
+        console.log("[LinkedInLogin] Step 2 (credentials) response:", bridgeResponse);
 
         if (bridgeResponse && !bridgeResponse.toLowerCase().includes("error")) {
           const usernameMatch = bridgeResponse.match(

@@ -208,6 +208,7 @@ export const imessageBridge = {
 
 // LinkedIn bridge commands
 // mautrix-linkedin uses flow-based login with JSON object containing request headers
+// Field IDs must be fully qualified: fi.mau.linkedin.login.<field_name>
 export const linkedinBridge = {
   async login(
     client: sdk.MatrixClient,
@@ -218,7 +219,6 @@ export const linkedinBridge = {
     },
   ): Promise<BridgeLoginResult> {
     if (!credentials) {
-      // Just start the interactive flow (used by adapter pattern)
       const response = await sendBridgeCommand(
         client,
         "linkedin",
@@ -228,12 +228,17 @@ export const linkedinBridge = {
     }
     // Step 1: Start login flow
     await sendBridgeCommand(client, "linkedin", "login cookies");
-    // Step 2: Send credentials as JSON with field name "cookie_header"
-    // The bridge field is fi.mau.linkedin.login.cookie_header
+    // Step 2: Send all fields as JSON with full qualified field IDs
     const response = await sendBridgeCommand(
       client,
       "linkedin",
-      JSON.stringify({ cookie_header: credentials.cookie }),
+      JSON.stringify({
+        "fi.mau.linkedin.login.cookie_header": credentials.cookie,
+        "fi.mau.linkedin.login.x_li_track":
+          credentials["x-li-track"] || "",
+        "fi.mau.linkedin.login.x_li_page_instance":
+          credentials["x-li-page-instance"] || "",
+      }),
     );
     return {
       success: !response.toLowerCase().includes("error"),
