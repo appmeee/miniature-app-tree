@@ -56,6 +56,31 @@
       return;
     }
 
+    // Handle on-demand credential refresh (for auto-reconnect, no nonce required)
+    if (event.data?.type === 'APPMEEE_REFRESH_CREDENTIALS') {
+      const { platform } = event.data;
+      const port = event.ports?.[0];
+
+      if (!port) {
+        console.warn('[AppMeee Extension] No MessagePort for credential refresh');
+        return;
+      }
+
+      if (platform === 'linkedin') {
+        // Ask background to grab fresh LinkedIn cookies from the browser
+        api.runtime.sendMessage({ type: 'REFRESH_LINKEDIN_CREDENTIALS' }, (response) => {
+          if (api.runtime.lastError) {
+            port.postMessage({ success: false, error: api.runtime.lastError.message });
+            return;
+          }
+          port.postMessage(response || { success: false, error: 'No response' });
+        });
+      } else {
+        port.postMessage({ success: false, error: `Unsupported platform: ${platform}` });
+      }
+      return;
+    }
+
     if (event.data?.type !== 'APPMEEE_RETRIEVE_CREDENTIALS') return;
 
     const { nonce } = event.data;

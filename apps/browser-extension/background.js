@@ -472,6 +472,21 @@ api.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
+  // Refresh LinkedIn credentials on demand (for auto-reconnect when bridge loses session)
+  // No nonce required - returns fresh cookies directly via sendResponse
+  if (message.type === 'REFRESH_LINKEDIN_CREDENTIALS') {
+    (async () => {
+      const cookies = await getLinkedInCookies();
+      if (!cookies) {
+        sendResponse({ success: false, error: 'LinkedIn cookies not found. Make sure you are logged in.' });
+        return;
+      }
+      console.log('[AppMeee] LinkedIn credentials refreshed for auto-reconnect');
+      sendResponse({ success: true, ...cookies });
+    })();
+    return true;
+  }
+
   // Facebook Messenger connection AND notify AppMeee tab
   if (message.type === 'CONNECT_MESSENGER_AND_NOTIFY') {
     (async () => {

@@ -21,6 +21,7 @@ import type {
   SlackWorkspaceInfo,
 } from "../types";
 import { useBridgeBase } from "../hooks/bridges/use-bridge-base";
+import { BRIDGE_BOTS } from "@/lib/matrix/client";
 import {
   WhatsAppBridgeContext,
   DiscordBridgeContext,
@@ -482,6 +483,125 @@ export function MatrixBridgesProvider({
       hasLoadedStatusesRef.current = false;
     }
   }, [isConnected]);
+
+  // LinkedIn auto-reconnect: detect BAD_CREDENTIALS and silently re-authenticate
+  // using fresh cookies from the browser extension
+  const linkedinReconnectCooldownRef = useRef<number>(0);
+  const linkedinReconnectingRef = useRef(false);
+
+  useEffect(() => {
+    if (!client || !isConnected) return;
+
+    const linkedinBotId = BRIDGE_BOTS.linkedin;
+
+    const handleTimeline = async (
+      event: { getSender?: () => string; getContent?: () => { body?: string }; getType?: () => string },
+    ) => {
+      const sender = event.getSender?.();
+      if (sender !== linkedinBotId) return;
+      if (event.getType?.() !== "m.room.message") return;
+
+      const body = event.getContent?.()?.body || "";
+      const lowerBody = body.toLowerCase();
+
+      // Detect credential failures from bridge status updates
+      if (
+        !lowerBody.includes("bad_credentials") &&
+        !lowerBody.includes("cookie was deleted") &&
+        !lowerBody.includes("access token is no longer valid") &&
+        !lowerBody.includes("li_at cookie")
+      ) {
+        return;
+      }
+
+      // Cooldown: don't retry more than once per 2 minutes
+      const now = Date.now();
+      if (now - linkedinReconnectCooldownRef.current < 120_000) {
+        log.log(" LinkedIn BAD_CREDENTIALS detected, but cooldown active");
+        return;
+      }
+      if (linkedinReconnectingRef.current) return;
+
+      log.log(" LinkedIn BAD_CREDENTIALS detected, attempting auto-reconnect...");
+      linkedinReconnectCooldownRef.current = now;
+      linkedinReconnectingRef.current = true;
+
+      try {
+        // Request fresh cookies from the browser extension
+        const credentials = await new Promise<{
+          success: boolean;
+          cookie_header?: string;
+          x_li_track?: string;
+          x_li_page_instance?: string;
+          error?: string;
+        }>((resolve, reject) => {
+          const channel = new MessageChannel();
+          const timeout = setTimeout(() => reject(new Error("Extension timeout")), 5000);
+
+          channel.port1.onmessage = (e) => {
+            clearTimeout(timeout);
+            resolve(e.data);
+          };
+
+          window.postMessage(
+            { type: "APPMEEE_REFRESH_CREDENTIALS", platform: "linkedin" },
+            "*",
+            [channel.port2],
+          );
+        });
+
+        if (!credentials.success || !credentials.cookie_header) {
+          log.warn(" Could not refresh LinkedIn cookies:", credentials.error);
+          linkedinReconnectingRef.current = false;
+          return;
+        }
+
+        if (!credentials.cookie_header.includes("JSESSIONID")) {
+          log.warn(" Refreshed cookies missing JSESSIONID, skipping reconnect");
+          linkedinReconnectingRef.current = false;
+          return;
+        }
+
+        // Build JSON with full qualified field IDs
+        const fields: Record<string, string> = {
+          "fi.mau.linkedin.login.cookie_header": credentials.cookie_header,
+        };
+        if (credentials.x_li_track) {
+          fields["fi.mau.linkedin.login.x_li_track"] = credentials.x_li_track;
+        }
+        if (credentials.x_li_page_instance) {
+          fields["fi.mau.linkedin.login.x_li_page_instance"] = credentials.x_li_page_instance;
+        }
+
+        // Step 1: Start the login flow
+        await linkedinBridge.sendCommand("login cookies");
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+
+        // Step 2: Send fresh credentials
+        const response = await linkedinBridge.sendCommand(JSON.stringify(fields));
+        log.log(" LinkedIn auto-reconnect response:", response);
+
+        if (response && !response.toLowerCase().includes("error")) {
+          log.log(" LinkedIn auto-reconnect successful");
+          linkedinBridge.setConnected(true);
+        } else {
+          log.warn(" LinkedIn auto-reconnect failed:", response);
+          linkedinBridge.setConnected(false);
+        }
+      } catch (err) {
+        log.warn(" LinkedIn auto-reconnect error:", err);
+      } finally {
+        linkedinReconnectingRef.current = false;
+      }
+    };
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (client as any).on?.("Room.timeline", handleTimeline);
+    return () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (client as any).removeListener?.("Room.timeline", handleTimeline);
+    };
+  }, [client, isConnected, linkedinBridge]);
 
   // Combined context value for backwards compatibility
   const sendBridgeCommand = useCallback(
