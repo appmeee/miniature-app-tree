@@ -61,7 +61,7 @@ api.webRequest.onSendHeaders.addListener(
     }
   },
   { urls: ['https://*.linkedin.com/*'] },
-  ['requestHeaders']
+  ['requestHeaders', 'extraHeaders']
 );
 
 // Security: Generate cryptographically random nonce for credential retrieval

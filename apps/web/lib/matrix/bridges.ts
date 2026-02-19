@@ -228,17 +228,23 @@ export const linkedinBridge = {
     }
     // Step 1: Start login flow
     await sendBridgeCommand(client, "linkedin", "login cookies");
-    // Step 2: Send all fields as JSON with full qualified field IDs
+    // Step 2: Send fields as JSON with full qualified field IDs
+    // Only include fields that have values - empty fields fail validation
+    const fields: Record<string, string> = {
+      "fi.mau.linkedin.login.cookie_header": credentials.cookie,
+    };
+    if (credentials["x-li-track"]) {
+      fields["fi.mau.linkedin.login.x_li_track"] =
+        credentials["x-li-track"];
+    }
+    if (credentials["x-li-page-instance"]) {
+      fields["fi.mau.linkedin.login.x_li_page_instance"] =
+        credentials["x-li-page-instance"];
+    }
     const response = await sendBridgeCommand(
       client,
       "linkedin",
-      JSON.stringify({
-        "fi.mau.linkedin.login.cookie_header": credentials.cookie,
-        "fi.mau.linkedin.login.x_li_track":
-          credentials["x-li-track"] || "",
-        "fi.mau.linkedin.login.x_li_page_instance":
-          credentials["x-li-page-instance"] || "",
-      }),
+      JSON.stringify(fields),
     );
     return {
       success: !response.toLowerCase().includes("error"),

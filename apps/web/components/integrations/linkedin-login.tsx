@@ -307,16 +307,19 @@ export function LinkedInLogin({ onSuccess, onError }: LinkedInLoginProps) {
         }
 
         // Build JSON with FULL qualified field IDs as keys
-        // mautrix-linkedin SubmitCookies expects map[string]string keyed by full field IDs:
-        //   fi.mau.linkedin.login.cookie_header → raw Cookie header string
-        //   fi.mau.linkedin.login.x_li_track → X-LI-Track header
-        //   fi.mau.linkedin.login.x_li_page_instance → X-LI-Page-Instance header
-        const cookieJson = JSON.stringify({
+        // mautrix-linkedin SubmitCookies expects map[string]string keyed by full field IDs
+        // Only include fields that have values - empty fields fail validation
+        const fields: Record<string, string> = {
           "fi.mau.linkedin.login.cookie_header": credentials.cookie_header,
-          "fi.mau.linkedin.login.x_li_track": credentials.x_li_track || "",
-          "fi.mau.linkedin.login.x_li_page_instance":
-            credentials.x_li_page_instance || "",
-        });
+        };
+        if (credentials.x_li_track) {
+          fields["fi.mau.linkedin.login.x_li_track"] = credentials.x_li_track;
+        }
+        if (credentials.x_li_page_instance) {
+          fields["fi.mau.linkedin.login.x_li_page_instance"] =
+            credentials.x_li_page_instance;
+        }
+        const cookieJson = JSON.stringify(fields);
 
         console.log("[LinkedInLogin] Starting flow-based login:", {
           cookieHeaderLength: credentials.cookie_header.length,
