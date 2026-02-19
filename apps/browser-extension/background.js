@@ -14,54 +14,48 @@ let pendingCredentials = {
 };
 
 // LinkedIn request headers storage (captured via webRequest API)
-// These are required by mautrix-linkedin bridge for authentication
+// x_li_track and x_li_page_instance are custom headers visible without extraHeaders
+// Cookie header is NOT visible in MV3 without extraHeaders, so we get cookies via cookies API
 let linkedInHeaders = {
-  cookie: null,        // Full Cookie header from request
-  xLiTrack: null,      // X-LI-Track header
+  xLiTrack: null,      // X-LI-Track header (JSON with clientVersion)
   xLiPageInstance: null, // X-LI-Page-Instance header
   timestamp: null
 };
 
-// Listen for LinkedIn API requests to capture required headers
-// The mautrix-linkedin bridge needs: Cookie, X-LI-Track, X-LI-Page-Instance
+// Listen for LinkedIn API requests to capture custom headers
+// These custom headers are visible in MV3 without extraHeaders
 api.webRequest.onSendHeaders.addListener(
   (details) => {
-    // Only capture headers from main frame or XHR requests to LinkedIn API
     if (details.type !== 'main_frame' && details.type !== 'xmlhttprequest') return;
 
     const headers = details.requestHeaders || [];
-    let cookie = null;
     let xLiTrack = null;
     let xLiPageInstance = null;
 
     for (const header of headers) {
       const name = header.name.toLowerCase();
-      if (name === 'cookie') {
-        cookie = header.value;
-      } else if (name === 'x-li-track') {
+      if (name === 'x-li-track') {
         xLiTrack = header.value;
       } else if (name === 'x-li-page-instance') {
         xLiPageInstance = header.value;
       }
     }
 
-    // Only update if we captured meaningful data (at least cookie with li_at)
-    if (cookie && cookie.includes('li_at=')) {
+    // Store whenever we find x-li-track (the required header)
+    if (xLiTrack) {
       linkedInHeaders = {
-        cookie: cookie,
         xLiTrack: xLiTrack,
         xLiPageInstance: xLiPageInstance,
         timestamp: Date.now()
       };
       console.log('[AppMeee] Captured LinkedIn headers:', {
-        hasCookie: !!cookie,
         hasXLiTrack: !!xLiTrack,
         hasXLiPageInstance: !!xLiPageInstance
       });
     }
   },
   { urls: ['https://*.linkedin.com/*'] },
-  ['requestHeaders', 'extraHeaders']
+  ['requestHeaders']
 );
 
 // Security: Generate cryptographically random nonce for credential retrieval
@@ -230,33 +224,13 @@ async function getDiscordToken() {
   return cookies2.length > 0 ? cookies2[0].value : null;
 }
 
-// Get LinkedIn credentials - cookies AND headers required by mautrix-linkedin bridge
+// Get LinkedIn credentials - cookies via cookies API, headers via webRequest
 // The bridge needs: cookie_header, x_li_track, x_li_page_instance
 async function getLinkedInCookies() {
-  // Check if we have captured headers from webRequest (preferred method)
-  // Headers must be recent (within last 10 minutes) to be valid
-  const headerAge = linkedInHeaders.timestamp ? Date.now() - linkedInHeaders.timestamp : Infinity;
-  const maxAge = 10 * 60 * 1000; // 10 minutes
-
-  if (linkedInHeaders.cookie && headerAge < maxAge) {
-    // Use captured headers - these are the full request headers the bridge needs
-    console.log('[AppMeee] Using captured LinkedIn headers (age: ' + Math.round(headerAge/1000) + 's)');
-    return {
-      cookie_header: linkedInHeaders.cookie,
-      x_li_track: linkedInHeaders.xLiTrack || '',
-      x_li_page_instance: linkedInHeaders.xLiPageInstance || '',
-      source: 'webRequest'
-    };
-  }
-
-  // Fallback: Try to get cookies via cookies API
-  // This won't have X-LI-Track and X-LI-Page-Instance headers
-  console.log('[AppMeee] No recent headers captured, falling back to cookies API');
-
+  // Always get cookies via cookies API (reliable in MV3)
   let liAt = null;
   let jsessionId = null;
 
-  // Get li_at cookie (authentication token)
   const liAtCookies = await api.cookies.getAll({ domain: '.linkedin.com', name: 'li_at' });
   if (liAtCookies.length > 0) {
     liAt = liAtCookies[0].value;
@@ -265,7 +239,6 @@ async function getLinkedInCookies() {
     if (liAtCookies2.length > 0) liAt = liAtCookies2[0].value;
   }
 
-  // Get JSESSIONID cookie
   const jsessionCookies = await api.cookies.getAll({ domain: '.linkedin.com', name: 'JSESSIONID' });
   if (jsessionCookies.length > 0) {
     jsessionId = jsessionCookies[0].value;
@@ -278,14 +251,25 @@ async function getLinkedInCookies() {
     return null;
   }
 
-  // Build cookie header string from individual cookies
-  // Note: This fallback won't have X-LI-Track or X-LI-Page-Instance
   const jsessionValue = jsessionId.startsWith('"') ? jsessionId : `"${jsessionId}"`;
+  const cookieHeader = `li_at=${liAt}; JSESSIONID=${jsessionValue}`;
+
+  // Merge in x_li_track and x_li_page_instance from webRequest (if recently captured)
+  const headerAge = linkedInHeaders.timestamp ? Date.now() - linkedInHeaders.timestamp : Infinity;
+  const maxAge = 30 * 60 * 1000; // 30 minutes
+  const hasRecentHeaders = headerAge < maxAge;
+
+  console.log('[AppMeee] LinkedIn credentials:', {
+    hasCookie: true,
+    hasXLiTrack: hasRecentHeaders && !!linkedInHeaders.xLiTrack,
+    headerAge: linkedInHeaders.timestamp ? Math.round(headerAge / 1000) + 's' : 'none'
+  });
+
   return {
-    cookie_header: `li_at=${liAt}; JSESSIONID=${jsessionValue}`,
-    x_li_track: '',
-    x_li_page_instance: '',
-    source: 'cookiesAPI'
+    cookie_header: cookieHeader,
+    x_li_track: hasRecentHeaders ? (linkedInHeaders.xLiTrack || '') : '',
+    x_li_page_instance: hasRecentHeaders ? (linkedInHeaders.xLiPageInstance || '') : '',
+    source: hasRecentHeaders && linkedInHeaders.xLiTrack ? 'cookies+webRequest' : 'cookiesAPI'
   };
 }
 
