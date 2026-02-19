@@ -228,20 +228,12 @@ export const linkedinBridge = {
     }
     // Step 1: Start login flow
     await sendBridgeCommand(client, "linkedin", "login cookies");
-    // Step 2: Send credentials as JSON object (bridge parses headers from it)
-    const headerObj: Record<string, string> = {
-      Cookie: credentials.cookie,
-    };
-    if (credentials["x-li-track"]) {
-      headerObj["X-LI-Track"] = credentials["x-li-track"];
-    }
-    if (credentials["x-li-page-instance"]) {
-      headerObj["X-LI-Page-Instance"] = credentials["x-li-page-instance"];
-    }
+    // Step 2: Send credentials as JSON with field name "cookie_header"
+    // The bridge field is fi.mau.linkedin.login.cookie_header
     const response = await sendBridgeCommand(
       client,
       "linkedin",
-      JSON.stringify(headerObj),
+      JSON.stringify({ cookie_header: credentials.cookie }),
     );
     return {
       success: !response.toLowerCase().includes("error"),

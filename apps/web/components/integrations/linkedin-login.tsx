@@ -297,18 +297,13 @@ export function LinkedInLogin({ onSuccess, onError }: LinkedInLoginProps) {
           return;
         }
 
-        // Build JSON object with request headers for mautrix-linkedin
-        // The bridge accepts "a JSON object with your cookies" or a cURL command
-        // JSON format: header names as keys, header values as values
-        const headerObj: Record<string, string> = {};
-        headerObj["Cookie"] = credentials.cookie_header;
-        if (credentials.x_li_track) {
-          headerObj["X-LI-Track"] = credentials.x_li_track;
-        }
-        if (credentials.x_li_page_instance) {
-          headerObj["X-LI-Page-Instance"] = credentials.x_li_page_instance;
-        }
-        const cookieJson = JSON.stringify(headerObj);
+        // Build JSON object for mautrix-linkedin login flow
+        // The bridge field is fi.mau.linkedin.login.cookie_header
+        // JSON key must be "cookie_header" (the flow field name), NOT "Cookie"
+        // Value must contain JSESSIONID (regex: \bJSESSIONID=[^;]+)
+        const cookieJson = JSON.stringify({
+          cookie_header: credentials.cookie_header,
+        });
 
         console.log("[LinkedInLogin] Starting flow-based login:", {
           hasCookieHeader: !!credentials.cookie_header,
