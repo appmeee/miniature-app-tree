@@ -265,7 +265,7 @@ export function TelegramLogin({ onSuccess, onError }: TelegramLoginProps) {
   const initiateLogin = useCallback(async () => {
     setState({ status: "requesting", qrData: null, error: null });
     try {
-      const response = await sendBridgeCommand("telegram", "login qr");
+      const response = await sendBridgeCommand("telegram", "login-qr");
       if (!response) {
         setState({ status: "error", qrData: null, error: "No response from bridge" });
         onError("No response from bridge");

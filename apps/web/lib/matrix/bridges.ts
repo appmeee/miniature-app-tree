@@ -207,7 +207,7 @@ export const imessageBridge = {
 };
 
 // LinkedIn bridge commands
-// mautrix-linkedin uses flow-based login with cURL command containing request headers
+// mautrix-linkedin uses flow-based login with JSON object containing request headers
 export const linkedinBridge = {
   async login(
     client: sdk.MatrixClient,
@@ -228,23 +228,20 @@ export const linkedinBridge = {
     }
     // Step 1: Start login flow
     await sendBridgeCommand(client, "linkedin", "login cookies");
-    // Step 2: Send credentials as cURL command (bridge extracts headers)
-    const curlParts = [
-      `curl 'https://www.linkedin.com/voyager/api/'`,
-      `-H 'Cookie: ${credentials.cookie}'`,
-    ];
+    // Step 2: Send credentials as JSON object (bridge parses headers from it)
+    const headerObj: Record<string, string> = {
+      Cookie: credentials.cookie,
+    };
     if (credentials["x-li-track"]) {
-      curlParts.push(`-H 'X-LI-Track: ${credentials["x-li-track"]}'`);
+      headerObj["X-LI-Track"] = credentials["x-li-track"];
     }
     if (credentials["x-li-page-instance"]) {
-      curlParts.push(
-        `-H 'X-LI-Page-Instance: ${credentials["x-li-page-instance"]}'`,
-      );
+      headerObj["X-LI-Page-Instance"] = credentials["x-li-page-instance"];
     }
     const response = await sendBridgeCommand(
       client,
       "linkedin",
-      curlParts.join(" "),
+      JSON.stringify(headerObj),
     );
     return {
       success: !response.toLowerCase().includes("error"),
@@ -327,7 +324,7 @@ export const googlevoiceBridge = {
 // mautrix-telegram uses QR code login
 export const telegramBridge = {
   async login(client: sdk.MatrixClient): Promise<BridgeLoginResult> {
-    const response = await sendBridgeCommand(client, "telegram", "login qr");
+    const response = await sendBridgeCommand(client, "telegram", "login-qr");
     if (response.includes("Scan") || response.includes("qr:")) {
       return {
         success: false,
