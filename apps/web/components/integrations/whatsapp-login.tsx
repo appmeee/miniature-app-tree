@@ -107,26 +107,32 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
 
   // Listen for incoming Matrix messages from WhatsApp bot during login
   // This catches async "Successfully logged in" and "State update...CONNECTED" messages
+  // Must handle E2EE: getContent() returns ciphertext, getClearContent() returns decrypted text
   useEffect(() => {
     if (!client || state.status === "success" || state.status === "idle")
       return;
     if (successHandledRef.current) return;
 
-    const handleTimelineEvent = (event: {
+    const checkForSuccess = (event: {
       getSender?: () => string;
       getContent?: () => { body?: string };
+      getClearContent?: () => { body?: string };
+      isEncrypted?: () => boolean;
     }) => {
       if (successHandledRef.current) return;
 
       const sender = event.getSender?.() || "";
-      const body = event.getContent?.()?.body || "";
-
-      // Only check messages from WhatsApp bot
       if (!sender.toLowerCase().includes("whatsappbot")) return;
+
+      // For E2EE messages, use getClearContent() to get decrypted body
+      const body = event.isEncrypted?.()
+        ? (event.getClearContent?.()?.body || "")
+        : (event.getContent?.()?.body || "");
+
+      if (!body) return;
 
       const lowerBody = body.toLowerCase();
 
-      // Check for login success indicators
       if (
         lowerBody.includes("successfully logged in") ||
         lowerBody.includes("logged in as") ||
@@ -135,7 +141,6 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
         log.log("Detected login success from bot message");
         successHandledRef.current = true;
 
-        // Extract phone number
         const phoneMatch = body.match(/\+\d[\d\s-]+/);
         setBridgeConnected(
           "whatsapp",
@@ -144,7 +149,6 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
         );
         setState({ status: "success", qrData: null, error: null });
 
-        // Clear polling
         if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
         if (timeoutRef.current) clearTimeout(timeoutRef.current);
 
@@ -152,13 +156,18 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
       }
     };
 
-    // Listen for Room.timeline events
+    // Listen for new timeline events (may still be encrypted)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (client as any).on?.("Room.timeline", handleTimelineEvent);
+    (client as any).on?.("Room.timeline", checkForSuccess);
+    // Also listen for decryption completions (fires after encrypted events are decrypted)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (client as any).on?.("Event.decrypted", checkForSuccess);
 
     return () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (client as any).removeListener?.("Room.timeline", handleTimelineEvent);
+      (client as any).removeListener?.("Room.timeline", checkForSuccess);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (client as any).removeListener?.("Event.decrypted", checkForSuccess);
     };
   }, [client, state.status, setBridgeConnected, onSuccess]);
 
