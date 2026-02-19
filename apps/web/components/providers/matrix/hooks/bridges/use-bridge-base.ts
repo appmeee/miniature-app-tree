@@ -784,16 +784,82 @@ export function useBridgeBase({
       // - mautrix-discord: "ping" returns login status
       // - mautrix-slack: "ping" returns login status
       // - mautrix-signal: "ping" returns login status
+      // - mautrix-telegram: "ping" returns login status
+      // - mautrix-meta (instagram/messenger): "ping" is NOT supported (returns "Unknown command")
+      //   Sending any command during login flow breaks it (bridge treats all messages as credentials)
+      // - mautrix-linkedin: "ping" is NOT supported during login flow
+      //   The bridge interprets any message as credential input when in login-waiting state
+      // - mautrix-googlemessages/googlevoice: "ping" may work but not confirmed
+      const bridgesWithPing = ["discord", "slack", "signal", "telegram"];
+      const bridgesWithoutPing = ["instagram", "messenger", "linkedin"];
+
+      if (bridgesWithoutPing.includes(bridge)) {
+        // These bridges don't support ping reliably.
+        // Sending ping during a login flow breaks the flow (bridge interprets it as credentials).
+        // Instead, check status by looking at existing room messages from the bot.
+        console.log(
+          `[Matrix] Skipping ping for ${bridge} (not supported) - checking room state instead`,
+        );
+
+        try {
+          const botUserId = BRIDGE_BOTS[bridge];
+          const rooms = client?.getRooms?.() || [];
+          const botRoom = rooms.find((r: any) => {
+            const members = r.getJoinedMembers?.() || [];
+            return members.some((m: any) => m.userId === botUserId);
+          });
+
+          if (botRoom) {
+            // Check last message from bot for login status
+            const timeline = botRoom.getLiveTimeline?.();
+            const events = timeline?.getEvents?.() || [];
+            for (let i = events.length - 1; i >= 0; i--) {
+              const event = events[i];
+              if (
+                event.getSender?.() === botUserId &&
+                event.getType?.() === "m.room.message"
+              ) {
+                const body = (event.getContent?.()?.body || "").toLowerCase();
+                if (body.includes("logged in as") || body.includes("connected as")) {
+                  const usernameMatch = event.getContent?.()?.body?.match(
+                    /logged in (?:as |to )?([^\s,.(]+(?:[#@+][^\s,.]+)?)/i,
+                  );
+                  console.log(`[Matrix] ${bridge} appears connected (from room history)`);
+                  setBridgeStatuses((prev) => ({
+                    ...prev,
+                    [bridge]: { bridge, connected: true, username: usernameMatch?.[1] },
+                  }));
+                  await updateBridgeStatusInDb(bridge, true);
+                  return;
+                }
+                if (body.includes("not logged in") || body.includes("logged out")) {
+                  console.log(`[Matrix] ${bridge} appears disconnected (from room history)`);
+                  setBridgeStatuses((prev) => ({
+                    ...prev,
+                    [bridge]: { bridge, connected: false },
+                  }));
+                  await updateBridgeStatusInDb(bridge, false);
+                  return;
+                }
+                break; // Only check last bot message
+              }
+            }
+          }
+
+          // If we can't determine from room state, keep current status
+          console.log(`[Matrix] ${bridge} status unclear from room state, keeping current status`);
+        } catch (err) {
+          console.warn(`[Matrix] ${bridge} room state check failed:`, err);
+        }
+        return;
+      }
+
       const statusCommand =
         bridge === "whatsapp"
           ? "list-logins"
-          : bridge === "discord"
+          : bridgesWithPing.includes(bridge)
             ? "ping"
-            : bridge === "slack"
-              ? "ping"
-              : bridge === "signal"
-                ? "ping"
-                : "ping";
+            : "ping";
 
       console.log(
         `[Matrix] Refreshing ${bridge} status by sending ${statusCommand} command...`,
