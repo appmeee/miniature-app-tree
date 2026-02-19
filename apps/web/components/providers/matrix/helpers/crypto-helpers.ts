@@ -272,6 +272,71 @@ export async function verifyAndSignDevice(
 }
 
 /**
+ * Cross-sign ALL of the current user's devices (not just the current one).
+ * Bridges use cross-signed-tofu: they only share Megolm keys with devices
+ * that have been signed by the user's self-signing key. If only the current
+ * device is signed, other devices (Safari, mobile, desktop) won't receive
+ * keys from bridges.
+ */
+export async function crossSignAllUserDevices(
+  matrixClient: MatrixClient,
+  crypto: CryptoApi,
+): Promise<number> {
+  const userId = matrixClient.getSafeUserId();
+  const currentDeviceId = matrixClient.getDeviceId();
+
+  // Need self-signing key to sign devices
+  const csStatus = await crypto.getCrossSigningStatus();
+  if (!csStatus.privateKeysCachedLocally?.selfSigningKey) {
+    log.warn("Cannot cross-sign all devices: self-signing key not cached");
+    return 0;
+  }
+
+  // Get all user devices with a server refresh
+  const deviceInfo = await crypto.getUserDeviceInfo([userId], true);
+  const userDevices = deviceInfo?.get(userId);
+  if (!userDevices || userDevices.size === 0) return 0;
+
+  let signedCount = 0;
+
+  for (const [deviceId] of userDevices) {
+    if (deviceId === currentDeviceId) continue; // Already handled by verifyAndSignDevice
+
+    try {
+      const status = await crypto.getDeviceVerificationStatus(userId, deviceId);
+      if (status?.crossSigningVerified) continue; // Already signed
+
+      log.log(`Cross-signing device ${deviceId}...`);
+      await crypto.crossSignDevice(deviceId);
+
+      // Verify it took effect
+      await crypto.getUserDeviceInfo([userId], true);
+      const newStatus = await crypto.getDeviceVerificationStatus(
+        userId,
+        deviceId,
+      );
+      if (newStatus?.crossSigningVerified) {
+        log.log(`Device ${deviceId} cross-signed ✓`);
+        signedCount++;
+      } else {
+        log.warn(`Device ${deviceId} cross-sign did not persist`);
+      }
+    } catch (err) {
+      log.warn(
+        `Failed to cross-sign device ${deviceId}:`,
+        (err as Error).message,
+      );
+    }
+  }
+
+  if (signedCount > 0) {
+    log.log(`Cross-signed ${signedCount} additional device(s)`);
+  }
+
+  return signedCount;
+}
+
+/**
  * Check if an error is an authentication error (token expired, etc.)
  */
 export function isAuthError(error: unknown): boolean {

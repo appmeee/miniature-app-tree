@@ -12,6 +12,7 @@ import { useCallback } from "react";
 import { BRIDGE_BOTS } from "@/lib/matrix/client";
 import {
   verifyAndSignDevice,
+  crossSignAllUserDevices,
   trustBridgeBotDevices,
 } from "../helpers/crypto-helpers";
 import type { MatrixClient } from "../types";
@@ -142,6 +143,8 @@ export function useCryptoInit(): UseCryptoInitReturn {
           const deviceVerified = await verifyAndSignDevice(client, crypto);
           if (deviceVerified) {
             console.log("[Matrix Crypto] Device is cross-signed ✓");
+            // Cross-sign all other user devices so bridges share keys with them too
+            await crossSignAllUserDevices(client, crypto);
           }
           return true;
         }
@@ -189,6 +192,8 @@ export function useCryptoInit(): UseCryptoInitReturn {
               console.log(
                 "[Matrix Crypto] Device is cross-signed after bootstrap ✓",
               );
+              // Cross-sign all other user devices so bridges share keys with them too
+              await crossSignAllUserDevices(client, crypto);
             } else {
               console.warn(
                 "[Matrix Crypto] Device could not be cross-signed after bootstrap",
