@@ -456,13 +456,16 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
         setState({ status: "error", qrData: null, error: response });
         onError(response);
       } else {
-        // Fallback: treat the response as raw QR data
+        // Response doesn't contain recognizable QR data or error
+        // Don't blindly encode it as QR - it's likely instruction text from the bridge.
+        // The actual QR code should arrive as an encrypted image event.
+        log.warn("Unrecognized bridge response (not QR data):", response.substring(0, 200));
         setState({
-          status: "showing_qr",
-          qrData: { type: "data", value: response.trim() },
-          error: null,
+          status: "error",
+          qrData: null,
+          error: "No QR code received from bridge. Please try again.",
         });
-        startPolling();
+        onError("No QR code received");
       }
     } catch (err) {
       const message =

@@ -323,6 +323,15 @@ export function useBridgeBase({
         baselineEventCounts.set(botRoomId, count);
       }
 
+      // Determine if this is a QR-based login command (shared by tryResolve and poller)
+      const isQRLoginCommand =
+        command.toLowerCase().includes("login") &&
+        (command.toLowerCase().includes("qr") ||
+          bridge === "whatsapp" ||
+          bridge === "telegram" ||
+          bridge === "googlemessages" ||
+          bridge === "signal");
+
       // Create a promise that will resolve when we get a response
       const responsePromise = new Promise<string>((resolve, reject) => {
         let pollInterval: NodeJS.Timeout | null = null;
@@ -467,23 +476,32 @@ export function useBridgeBase({
               return;
             }
 
-            // For login commands, wait for actual QR data, not just instruction text
-            // WhatsApp QR codes start with "2@" followed by base64 data
-            const isLoginCommand = command.toLowerCase().includes("login");
-            const isQRData =
-              body.match(/^2@[A-Za-z0-9+/=,]+/) ||
-              (body.length > 100 && !body.includes(" "));
-            const isInstructionOnly =
-              body.toLowerCase().includes("scan the qr") ||
-              body.toLowerCase().includes("scan qr") ||
-              body.toLowerCase().includes("open whatsapp");
+            // For QR-based login commands, use a whitelist approach:
+            // Only resolve on QR data, success/error indicators, or recognizable responses.
+            // Skip ALL other text (instruction messages like "Scan this QR code...")
+            // because the actual QR code arrives as an m.image event handled above.
+            if (isQRLoginCommand) {
+              const lowerBody = body.toLowerCase();
+              const isQRData =
+                body.match(/^2@[A-Za-z0-9+/=,]+/) ||
+                (body.length > 100 && !body.includes(" "));
+              const isSuccessOrError =
+                lowerBody.includes("successfully logged in") ||
+                lowerBody.includes("logged in as") ||
+                lowerBody.includes("already logged in") ||
+                lowerBody.includes("already connected") ||
+                lowerBody.includes("error") ||
+                lowerBody.includes("failed") ||
+                lowerBody.includes("timed out") ||
+                lowerBody.includes("expired");
 
-            // Skip instruction messages for login commands, wait for QR data
-            if (isLoginCommand && isInstructionOnly && !isQRData) {
-              console.log(
-                `[Matrix] Bridge ${bridge} skipping instruction message, waiting for QR data...`,
-              );
-              return;
+              if (!isQRData && !isSuccessOrError) {
+                console.log(
+                  `[Matrix] Bridge ${bridge} skipping non-QR text during login, waiting for QR image...`,
+                  body.substring(0, 100),
+                );
+                return;
+              }
             }
 
             resolved = true;
@@ -650,6 +668,31 @@ export function useBridgeBase({
                     );
                     continue;
                   }
+
+                  // For QR login commands, skip non-QR text (instruction messages)
+                  if (isQRLoginCommand) {
+                    const lowerBody = body.toLowerCase();
+                    const isQRData =
+                      body.match(/^2@[A-Za-z0-9+/=,]+/) ||
+                      (body.length > 100 && !body.includes(" "));
+                    const isSuccessOrError =
+                      lowerBody.includes("successfully logged in") ||
+                      lowerBody.includes("logged in as") ||
+                      lowerBody.includes("already logged in") ||
+                      lowerBody.includes("already connected") ||
+                      lowerBody.includes("error") ||
+                      lowerBody.includes("failed") ||
+                      lowerBody.includes("timed out") ||
+                      lowerBody.includes("expired");
+
+                    if (!isQRData && !isSuccessOrError) {
+                      console.log(
+                        `[Bridge ${bridge}] Poll: skipping non-QR text in ${botRoomId}`,
+                      );
+                      continue;
+                    }
+                  }
+
                   resolved = true;
                   clearTimeout(timeout);
                   cleanup();
