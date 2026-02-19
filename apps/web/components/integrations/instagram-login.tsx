@@ -58,21 +58,22 @@ function retrieveCredentialsSecurely(nonce: string): Promise<{
   });
 }
 
-// Build cookie string for mautrix-meta bridge login-cookie command
-function buildCookieString(creds: {
+// Build JSON cookie object for mautrix-meta flow-based login
+// The bridge expects a JSON object after starting the `login instagram` flow
+function buildCookieJson(creds: {
   sessionid?: string;
   csrftoken?: string;
   mid?: string;
   ig_did?: string;
   ds_user_id?: string;
 }): string {
-  const parts: string[] = [];
-  if (creds.sessionid) parts.push(`sessionid=${creds.sessionid}`);
-  if (creds.csrftoken) parts.push(`csrftoken=${creds.csrftoken}`);
-  if (creds.mid) parts.push(`mid=${creds.mid}`);
-  if (creds.ig_did) parts.push(`ig_did=${creds.ig_did}`);
-  if (creds.ds_user_id) parts.push(`ds_user_id=${creds.ds_user_id}`);
-  return parts.join("; ");
+  const cookieObj: Record<string, string> = {};
+  if (creds.sessionid) cookieObj.sessionid = creds.sessionid;
+  if (creds.csrftoken) cookieObj.csrftoken = creds.csrftoken;
+  if (creds.mid) cookieObj.mid = creds.mid;
+  if (creds.ig_did) cookieObj.ig_did = creds.ig_did;
+  if (creds.ds_user_id) cookieObj.ds_user_id = creds.ds_user_id;
+  return JSON.stringify(cookieObj);
 }
 
 export function InstagramLogin({ onSuccess, onError }: InstagramLoginProps) {
@@ -308,16 +309,16 @@ export function InstagramLogin({ onSuccess, onError }: InstagramLoginProps) {
 
     (async () => {
       try {
-        const cookieString = buildCookieString(credentials);
-
-        if (!cookieString || !credentials.sessionid) {
+        if (!credentials.sessionid) {
           const errorMsg = "Missing required Instagram cookies (sessionid)";
           setState({ status: "error", error: errorMsg });
           onErrorRef.current(errorMsg);
           return;
         }
 
-        console.log("[InstagramLogin] Sending login-cookie command:", {
+        const cookieJson = buildCookieJson(credentials);
+
+        console.log("[InstagramLogin] Starting flow-based login:", {
           hasSessionId: !!credentials.sessionid,
           hasCsrfToken: !!credentials.csrftoken,
           hasMid: !!credentials.mid,
@@ -325,13 +326,20 @@ export function InstagramLogin({ onSuccess, onError }: InstagramLoginProps) {
           hasDsUserId: !!credentials.ds_user_id,
         });
 
-        // Use login-cookie (non-interactive) to avoid stuck Login state
+        // Step 1: Start the Instagram cookie login flow
+        const step1 = await sendBridgeCommandRef.current(
+          "instagram",
+          "login instagram",
+        );
+        console.log("[InstagramLogin] Step 1 (login instagram) response:", step1);
+
+        // Step 2: Send cookies as JSON object
         const bridgeResponse = await sendBridgeCommandRef.current(
           "instagram",
-          `login-cookie ${cookieString}`,
+          cookieJson,
         );
 
-        console.log("[InstagramLogin] login-cookie response:", bridgeResponse);
+        console.log("[InstagramLogin] Step 2 (cookies JSON) response:", bridgeResponse);
 
         if (bridgeResponse && !bridgeResponse.toLowerCase().includes("error")) {
           const usernameMatch = bridgeResponse.match(

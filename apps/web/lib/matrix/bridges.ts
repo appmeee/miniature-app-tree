@@ -207,7 +207,7 @@ export const imessageBridge = {
 };
 
 // LinkedIn bridge commands
-// mautrix-linkedin expects JSON credentials after the login command
+// mautrix-linkedin uses flow-based login with cURL command containing request headers
 export const linkedinBridge = {
   async login(
     client: sdk.MatrixClient,
@@ -219,24 +219,32 @@ export const linkedinBridge = {
   ): Promise<BridgeLoginResult> {
     if (!credentials) {
       // Just start the interactive flow (used by adapter pattern)
-      const response = await sendBridgeCommand(client, "linkedin", "login");
-      if (response.includes("http")) {
-        const urlMatch = response.match(/https?:\/\/[^\s]+/);
-        return {
-          success: false,
-          message: "Complete LinkedIn OAuth login",
-          loginUrl: urlMatch?.[0],
-        };
-      }
-      return { success: true, message: response };
+      const response = await sendBridgeCommand(
+        client,
+        "linkedin",
+        "login cookies",
+      );
+      return { success: false, message: response };
     }
     // Step 1: Start login flow
-    await sendBridgeCommand(client, "linkedin", "login");
-    // Step 2: Send credentials as JSON
+    await sendBridgeCommand(client, "linkedin", "login cookies");
+    // Step 2: Send credentials as cURL command (bridge extracts headers)
+    const curlParts = [
+      `curl 'https://www.linkedin.com/voyager/api/'`,
+      `-H 'Cookie: ${credentials.cookie}'`,
+    ];
+    if (credentials["x-li-track"]) {
+      curlParts.push(`-H 'X-LI-Track: ${credentials["x-li-track"]}'`);
+    }
+    if (credentials["x-li-page-instance"]) {
+      curlParts.push(
+        `-H 'X-LI-Page-Instance: ${credentials["x-li-page-instance"]}'`,
+      );
+    }
     const response = await sendBridgeCommand(
       client,
       "linkedin",
-      JSON.stringify(credentials),
+      curlParts.join(" "),
     );
     return {
       success: !response.toLowerCase().includes("error"),
@@ -345,12 +353,10 @@ export const messengerBridge = {
     client: sdk.MatrixClient,
     cookies: string,
   ): Promise<BridgeLoginResult> {
-    // Use login-cookie (non-interactive) to avoid stuck Login state
-    const response = await sendBridgeCommand(
-      client,
-      "messenger",
-      `login-cookie ${cookies}`,
-    );
+    // Step 1: Start the Facebook cookie login flow
+    await sendBridgeCommand(client, "messenger", "login facebook");
+    // Step 2: Send cookies as JSON (or raw cookie string)
+    const response = await sendBridgeCommand(client, "messenger", cookies);
     return {
       success: !response.toLowerCase().includes("error"),
       message: response,
@@ -376,12 +382,10 @@ export const instagramBridge = {
     client: sdk.MatrixClient,
     cookies: string,
   ): Promise<BridgeLoginResult> {
-    // Use login-cookie (non-interactive) to avoid stuck Login state
-    const response = await sendBridgeCommand(
-      client,
-      "instagram",
-      `login-cookie ${cookies}`,
-    );
+    // Step 1: Start the Instagram cookie login flow
+    await sendBridgeCommand(client, "instagram", "login instagram");
+    // Step 2: Send cookies as JSON (or raw cookie string)
+    const response = await sendBridgeCommand(client, "instagram", cookies);
     return {
       success: !response.toLowerCase().includes("error"),
       message: response,

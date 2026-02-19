@@ -57,19 +57,20 @@ function retrieveCredentialsSecurely(nonce: string): Promise<{
   });
 }
 
-// Build cookie string for mautrix-meta bridge login-cookie command
-function buildCookieString(creds: {
+// Build JSON cookie object for mautrix-meta flow-based login
+// The bridge expects a JSON object after starting the `login facebook` flow
+function buildCookieJson(creds: {
   c_user?: string;
   xs?: string;
   datr?: string;
   sb?: string;
 }): string {
-  const parts: string[] = [];
-  if (creds.c_user) parts.push(`c_user=${creds.c_user}`);
-  if (creds.xs) parts.push(`xs=${creds.xs}`);
-  if (creds.datr) parts.push(`datr=${creds.datr}`);
-  if (creds.sb) parts.push(`sb=${creds.sb}`);
-  return parts.join("; ");
+  const cookieObj: Record<string, string> = {};
+  if (creds.c_user) cookieObj.c_user = creds.c_user;
+  if (creds.xs) cookieObj.xs = creds.xs;
+  if (creds.datr) cookieObj.datr = creds.datr;
+  if (creds.sb) cookieObj.sb = creds.sb;
+  return JSON.stringify(cookieObj);
 }
 
 export function MessengerLogin({ onSuccess, onError }: MessengerLoginProps) {
@@ -301,29 +302,36 @@ export function MessengerLogin({ onSuccess, onError }: MessengerLoginProps) {
 
     (async () => {
       try {
-        const cookieString = buildCookieString(credentials);
-
-        if (!cookieString || !credentials.c_user || !credentials.xs) {
+        if (!credentials.c_user || !credentials.xs) {
           const errorMsg = "Missing required Messenger cookies (c_user, xs)";
           setState({ status: "error", error: errorMsg });
           onErrorRef.current(errorMsg);
           return;
         }
 
-        console.log("[MessengerLogin] Sending login-cookie command:", {
+        const cookieJson = buildCookieJson(credentials);
+
+        console.log("[MessengerLogin] Starting flow-based login:", {
           hasCUser: !!credentials.c_user,
           hasXs: !!credentials.xs,
           hasDatr: !!credentials.datr,
           hasSb: !!credentials.sb,
         });
 
-        // Use login-cookie (non-interactive) to avoid stuck Login state
+        // Step 1: Start the Facebook cookie login flow
+        const step1 = await sendBridgeCommandRef.current(
+          "messenger",
+          "login facebook",
+        );
+        console.log("[MessengerLogin] Step 1 (login facebook) response:", step1);
+
+        // Step 2: Send cookies as JSON object
         const bridgeResponse = await sendBridgeCommandRef.current(
           "messenger",
-          `login-cookie ${cookieString}`,
+          cookieJson,
         );
 
-        console.log("[MessengerLogin] login-cookie response:", bridgeResponse);
+        console.log("[MessengerLogin] Step 2 (cookies JSON) response:", bridgeResponse);
 
         if (bridgeResponse && !bridgeResponse.toLowerCase().includes("error")) {
           const usernameMatch = bridgeResponse.match(

@@ -297,29 +297,36 @@ export function LinkedInLogin({ onSuccess, onError }: LinkedInLoginProps) {
           return;
         }
 
-        // mautrix-linkedin expects a JSON object with credentials after the login command
-        const credentialsJson = JSON.stringify({
-          cookie: credentials.cookie_header,
-          "x-li-track": credentials.x_li_track || "",
-          "x-li-page-instance": credentials.x_li_page_instance || "",
-        });
+        // mautrix-linkedin parses cURL commands to extract Cookie + X-LI-Track + X-LI-Page-Instance headers
+        // This is the most reliable format for request-header-based login
+        const curlParts = [
+          `curl 'https://www.linkedin.com/voyager/api/'`,
+          `-H 'Cookie: ${credentials.cookie_header}'`,
+        ];
+        if (credentials.x_li_track) {
+          curlParts.push(`-H 'X-LI-Track: ${credentials.x_li_track}'`);
+        }
+        if (credentials.x_li_page_instance) {
+          curlParts.push(`-H 'X-LI-Page-Instance: ${credentials.x_li_page_instance}'`);
+        }
+        const curlCommand = curlParts.join(" ");
 
-        console.log("[LinkedInLogin] Sending login with JSON credentials:", {
+        console.log("[LinkedInLogin] Starting flow-based login:", {
           hasCookieHeader: !!credentials.cookie_header,
           hasXLiTrack: !!credentials.x_li_track,
           hasXLiPageInstance: !!credentials.x_li_page_instance,
         });
 
-        // Step 1: Start login flow
-        const step1 = await sendBridgeCommandRef.current("linkedin", "login");
-        console.log("[LinkedInLogin] Step 1 (login) response:", step1);
+        // Step 1: Start the cookies login flow
+        const step1 = await sendBridgeCommandRef.current("linkedin", "login cookies");
+        console.log("[LinkedInLogin] Step 1 (login cookies) response:", step1);
 
-        // Step 2: Send all credentials as a single JSON object
+        // Step 2: Send credentials as a cURL command (bridge parses all headers from it)
         const bridgeResponse = await sendBridgeCommandRef.current(
           "linkedin",
-          credentialsJson,
+          curlCommand,
         );
-        console.log("[LinkedInLogin] Step 2 (JSON credentials) response:", bridgeResponse);
+        console.log("[LinkedInLogin] Step 2 (cURL credentials) response:", bridgeResponse);
 
         if (bridgeResponse && !bridgeResponse.toLowerCase().includes("error")) {
           const usernameMatch = bridgeResponse.match(
