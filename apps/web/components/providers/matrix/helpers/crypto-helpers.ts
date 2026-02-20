@@ -285,11 +285,24 @@ export async function crossSignAllUserDevices(
   const userId = matrixClient.getSafeUserId();
   const currentDeviceId = matrixClient.getDeviceId();
 
-  // Need self-signing key to sign devices
-  const csStatus = await crypto.getCrossSigningStatus();
+  // Need self-signing key to sign devices — try to load if not cached
+  let csStatus = await crypto.getCrossSigningStatus();
   if (!csStatus.privateKeysCachedLocally?.selfSigningKey) {
-    log.warn("Cannot cross-sign all devices: self-signing key not cached");
-    return 0;
+    log.log("Self-signing key not cached, attempting to load from secret storage...");
+    try {
+      await crypto.bootstrapCrossSigning({ setupNewCrossSigning: false });
+      const loaded = await waitForSelfSigningKeyCache(crypto);
+      if (loaded) {
+        csStatus = await crypto.getCrossSigningStatus();
+      }
+    } catch {
+      // Secret storage may be locked — that's fine, we'll skip
+    }
+
+    if (!csStatus.privateKeysCachedLocally?.selfSigningKey) {
+      log.warn("Cannot cross-sign all devices: self-signing key not available");
+      return 0;
+    }
   }
 
   // Get all user devices with a server refresh
