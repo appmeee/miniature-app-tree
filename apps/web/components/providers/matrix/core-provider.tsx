@@ -48,6 +48,7 @@ import type {
 } from "./types";
 import {
   verifyAndSignDevice,
+  crossSignAllUserDevices,
   waitForSelfSigningKeyCache,
 } from "./helpers/crypto-helpers";
 import { cacheRecoveryKey, getCachedRecoveryKey } from "./utils/storage";
@@ -1446,6 +1447,8 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
 
         try {
           await verifyAndSignDevice(client, crypto);
+          // Cross-sign ALL user devices so bridges share keys with Safari, iOS, etc.
+          await crossSignAllUserDevices(client, crypto);
         } catch (verifyErr) {
           const verifyMsg = (verifyErr as Error)?.message || "";
           // OTK conflicts during device verification are non-fatal
@@ -1636,6 +1639,8 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         }
 
         await verifyAndSignDevice(client, crypto);
+        // Cross-sign ALL user devices so bridges share keys with Safari, iOS, etc.
+        await crossSignAllUserDevices(client, crypto);
         await crypto.loadSessionBackupPrivateKeyFromSecretStorage();
 
         const backupInfo = (await deduplicatedRequest("getKeyBackupInfo", () =>

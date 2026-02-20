@@ -575,7 +575,9 @@ export function ConversationView({
       // Retry decryption for any failed encrypted events in this room
       // Keys may have arrived since the last retry window closed
       const hasEncryptedFailures = events.some(
-        (e: any) => e.isDecryptionFailure?.() || (e.isEncrypted?.() && !e.getContent?.()?.body),
+        (e: any) =>
+          e.isDecryptionFailure?.() ||
+          (e.isEncrypted?.() && !e.getContent?.()?.body && !e.getClearContent?.()?.body),
       );
       if (hasEncryptedFailures) {
         getKeyRequestHelper().retryDecryptionForRoom(matrixRoomId).then((count) => {

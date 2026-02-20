@@ -453,7 +453,9 @@ export class KeyRequestHelper {
     // Find all encrypted events in the timeline that failed to decrypt
     const timeline = room.getLiveTimeline?.()?.getEvents?.() || [];
     const failedEvents = timeline.filter(
-      (e: MatrixEvent) => e.isDecryptionFailure?.() || (e.isEncrypted?.() && !e.getContent?.()?.body),
+      (e: MatrixEvent) =>
+        e.isDecryptionFailure?.() ||
+        (e.isEncrypted?.() && !e.getContent?.()?.body && !e.getClearContent?.()?.body),
     );
 
     if (failedEvents.length === 0) return 0;
@@ -465,9 +467,12 @@ export class KeyRequestHelper {
       try {
         if (event.attemptDecryption) {
           await event.attemptDecryption(crypto);
-          if (!event.isDecryptionFailure?.() && event.getContent?.()?.body) {
+          // Check both getContent and getClearContent — some SDK versions
+          // return decrypted content through getClearContent only
+          const hasContent =
+            event.getContent?.()?.body || event.getClearContent?.()?.body;
+          if (!event.isDecryptionFailure?.() && hasContent) {
             decryptedCount++;
-            // Re-track as success
             const eventId = event.getId?.();
             if (eventId) this.failures.delete(eventId);
             if (this.onDecrypted) {
