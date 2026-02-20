@@ -259,6 +259,8 @@ export function ConversationView({
   } | null>(null);
   const scrollAreaRef = React.useRef<HTMLDivElement>(null);
   const messagesContainerRef = React.useRef<HTMLDivElement>(null);
+  const isNearBottomRef = useRef(true);
+  const prevMessageCountRef = useRef(0);
   const searchRef = useRef<ConversationSearchHandle>(null);
   const [highlightedMessageId, setHighlightedMessageId] = useState<
     string | null
@@ -389,6 +391,8 @@ export function ConversationView({
     setConversation(null);
     setDisplayLimit(INITIAL_MESSAGE_LIMIT); // Reset pagination
     matrixLoadTimeRef.current = 0; // Reset debounce so new conversation loads immediately
+    isNearBottomRef.current = true; // Scroll to bottom on new conversation
+    prevMessageCountRef.current = 0;
 
     if (conversationId) {
       // For Matrix rooms: Skip API calls - data comes from Matrix SDK
@@ -1154,9 +1158,35 @@ export function ConversationView({
     // rooms: re-run when sync populates rooms (initial load may fail if room not yet synced)
   }, [conversationId, matrixClient, rooms]);
 
-  // Scroll to bottom when messages change
+  // Track whether user is near the bottom of the scroll area
+  useEffect(() => {
+    const scrollContainer = scrollAreaRef.current?.querySelector(
+      "[data-radix-scroll-area-viewport]",
+    );
+    if (!scrollContainer) return;
+
+    const handleScroll = () => {
+      const { scrollTop, scrollHeight, clientHeight } = scrollContainer;
+      // "Near bottom" = within 150px of the bottom
+      isNearBottomRef.current =
+        scrollHeight - scrollTop - clientHeight < 150;
+    };
+
+    scrollContainer.addEventListener("scroll", handleScroll, {
+      passive: true,
+    });
+    return () => scrollContainer.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  // Scroll to bottom when messages change, but only if user is near bottom
+  // or if this is a new conversation (message count went from 0 to >0)
   useEffect(() => {
     if (scrollAreaRef.current && messages.length > 0) {
+      const isInitialLoad = prevMessageCountRef.current === 0;
+      prevMessageCountRef.current = messages.length;
+
+      if (!isNearBottomRef.current && !isInitialLoad) return;
+
       const scrollContainer = scrollAreaRef.current.querySelector(
         "[data-radix-scroll-area-viewport]",
       );
