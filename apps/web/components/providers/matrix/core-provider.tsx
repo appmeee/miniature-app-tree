@@ -1397,12 +1397,19 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           // RESTORE PATH: If keys use an unsupported algorithm, upgrade them
           // This is DIFFERENT from CREATE paths - user is restoring with their recovery key
           // so upgrading incompatible keys is legitimate (not creating from scratch)
+          // OTK conflicts are transient and unrelated to cross-signing — just retry later
           if (
-            errMsg.includes("supported algorithm") ||
-            errMsg.includes("Could not decrypt") ||
-            errMsg.includes("doesn't match the public key") ||
             errMsg.includes("One time key") ||
             errMsg.includes("failed to import")
+          ) {
+            log.warn(
+              "[Restore] OTK/import conflict during cross-signing bootstrap (non-fatal):",
+              errMsg,
+            );
+          } else if (
+            errMsg.includes("supported algorithm") ||
+            errMsg.includes("Could not decrypt") ||
+            errMsg.includes("doesn't match the public key")
           ) {
             log.warn(
               "[Restore] Cross-signing keys mismatch or incompatible, re-creating...",
@@ -1416,10 +1423,8 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
               log.log("[Restore] Cross-signing keys re-created successfully");
             } catch (reCreateErr) {
               const reCreateMsg = (reCreateErr as Error)?.message || "";
-              // OTK upload conflicts are non-fatal — device can re-upload later
               if (reCreateMsg.includes("One time key")) {
-                log.warn("[Restore] OTK upload conflict (non-fatal), continuing...");
-                didUpgradeKeys = true;
+                log.warn("[Restore] OTK conflict during re-create (non-fatal)");
               } else {
                 throw reCreateErr;
               }
@@ -1583,12 +1588,19 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           // RESTORE PATH: If keys use an unsupported algorithm, upgrade them
           // This is DIFFERENT from CREATE paths - user is restoring with their passphrase
           // so upgrading incompatible keys is legitimate (not creating from scratch)
+          // OTK conflicts are transient and unrelated to cross-signing — just retry later
           if (
-            errMsg.includes("supported algorithm") ||
-            errMsg.includes("Could not decrypt") ||
-            errMsg.includes("doesn't match the public key") ||
             errMsg.includes("One time key") ||
             errMsg.includes("failed to import")
+          ) {
+            log.warn(
+              "[Restore] OTK/import conflict during cross-signing bootstrap (non-fatal):",
+              errMsg,
+            );
+          } else if (
+            errMsg.includes("supported algorithm") ||
+            errMsg.includes("Could not decrypt") ||
+            errMsg.includes("doesn't match the public key")
           ) {
             log.warn(
               "[Restore] Cross-signing keys mismatch or incompatible, re-creating...",
@@ -1603,8 +1615,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
             } catch (reCreateErr) {
               const reCreateMsg = (reCreateErr as Error)?.message || "";
               if (reCreateMsg.includes("One time key")) {
-                log.warn("[Restore] OTK upload conflict (non-fatal), continuing...");
-                didUpgradeKeysPassphrase = true;
+                log.warn("[Restore] OTK conflict during re-create (non-fatal)");
               } else {
                 throw reCreateErr;
               }
