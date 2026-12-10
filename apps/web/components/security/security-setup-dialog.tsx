@@ -72,6 +72,7 @@ export function SecuritySetupDialog({
   const [copied, setCopied] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
+  const [keySaved, setKeySaved] = useState(false);
   const [loading, setLoading] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -85,6 +86,7 @@ export function SecuritySetupDialog({
       setCopied(false);
       setDownloaded(false);
       setCopyFailed(false);
+      setKeySaved(false);
       setLoading(false);
       setLocalError(null);
     }
@@ -198,6 +200,7 @@ export function SecuritySetupDialog({
       return;
     }
     setCopyFailed(false);
+    setKeySaved(true);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }, [generatedRecoveryKey]);
@@ -216,6 +219,7 @@ export function SecuritySetupDialog({
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
       setDownloaded(true);
+      setKeySaved(true);
     }
   }, [generatedRecoveryKey]);
 
@@ -542,7 +546,7 @@ export function SecuritySetupDialog({
             <DialogFooter>
               <Button
                 onClick={handleContinueAfterKey}
-                disabled={!copied && !downloaded}
+                disabled={!keySaved}
                 className="w-full"
               >
                 I've saved my recovery key

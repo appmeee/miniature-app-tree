@@ -834,6 +834,40 @@ describe("SecuritySetupDialog", () => {
     });
   });
 
+  describe("Continue after saving the generated recovery key", () => {
+    it("stays enabled after the Copied label resets", async () => {
+      const onCreateWithGeneratedKey = vi
+        .fn()
+        .mockResolvedValue({ recoveryKey: "KEY-TO-SAVE" });
+      const props = { ...defaultProps, onCreateWithGeneratedKey };
+      const user = userEvent.setup();
+      vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
+      const view = render(
+        <SecuritySetupDialog {...props} phase="choose_method" />,
+      );
+      await user.click(screen.getByText("Generate Recovery Key"));
+      await waitFor(() => {
+        expect(onCreateWithGeneratedKey).toHaveBeenCalled();
+      });
+      view.rerender(
+        <SecuritySetupDialog {...props} phase="show_recovery_key" />,
+      );
+      await user.click(screen.getByRole("button", { name: "Copy" }));
+      await screen.findByText("Copied!");
+
+      await waitFor(
+        () => {
+          expect(screen.queryByText("Copied!")).not.toBeInTheDocument();
+        },
+        { timeout: 3000 },
+      );
+
+      expect(
+        screen.getByRole("button", { name: "I've saved my recovery key" }),
+      ).toBeEnabled();
+    }, 10000);
+  });
+
   describe("restoring phase", () => {
     const restoringProps = {
       ...defaultProps,
