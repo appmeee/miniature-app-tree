@@ -91,4 +91,128 @@ describe("AI provider layer routing", () => {
     expect(requestedUrls(fetchMock)).toEqual([]);
     expect(createMock).not.toHaveBeenCalled();
   });
+
+  describe("empty replies", () => {
+    const emptyReplies = [
+      ["empty", ""],
+      ["whitespace-only", "  \n\t "],
+    ];
+
+    function jsonResponse(body: unknown): Response {
+      return new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    it("rejects a Gemini reply that ran out of output tokens before any text, without retrying", async () => {
+      vi.stubEnv("AI_PROVIDER", "gemini");
+      vi.stubEnv("GOOGLE_GENERATIVE_AI_API_KEY", "test-google-key");
+      fetchMock.mockImplementation(() =>
+        Promise.resolve(
+          jsonResponse({
+            candidates: [
+              { content: { role: "model" }, finishReason: "MAX_TOKENS" },
+            ],
+          }),
+        ),
+      );
+      const { complete } = await loadProvider();
+
+      await expect(complete("Message text")).rejects.toThrow(
+        "AI provider returned no text",
+      );
+
+      expect(requestedUrls(fetchMock)).toEqual([
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      ]);
+    });
+
+    it.each(emptyReplies)(
+      "rejects a Gemini reply that is %s, without retrying",
+      async (_label, replyText) => {
+        vi.stubEnv("AI_PROVIDER", "gemini");
+        vi.stubEnv("GOOGLE_GENERATIVE_AI_API_KEY", "test-google-key");
+        fetchMock.mockImplementation(() =>
+          Promise.resolve(
+            jsonResponse({
+              candidates: [
+                {
+                  content: { role: "model", parts: [{ text: replyText }] },
+                  finishReason: "STOP",
+                },
+              ],
+            }),
+          ),
+        );
+        const { complete } = await loadProvider();
+
+        await expect(complete("Message text")).rejects.toThrow(
+          "AI provider returned no text",
+        );
+
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it.each(emptyReplies)(
+      "rejects an OpenAI reply that is %s, without retrying",
+      async (_label, replyText) => {
+        vi.stubEnv("AI_PROVIDER", "openai");
+        vi.stubEnv("OPENAI_API_KEY", "test-openai-key");
+        createMock.mockResolvedValue({
+          choices: [{ message: { content: replyText } }],
+        });
+        const { complete } = await loadProvider();
+
+        await expect(complete("Message text")).rejects.toThrow(
+          "AI provider returned no text",
+        );
+
+        expect(createMock).toHaveBeenCalledTimes(1);
+        expect(requestedUrls(fetchMock)).toEqual([]);
+      },
+    );
+
+    it("rejects an OpenAI reply with no message content", async () => {
+      vi.stubEnv("AI_PROVIDER", "openai");
+      vi.stubEnv("OPENAI_API_KEY", "test-openai-key");
+      createMock.mockResolvedValue({
+        choices: [{ message: { content: null } }],
+      });
+      const { complete } = await loadProvider();
+
+      await expect(complete("Message text")).rejects.toThrow(
+        "AI provider returned no text",
+      );
+
+      expect(createMock).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(emptyReplies)(
+      "rejects an Ollama reply that is %s, without retrying",
+      async (_label, replyText) => {
+        vi.stubEnv("AI_PROVIDER", "ollama");
+        fetchMock.mockImplementation((input) => {
+          const url = input instanceof Request ? input.url : String(input);
+          if (url.endsWith("/api/tags")) {
+            return Promise.resolve(jsonResponse({ models: [] }));
+          }
+          return Promise.resolve(
+            jsonResponse({ response: replyText, thinking: "" }),
+          );
+        });
+        const { complete } = await loadProvider();
+
+        await expect(complete("Message text")).rejects.toThrow(
+          "AI provider returned no text",
+        );
+
+        expect(requestedUrls(fetchMock)).toEqual([
+          "http://localhost:11434/api/tags",
+          "http://localhost:11434/api/generate",
+        ]);
+      },
+    );
+  });
 });
