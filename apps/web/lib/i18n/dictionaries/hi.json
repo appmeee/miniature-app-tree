@@ -1755,8 +1755,8 @@
           "title": "15. हमसे संपर्क करें",
           "intro": "यदि आपके इस गोपनीयता नीति या हमारी डेटा प्रथाओं के बारे में प्रश्न, चिंताएं या अनुरोध हैं, तो कृपया हमसे संपर्क करें:",
           "companyName": "Judge Human, Inc. (DBA AppMeee)",
-          "privacyEmail": "privacy@appmeee.com",
-          "dpoEmail": "dpo@appmeee.com",
+          "privacyEmail": "{{email}}",
+          "dpoEmail": "{{email}}",
           "privacyLabel": "ईमेल:",
           "dpoLabel": "डेटा सुरक्षा पूछताछ:"
         }
@@ -1996,7 +1996,7 @@
           "intro": "इन शर्तों के बारे में प्रश्नों, चिंताओं या सूचनाओं के लिए, कृपया हमसे संपर्क करें:",
           "companyName": "Judge Human, Inc. (DBA AppMeee)",
           "department": "कानूनी विभाग",
-          "email": "legal@appmeee.com",
+          "email": "{{email}}",
           "emailLabel": "ईमेल:"
         }
       }
