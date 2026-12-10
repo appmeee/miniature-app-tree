@@ -1,24 +1,15 @@
 import React, { useId } from "react";
 import Image from "next/image";
+import { iconSvgProps } from "./icon-props";
+import type { IconProps } from "./types";
 
-interface IconProps {
-  className?: string;
-  size?: number;
-}
-
-export const GmailIcon = React.memo(function GmailIcon({
-  className,
-  size = 24,
-}: IconProps) {
+export const GmailIcon = React.memo(function GmailIcon(props: IconProps) {
   return (
     <svg
-      width={size}
-      height={size}
       viewBox="0 0 32 32"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-label="Gmail"
+      {...iconSvgProps(props, { size: 24, label: "Gmail" })}
     >
       {/* Outlined M style Gmail logo - matches Flaticon reference */}
       {/* Left side - Light Blue */}
@@ -51,16 +42,13 @@ export const GmailIcon = React.memo(function GmailIcon({
   );
 });
 
-export function SlackIcon({ className, size = 24 }: IconProps) {
+export function SlackIcon(props: IconProps) {
   return (
     <svg
-      width={size}
-      height={size}
       viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-label="Slack"
+      {...iconSvgProps(props, { size: 24, label: "Slack" })}
     >
       <g clipPath="url(#slack-clip)">
         <path
@@ -89,16 +77,13 @@ export function SlackIcon({ className, size = 24 }: IconProps) {
   );
 }
 
-export function WhatsAppIcon({ className, size = 24 }: IconProps) {
+export function WhatsAppIcon(props: IconProps) {
   return (
     <svg
-      width={size}
-      height={size}
       viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-label="WhatsApp"
+      {...iconSvgProps(props, { size: 24, label: "WhatsApp" })}
     >
       <path
         d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"
@@ -108,16 +93,13 @@ export function WhatsAppIcon({ className, size = 24 }: IconProps) {
   );
 }
 
-export function DiscordIcon({ className, size = 24 }: IconProps) {
+export function DiscordIcon(props: IconProps) {
   return (
     <svg
-      width={size}
-      height={size}
       viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-label="Discord"
+      {...iconSvgProps(props, { size: 24, label: "Discord" })}
     >
       <path
         d="M20.317 4.492c-1.53-.69-3.17-1.2-4.885-1.49a.075.075 0 00-.079.037c-.211.375-.444.865-.608 1.25a18.566 18.566 0 00-5.487 0 12.36 12.36 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.49a.07.07 0 00-.032.027C.533 9.046-.319 13.58.099 18.057a.082.082 0 00.031.057 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128c.126-.094.252-.192.372-.292a.074.074 0 01.078-.01c3.927 1.793 8.18 1.793 12.061 0a.074.074 0 01.079.009c.12.099.245.198.372.292a.077.077 0 01-.007.128c-.598.35-1.22.645-1.873.891a.077.077 0 00-.041.107c.36.698.772 1.363 1.225 1.993a.076.076 0 00.085.029 19.839 19.839 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.028zM8.02 15.278c-1.182 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.175 1.095 2.156 2.42 0 1.333-.946 2.418-2.156 2.418z"
@@ -127,16 +109,13 @@ export function DiscordIcon({ className, size = 24 }: IconProps) {
   );
 }
 
-export function SignalIcon({ className, size = 24 }: IconProps) {
+export function SignalIcon(props: IconProps) {
   return (
     <svg
-      width={size}
-      height={size}
       viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-label="Signal"
+      {...iconSvgProps(props, { size: 24, label: "Signal" })}
     >
       <path
         d="M12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2.546 20.2a1.884 1.884 0 002.312 2.311l3.032-.892A9.96 9.96 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2z"
@@ -150,18 +129,15 @@ export function SignalIcon({ className, size = 24 }: IconProps) {
   );
 }
 
-export function OutlookIcon({ className, size = 24 }: IconProps) {
+export function OutlookIcon(props: IconProps) {
   const id = useId();
   const gradientId = `outlook-grad-${id.replace(/:/g, "")}`;
   return (
     <svg
-      width={size}
-      height={size}
       viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-label="Outlook"
+      {...iconSvgProps(props, { size: 24, label: "Outlook" })}
     >
       <defs>
         <linearGradient
@@ -220,18 +196,15 @@ export function OutlookIcon({ className, size = 24 }: IconProps) {
   );
 }
 
-export function TeamsIcon({ className, size = 24 }: IconProps) {
+export function TeamsIcon(props: IconProps) {
   const id = useId();
   const gradientId = `teams-grad-${id.replace(/:/g, "")}`;
   return (
     <svg
-      width={size}
-      height={size}
       viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-label="Microsoft Teams"
+      {...iconSvgProps(props, { size: 24, label: "Microsoft Teams" })}
     >
       <defs>
         <linearGradient
@@ -290,16 +263,13 @@ export function TeamsIcon({ className, size = 24 }: IconProps) {
   );
 }
 
-export function IMessageIcon({ className, size = 24 }: IconProps) {
+export function IMessageIcon(props: IconProps) {
   return (
     <svg
-      width={size}
-      height={size}
       viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-label="iMessage"
+      {...iconSvgProps(props, { size: 24, label: "iMessage" })}
     >
       <path
         d="M12 2C6.477 2 2 5.813 2 10.5c0 2.07.862 3.965 2.287 5.442-.125 1.496-.825 2.852-1.954 3.891a.5.5 0 00.325.867c2.063-.04 3.898-.814 5.227-2.006.683.134 1.394.206 2.115.206 5.523 0 10-3.813 10-8.5S17.523 2 12 2z"
@@ -322,18 +292,15 @@ export function AppMeeeIcon({ className, size = 32 }: IconProps) {
   );
 }
 
-export function GoogleMessagesIcon({ className, size = 24 }: IconProps) {
+export function GoogleMessagesIcon(props: IconProps) {
   const id = useId();
   const gradientId = `gmessages-grad-${id.replace(/:/g, "")}`;
   return (
     <svg
-      width={size}
-      height={size}
       viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-label="Google Messages"
+      {...iconSvgProps(props, { size: 24, label: "Google Messages" })}
     >
       <defs>
         <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
@@ -354,16 +321,13 @@ export function GoogleMessagesIcon({ className, size = 24 }: IconProps) {
   );
 }
 
-export function GoogleVoiceIcon({ className, size = 24 }: IconProps) {
+export function GoogleVoiceIcon(props: IconProps) {
   return (
     <svg
-      width={size}
-      height={size}
       viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-label="Google Voice"
+      {...iconSvgProps(props, { size: 24, label: "Google Voice" })}
     >
       {/* Phone icon with Google green */}
       <path
@@ -386,16 +350,13 @@ export function GoogleVoiceIcon({ className, size = 24 }: IconProps) {
   );
 }
 
-export function TelegramIcon({ className, size = 24 }: IconProps) {
+export function TelegramIcon(props: IconProps) {
   return (
     <svg
-      width={size}
-      height={size}
       viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-label="Telegram"
+      {...iconSvgProps(props, { size: 24, label: "Telegram" })}
     >
       <path
         d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"
@@ -405,18 +366,15 @@ export function TelegramIcon({ className, size = 24 }: IconProps) {
   );
 }
 
-export function FacebookMessengerIcon({ className, size = 24 }: IconProps) {
+export function FacebookMessengerIcon(props: IconProps) {
   const id = useId();
   const gradientId = `messenger-grad-${id.replace(/:/g, "")}`;
   return (
     <svg
-      width={size}
-      height={size}
       viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-label="Messenger"
+      {...iconSvgProps(props, { size: 24, label: "Messenger" })}
     >
       <defs>
         <linearGradient id={gradientId} x1="50%" y1="0%" x2="50%" y2="100%">
@@ -436,18 +394,15 @@ export function FacebookMessengerIcon({ className, size = 24 }: IconProps) {
   );
 }
 
-export function InstagramIcon({ className, size = 24 }: IconProps) {
+export function InstagramIcon(props: IconProps) {
   const id = useId();
   const gradientId = `instagram-grad-${id.replace(/:/g, "")}`;
   return (
     <svg
-      width={size}
-      height={size}
       viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-label="Instagram"
+      {...iconSvgProps(props, { size: 24, label: "Instagram" })}
     >
       <defs>
         <radialGradient
@@ -481,16 +436,13 @@ export function InstagramIcon({ className, size = 24 }: IconProps) {
   );
 }
 
-export function LinkedInIcon({ className, size = 24 }: IconProps) {
+export function LinkedInIcon(props: IconProps) {
   return (
     <svg
-      width={size}
-      height={size}
       viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-label="LinkedIn"
+      {...iconSvgProps(props, { size: 24, label: "LinkedIn" })}
     >
       <rect x="2" y="2" width="20" height="20" rx="2" fill="#0A66C2" />
       {/* in text */}
@@ -502,16 +454,13 @@ export function LinkedInIcon({ className, size = 24 }: IconProps) {
   );
 }
 
-export function CalComIcon({ className, size = 24 }: IconProps) {
+export function CalComIcon(props: IconProps) {
   return (
     <svg
-      width={size}
-      height={size}
       viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-label="Cal.com"
+      {...iconSvgProps(props, { size: 24, label: "Cal.com" })}
     >
       {/* Cal.com brand - black/dark calendar icon */}
       <rect x="3" y="4" width="18" height="17" rx="2" fill="#292929" />
@@ -529,16 +478,13 @@ export function CalComIcon({ className, size = 24 }: IconProps) {
   );
 }
 
-export function OpenClawIcon({ className, size = 24 }: IconProps) {
+export function OpenClawIcon(props: IconProps) {
   return (
     <svg
-      width={size}
-      height={size}
       viewBox="0 0 120 120"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-label="OpenClaw"
+      {...iconSvgProps(props, { size: 24, label: "OpenClaw" })}
     >
       <defs>
         <linearGradient
@@ -584,16 +530,13 @@ export function OpenClawIcon({ className, size = 24 }: IconProps) {
   );
 }
 
-export function GoogleCalendarIcon({ className, size = 24 }: IconProps) {
+export function GoogleCalendarIcon(props: IconProps) {
   return (
     <svg
-      width={size}
-      height={size}
       viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-label="Google Calendar"
+      {...iconSvgProps(props, { size: 24, label: "Google Calendar" })}
     >
       {/* Google Calendar colors */}
       <rect x="3" y="4" width="18" height="17" rx="2" fill="#4285F4" />

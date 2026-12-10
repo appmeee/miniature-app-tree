@@ -1,12 +1,11 @@
 "use client";
 
-import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
+import { iconSvgProps } from "./icon-props";
+import type { IconProps } from "./types";
 
-interface IconProps {
-  className?: string;
-  size?: number;
-  seed?: string; // Optional seed for color randomization
+interface SeededIconProps extends IconProps {
+  seed?: string;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -117,17 +116,15 @@ function useIconTheme(seed?: string) {
 /**
  * Notification Bell Icon - Colorful illustrated bell
  */
-export function NotificationIcon({ className, size = 24, seed }: IconProps) {
-  const theme = useIconTheme(seed);
+export function NotificationIcon(props: SeededIconProps) {
+  const theme = useIconTheme(props.seed);
 
   return (
     <svg
-      width={size}
-      height={size}
       viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={cn("flex-shrink-0", className)}
+      {...iconSvgProps(props, { size: 24, baseClassName: "flex-shrink-0" })}
     >
       {/* Bell body */}
       <path
@@ -178,17 +175,15 @@ export function NotificationIcon({ className, size = 24, seed }: IconProps) {
 /**
  * Agent/Bot Icon - Colorful friendly robot face
  */
-export function AgentIcon({ className, size = 24, seed }: IconProps) {
-  const theme = useIconTheme(seed);
+export function AgentIcon(props: SeededIconProps) {
+  const theme = useIconTheme(props.seed);
 
   return (
     <svg
-      width={size}
-      height={size}
       viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={cn("flex-shrink-0", className)}
+      {...iconSvgProps(props, { size: 24, baseClassName: "flex-shrink-0" })}
     >
       {/* Head */}
       <rect
@@ -242,18 +237,15 @@ export function AgentIcon({ className, size = 24, seed }: IconProps) {
  * Theme Toggle Icon - Sun/Moon hybrid that works for both modes
  */
 export function ThemeIcon({
-  className,
-  size = 24,
   isDark = false,
+  ...props
 }: IconProps & { isDark?: boolean }) {
   return (
     <svg
-      width={size}
-      height={size}
       viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={cn("flex-shrink-0", className)}
+      {...iconSvgProps(props, { size: 24, baseClassName: "flex-shrink-0" })}
     >
       {isDark ? (
         // Moon with stars
@@ -298,17 +290,15 @@ export function ThemeIcon({
  * Custom Calendar Icon - Colorful illustrated calendar
  * Features playful fills and randomized color theme per user
  */
-export function CalendarIcon({ className, size = 24, seed }: IconProps) {
-  const theme = useIconTheme(seed);
+export function CalendarIcon(props: SeededIconProps) {
+  const theme = useIconTheme(props.seed);
 
   return (
     <svg
-      width={size}
-      height={size}
       viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={cn("flex-shrink-0", className)}
+      {...iconSvgProps(props, { size: 24, baseClassName: "flex-shrink-0" })}
     >
       {/* Calendar body - main page */}
       <rect
@@ -351,17 +341,15 @@ export function CalendarIcon({ className, size = 24, seed }: IconProps) {
  * Custom Contacts Icon - Address book style like the inspiration
  * Features binding spine, colorful tabs, and person silhouette
  */
-export function ContactsIcon({ className, size = 24, seed }: IconProps) {
-  const theme = useIconTheme(seed);
+export function ContactsIcon(props: SeededIconProps) {
+  const theme = useIconTheme(props.seed);
 
   return (
     <svg
-      width={size}
-      height={size}
       viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={cn("flex-shrink-0", className)}
+      {...iconSvgProps(props, { size: 24, baseClassName: "flex-shrink-0" })}
     >
       {/* Back page for depth */}
       <rect
@@ -470,15 +458,13 @@ export function ContactsIcon({ className, size = 24, seed }: IconProps) {
  * Custom Sparkle Calendar Icon - For empty states
  * A calendar with sparkle effects suggesting something special
  */
-export function SparkleCalendarIcon({ className, size = 24 }: IconProps) {
+export function SparkleCalendarIcon(props: IconProps) {
   return (
     <svg
-      width={size}
-      height={size}
       viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={cn("flex-shrink-0", className)}
+      {...iconSvgProps(props, { size: 24, baseClassName: "flex-shrink-0" })}
     >
       {/* Calendar base */}
       <rect
@@ -540,15 +526,13 @@ export function SparkleCalendarIcon({ className, size = 24 }: IconProps) {
  * Custom Address Book Icon - Alternative contacts icon
  * More traditional book-style
  */
-export function AddressBookIcon({ className, size = 24 }: IconProps) {
+export function AddressBookIcon(props: IconProps) {
   return (
     <svg
-      width={size}
-      height={size}
       viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={cn("flex-shrink-0", className)}
+      {...iconSvgProps(props, { size: 24, baseClassName: "flex-shrink-0" })}
     >
       {/* Book base */}
       <rect
@@ -590,15 +574,13 @@ export function AddressBookIcon({ className, size = 24 }: IconProps) {
 /**
  * Custom Event Icon - For calendar events with time indicator
  */
-export function EventIcon({ className, size = 24 }: IconProps) {
+export function EventIcon(props: IconProps) {
   return (
     <svg
-      width={size}
-      height={size}
       viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={cn("flex-shrink-0", className)}
+      {...iconSvgProps(props, { size: 24, baseClassName: "flex-shrink-0" })}
     >
       {/* Clock face */}
       <circle
