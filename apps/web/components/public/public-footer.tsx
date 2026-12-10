@@ -12,15 +12,11 @@ const footerLinkClass =
 const groupHeadingClass =
   "text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3";
 
-interface PublicFooterProps {
-  copyright?: string;
-}
-
-export function PublicFooter({ copyright }: PublicFooterProps) {
+export function PublicFooter() {
   const { t } = useTranslation();
-  const copyrightLine =
-    copyright ??
-    `© ${t("landing.footer.copyright", { year: new Date().getFullYear() })}`;
+  const copyrightLine = t("footer.copyright", {
+    year: new Date().getFullYear(),
+  });
 
   return (
     <footer className="bg-background border-t border-border py-12 px-4 transition-colors duration-300">

@@ -139,7 +139,7 @@
       "tryWeb": "Try Web Version"
     },
     "footer": {
-      "copyright": "{{year}} AppMeee Inc.",
+      "copyright": "{{year}} Judge Human, Inc.",
       "copyrightDesktop": "{{year}} AppMeee Desktop",
       "privacy": "Privacy",
       "terms": "Terms"
@@ -1407,7 +1407,7 @@
     "noActions": "No pending actions"
   },
   "footer": {
-    "copyright": "© {{year}} AppMeee. All rights reserved."
+    "copyright": "© {{year}} Judge Human, Inc. All rights reserved."
   },
   "pricing": {
     "hero": {
@@ -1555,7 +1555,7 @@
       "sections": {
         "introduction": {
           "title": "1. Introduction",
-          "content": "AppMeee, operated by Vox Match, Corp (\"we\", \"our\", or \"us\"), is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our unified messaging platform. By using AppMeee, you consent to the data practices described in this policy."
+          "content": "AppMeee, operated by Judge Human, Inc. (\"we\", \"our\", or \"us\"), is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our unified messaging platform. By using AppMeee, you consent to the data practices described in this policy."
         },
         "informationWeCollect": {
           "title": "2. Information We Collect",
@@ -1684,7 +1684,7 @@
             "consent": "When you explicitly authorize sharing",
             "serviceProviders": "With processors who assist in operating our platform under strict data protection agreements",
             "legal": "When required by law, court order, or government request",
-            "safety": "To protect the rights, safety, and property of Vox Match, Corp, our users, or the public",
+            "safety": "To protect the rights, safety, and property of Judge Human, Inc., our users, or the public",
             "businessTransfers": "In connection with a merger, acquisition, or sale of assets (with notice to you)"
           },
           "labels": {
@@ -1754,7 +1754,7 @@
         "contactUs": {
           "title": "15. Contact Us",
           "intro": "If you have questions, concerns, or requests regarding this Privacy Policy or our data practices, please contact us:",
-          "companyName": "Vox Match, Corp (DBA AppMeee)",
+          "companyName": "Judge Human, Inc. (DBA AppMeee)",
           "privacyEmail": "privacy@appmeee.com",
           "dpoEmail": "dpo@appmeee.com",
           "privacyLabel": "Email:",
@@ -1762,7 +1762,7 @@
         }
       },
       "footer": {
-        "copyright": "© {{year}} Vox Match, Corp (DBA AppMeee). All rights reserved."
+        "copyright": "© {{year}} Judge Human, Inc. (DBA AppMeee). All rights reserved."
       }
     },
     "terms": {
@@ -1772,7 +1772,7 @@
       "sections": {
         "acceptance": {
           "title": "1. Acceptance of Terms",
-          "content": "By accessing or using AppMeee (a service of Vox Match, Corp, \"Company,\" \"we,\" \"us,\" or \"our\"), you (\"User,\" \"you,\" or \"your\") agree to be bound by these Terms of Service (\"Terms\"), our Privacy Policy, and all applicable laws and regulations. If you do not agree to these Terms, you must not use our service. We reserve the right to modify these Terms at any time, and your continued use constitutes acceptance of any modifications."
+          "content": "By accessing or using AppMeee (a service of Judge Human, Inc., \"Company,\" \"we,\" \"us,\" or \"our\"), you (\"User,\" \"you,\" or \"your\") agree to be bound by these Terms of Service (\"Terms\"), our Privacy Policy, and all applicable laws and regulations. If you do not agree to these Terms, you must not use our service. We reserve the right to modify these Terms at any time, and your continued use constitutes acceptance of any modifications."
         },
         "descriptionOfService": {
           "title": "2. Description of Service",
@@ -1856,7 +1856,7 @@
           "intro": "AppMeee allows you to connect third-party AI agents through the OpenClaw integration. By connecting an OpenClaw agent to your account, you acknowledge and agree to the following:",
           "items": {
             "userResponsibility": "You are solely responsible for any OpenClaw agent you connect to your account, including its configuration, behavior, and any actions it takes on your behalf",
-            "noEndorsement": "Vox Match, Corp does not sponsor, endorse, certify, or guarantee the safety, reliability, or accuracy of any third-party OpenClaw agent. The availability of the OpenClaw integration does not constitute an endorsement of any particular agent or agent provider",
+            "noEndorsement": "Judge Human, Inc. does not sponsor, endorse, certify, or guarantee the safety, reliability, or accuracy of any third-party OpenClaw agent. The availability of the OpenClaw integration does not constitute an endorsement of any particular agent or agent provider",
             "securityGuidance": "You must not connect an OpenClaw agent without implementing appropriate security infrastructure, including but not limited to: access controls, action logging, rate limiting, and human-in-the-loop oversight for high-risk actions",
             "agentActions": "Any actions performed by a connected OpenClaw agent—including sending messages, modifying data, or interacting with your connected platforms—are treated as actions performed by you. You bear full responsibility for these actions",
             "dataAccess": "Connected OpenClaw agents may access your account data, message content, and connected platform credentials within the scope you authorize. You are responsible for limiting agent permissions to the minimum necessary",
@@ -1870,7 +1870,7 @@
           "title": "9. Intellectual Property",
           "ourProperty": {
             "label": "Our Property:",
-            "content": "The AppMeee service, including its design, code, features, logos, trademarks, and documentation, is owned by Vox Match, Corp and protected by intellectual property laws. You may not copy, modify, distribute, or create derivative works without our written permission."
+            "content": "The AppMeee service, including its design, code, features, logos, trademarks, and documentation, is owned by Judge Human, Inc. and protected by intellectual property laws. You may not copy, modify, distribute, or create derivative works without our written permission."
           },
           "yourContent": {
             "label": "Your Content:",
@@ -1909,7 +1909,7 @@
         },
         "limitationOfLiability": {
           "title": "13. LIMITATION OF LIABILITY",
-          "intro": "TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL VOX MATCH, CORP, ITS DIRECTORS, EMPLOYEES, PARTNERS, AGENTS, SUPPLIERS, OR AFFILIATES BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, PUNITIVE, OR EXEMPLARY DAMAGES, INCLUDING BUT NOT LIMITED TO DAMAGES FOR LOSS OF PROFITS, GOODWILL, USE, DATA, OR OTHER INTANGIBLE LOSSES (EVEN IF WE HAVE BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGES), RESULTING FROM:",
+          "intro": "TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL JUDGE HUMAN, INC., ITS DIRECTORS, EMPLOYEES, PARTNERS, AGENTS, SUPPLIERS, OR AFFILIATES BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, PUNITIVE, OR EXEMPLARY DAMAGES, INCLUDING BUT NOT LIMITED TO DAMAGES FOR LOSS OF PROFITS, GOODWILL, USE, DATA, OR OTHER INTANGIBLE LOSSES (EVEN IF WE HAVE BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGES), RESULTING FROM:",
           "items": {
             "access": "YOUR ACCESS TO OR USE OF OR INABILITY TO ACCESS OR USE THE SERVICE",
             "conduct": "ANY CONDUCT OR CONTENT OF ANY THIRD PARTY ON THE SERVICE",
@@ -1926,7 +1926,7 @@
         },
         "indemnification": {
           "title": "14. Indemnification",
-          "content": "You agree to defend, indemnify, and hold harmless Vox Match, Corp, its officers, directors, employees, agents, licensors, and suppliers from and against any claims, actions, demands, liabilities, damages, losses, costs, and expenses (including reasonable attorneys' fees) arising out of or related to: (a) your use of the service; (b) your violation of these Terms; (c) your violation of any third-party rights, including intellectual property or privacy rights; (d) your content or data transmitted through the service; or (e) your negligent or wrongful conduct."
+          "content": "You agree to defend, indemnify, and hold harmless Judge Human, Inc., its officers, directors, employees, agents, licensors, and suppliers from and against any claims, actions, demands, liabilities, damages, losses, costs, and expenses (including reasonable attorneys' fees) arising out of or related to: (a) your use of the service; (b) your violation of these Terms; (c) your violation of any third-party rights, including intellectual property or privacy rights; (d) your content or data transmitted through the service; or (e) your negligent or wrongful conduct."
         },
         "forceMajeure": {
           "title": "15. Force Majeure",
@@ -1942,7 +1942,7 @@
             "label": "Binding Arbitration:",
             "content": "Any dispute, controversy, or claim arising out of or relating to these Terms or the service that cannot be resolved informally shall be resolved by binding arbitration administered by the American Arbitration Association (\"AAA\") under its Commercial Arbitration Rules. The arbitration shall take place in Delaware, USA, unless mutually agreed otherwise. The arbitrator's decision shall be final and binding."
           },
-          "classActionWaiver": "CLASS ACTION WAIVER: YOU AND VOX MATCH, CORP AGREE THAT EACH MAY BRING CLAIMS AGAINST THE OTHER ONLY IN YOUR OR ITS INDIVIDUAL CAPACITY AND NOT AS A PLAINTIFF OR CLASS MEMBER IN ANY PURPORTED CLASS, COLLECTIVE, OR REPRESENTATIVE ACTION. Unless both parties agree, no arbitrator or judge may consolidate more than one person's claims or otherwise preside over any form of representative or class proceeding.",
+          "classActionWaiver": "CLASS ACTION WAIVER: YOU AND JUDGE HUMAN, INC. AGREE THAT EACH MAY BRING CLAIMS AGAINST THE OTHER ONLY IN YOUR OR ITS INDIVIDUAL CAPACITY AND NOT AS A PLAINTIFF OR CLASS MEMBER IN ANY PURPORTED CLASS, COLLECTIVE, OR REPRESENTATIVE ACTION. Unless both parties agree, no arbitrator or judge may consolidate more than one person's claims or otherwise preside over any form of representative or class proceeding.",
           "exceptions": {
             "label": "Exceptions:",
             "content": "Either party may bring claims in small claims court if eligible. Either party may seek injunctive or other equitable relief in any court of competent jurisdiction to prevent actual or threatened infringement of intellectual property rights."
@@ -1964,7 +1964,7 @@
           "title": "19. General Provisions",
           "entireAgreement": {
             "label": "Entire Agreement:",
-            "content": "These Terms, together with our Privacy Policy, constitute the entire agreement between you and Vox Match, Corp regarding the service and supersede all prior agreements and understandings."
+            "content": "These Terms, together with our Privacy Policy, constitute the entire agreement between you and Judge Human, Inc. regarding the service and supersede all prior agreements and understandings."
           },
           "severability": {
             "label": "Severability:",
@@ -1994,7 +1994,7 @@
         "contactInformation": {
           "title": "21. Contact Information",
           "intro": "For questions, concerns, or notices regarding these Terms, please contact us:",
-          "companyName": "Vox Match, Corp (DBA AppMeee)",
+          "companyName": "Judge Human, Inc. (DBA AppMeee)",
           "department": "Legal Department",
           "email": "legal@appmeee.com",
           "emailLabel": "Email:"
@@ -2002,7 +2002,7 @@
       }
     },
     "footer": {
-      "copyright": "© {{year}} Vox Match, Corp. All rights reserved."
+      "copyright": "© {{year}} Judge Human, Inc. All rights reserved."
     }
   },
   "email": {

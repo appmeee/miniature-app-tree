@@ -20,10 +20,10 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-const renderFooter = (copyright?: string) =>
+const renderFooter = () =>
   render(
     <I18nProvider locale="en" dictionary={en}>
-      <PublicFooter copyright={copyright} />
+      <PublicFooter />
     </I18nProvider>,
   );
 
@@ -85,17 +85,16 @@ describe("PublicFooter", () => {
   });
 
   describe("copyright", () => {
-    it("shows the landing copyright line by default", () => {
+    it("shows the one copyright line with the company name", () => {
       renderFooter();
-      expect(within(getFooter()).getByText(`© ${year} AppMeee Inc.`)).toBeInTheDocument();
+      expect(
+        within(getFooter()).getByText(`© ${year} Judge Human, Inc. All rights reserved.`),
+      ).toBeInTheDocument();
     });
 
-    it("shows a page's own copyright line in its place", () => {
-      renderFooter(`© ${year} Vox Match, Corp. All rights reserved.`);
-      expect(
-        within(getFooter()).getByText(`© ${year} Vox Match, Corp. All rights reserved.`),
-      ).toBeInTheDocument();
-      expect(within(getFooter()).queryByText(`© ${year} AppMeee Inc.`)).not.toBeInTheDocument();
+    it("shows no other company name", () => {
+      renderFooter();
+      expect(getFooter().textContent).not.toMatch(/Corp\b|AppMeee Inc/i);
     });
   });
 

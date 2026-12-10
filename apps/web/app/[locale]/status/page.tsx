@@ -503,9 +503,7 @@ export default function StatusPage() {
         </div>
       </main>
 
-      <PublicFooter
-        copyright={`© ${new Date().getFullYear()} AppMeee. All rights reserved.`}
-      />
+      <PublicFooter />
     </div>
   );
 }
