@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db/prisma";
 import { z } from "zod";
 
 const expandSchema = z.object({
-  variables: z.record(z.string()),
+  variables: z.record(z.string(), z.string()),
 });
 
 /**
@@ -33,7 +33,7 @@ export async function POST(
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid request", details: result.error.errors },
+        { error: "Invalid request", details: result.error.issues },
         { status: 400 },
       );
     }

@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
       const customResult = createReminderSchema.safeParse(body);
       if (!customResult.success) {
         return NextResponse.json(
-          { error: "Invalid request", details: customResult.error.errors },
+          { error: "Invalid request", details: customResult.error.issues },
           { status: 400 },
         );
       }

@@ -78,23 +78,25 @@ export const TEMPLATE_VALIDATION_DEFAULTS = {
 // VALIDATION SCHEMAS
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const createTemplateSchema = z.object({
+const templateFields = {
   name: z
     .string()
     .min(1, TEMPLATE_VALIDATION_DEFAULTS.nameRequired)
     .max(100, TEMPLATE_VALIDATION_DEFAULTS.nameTooLong),
-  subject: z
-    .string()
-    .max(500, TEMPLATE_VALIDATION_DEFAULTS.subjectTooLong)
-    .default(""),
+  subject: z.string().max(500, TEMPLATE_VALIDATION_DEFAULTS.subjectTooLong),
   body: z
     .string()
     .min(1, TEMPLATE_VALIDATION_DEFAULTS.bodyRequired)
     .max(50000, TEMPLATE_VALIDATION_DEFAULTS.bodyTooLong),
   category: z.string().max(50).nullable().optional(),
+};
+
+export const createTemplateSchema = z.object({
+  ...templateFields,
+  subject: templateFields.subject.default(""),
 });
 
-export const updateTemplateSchema = createTemplateSchema.partial();
+export const updateTemplateSchema = z.object(templateFields).partial();
 
 export const listTemplatesSchema = z.object({
   search: z.string().optional(),

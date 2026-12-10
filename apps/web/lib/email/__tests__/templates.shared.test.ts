@@ -641,6 +641,16 @@ describe("updateTemplateSchema", () => {
     const result = updateTemplateSchema.safeParse({ name: "a".repeat(101) });
     expect(result.success).toBe(false);
   });
+
+  it("leaves subject unset when an update omits it", () => {
+    expect(updateTemplateSchema.parse({ name: "New Name" })).toEqual({
+      name: "New Name",
+    });
+  });
+
+  it("keeps an empty update empty", () => {
+    expect(updateTemplateSchema.parse({})).toEqual({});
+  });
 });
 
 describe("listTemplatesSchema", () => {

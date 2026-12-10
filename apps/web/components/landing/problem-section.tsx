@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { displayHeadingClass } from "@/components/public/display-heading";
 
 const platforms = [
   {
@@ -106,7 +107,7 @@ export function ProblemSection() {
           viewport={{ once: true }}
           className="text-center mb-16"
         >
-          <h2 className="text-4xl md:text-6xl font-bold text-foreground">
+          <h2 className={`${displayHeadingClass} text-foreground`}>
             Same person.{" "}
             <span className="bg-gradient-to-r from-brand-500 to-brand-400 dark:from-brand-400 dark:to-brand-300 bg-clip-text text-transparent">
               Ten apps.
@@ -165,7 +166,7 @@ export function ProblemSection() {
             <div className="w-2 h-2 rounded-full border border-border" />
             <div className="h-px w-16 bg-gradient-to-l from-transparent to-border" />
           </div>
-          <p className="text-sm text-muted-foreground/60 font-mono tracking-wider">
+          <p className="text-sm text-muted-foreground">
             One relationship. Fragmented context. Missed commitments.
           </p>
         </motion.div>

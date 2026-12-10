@@ -521,6 +521,97 @@ describe("SettingsModal", () => {
     });
   });
 
+  describe("tab layout", () => {
+    it("lists the tabs down the left side from 768px wide", () => {
+      render(<SettingsModal {...defaultProps} />);
+      expect(screen.getByRole("tablist")).toHaveClass(
+        "md:flex-col",
+        "md:w-full",
+      );
+    });
+
+    it("scrolls the tab row sideways below 768px", () => {
+      render(<SettingsModal {...defaultProps} />);
+      expect(screen.getByRole("tablist").parentElement).toHaveClass(
+        "overflow-x-auto",
+        "md:overflow-x-visible",
+      );
+    });
+
+    it("shows no fade while every tab fits", () => {
+      render(<SettingsModal {...defaultProps} />);
+      expect(screen.queryByTestId("tabs-fade")).not.toBeInTheDocument();
+    });
+
+    it("fades the end of the tab row while tabs are hidden", async () => {
+      const original = Object.getOwnPropertyDescriptor(
+        HTMLElement.prototype,
+        "scrollWidth",
+      );
+      Object.defineProperty(HTMLElement.prototype, "scrollWidth", {
+        configurable: true,
+        get: () => 900,
+      });
+      render(<SettingsModal {...defaultProps} />);
+      expect(await screen.findByTestId("tabs-fade")).toHaveClass("md:hidden");
+      if (original) {
+        Object.defineProperty(HTMLElement.prototype, "scrollWidth", original);
+      } else {
+        Reflect.deleteProperty(HTMLElement.prototype, "scrollWidth");
+      }
+    });
+
+    it("moves down the tab list with the arrow keys from 768px wide", async () => {
+      const user = userEvent.setup();
+      const matchMedia = vi.mocked(window.matchMedia);
+      const narrow = matchMedia.getMockImplementation();
+      matchMedia.mockImplementation((query: string) => ({
+        matches: query === "(min-width: 768px)",
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      }));
+      render(<SettingsModal {...defaultProps} />);
+      const tabs = screen.getAllByRole("tab");
+      expect(screen.getByRole("tablist")).toHaveAttribute(
+        "aria-orientation",
+        "vertical",
+      );
+      tabs[0].focus();
+      await user.keyboard("{ArrowDown}");
+      expect(tabs[1]).toHaveFocus();
+      await user.keyboard("{ArrowRight}");
+      expect(tabs[1]).toHaveFocus();
+      if (narrow) matchMedia.mockImplementation(narrow);
+    });
+
+    it("moves along the tab row with the arrow keys below 768px", async () => {
+      const user = userEvent.setup();
+      render(<SettingsModal {...defaultProps} />);
+      const tabs = screen.getAllByRole("tab");
+      expect(screen.getByRole("tablist")).toHaveAttribute(
+        "aria-orientation",
+        "horizontal",
+      );
+      tabs[0].focus();
+      await user.keyboard("{ArrowRight}");
+      expect(tabs[1]).toHaveFocus();
+      await user.keyboard("{ArrowDown}");
+      expect(tabs[1]).toHaveFocus();
+    });
+
+    it("aligns the footer buttons to the right in one row", () => {
+      render(<SettingsModal {...defaultProps} />);
+      const footer = screen.getByRole("button", { name: "Save Preferences" })
+        .parentElement;
+      expect(footer).toHaveClass("flex-row", "justify-end");
+    });
+  });
+
   describe("accessibility", () => {
     it('has role="dialog" on the modal', () => {
       render(<SettingsModal {...defaultProps} />);

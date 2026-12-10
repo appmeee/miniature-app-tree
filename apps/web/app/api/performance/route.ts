@@ -15,7 +15,7 @@ const metricSchema = z.object({
   category: z.string().optional(), // 'fetch', 'render', 'compute', etc.
   componentName: z.string().optional(),
   // Breakdown data
-  breakdown: z.record(z.number()).optional(),
+  breakdown: z.record(z.string(), z.number()).optional(),
   slowOperations: z
     .array(
       z.object({
@@ -89,7 +89,7 @@ export async function POST(request: NextRequest) {
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Invalid metric data", details: error.errors },
+        { error: "Invalid metric data", details: error.issues },
         { status: 400 },
       );
     }

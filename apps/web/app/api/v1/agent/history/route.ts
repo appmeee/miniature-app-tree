@@ -47,7 +47,10 @@ export const GET = withApiKey(
 
     if (!parseResult.success) {
       return NextResponse.json(
-        { error: "Invalid parameters", details: parseResult.error.flatten() },
+        {
+          error: "Invalid parameters",
+          details: z.flattenError(parseResult.error),
+        },
         { status: 400 },
       );
     }

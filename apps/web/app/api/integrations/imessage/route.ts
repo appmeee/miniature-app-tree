@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
         const parsed = syncSchema.safeParse(body);
         if (!parsed.success) {
           return NextResponse.json(
-            { error: "Invalid request", details: parsed.error.format() },
+            { error: "Invalid request", details: z.formatError(parsed.error) },
             { status: 400 },
           );
         }
@@ -115,7 +115,7 @@ export async function POST(req: NextRequest) {
         const parsed = sendSchema.safeParse(body);
         if (!parsed.success) {
           return NextResponse.json(
-            { error: "Invalid request", details: parsed.error.format() },
+            { error: "Invalid request", details: z.formatError(parsed.error) },
             { status: 400 },
           );
         }

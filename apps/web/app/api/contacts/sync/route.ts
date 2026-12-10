@@ -12,7 +12,7 @@ import { rateLimiters, rateLimitResponse } from "@/lib/security/rate-limit";
 
 // Validation schemas
 const SyncRequestSchema = z.object({
-  platform: z.nativeEnum(ChannelType).optional(),
+  platform: z.enum(ChannelType).optional(),
 });
 
 /**

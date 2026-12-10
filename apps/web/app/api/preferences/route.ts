@@ -32,7 +32,7 @@ const notificationPreferencesSchema = z
         endTime: z.string().optional(),
       })
       .optional(),
-    channels: z.record(z.boolean()).optional(),
+    channels: z.record(z.string(), z.boolean()).optional(),
   })
   .optional();
 
@@ -153,7 +153,7 @@ export async function PATCH(request: Request) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid input", details: result.error.flatten() },
+        { error: "Invalid input", details: z.flattenError(result.error) },
         { status: 400 },
       );
     }

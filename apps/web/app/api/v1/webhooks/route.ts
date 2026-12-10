@@ -24,7 +24,7 @@ const createSchema = z.object({
     .array(z.string())
     .min(1)
     .refine((events) => events.every((e) => e in WEBHOOK_EVENTS), {
-      message: "Invalid event type",
+      error: "Invalid event type",
     }),
 });
 
@@ -78,7 +78,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const parseResult = createSchema.safeParse(body);
   if (!parseResult.success) {
     return NextResponse.json(
-      { error: "Invalid request", details: parseResult.error.flatten() },
+      { error: "Invalid request", details: z.flattenError(parseResult.error) },
       { status: 400 },
     );
   }

@@ -16,7 +16,9 @@ import {
   CuteMailIcon,
   CuteMessageSquareIcon,
 } from "@/components/icons/cute-icons";
-import { AppLogo } from "@/components/icons/app-logo";
+import { PublicNav } from "@/components/public/public-nav";
+import { PublicFooter } from "@/components/public/public-footer";
+import { displayHeadingClass } from "@/components/public/display-heading";
 
 const teamSizes = [
   { value: "1-10", label: "1-10" },
@@ -74,31 +76,17 @@ export default function ContactPage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground transition-colors duration-300">
-      {/* Navigation */}
-      <nav className="fixed w-full z-50 bg-background/80 backdrop-blur-md border-b border-black/5 dark:border-white/5">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-16 items-center">
-            <Link href="/" className="flex items-center gap-3 group">
-              <AppLogo size="md" className="relative z-10" />
-              <span className="font-bold text-xl tracking-tight text-foreground">
-                AppMeee
-              </span>
-            </Link>
-            <Link href="/pricing">
-              <Button
-                variant="ghost"
-                className="text-muted-foreground"
-              >
-                <CuteArrowLeftIcon className="w-4 h-4 mr-2" />
-                Back to Pricing
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </nav>
+      <PublicNav />
 
       <div className="pt-32 pb-24 px-4">
         <div className="max-w-2xl mx-auto">
+          <Link
+            href="/pricing"
+            className="inline-flex items-center gap-2 mb-8 text-sm text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <CuteArrowLeftIcon className="w-4 h-4" />
+            Back to Pricing
+          </Link>
           {isSubmitted ? (
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
@@ -108,7 +96,7 @@ export default function ContactPage() {
               <div className="w-20 h-20 rounded-full bg-brand-500/10 flex items-center justify-center mx-auto mb-6">
                 <CuteCheckCircleIcon className="w-10 h-10 text-brand-500" />
               </div>
-              <h1 className="text-3xl font-bold mb-4">Message Sent!</h1>
+              <h1 className={`${displayHeadingClass} mb-4`}>Message Sent!</h1>
               <p className="text-muted-foreground mb-8 max-w-md mx-auto">
                 Thanks for reaching out. Our sales team will get back to you
                 within 1 business day. We've sent a confirmation to your email.
@@ -118,7 +106,7 @@ export default function ContactPage() {
                   <Button variant="outline">View Pricing</Button>
                 </Link>
                 <Link href="/auth/signup">
-                  <Button className="bg-brand-600 hover:bg-brand-500 text-white">
+                  <Button>
                     Start Free Trial
                   </Button>
                 </Link>
@@ -137,7 +125,7 @@ export default function ContactPage() {
                     Enterprise & Sales
                   </span>
                 </div>
-                <h1 className="text-4xl font-bold mb-4">Let's talk</h1>
+                <h1 className={`${displayHeadingClass} mb-4`}>Let's talk</h1>
                 <p className="text-lg text-muted-foreground">
                   Tell us about your needs and we'll find the right solution for
                   your team.
@@ -284,8 +272,9 @@ export default function ContactPage() {
                 {/* Submit */}
                 <Button
                   type="submit"
+                  size="lg"
                   disabled={isSubmitting || !formState.name || !formState.email}
-                  className="w-full h-12 bg-gradient-to-r from-brand-500 to-cyan-500 text-white hover:from-brand-600 hover:to-cyan-600 font-semibold shadow-lg shadow-brand-500/25 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full"
                 >
                   {isSubmitting ? (
                     <>
@@ -309,37 +298,7 @@ export default function ContactPage() {
         </div>
       </div>
 
-      {/* Footer */}
-      <footer className="border-t border-black/5 dark:border-white/5 py-12 px-4">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
-          <div className="flex items-center gap-2">
-            <AppLogo size="sm" />
-            <span className="text-sm text-muted-foreground">
-              &copy; {new Date().getFullYear()} AppMeee Inc.
-            </span>
-          </div>
-          <div className="flex gap-6 text-sm text-muted-foreground">
-            <Link
-              href="/privacy"
-              className="hover:text-foreground transition-colors"
-            >
-              Privacy
-            </Link>
-            <Link
-              href="/terms"
-              className="hover:text-foreground transition-colors"
-            >
-              Terms
-            </Link>
-            <Link
-              href="/"
-              className="hover:text-foreground transition-colors"
-            >
-              Home
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

@@ -88,7 +88,7 @@ export async function PATCH(
   const parseResult = patchSchema.safeParse(body);
   if (!parseResult.success) {
     return NextResponse.json(
-      { error: "Invalid request", details: parseResult.error.flatten() },
+      { error: "Invalid request", details: z.flattenError(parseResult.error) },
       { status: 400 },
     );
   }

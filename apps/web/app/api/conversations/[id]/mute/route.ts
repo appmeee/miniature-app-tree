@@ -56,7 +56,7 @@ export async function POST(
     const result = muteSchema.safeParse(body);
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid request", details: result.error.errors },
+        { error: "Invalid request", details: result.error.issues },
         { status: 400 },
       );
     }

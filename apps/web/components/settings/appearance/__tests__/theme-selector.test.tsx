@@ -191,10 +191,10 @@ describe("ThemeSelector", () => {
       expect(previewBubbles.length).toBeGreaterThan(0);
     });
 
-    it("renders themes in a scrollable row under the category label", () => {
+    it("renders themes in a wrapping row under the category label", () => {
       const { container } = render(<ThemeSelector />);
       expect(screen.getByText("Classic")).toBeInTheDocument();
-      const row = container.querySelector(".overflow-x-auto");
+      const row = container.querySelector(".flex-wrap");
       expect(row).toBeInTheDocument();
       expect(row?.querySelectorAll("button")).toHaveLength(5);
     });

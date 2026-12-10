@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db/prisma";
 import {
@@ -71,7 +72,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid request", details: result.error.flatten() },
+        { error: "Invalid request", details: z.flattenError(result.error) },
         { status: 400 },
       );
     }

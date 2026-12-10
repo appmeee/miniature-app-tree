@@ -9,7 +9,7 @@ const createContactSchema = z.object({
   email: z.string().email().optional(),
   name: z.string().min(1).max(100),
   avatarUrl: z.string().url().optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 const updateContactSchema = z.object({
@@ -17,7 +17,7 @@ const updateContactSchema = z.object({
   email: z.string().email().optional(),
   name: z.string().min(1).max(100).optional(),
   avatarUrl: z.string().url().optional().nullable(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 // GET /api/contacts - List all contacts for the user
@@ -160,7 +160,7 @@ export async function POST(request: NextRequest) {
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Invalid request data", details: error.errors },
+        { error: "Invalid request data", details: error.issues },
         { status: 400 },
       );
     }
@@ -229,7 +229,7 @@ export async function PUT(request: NextRequest) {
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Invalid request data", details: error.errors },
+        { error: "Invalid request data", details: error.issues },
         { status: 400 },
       );
     }
