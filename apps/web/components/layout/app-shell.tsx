@@ -162,7 +162,6 @@ export function AppShell({
             onDismissInsight={onDismissInsight}
           />
 
-          {/* Main Content Area */}
           <main
             id="main-content"
             role="main"
