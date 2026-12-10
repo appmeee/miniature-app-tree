@@ -239,10 +239,7 @@ export async function POST(req: Request) {
 
       return NextResponse.json({ config: aiConfig });
     } catch (error) {
-      console.error(
-        "Gemini Generation Failed, falling back to heuristic:",
-        error,
-      );
+      console.error("AI generation failed, falling back to heuristic:", error);
       // Fallthrough to heuristic
     }
 
