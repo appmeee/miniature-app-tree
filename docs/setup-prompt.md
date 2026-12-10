@@ -18,7 +18,7 @@ When you are done, the person can open http://localhost:3000, create their accou
 - Check before you change. Stage 1 only looks.
 - Stop and show the person what you are about to do before each stage that changes their system: installing software, anything that needs administrator rights (sudo, the hosts file, certificates), starting containers, opening ports. Show the exact commands, say what they change, and wait for a clear yes.
 - Never run a destructive command unless the person asks for it by name. That means no deleting volumes, folders or files you did not create, no `docker system prune`, no `docker volume rm`, no `docker compose down -v`, no `rm -rf`, and never `--force-reset` or `--accept-data-loss` with Prisma.
-- Secrets are generated on this computer and written straight into `apps/web/.env`. Never print a secret in the chat. Never show the contents of `apps/web/.env` or any line of it that holds a secret. Never ask the person to paste a password, key or client secret into the conversation: tell them which line of `apps/web/.env` to fill in, and let them type it into the file themselves.
+- Secrets are generated on this computer and written straight into `apps/web/.env`. Never print a secret in the chat. Never show the contents of `apps/web/.env` or any line of it that holds a secret. Do not open `apps/web/.env` with a file-reading or file-editing tool either, because that puts its contents into the conversation; change it only with commands that print nothing, or only whether something matched. Never ask the person to paste a password, key or client secret into the conversation: tell them which line of `apps/web/.env` to fill in, and let them type it into the file themselves.
 - Send nothing about this computer anywhere. No uploads, no paste services, no error reports to anyone.
 - Do not use `scripts/appmeee.sh`. It is out of date.
 - If something in the repository differs from this prompt, trust the repository, explain the difference to the person and adapt. Some steps below have not been tried on every kind of computer; where a step says to check, check before you go on.
@@ -207,7 +207,7 @@ pnpm dev --hostname 127.0.0.1
 
 This keeps running. Start it where the person can see it and stop it with Ctrl+C, such as a terminal tab of its own, or a background process whose output you can read. The first page load compiles for a minute or two.
 
-Success: the output says it is ready on port 3000, and from another terminal
+Success: the output says it is ready on port 3000. It shows a 127.0.0.1 address; give the person http://localhost:3000 instead, because `NEXTAUTH_URL` and the Google redirect addresses use localhost. From another terminal
 
 ```sh
 curl -s http://localhost:3000/api/monitoring/health
