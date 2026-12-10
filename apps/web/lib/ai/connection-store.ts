@@ -1,8 +1,12 @@
 import { z } from "zod";
 import { prisma } from "@/lib/db/prisma";
-import { decryptCredentials } from "@/lib/security/encryption";
+import {
+  decryptCredentials,
+  encryptCredentials,
+} from "@/lib/security/encryption";
 import { AIConnectionError } from "./connection-errors";
 import {
+  AI_CONNECTION_KIND_API_KEY,
   aiConnectionChoiceSchema,
   aiConnectionKindSchema,
   type AIConnectionChoice,
@@ -10,7 +14,82 @@ import {
 
 export type PersonAIConnection = AIConnectionChoice & { apiKey: string };
 
+export type AIConnectionSummary = AIConnectionChoice & {
+  keyLastFour: string;
+  savedAt: string;
+};
+
 const storedCredentialsSchema = z.object({ apiKey: z.string().min(1) });
+
+const summarySelect = {
+  provider: true,
+  model: true,
+  keyLastFour: true,
+  updatedAt: true,
+} as const;
+
+interface SummaryRow {
+  provider: string;
+  model: string | null;
+  keyLastFour: string | null;
+  updatedAt: Date;
+}
+
+function toSummary(row: SummaryRow): AIConnectionSummary | null {
+  const choice = aiConnectionChoiceSchema.safeParse({
+    provider: row.provider,
+    model: row.model,
+  });
+  if (!choice.success || !row.keyLastFour) return null;
+  return {
+    ...choice.data,
+    keyLastFour: row.keyLastFour,
+    savedAt: row.updatedAt.toISOString(),
+  };
+}
+
+function lastFour(apiKey: string): string {
+  return apiKey.slice(-4);
+}
+
+export async function saveAIConnection(
+  userId: string,
+  connection: PersonAIConnection,
+): Promise<AIConnectionSummary> {
+  const data = {
+    kind: AI_CONNECTION_KIND_API_KEY,
+    provider: connection.provider,
+    model: connection.model,
+    credentials: await encryptCredentials({ apiKey: connection.apiKey }),
+    keyLastFour: lastFour(connection.apiKey),
+  };
+  const row = await prisma.aiConnection.upsert({
+    where: { userId },
+    create: { userId, ...data },
+    update: data,
+    select: summarySelect,
+  });
+  const summary = toSummary(row);
+  if (!summary) throw new AIConnectionError("unreadable");
+  return summary;
+}
+
+export async function getAIConnectionSummary(
+  userId: string,
+): Promise<AIConnectionSummary | null> {
+  const row = await prisma.aiConnection.findUnique({
+    where: { userId },
+    select: summarySelect,
+  });
+  return row ? toSummary(row) : null;
+}
+
+export async function removeAIConnection(userId: string): Promise<boolean> {
+  const { count } = await prisma.aiConnection.deleteMany({
+    where: { userId },
+  });
+  return count > 0;
+}
 
 async function decryptApiKey(credentials: string): Promise<string> {
   let decrypted: unknown;
