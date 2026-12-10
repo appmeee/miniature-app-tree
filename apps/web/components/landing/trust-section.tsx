@@ -223,7 +223,7 @@ export function StarLightTrust() {
           ))}
         </div>
 
-        <p className="text-muted-foreground/60 text-xs font-mono tracking-wider">
+        <p className="text-xs text-muted-foreground">
           15+ platforms • 5 safety layers • Free to start
         </p>
       </div>

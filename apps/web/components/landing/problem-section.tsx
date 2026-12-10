@@ -166,7 +166,7 @@ export function ProblemSection() {
             <div className="w-2 h-2 rounded-full border border-border" />
             <div className="h-px w-16 bg-gradient-to-l from-transparent to-border" />
           </div>
-          <p className="text-sm text-muted-foreground/60 font-mono tracking-wider">
+          <p className="text-sm text-muted-foreground">
             One relationship. Fragmented context. Missed commitments.
           </p>
         </motion.div>

@@ -85,7 +85,7 @@ function CyclingRules() {
           ))}
         </AnimatePresence>
       </div>
-      <div className="absolute bottom-0 inset-x-0 text-center text-[10px] md:text-xs text-muted-foreground/60 font-mono uppercase tracking-[0.2em]">
+      <div className="absolute bottom-0 inset-x-0 text-center text-xs text-muted-foreground">
         Your Rules
       </div>
     </div>
@@ -212,7 +212,7 @@ export function StarLightHero() {
                       <item.Icon size={20} className="md:w-6 md:h-6" />
                     </motion.div>
                   ))}
-                  <div className="absolute bottom-0 inset-x-0 text-center text-[10px] md:text-xs text-muted-foreground/60 font-mono uppercase tracking-[0.2em]">
+                  <div className="absolute bottom-0 inset-x-0 text-center text-xs text-muted-foreground">
                     15+ Platforms
                   </div>
                 </div>

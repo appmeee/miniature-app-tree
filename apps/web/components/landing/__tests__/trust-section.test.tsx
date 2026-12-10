@@ -636,15 +636,15 @@ describe("StarLightTrust", () => {
       const proofText = screen.getByText(
         /15\+ platforms.*5 safety layers.*Free to start/,
       );
-      expect(proofText).toHaveClass("text-muted-foreground/60");
+      expect(proofText).toHaveClass("text-muted-foreground");
     });
 
-    it("social proof text uses monospace font", () => {
+    it("social proof text uses the page font", () => {
       render(<StarLightTrust />);
       const proofText = screen.getByText(
         /15\+ platforms.*5 safety layers.*Free to start/,
       );
-      expect(proofText).toHaveClass("font-mono");
+      expect(proofText.className).not.toMatch(/font-mono|tracking-/);
     });
 
     it("social proof text is small", () => {
