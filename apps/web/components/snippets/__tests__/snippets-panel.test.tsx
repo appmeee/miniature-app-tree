@@ -120,6 +120,34 @@ function createMockSnippet(overrides: Partial<TestSnippet> = {}): TestSnippet {
 // Setup mock fetch
 const mockFetch = vi.fn();
 
+function mockSnippetApi(
+  options: {
+    snippets?: TestSnippet[];
+    writeBody?: unknown;
+    writeOk?: boolean;
+  } = {},
+) {
+  mockFetch.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+    const isList =
+      init === undefined && String(input).startsWith("/api/snippets?");
+    if (isList) {
+      return Promise.resolve({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            snippets: options.snippets ?? [],
+            categories: [],
+          }),
+      });
+    }
+    return Promise.resolve({
+      ok: options.writeOk ?? true,
+      status: options.writeOk === false ? 500 : 200,
+      json: () => Promise.resolve(options.writeBody ?? {}),
+    });
+  });
+}
+
 describe("SnippetsPanel", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -838,15 +866,10 @@ describe("SnippetsPanel", () => {
         variables: ["name"],
       });
 
-      mockFetch
-        .mockResolvedValueOnce({
-          ok: true,
-          json: () => Promise.resolve({ snippets: [snippet], categories: [] }),
-        })
-        .mockResolvedValueOnce({
-          ok: true,
-          json: () => Promise.resolve({ expanded: "Hello John" }),
-        });
+      mockSnippetApi({
+        snippets: [snippet],
+        writeBody: { expanded: "Hello John" },
+      });
 
       render(
         <SnippetsPanel
@@ -1057,20 +1080,10 @@ describe("SnippetsPanel", () => {
         name: "Original Name",
       });
 
-      mockFetch
-        .mockResolvedValueOnce({
-          ok: true,
-          json: () => Promise.resolve({ snippets: [snippet], categories: [] }),
-        })
-        .mockResolvedValueOnce({
-          ok: true,
-          json: () =>
-            Promise.resolve({ snippet: { ...snippet, name: "Updated Name" } }),
-        })
-        .mockResolvedValueOnce({
-          ok: true,
-          json: () => Promise.resolve({ snippets: [], categories: [] }),
-        });
+      mockSnippetApi({
+        snippets: [snippet],
+        writeBody: { snippet: { ...snippet, name: "Updated Name" } },
+      });
 
       render(<SnippetsPanel open={true} onOpenChange={vi.fn()} />);
 
@@ -1443,19 +1456,7 @@ describe("SnippetsPanel", () => {
 
     it("calls POST API when creating new snippet", async () => {
       const user = userEvent.setup();
-      mockFetch
-        .mockResolvedValueOnce({
-          ok: true,
-          json: () => Promise.resolve({ snippets: [], categories: [] }),
-        })
-        .mockResolvedValueOnce({
-          ok: true,
-          json: () => Promise.resolve({ snippet: createMockSnippet() }),
-        })
-        .mockResolvedValueOnce({
-          ok: true,
-          json: () => Promise.resolve({ snippets: [], categories: [] }),
-        });
+      mockSnippetApi({ writeBody: { snippet: createMockSnippet() } });
 
       render(<SnippetsPanel open={true} onOpenChange={vi.fn()} />);
 
@@ -1651,15 +1652,7 @@ describe("SnippetsPanel", () => {
         variables: ["name"],
       });
 
-      mockFetch
-        .mockResolvedValueOnce({
-          ok: true,
-          json: () => Promise.resolve({ snippets: [snippet], categories: [] }),
-        })
-        .mockResolvedValueOnce({
-          ok: false,
-          status: 500,
-        });
+      mockSnippetApi({ snippets: [snippet], writeOk: false });
 
       render(
         <SnippetsPanel open={true} onOpenChange={vi.fn()} onInsert={vi.fn()} />,

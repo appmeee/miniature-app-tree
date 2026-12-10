@@ -31,6 +31,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Private files stay untracked
+        run: |
+          tracked="$(git ls-files | grep -E '(^|/)\.rules(\..*)?$|\.rules\.local$|(^|/)\.env(\.[^/]*)?$|(^|/)\.vault-password$' | grep -v -E '\.(example|sample|template)$' || true)"
+          if [ -n "$tracked" ]; then
+            echo "These private files are tracked and must not be:"
+            echo "$tracked"
+            exit 1
+          fi
+
       - name: Setup Python
         uses: actions/setup-python@v5
         with:

@@ -71,7 +71,7 @@ describe("ProblemSection", () => {
     it("renders with correct base classes", () => {
       render(<ProblemSection />);
       const section = document.querySelector("section");
-      expect(section).toHaveClass("py-20");
+      expect(section).toHaveClass("py-24");
       expect(section).toHaveClass("px-4");
     });
 
@@ -93,10 +93,12 @@ describe("ProblemSection", () => {
       expect(motionDivs.length).toBeGreaterThan(0);
     });
 
-    it("renders the motion paragraph element", () => {
+    it("renders the tagline paragraph element", () => {
       render(<ProblemSection />);
-      const motionP = screen.getByTestId("motion-p");
-      expect(motionP).toBeInTheDocument();
+      const tagline = screen.getByText(
+        "One relationship. Fragmented context. Missed commitments.",
+      );
+      expect(tagline.closest("p")).toBeInTheDocument();
     });
   });
 
@@ -112,18 +114,19 @@ describe("ProblemSection", () => {
       expect(screen.getByText(/Same person\./)).toBeInTheDocument();
     });
 
-    it('displays "Five apps." text with red highlight', () => {
+    it('displays "Ten apps." text with gradient highlight', () => {
       render(<ProblemSection />);
-      const redText = screen.getByText("Five apps.");
-      expect(redText).toBeInTheDocument();
-      expect(redText).toHaveClass("text-red-500");
+      const highlight = screen.getByText("Ten apps.");
+      expect(highlight).toBeInTheDocument();
+      expect(highlight).toHaveClass("text-transparent");
+      expect(highlight).toHaveClass("bg-clip-text");
     });
 
     it("headline has correct responsive font sizes", () => {
       render(<ProblemSection />);
       const headline = screen.getByRole("heading", { level: 2 });
-      expect(headline).toHaveClass("text-3xl");
-      expect(headline).toHaveClass("md:text-4xl");
+      expect(headline).toHaveClass("text-4xl");
+      expect(headline).toHaveClass("md:text-6xl");
     });
 
     it("headline has bold font weight", () => {
@@ -135,8 +138,7 @@ describe("ProblemSection", () => {
     it("headline has appropriate text colors for light and dark mode", () => {
       render(<ProblemSection />);
       const headline = screen.getByRole("heading", { level: 2 });
-      expect(headline).toHaveClass("text-slate-900");
-      expect(headline).toHaveClass("dark:text-white");
+      expect(headline).toHaveClass("text-foreground");
     });
   });
 
@@ -155,7 +157,7 @@ describe("ProblemSection", () => {
       const tagline = screen.getByText(
         "One relationship. Fragmented context. Missed commitments.",
       );
-      expect(tagline).toHaveClass("text-center");
+      expect(tagline.parentElement).toHaveClass("text-center");
     });
 
     it("tagline has monospace font", () => {
@@ -179,7 +181,7 @@ describe("ProblemSection", () => {
       const tagline = screen.getByText(
         "One relationship. Fragmented context. Missed commitments.",
       );
-      expect(tagline).toHaveClass("text-slate-500");
+      expect(tagline).toHaveClass("text-muted-foreground/60");
     });
 
     it("tagline has top margin", () => {
@@ -187,7 +189,7 @@ describe("ProblemSection", () => {
       const tagline = screen.getByText(
         "One relationship. Fragmented context. Missed commitments.",
       );
-      expect(tagline).toHaveClass("mt-6");
+      expect(tagline.parentElement).toHaveClass("mt-10");
     });
   });
 
@@ -210,7 +212,7 @@ describe("ProblemSection", () => {
     it("renders Gmail platform card", () => {
       render(<ProblemSection />);
       expect(screen.getByText("Gmail")).toBeInTheDocument();
-      expect(screen.getByText("alex@company.com")).toBeInTheDocument();
+      expect(screen.getByText("alex@compa...")).toBeInTheDocument();
       expect(screen.getByText('"Report by Friday"')).toBeInTheDocument();
     });
 
@@ -224,14 +226,14 @@ describe("ProblemSection", () => {
     it("renders WhatsApp platform card", () => {
       render(<ProblemSection />);
       expect(screen.getByText("WhatsApp")).toBeInTheDocument();
-      expect(screen.getByText("Alex C.")).toBeInTheDocument();
+      expect(screen.getAllByText("Alex C.")).toHaveLength(2);
       expect(screen.getByText('"Quick question..."')).toBeInTheDocument();
     });
 
     it("renders iMessage platform card", () => {
       render(<ProblemSection />);
       expect(screen.getByText("iMessage")).toBeInTheDocument();
-      expect(screen.getByText("Alex Chen")).toBeInTheDocument();
+      expect(screen.getAllByText("Alex Chen")).toHaveLength(3);
       expect(screen.getByText('"Running late"')).toBeInTheDocument();
     });
   });
@@ -246,31 +248,31 @@ describe("ProblemSection", () => {
     it("platform labels have wide letter tracking", () => {
       render(<ProblemSection />);
       const slackLabel = screen.getByText("Slack");
-      expect(slackLabel).toHaveClass("tracking-wider");
+      expect(slackLabel).toHaveClass("tracking-[0.15em]");
     });
 
     it("platform labels have extra small text", () => {
       render(<ProblemSection />);
       const slackLabel = screen.getByText("Slack");
-      expect(slackLabel).toHaveClass("text-xs");
+      expect(slackLabel).toHaveClass("text-[10px]");
     });
 
     it("platform labels have medium font weight", () => {
       render(<ProblemSection />);
       const slackLabel = screen.getByText("Slack");
-      expect(slackLabel).toHaveClass("font-medium");
+      expect(slackLabel).toHaveClass("font-semibold");
     });
 
     it("platform labels have slate gray color", () => {
       render(<ProblemSection />);
       const slackLabel = screen.getByText("Slack");
-      expect(slackLabel).toHaveClass("text-slate-500");
+      expect(slackLabel).toHaveClass("text-muted-foreground");
     });
 
     it("platform labels have bottom margin", () => {
       render(<ProblemSection />);
       const slackLabel = screen.getByText("Slack");
-      expect(slackLabel).toHaveClass("mb-2");
+      expect(slackLabel.parentElement).toHaveClass("mb-3");
     });
   });
 
@@ -278,20 +280,19 @@ describe("ProblemSection", () => {
     it("handles have large text size", () => {
       render(<ProblemSection />);
       const handle = screen.getByText("@alex.chen");
-      expect(handle).toHaveClass("text-lg");
+      expect(handle).toHaveClass("md:text-lg");
     });
 
     it("handles have semibold font weight", () => {
       render(<ProblemSection />);
       const handle = screen.getByText("@alex.chen");
-      expect(handle).toHaveClass("font-semibold");
+      expect(handle).toHaveClass("font-bold");
     });
 
     it("handles have appropriate colors for light and dark mode", () => {
       render(<ProblemSection />);
       const handle = screen.getByText("@alex.chen");
-      expect(handle).toHaveClass("text-slate-900");
-      expect(handle).toHaveClass("dark:text-white");
+      expect(handle).toHaveClass("text-foreground");
     });
 
     it("handles have bottom margin", () => {
@@ -311,13 +312,13 @@ describe("ProblemSection", () => {
     it("context messages have small text size", () => {
       render(<ProblemSection />);
       const context = screen.getByText('"Project update?"');
-      expect(context).toHaveClass("text-sm");
+      expect(context).toHaveClass("md:text-sm");
     });
 
     it("context messages have muted color", () => {
       render(<ProblemSection />);
       const context = screen.getByText('"Project update?"');
-      expect(context).toHaveClass("text-slate-500");
+      expect(context).toHaveClass("text-muted-foreground/70");
     });
 
     it("context messages have italic styling", () => {
@@ -332,40 +333,40 @@ describe("ProblemSection", () => {
       render(<ProblemSection />);
       const slackLabel = screen.getByText("Slack");
       const card = slackLabel.closest('div[class*="p-6"]');
-      expect(card).toHaveClass("border-purple-500/30");
-      expect(card).toHaveClass("bg-purple-500/5");
+      expect(card).toHaveClass("border-purple-200/40");
+      expect(card).toHaveClass("from-purple-500/[0.06]");
     });
 
     it("Gmail card has red color scheme", () => {
       render(<ProblemSection />);
       const gmailLabel = screen.getByText("Gmail");
       const card = gmailLabel.closest('div[class*="p-6"]');
-      expect(card).toHaveClass("border-red-500/30");
-      expect(card).toHaveClass("bg-red-500/5");
+      expect(card).toHaveClass("border-red-200/40");
+      expect(card).toHaveClass("from-red-500/[0.06]");
     });
 
     it("Discord card has indigo color scheme", () => {
       render(<ProblemSection />);
       const discordLabel = screen.getByText("Discord");
       const card = discordLabel.closest('div[class*="p-6"]');
-      expect(card).toHaveClass("border-indigo-500/30");
-      expect(card).toHaveClass("bg-indigo-500/5");
+      expect(card).toHaveClass("border-indigo-200/40");
+      expect(card).toHaveClass("from-indigo-500/[0.06]");
     });
 
     it("WhatsApp card has green color scheme", () => {
       render(<ProblemSection />);
       const whatsappLabel = screen.getByText("WhatsApp");
       const card = whatsappLabel.closest('div[class*="p-6"]');
-      expect(card).toHaveClass("border-green-500/30");
-      expect(card).toHaveClass("bg-green-500/5");
+      expect(card).toHaveClass("border-green-200/40");
+      expect(card).toHaveClass("from-green-500/[0.06]");
     });
 
     it("iMessage card has blue color scheme", () => {
       render(<ProblemSection />);
       const imessageLabel = screen.getByText("iMessage");
       const card = imessageLabel.closest('div[class*="p-6"]');
-      expect(card).toHaveClass("border-blue-500/30");
-      expect(card).toHaveClass("bg-blue-500/5");
+      expect(card).toHaveClass("border-blue-200/40");
+      expect(card).toHaveClass("from-blue-500/[0.06]");
     });
   });
 
@@ -374,7 +375,8 @@ describe("ProblemSection", () => {
       render(<ProblemSection />);
       const slackLabel = screen.getByText("Slack");
       const card = slackLabel.closest('div[class*="p-6"]');
-      expect(card).toHaveClass("p-6");
+      expect(card).toHaveClass("p-5");
+      expect(card).toHaveClass("md:p-6");
     });
 
     it("cards have rounded corners", () => {
@@ -421,25 +423,25 @@ describe("ProblemSection", () => {
   describe("container styling", () => {
     it("renders max-width container", () => {
       render(<ProblemSection />);
-      const container = document.querySelector(".max-w-4xl");
+      const container = document.querySelector(".max-w-5xl");
       expect(container).toBeInTheDocument();
     });
 
     it("container is centered", () => {
       render(<ProblemSection />);
-      const container = document.querySelector(".max-w-4xl");
+      const container = document.querySelector(".max-w-5xl");
       expect(container).toHaveClass("mx-auto");
     });
 
     it("container has relative positioning for z-index stacking", () => {
       render(<ProblemSection />);
-      const container = document.querySelector(".max-w-4xl");
+      const container = document.querySelector(".max-w-5xl");
       expect(container).toHaveClass("relative");
     });
 
     it("container has z-index for stacking context", () => {
       render(<ProblemSection />);
-      const container = document.querySelector(".max-w-4xl");
+      const container = document.querySelector(".max-w-5xl");
       expect(container).toHaveClass("z-10");
     });
   });
@@ -449,7 +451,7 @@ describe("ProblemSection", () => {
       render(<ProblemSection />);
       const headline = screen.getByRole("heading", { level: 2 });
       const headerContainer = headline.closest(".text-center");
-      expect(headerContainer).toHaveClass("mb-12");
+      expect(headerContainer).toHaveClass("mb-16");
     });
 
     it("header is centered", () => {
@@ -464,25 +466,25 @@ describe("ProblemSection", () => {
     it("section has light mode background", () => {
       render(<ProblemSection />);
       const section = document.querySelector("section");
-      expect(section).toHaveClass("bg-white");
+      expect(section).toHaveClass("bg-background");
     });
 
     it("section has dark mode background", () => {
       render(<ProblemSection />);
       const section = document.querySelector("section");
-      expect(section).toHaveClass("dark:bg-slate-950");
+      expect(section).toHaveClass("bg-background");
     });
 
     it("headline has dark mode text color", () => {
       render(<ProblemSection />);
       const headline = screen.getByRole("heading", { level: 2 });
-      expect(headline).toHaveClass("dark:text-white");
+      expect(headline).toHaveClass("text-foreground");
     });
 
     it("handles have dark mode text color", () => {
       render(<ProblemSection />);
       const handle = screen.getByText("@alex.chen");
-      expect(handle).toHaveClass("dark:text-white");
+      expect(handle).toHaveClass("text-foreground");
     });
   });
 
@@ -534,10 +536,7 @@ describe("ProblemSection", () => {
     it("text has sufficient contrast ratios in both modes", () => {
       render(<ProblemSection />);
       const headline = screen.getByRole("heading", { level: 2 });
-      // Light mode: text-slate-900 on bg-white
-      expect(headline).toHaveClass("text-slate-900");
-      // Dark mode: text-white on bg-slate-950
-      expect(headline).toHaveClass("dark:text-white");
+      expect(headline).toHaveClass("text-foreground");
     });
 
     it("content is in logical reading order", () => {
@@ -565,8 +564,8 @@ describe("ProblemSection", () => {
     it("uses responsive text sizes for headline", () => {
       render(<ProblemSection />);
       const headline = screen.getByRole("heading", { level: 2 });
-      expect(headline).toHaveClass("text-3xl");
-      expect(headline).toHaveClass("md:text-4xl");
+      expect(headline).toHaveClass("text-4xl");
+      expect(headline).toHaveClass("md:text-6xl");
     });
 
     it("uses responsive grid columns", () => {
@@ -585,7 +584,7 @@ describe("ProblemSection", () => {
     it("has appropriate vertical padding", () => {
       render(<ProblemSection />);
       const section = document.querySelector("section");
-      expect(section).toHaveClass("py-20");
+      expect(section).toHaveClass("py-24");
     });
   });
 
@@ -596,14 +595,14 @@ describe("ProblemSection", () => {
       expect(motionDivs.length).toBeGreaterThan(0);
     });
 
-    it("renders motion paragraph for tagline", () => {
+    it("renders the tagline inside a motion div", () => {
       render(<ProblemSection />);
-      const motionP = screen.getByTestId("motion-p");
-      expect(motionP).toContainElement(
-        screen.getByText(
-          "One relationship. Fragmented context. Missed commitments.",
-        ),
+      const tagline = screen.getByText(
+        "One relationship. Fragmented context. Missed commitments.",
       );
+      expect(
+        tagline.closest('[data-testid="motion-div"]'),
+      ).toBeInTheDocument();
     });
   });
 
@@ -612,10 +611,10 @@ describe("ProblemSection", () => {
       render(<ProblemSection />);
       const handles = [
         "@alex.chen",
-        "alex@company.com",
+        "alex@compa...",
         "alex_chen",
-        "Alex C.",
-        "Alex Chen",
+        "@alexchen",
+        "alex@work...",
       ];
       handles.forEach((handle) => {
         expect(screen.getByText(handle)).toBeInTheDocument();
@@ -650,16 +649,16 @@ describe("ProblemSection", () => {
   describe("visual design consistency", () => {
     it("all cards have same padding", () => {
       render(<ProblemSection />);
-      const cards = document.querySelectorAll(".p-6.rounded-2xl");
-      expect(cards.length).toBe(5);
+      const cards = document.querySelectorAll(".md\\:p-6.rounded-2xl");
+      expect(cards.length).toBe(10);
       cards.forEach((card) => {
-        expect(card).toHaveClass("p-6");
+        expect(card).toHaveClass("md:p-6");
       });
     });
 
     it("all cards have same border radius", () => {
       render(<ProblemSection />);
-      const cards = document.querySelectorAll(".p-6.rounded-2xl");
+      const cards = document.querySelectorAll(".md\\:p-6.rounded-2xl");
       cards.forEach((card) => {
         expect(card).toHaveClass("rounded-2xl");
       });
@@ -670,10 +669,10 @@ describe("ProblemSection", () => {
       const platforms = ["Slack", "Gmail", "Discord", "WhatsApp", "iMessage"];
       platforms.forEach((platform) => {
         const label = screen.getByText(platform);
-        expect(label).toHaveClass("text-xs");
-        expect(label).toHaveClass("font-medium");
+        expect(label).toHaveClass("text-[10px]");
+        expect(label).toHaveClass("font-semibold");
         expect(label).toHaveClass("uppercase");
-        expect(label).toHaveClass("tracking-wider");
+        expect(label).toHaveClass("tracking-[0.15em]");
       });
     });
   });
@@ -706,8 +705,8 @@ describe("ProblemSection", () => {
     it("has correct nesting structure", () => {
       render(<ProblemSection />);
       const section = document.querySelector("section");
-      const container = section?.querySelector(".max-w-4xl");
-      const header = container?.querySelector(".text-center.mb-12");
+      const container = section?.querySelector(".max-w-5xl");
+      const header = container?.querySelector(".text-center.mb-16");
       const grid = container?.querySelector(".grid");
 
       expect(section).toBeInTheDocument();
@@ -718,7 +717,7 @@ describe("ProblemSection", () => {
 
     it("grid is sibling to header", () => {
       render(<ProblemSection />);
-      const container = document.querySelector(".max-w-4xl");
+      const container = document.querySelector(".max-w-5xl");
       const children = container?.children;
       expect(children?.length).toBeGreaterThanOrEqual(3); // header, grid, tagline
     });
@@ -728,26 +727,26 @@ describe("ProblemSection", () => {
     it("headline is largest text element", () => {
       render(<ProblemSection />);
       const headline = screen.getByRole("heading", { level: 2 });
-      expect(headline).toHaveClass("text-3xl");
-      expect(headline).toHaveClass("md:text-4xl");
+      expect(headline).toHaveClass("text-4xl");
+      expect(headline).toHaveClass("md:text-6xl");
     });
 
     it("handles are medium text", () => {
       render(<ProblemSection />);
       const handle = screen.getByText("@alex.chen");
-      expect(handle).toHaveClass("text-lg");
+      expect(handle).toHaveClass("md:text-lg");
     });
 
     it("context messages are small text", () => {
       render(<ProblemSection />);
       const context = screen.getByText('"Project update?"');
-      expect(context).toHaveClass("text-sm");
+      expect(context).toHaveClass("md:text-sm");
     });
 
     it("platform labels are extra small text", () => {
       render(<ProblemSection />);
       const label = screen.getByText("Slack");
-      expect(label).toHaveClass("text-xs");
+      expect(label).toHaveClass("text-[10px]");
     });
   });
 
@@ -766,7 +765,7 @@ describe("ProblemSection", () => {
 
     it("uses div elements for cards", () => {
       render(<ProblemSection />);
-      const cards = document.querySelectorAll(".p-6.rounded-2xl");
+      const cards = document.querySelectorAll(".md\\:p-6.rounded-2xl");
       cards.forEach((card) => {
         expect(card.tagName).toBe("DIV");
       });
@@ -774,16 +773,16 @@ describe("ProblemSection", () => {
   });
 
   describe("highlight styling", () => {
-    it('highlights "Five apps." in red', () => {
+    it('highlights "Ten apps." with a gradient', () => {
       render(<ProblemSection />);
-      const highlight = screen.getByText("Five apps.");
+      const highlight = screen.getByText("Ten apps.");
       expect(highlight.tagName).toBe("SPAN");
-      expect(highlight).toHaveClass("text-red-500");
+      expect(highlight).toHaveClass("text-transparent");
     });
 
     it("highlight is inline with headline", () => {
       render(<ProblemSection />);
-      const highlight = screen.getByText("Five apps.");
+      const highlight = screen.getByText("Ten apps.");
       const parent = highlight.parentElement;
       expect(parent?.tagName).toBe("H2");
     });
@@ -805,10 +804,10 @@ describe("ProblemSection", () => {
   });
 
   describe("spacing and layout metrics", () => {
-    it("section has py-20 vertical padding", () => {
+    it("section has py-24 vertical padding", () => {
       render(<ProblemSection />);
       const section = document.querySelector("section");
-      expect(section).toHaveClass("py-20");
+      expect(section).toHaveClass("py-24");
     });
 
     it("section has px-4 horizontal padding", () => {
@@ -817,19 +816,19 @@ describe("ProblemSection", () => {
       expect(section).toHaveClass("px-4");
     });
 
-    it("header has mb-12 margin", () => {
+    it("header has mb-16 margin", () => {
       render(<ProblemSection />);
       const headline = screen.getByRole("heading", { level: 2 });
-      const header = headline.closest(".mb-12");
+      const header = headline.closest(".mb-16");
       expect(header).toBeInTheDocument();
     });
 
-    it("tagline has mt-6 margin", () => {
+    it("tagline has mt-10 margin", () => {
       render(<ProblemSection />);
       const tagline = screen.getByText(
         "One relationship. Fragmented context. Missed commitments.",
       );
-      expect(tagline).toHaveClass("mt-6");
+      expect(tagline.parentElement).toHaveClass("mt-10");
     });
 
     it("grid has gap-3 spacing", () => {

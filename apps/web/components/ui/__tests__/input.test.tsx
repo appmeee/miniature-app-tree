@@ -47,7 +47,7 @@ describe("Input", () => {
       render(<Input data-testid="styled-input" />);
       const input = screen.getByTestId("styled-input");
       expect(input).toHaveClass("flex");
-      expect(input).toHaveClass("h-10");
+      expect(input).toHaveClass("h-9");
       expect(input).toHaveClass("w-full");
       expect(input).toHaveClass("rounded-md");
       expect(input).toHaveClass("border");
@@ -395,6 +395,7 @@ describe("Input", () => {
       expect(input).toHaveClass("focus-visible:ring-2");
       expect(input).toHaveClass("focus-visible:ring-ring");
       expect(input).toHaveClass("focus-visible:ring-offset-2");
+      expect(input).toHaveClass("focus-visible:ring-offset-background");
     });
   });
 

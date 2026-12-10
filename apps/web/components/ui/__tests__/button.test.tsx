@@ -86,6 +86,14 @@ describe("Button", () => {
       expect(button).toHaveClass("hover:underline");
     });
 
+    it("renders brand variant with correct styles", () => {
+      render(<Button variant="brand">Brand</Button>);
+      const button = screen.getByRole("button");
+      expect(button).toHaveClass("bg-brand-500");
+      expect(button).toHaveClass("text-white");
+      expect(button).toHaveClass("hover:bg-brand-600");
+    });
+
     it("uses default variant when variant prop is not specified", () => {
       render(<Button>Button</Button>);
       const button = screen.getByRole("button");
@@ -97,8 +105,8 @@ describe("Button", () => {
     it("renders default size with correct styles", () => {
       render(<Button size="default">Default Size</Button>);
       const button = screen.getByRole("button");
-      expect(button).toHaveClass("h-11");
-      expect(button).toHaveClass("min-h-[44px]");
+      expect(button).toHaveClass("h-9");
+      expect(button).toHaveClass("touch:min-h-[44px]");
       expect(button).toHaveClass("px-4");
       expect(button).toHaveClass("py-2");
     });
@@ -106,41 +114,59 @@ describe("Button", () => {
     it("renders sm size with correct styles", () => {
       render(<Button size="sm">Small</Button>);
       const button = screen.getByRole("button");
-      expect(button).toHaveClass("h-11");
-      expect(button).toHaveClass("min-h-[44px]");
+      expect(button).toHaveClass("h-8");
+      expect(button).toHaveClass("touch:min-h-[44px]");
       expect(button).toHaveClass("px-3");
     });
 
     it("renders lg size with correct styles", () => {
       render(<Button size="lg">Large</Button>);
       const button = screen.getByRole("button");
-      expect(button).toHaveClass("h-12");
-      expect(button).toHaveClass("min-h-[48px]");
-      expect(button).toHaveClass("px-8");
+      expect(button).toHaveClass("h-11");
+      expect(button).toHaveClass("touch:min-h-[44px]");
+      expect(button).toHaveClass("px-6");
     });
 
     it("renders xs size with correct styles", () => {
       render(<Button size="xs">Extra Small</Button>);
       const button = screen.getByRole("button");
-      expect(button).toHaveClass("h-8");
+      expect(button).toHaveClass("h-7");
       expect(button).toHaveClass("px-2");
+      expect(button).not.toHaveClass("touch:min-h-[44px]");
       expect(button).not.toHaveClass("min-h-[44px]");
     });
 
     it("renders icon size with correct styles", () => {
       render(<Button size="icon">Icon</Button>);
       const button = screen.getByRole("button");
-      expect(button).toHaveClass("h-11");
-      expect(button).toHaveClass("w-11");
-      expect(button).toHaveClass("min-h-[44px]");
-      expect(button).toHaveClass("min-w-[44px]");
+      expect(button).toHaveClass("h-9");
+      expect(button).toHaveClass("w-9");
+      expect(button).toHaveClass("touch:min-h-[44px]");
+      expect(button).toHaveClass("touch:min-w-[44px]");
     });
 
     it("uses default size when size prop is not specified", () => {
       render(<Button>Button</Button>);
       const button = screen.getByRole("button");
-      expect(button).toHaveClass("h-11");
+      expect(button).toHaveClass("h-9");
       expect(button).toHaveClass("px-4");
+    });
+
+    it("keeps xs compact on every pointer", () => {
+      const classes = buttonVariants({ size: "xs" }).split(" ");
+      expect(classes).not.toContain("touch:min-h-[44px]");
+      expect(classes).not.toContain("touch:min-w-[44px]");
+    });
+
+    it("gives every other size a 44px minimum on coarse pointers only", () => {
+      const sizes = ["default", "sm", "lg", "icon"] as const;
+      for (const size of sizes) {
+        const classes = buttonVariants({ size }).split(" ");
+        expect(classes).toContain("touch:min-h-[44px]");
+        expect(classes).toContain("touch:min-w-[44px]");
+        expect(classes).not.toContain("min-h-[44px]");
+        expect(classes).not.toContain("min-w-[44px]");
+      }
     });
   });
 
@@ -225,8 +251,8 @@ describe("Button", () => {
       );
       const link = screen.getByRole("link");
       expect(link).toHaveClass("bg-destructive");
-      expect(link).toHaveClass("h-12");
-      expect(link).toHaveClass("px-8");
+      expect(link).toHaveClass("h-11");
+      expect(link).toHaveClass("px-6");
     });
 
     it("renders as button element when asChild is false (default)", () => {
@@ -258,7 +284,25 @@ describe("Button", () => {
       const button = screen.getByRole("button");
       expect(button).toHaveClass("focus-visible:outline-none");
       expect(button).toHaveClass("focus-visible:ring-2");
+      expect(button).toHaveClass("focus-visible:ring-ring");
+      expect(button).toHaveClass("focus-visible:ring-offset-2");
       expect(button).toHaveClass("focus-visible:ring-offset-background");
+    });
+
+    it("uses the same focus style for every variant", () => {
+      render(
+        <>
+          <Button variant="default">Default</Button>
+          <Button variant="outline">Outline</Button>
+        </>,
+      );
+      for (const button of screen.getAllByRole("button")) {
+        expect(button).toHaveClass("focus-visible:ring-ring");
+        expect(button).not.toHaveClass("focus-visible:ring-offset-4");
+        expect(button).not.toHaveClass("focus-visible:scale-[1.02]");
+        expect(button).not.toHaveClass("focus-visible:ring-primary/50");
+        expect(button).not.toHaveClass("focus-visible:ring-foreground/30");
+      }
     });
 
     it("is focusable when enabled", async () => {
@@ -296,7 +340,7 @@ describe("Button", () => {
     it("generates correct class string for default variant", () => {
       const classes = buttonVariants({ variant: "default", size: "default" });
       expect(classes).toContain("bg-primary");
-      expect(classes).toContain("h-11");
+      expect(classes).toContain("h-9");
     });
 
     it("generates correct class string for destructive variant", () => {
@@ -311,11 +355,11 @@ describe("Button", () => {
     });
 
     it("generates correct class string for all sizes", () => {
-      expect(buttonVariants({ size: "default" })).toContain("h-11");
+      expect(buttonVariants({ size: "default" })).toContain("h-9");
       expect(buttonVariants({ size: "sm" })).toContain("px-3");
-      expect(buttonVariants({ size: "xs" })).toContain("h-8");
-      expect(buttonVariants({ size: "lg" })).toContain("h-12");
-      expect(buttonVariants({ size: "icon" })).toContain("w-11");
+      expect(buttonVariants({ size: "xs" })).toContain("h-7");
+      expect(buttonVariants({ size: "lg" })).toContain("h-11");
+      expect(buttonVariants({ size: "icon" })).toContain("w-9");
     });
 
     it("merges custom className with variant classes", () => {
@@ -330,7 +374,7 @@ describe("Button", () => {
     it("uses default variant and size when not specified", () => {
       const classes = buttonVariants({});
       expect(classes).toContain("bg-primary");
-      expect(classes).toContain("h-11");
+      expect(classes).toContain("h-9");
     });
   });
 
@@ -343,8 +387,8 @@ describe("Button", () => {
       );
       const button = screen.getByRole("button");
       expect(button).toHaveClass("bg-destructive");
-      expect(button).toHaveClass("h-12");
-      expect(button).toHaveClass("px-8");
+      expect(button).toHaveClass("h-11");
+      expect(button).toHaveClass("px-6");
     });
 
     it("renders outline variant with sm size", () => {
@@ -366,7 +410,7 @@ describe("Button", () => {
       );
       const button = screen.getByRole("button");
       expect(button).toHaveClass("hover:bg-accent");
-      expect(button).toHaveClass("w-11");
+      expect(button).toHaveClass("w-9");
     });
   });
 

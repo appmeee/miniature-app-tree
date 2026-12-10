@@ -1343,7 +1343,7 @@ describe("DropdownMenu", () => {
         const content = screen.getByTestId("content");
         expect(content).toHaveClass("z-50");
         expect(content).toHaveClass("min-w-[8rem]");
-        expect(content).toHaveClass("rounded-xl");
+        expect(content).toHaveClass("rounded-lg");
         expect(content).toHaveClass("p-1");
         expect(content).toHaveClass("text-popover-foreground");
       });

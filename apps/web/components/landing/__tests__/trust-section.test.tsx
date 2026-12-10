@@ -12,6 +12,15 @@ vi.mock("framer-motion", () => ({
     p: ({ children, ...props }: React.HTMLAttributes<HTMLParagraphElement>) => (
       <p {...props}>{children}</p>
     ),
+    h2: ({ children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => (
+      <h2 {...props}>{children}</h2>
+    ),
+    button: ({
+      children,
+      ...props
+    }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
+      <button {...props}>{children}</button>
+    ),
   },
   AnimatePresence: ({ children }: { children: React.ReactNode }) => (
     <>{children}</>
@@ -37,7 +46,8 @@ vi.mock("@/components/icons/cute-icons", () => ({
 }));
 
 // Mock channel icons
-vi.mock("@/components/icons/channel-icons", () => ({
+vi.mock("@/components/icons/channel-icons", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/icons/channel-icons")>()),
   SlackIcon: ({ size }: { size?: number }) => (
     <svg
       data-testid="slack-icon"
@@ -259,15 +269,13 @@ describe("StarLightTrust", () => {
     it("renders with proper background colors", () => {
       render(<StarLightTrust />);
       const section = document.querySelector("section");
-      expect(section).toHaveClass("bg-white");
-      expect(section).toHaveClass("dark:bg-slate-950");
+      expect(section).toHaveClass("bg-background");
     });
 
     it("renders with proper text colors", () => {
       render(<StarLightTrust />);
       const section = document.querySelector("section");
-      expect(section).toHaveClass("text-slate-900");
-      expect(section).toHaveClass("dark:text-white");
+      expect(section).toHaveClass("text-foreground");
     });
 
     it("renders with transition for color changes", () => {
@@ -287,14 +295,16 @@ describe("StarLightTrust", () => {
 
     it('displays "You control the spectrum." text', () => {
       render(<StarLightTrust />);
-      expect(screen.getByText("You control the spectrum.")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
+        "You control the spectrum.",
+      );
     });
 
     it("applies correct font size classes for responsive design", () => {
       render(<StarLightTrust />);
       const headline = screen.getByRole("heading", { level: 2 });
-      expect(headline).toHaveClass("text-3xl");
-      expect(headline).toHaveClass("md:text-4xl");
+      expect(headline).toHaveClass("text-4xl");
+      expect(headline).toHaveClass("md:text-6xl");
     });
 
     it("applies bold font weight to headline", () => {
@@ -467,27 +477,27 @@ describe("StarLightTrust", () => {
   describe("preview box", () => {
     it("renders preview box container", () => {
       render(<StarLightTrust />);
-      const previewBox = document.querySelector(".min-h-\\[120px\\]");
+      const previewBox = document.querySelector(".min-h-\\[100px\\]");
       expect(previewBox).toBeInTheDocument();
     });
 
     it("preview box has rounded corners", () => {
       render(<StarLightTrust />);
       const previewBox = document.querySelector(
-        ".rounded-2xl.bg-white.dark\\:bg-slate-900",
+        ".rounded-2xl.bg-muted\\/20.dark\\:bg-white\\/\\[0\\.02\\]",
       );
       expect(previewBox).toBeInTheDocument();
     });
 
     it("preview box has border", () => {
       render(<StarLightTrust />);
-      const previewBox = document.querySelector(".border.border-slate-200");
+      const previewBox = document.querySelector(".mt-6.border.border-border\\/50");
       expect(previewBox).toBeInTheDocument();
     });
 
-    it("preview box has shadow in light mode", () => {
+    it("preview box has muted surface in light mode", () => {
       render(<StarLightTrust />);
-      const previewBox = document.querySelector(".shadow-lg");
+      const previewBox = document.querySelector(".mt-6.bg-muted\\/20");
       expect(previewBox).toBeInTheDocument();
     });
   });
@@ -582,13 +592,15 @@ describe("StarLightTrust", () => {
 
     it("icons container has opacity for subtle appearance", () => {
       render(<StarLightTrust />);
-      const iconContainer = document.querySelector(".opacity-50.mb-6");
+      const iconContainer = document.querySelector(".flex-wrap.mb-8 > .opacity-30");
       expect(iconContainer).toBeInTheDocument();
     });
 
     it("icons container uses flexbox for layout", () => {
       render(<StarLightTrust />);
-      const iconContainer = screen.getByTestId("slack-icon").closest("div");
+      const iconContainer = screen
+        .getByTestId("slack-icon")
+        .closest(".opacity-30")?.parentElement;
       expect(iconContainer).toHaveClass("flex");
       expect(iconContainer).toHaveClass("flex-wrap");
       expect(iconContainer).toHaveClass("justify-center");
@@ -596,15 +608,17 @@ describe("StarLightTrust", () => {
 
     it("icons have gap between them", () => {
       render(<StarLightTrust />);
-      const iconContainer = screen.getByTestId("slack-icon").closest("div");
-      expect(iconContainer).toHaveClass("gap-4");
+      const iconContainer = screen
+        .getByTestId("slack-icon")
+        .closest(".opacity-30")?.parentElement;
+      expect(iconContainer).toHaveClass("gap-5");
     });
   });
 
   describe("social proof text", () => {
-    it('renders "11 platforms" text', () => {
+    it('renders "15+ platforms" text', () => {
       render(<StarLightTrust />);
-      expect(screen.getByText(/11 platforms/)).toBeInTheDocument();
+      expect(screen.getByText(/15\+ platforms/)).toBeInTheDocument();
     });
 
     it('renders "5 safety layers" text', () => {
@@ -620,15 +634,15 @@ describe("StarLightTrust", () => {
     it("social proof text has muted color", () => {
       render(<StarLightTrust />);
       const proofText = screen.getByText(
-        /11 platforms.*5 safety layers.*Free to start/,
+        /15\+ platforms.*5 safety layers.*Free to start/,
       );
-      expect(proofText).toHaveClass("text-slate-500");
+      expect(proofText).toHaveClass("text-muted-foreground/60");
     });
 
     it("social proof text uses monospace font", () => {
       render(<StarLightTrust />);
       const proofText = screen.getByText(
-        /11 platforms.*5 safety layers.*Free to start/,
+        /15\+ platforms.*5 safety layers.*Free to start/,
       );
       expect(proofText).toHaveClass("font-mono");
     });
@@ -636,7 +650,7 @@ describe("StarLightTrust", () => {
     it("social proof text is small", () => {
       render(<StarLightTrust />);
       const proofText = screen.getByText(
-        /11 platforms.*5 safety layers.*Free to start/,
+        /15\+ platforms.*5 safety layers.*Free to start/,
       );
       expect(proofText).toHaveClass("text-xs");
     });
@@ -651,7 +665,7 @@ describe("StarLightTrust", () => {
 
     it("slider track has gap between items", () => {
       render(<StarLightTrust />);
-      const grid = document.querySelector(".grid.gap-4");
+      const grid = document.querySelector(".grid.gap-3");
       expect(grid).toBeInTheDocument();
     });
 
@@ -669,7 +683,7 @@ describe("StarLightTrust", () => {
 
     it("control level cards have responsive padding", () => {
       render(<StarLightTrust />);
-      const sliderContainer = document.querySelector(".p-2.md\\:p-4");
+      const sliderContainer = document.querySelector(".p-3.md\\:p-4");
       expect(sliderContainer).toBeInTheDocument();
     });
 
@@ -741,36 +755,38 @@ describe("StarLightTrust", () => {
     it("section has dark mode background class", () => {
       render(<StarLightTrust />);
       const section = document.querySelector("section");
-      expect(section).toHaveClass("dark:bg-slate-950");
+      expect(section).toHaveClass("bg-background");
     });
 
     it("section has dark mode text class", () => {
       render(<StarLightTrust />);
       const section = document.querySelector("section");
-      expect(section).toHaveClass("dark:text-white");
+      expect(section).toHaveClass("text-foreground");
     });
 
     it("headline has dark mode text class", () => {
       render(<StarLightTrust />);
       const headline = screen.getByRole("heading", { level: 2 });
-      expect(headline).toHaveClass("dark:text-white");
+      expect(headline.querySelector("span")).toHaveClass("dark:from-brand-400");
     });
 
     it("slider container has dark mode background", () => {
       render(<StarLightTrust />);
-      const container = document.querySelector(".dark\\:bg-slate-900\\/50");
+      const container = document.querySelector(".rounded-2xl.dark\\:bg-white\\/\\[0\\.02\\].p-3");
       expect(container).toBeInTheDocument();
     });
 
     it("preview box has dark mode background", () => {
       render(<StarLightTrust />);
-      const previewBox = document.querySelector(".dark\\:bg-slate-900");
+      const previewBox = document.querySelector(
+        ".mt-6.dark\\:bg-white\\/\\[0\\.02\\]",
+      );
       expect(previewBox).toBeInTheDocument();
     });
 
     it("slider container has dark mode border", () => {
       render(<StarLightTrust />);
-      const container = document.querySelector(".dark\\:border-white\\/5");
+      const container = document.querySelector(".dark\\:border-white\\/\\[0\\.06\\]");
       expect(container).toBeInTheDocument();
     });
   });
@@ -778,26 +794,26 @@ describe("StarLightTrust", () => {
   describe("visual styling", () => {
     it("slider container has rounded corners", () => {
       render(<StarLightTrust />);
-      const container = document.querySelector(".rounded-3xl");
+      const container = document.querySelector(".rounded-2xl.p-3");
       expect(container).toBeInTheDocument();
     });
 
-    it("slider container has backdrop blur", () => {
+    it("slider container has card background", () => {
       render(<StarLightTrust />);
-      const container = document.querySelector(".backdrop-blur-sm");
+      const container = document.querySelector(".bg-card\\/80");
       expect(container).toBeInTheDocument();
     });
 
-    it("slider container has shadow in light mode", () => {
+    it("slider container has subtle border", () => {
       render(<StarLightTrust />);
-      const container = document.querySelector(".shadow-xl");
+      const container = document.querySelector(".p-3.border-border\\/50");
       expect(container).toBeInTheDocument();
     });
 
     it("control level buttons have rounded corners", () => {
       render(<StarLightTrust />);
       const button = screen.getByText("Manual").closest("button");
-      expect(button).toHaveClass("rounded-2xl");
+      expect(button).toHaveClass("rounded-xl");
     });
 
     it("control level buttons have transition effects", () => {
@@ -815,9 +831,9 @@ describe("StarLightTrust", () => {
       expect(iconContainer).toBeInTheDocument();
     });
 
-    it("footer has border top", () => {
+    it("footer has divider line", () => {
       render(<StarLightTrust />);
-      const footer = document.querySelector(".border-t");
+      const footer = document.querySelector(".h-px.w-24");
       expect(footer).toBeInTheDocument();
     });
 
@@ -826,7 +842,7 @@ describe("StarLightTrust", () => {
       const ctaButton = screen.getByRole("button", {
         name: /Join Desktop Waitlist/i,
       });
-      expect(ctaButton.className).toMatch(/shadow-\[0_0_20px/);
+      expect(ctaButton.className).toMatch(/shadow-\[0_0_30px/);
     });
   });
 
@@ -938,14 +954,14 @@ describe("StarLightTrust", () => {
       render(<StarLightTrust />);
       const description = screen.getByText("/ai commands only");
       expect(description).toHaveClass("text-sm");
-      expect(description).toHaveClass("text-slate-500");
+      expect(description).toHaveClass("text-muted-foreground");
     });
 
     it("inactive level titles are muted", () => {
       render(<StarLightTrust />);
       // Manual is inactive by default
       const manualTitle = screen.getByText("Manual");
-      expect(manualTitle).toHaveClass("text-slate-500");
+      expect(manualTitle).toHaveClass("text-muted-foreground");
     });
 
     it("active level title has full color", async () => {
@@ -956,7 +972,7 @@ describe("StarLightTrust", () => {
       await user.click(manualButton!);
 
       const manualTitle = screen.getByText("Manual");
-      expect(manualTitle).toHaveClass("text-slate-900");
+      expect(manualTitle).toHaveClass("text-foreground");
     });
   });
 
@@ -966,18 +982,18 @@ describe("StarLightTrust", () => {
       const headlineContainer = screen.getByRole("heading", {
         level: 2,
       }).parentElement;
-      expect(headlineContainer).toHaveClass("mb-12");
+      expect(headlineContainer).toHaveClass("mb-14");
     });
 
     it("slider section has bottom margin", () => {
       render(<StarLightTrust />);
-      const sliderSection = document.querySelector(".max-w-5xl.mx-auto.mb-24");
+      const sliderSection = document.querySelector(".max-w-5xl.mx-auto.mb-20");
       expect(sliderSection).toBeInTheDocument();
     });
 
     it("preview box has top margin", () => {
       render(<StarLightTrust />);
-      const previewBox = document.querySelector(".mt-8");
+      const previewBox = document.querySelector(".mt-6");
       expect(previewBox).toBeInTheDocument();
     });
 
@@ -986,12 +1002,13 @@ describe("StarLightTrust", () => {
       const ctaContainer = screen.getByRole("button", {
         name: /Join Desktop Waitlist/i,
       }).parentElement;
-      expect(ctaContainer).toHaveClass("mb-8");
+      expect(ctaContainer).toHaveClass("mb-10");
     });
 
-    it("footer has top padding", () => {
+    it("footer divider has bottom margin", () => {
       render(<StarLightTrust />);
-      const footer = document.querySelector(".pt-16");
+      const footer = document.querySelector(".h-px.w-24")?.parentElement;
+      expect(footer).toHaveClass("mb-12");
       expect(footer).toBeInTheDocument();
     });
   });

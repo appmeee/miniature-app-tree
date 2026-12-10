@@ -429,6 +429,7 @@ describe("Checkbox", () => {
       expect(checkbox).toHaveClass("focus-visible:ring-2");
       expect(checkbox).toHaveClass("focus-visible:ring-ring");
       expect(checkbox).toHaveClass("focus-visible:ring-offset-2");
+      expect(checkbox).toHaveClass("focus-visible:ring-offset-background");
     });
 
     it("is focusable when enabled", async () => {
