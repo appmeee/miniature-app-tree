@@ -47,4 +47,13 @@ describe("LabelSelectorModal", () => {
     await waitFor(() => expect(screen.getByText("No labels yet")).toHaveClass("text-muted-foreground"));
     expect(container.innerHTML).not.toMatch(darkOnlyClasses);
   });
+
+  it("shows a load error in a red that reads in both themes", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(globalThis.fetch).mockImplementation(() => Promise.reject(new Error("Labels unavailable")));
+    render(<LabelSelectorModal conversationId="c1" onClose={vi.fn()} />);
+    const message = await screen.findByText("Labels unavailable");
+    expect(message).toHaveClass("text-red-600", "dark:text-red-400");
+    expect(message).not.toHaveClass("text-destructive");
+  });
 });

@@ -184,7 +184,7 @@ export function LabelSelectorModal({
               </div>
             ) : error ? (
               <div className="text-center py-4">
-                <p className="text-destructive text-sm">{error}</p>
+                <p className="text-red-600 dark:text-red-400 text-sm">{error}</p>
                 <button
                   onClick={() => window.location.reload()}
                   className="mt-2 text-xs text-muted-foreground hover:text-foreground underline"
