@@ -21,6 +21,12 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+const mockSetTheme = vi.fn();
+
+vi.mock("next-themes", () => ({
+  useTheme: () => ({ setTheme: mockSetTheme, resolvedTheme: "dark" }),
+}));
+
 const renderNav = () =>
   render(
     <I18nProvider locale="en" dictionary={en}>
@@ -29,6 +35,12 @@ const renderNav = () =>
   );
 
 const getNav = () => screen.getByRole("navigation", { name: "Site navigation" });
+
+const closestElement = (node: HTMLElement, selector: string) => {
+  const found = node.closest(selector);
+  if (!(found instanceof HTMLElement)) throw new Error(`nothing matches ${selector}`);
+  return found;
+};
 
 describe("PublicNav", () => {
   describe("brand", () => {
@@ -114,6 +126,45 @@ describe("PublicNav", () => {
       renderNav();
       expect(getNav()).toHaveClass("bg-background/80", "border-border");
       expect(getNav().className).not.toMatch(/bg-white|bg-black|border-black|border-white/);
+    });
+  });
+
+  describe("theme switch", () => {
+    it("sits in the desktop row beside the actions", () => {
+      renderNav();
+      const desktopRow = closestElement(
+        screen.getByRole("button", { name: "Sign In" }),
+        ".md\\:flex",
+      );
+      const themeSwitch = within(desktopRow).getByRole("button", {
+        name: "Switch to light theme",
+      });
+      expect(themeSwitch).toHaveClass("h-9", "w-9", "hover:bg-accent");
+    });
+
+    it("switches the theme from the desktop row", async () => {
+      const user = userEvent.setup();
+      mockSetTheme.mockClear();
+      renderNav();
+      await user.click(screen.getByRole("button", { name: "Switch to light theme" }));
+      expect(mockSetTheme).toHaveBeenCalledWith("light");
+    });
+
+    it("appears in the mobile menu once it opens", async () => {
+      const user = userEvent.setup();
+      renderNav();
+      expect(screen.getAllByRole("button", { name: "Switch to light theme" })).toHaveLength(1);
+      await user.click(screen.getByRole("button", { name: "Open menu" }));
+
+      const switches = screen.getAllByRole("button", { name: "Switch to light theme" });
+      expect(switches).toHaveLength(2);
+      const mobileMenu = closestElement(
+        screen.getByRole("button", { name: "Download App" }),
+        ".border-t",
+      );
+      expect(
+        within(mobileMenu).getByRole("button", { name: "Switch to light theme" }),
+      ).toBeInTheDocument();
     });
   });
 

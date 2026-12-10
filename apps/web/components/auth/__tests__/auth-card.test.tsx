@@ -1,6 +1,21 @@
-import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import type { ReactElement, ReactNode } from "react";
+import { render as renderInDom, screen } from "@testing-library/react";
+import { I18nProvider } from "@/lib/i18n";
+import en from "@/lib/i18n/dictionaries/en.json";
 import { AuthCard, AuthCardFallback } from "../auth-card";
+
+vi.mock("next-themes", () => ({
+  useTheme: () => ({ setTheme: vi.fn(), resolvedTheme: "light" }),
+}));
+
+const WithI18n = ({ children }: { children: ReactNode }) => (
+  <I18nProvider locale="en" dictionary={en}>
+    {children}
+  </I18nProvider>
+);
+
+const render = (ui: ReactElement) => renderInDom(ui, { wrapper: WithI18n });
 
 describe("AuthCard", () => {
   it("renders the logo, title and subtitle", () => {
@@ -85,6 +100,20 @@ describe("AuthCard", () => {
     );
     expect(page).not.toHaveClass("h-screen");
     expect(page).not.toHaveClass("items-start");
+  });
+
+  it("offers one theme switch at the top right of the page", () => {
+    const { container } = render(
+      <AuthCard title="Title" subtitle="Subtitle">
+        <p>content</p>
+      </AuthCard>,
+    );
+
+    const switches = screen.getAllByRole("button", { name: "Switch to dark theme" });
+    expect(switches).toHaveLength(1);
+    const corner = switches[0].parentElement;
+    expect(corner?.parentElement).toBe(container.firstElementChild);
+    expect(corner).toHaveClass("absolute", "top-4", "right-4", "z-20");
   });
 
   it("uses the brand scale only, with no cyan or gradient colours", () => {
