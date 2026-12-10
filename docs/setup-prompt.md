@@ -269,7 +269,7 @@ Walk the person through these one at a time, when they want them. Explain each s
    - Ollama, on this computer and with no key: install Ollama (ask first), download a model, then set `OLLAMA_BASE_URL` to `http://localhost:11434/v1` and `OLLAMA_MODEL` to that model.
    - `AI_PROVIDER` can force one of `gemini`, `openai` or `ollama`; leave it empty to let AppMeee choose.
    - Without any of these, the inbox works and the AI features stay off.
-   - Be honest about where message text goes: AI features send message text, such as an email's subject and body, to an AI provider, and once Gmail is connected, its priority scoring sends some incoming emails to Google's Gemini service whatever `AI_PROVIDER` says, even with no Gemini key set.
+   - Be honest about where message text goes: AI features send message text, such as an email's subject and body, to an AI provider.
 3. Other messaging services. Be honest about what this setup covers:
    - WhatsApp, Signal, Telegram, Google Messages, Google Voice, LinkedIn, Messenger and Instagram connect through Matrix bridges. This setup does not install the bridges yet. Linking one later means the person scans a code with their phone or signs in, which only they can do.
    - Discord, Slack, Outlook and Teams each need an OAuth app the person creates with that service, and `.env.example` names the settings. Slack also needs HTTPS.

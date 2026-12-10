@@ -171,7 +171,7 @@ describe("the prompt's safety rules", () => {
 
   it("says where message text goes and claims nothing about it staying on the computer", () => {
     expect(prompt).toContain(
-      "Be honest about where message text goes: AI features send message text, such as an email's subject and body, to an AI provider, and once Gmail is connected, its priority scoring sends some incoming emails to Google's Gemini service whatever `AI_PROVIDER` says, even with no Gemini key set.",
+      "Be honest about where message text goes: AI features send message text, such as an email's subject and body, to an AI provider.",
     );
     expect(prompt).not.toMatch(/stays? with you|never leaves|entirely on/i);
   });
