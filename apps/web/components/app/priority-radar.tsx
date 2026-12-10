@@ -3,6 +3,8 @@
 import { useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { PendingActionsPanel } from "@/components/agent/approval";
 import {
   CuteChevronLeftIcon,
@@ -70,7 +72,6 @@ interface PriorityRadarProps {
 export function PriorityRadar({
   isOpen,
   onClose,
-  isDark,
   mode,
   onModeChange,
   priorities,
@@ -150,44 +151,40 @@ export function PriorityRadar({
             exit={{ x: -360, opacity: 0 }}
             transition={{ type: "spring", damping: 25, stiffness: 300 }}
             className={cn(
-              "fixed lg:absolute left-0 top-0 bottom-0 z-50 lg:z-10 w-full sm:w-[360px]",
-              "border-r border-border bg-background/95 backdrop-blur-xl overflow-hidden",
-              "lg:top-14", // Below header on desktop
-              !isDark && "border-border bg-background/95",
+              "fixed inset-y-0 left-0 z-50 flex w-full flex-col overflow-hidden sm:w-[360px]",
+              "border-r border-border bg-background",
+              "lg:static lg:z-auto lg:h-full lg:w-[360px] lg:shrink-0",
             )}
             role="dialog"
             aria-modal="true"
             aria-label="Priority Radar"
           >
-            <div className="h-full overflow-y-auto p-6">
-              {/* Header */}
-              <div className="flex items-start justify-between mb-6">
-                <div>
-                  <h2 className="font-archivo font-bold text-lg mb-1">
-                    {mode === "priority" && "Priority Radar"}
-                    {mode === "actions" && "Action Items"}
-                    {mode === "summary" && "Inbox Summary"}
-                    {mode === "pending" && "Pending Actions"}
-                  </h2>
-                  <p className="text-sm text-gray-400">
-                    {mode === "priority" &&
-                      "Critical messages requiring attention"}
-                    {mode === "actions" && "Tasks extracted from your messages"}
-                    {mode === "summary" &&
-                      "AI-generated overview of your inbox"}
-                    {mode === "pending" &&
-                      "Agent actions awaiting your approval"}
-                  </p>
-                </div>
+            <div className="flex-shrink-0 border-b border-border">
+              <div className="flex items-center justify-between gap-3 px-5 py-4">
+                <h2 className="truncate text-lg font-semibold tracking-tight text-foreground">
+                  {mode === "priority" && "Priority Radar"}
+                  {mode === "actions" && "Action Items"}
+                  {mode === "summary" && "Inbox Summary"}
+                  {mode === "pending" && "Pending Actions"}
+                </h2>
                 <Button
                   variant="ghost"
                   size="icon"
                   onClick={onClose}
-                  className="h-8 w-8 -mr-2 -mt-1 text-gray-400 hover:text-gray-100"
+                  className="h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground"
                 >
                   <CuteChevronLeftIcon className="h-4 w-4" />
                 </Button>
               </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5">
+              <p className="mb-5 text-sm text-muted-foreground">
+                {mode === "priority" && "Critical messages requiring attention"}
+                {mode === "actions" && "Tasks extracted from your messages"}
+                {mode === "summary" && "AI-generated overview of your inbox"}
+                {mode === "pending" && "Agent actions awaiting your approval"}
+              </p>
 
               {/* Priority Mode */}
               {mode === "priority" && (
@@ -240,10 +237,11 @@ function PriorityList({
 }) {
   if (items.length === 0) {
     return (
-      <div className="text-center py-8 text-gray-500">
-        <CuteZapIcon className="h-8 w-8 mx-auto mb-2 opacity-50" />
-        <p className="text-sm">Run /prioritize to analyze your inbox</p>
-      </div>
+      <EmptyState
+        icon={CuteZapIcon}
+        title="No priorities yet"
+        description="Run /prioritize to analyze your inbox"
+      />
     );
   }
 
@@ -274,11 +272,11 @@ function PriorityList({
             >
               {item.priority}
             </span>
-            <span className="text-xs text-gray-500">{item.channel}</span>
+            <span className="text-xs text-muted-foreground">{item.channel}</span>
           </div>
           <p className="font-medium text-sm mb-1">{item.sender}</p>
-          <p className="text-sm text-gray-400 line-clamp-2">{item.content}</p>
-          <p className="text-xs text-gray-500 mt-2 italic">{item.reason}</p>
+          <p className="text-sm text-muted-foreground line-clamp-2">{item.content}</p>
+          <p className="text-xs text-muted-foreground mt-2 italic">{item.reason}</p>
         </motion.div>
       ))}
     </div>
@@ -288,10 +286,11 @@ function PriorityList({
 function ActionsList({ items }: { items: RadarAction[] }) {
   if (items.length === 0) {
     return (
-      <div className="text-center py-8 text-gray-500">
-        <CuteActivityIcon className="h-8 w-8 mx-auto mb-2 opacity-50" />
-        <p className="text-sm">Run /actions to extract tasks</p>
-      </div>
+      <EmptyState
+        icon={CuteActivityIcon}
+        title="No action items yet"
+        description="Run /actions to extract tasks"
+      />
     );
   }
 
@@ -310,7 +309,7 @@ function ActionsList({ items }: { items: RadarAction[] }) {
             <div className="flex-1 min-w-0">
               <p className="font-medium text-sm">{action.task}</p>
               {action.assignee && (
-                <p className="text-xs text-gray-400 mt-1">
+                <p className="text-xs text-muted-foreground mt-1">
                   Assignee: {action.assignee}
                 </p>
               )}
@@ -319,7 +318,7 @@ function ActionsList({ items }: { items: RadarAction[] }) {
                   Due: {action.deadline}
                 </p>
               )}
-              <p className="text-xs text-gray-500 mt-2 truncate">
+              <p className="text-xs text-muted-foreground mt-2 truncate">
                 From: {action.source}
               </p>
             </div>
@@ -333,10 +332,11 @@ function ActionsList({ items }: { items: RadarAction[] }) {
 function SummaryView({ summary }: { summary: RadarSummary | null }) {
   if (!summary) {
     return (
-      <div className="text-center py-8 text-gray-500">
-        <CuteMessageSquareIcon className="h-8 w-8 mx-auto mb-2 opacity-50" />
-        <p className="text-sm">Run /summarize to get an overview</p>
-      </div>
+      <EmptyState
+        icon={CuteMessageSquareIcon}
+        title="No summary yet"
+        description="Run /summarize to get an overview"
+      />
     );
   }
 
@@ -348,7 +348,7 @@ function SummaryView({ summary }: { summary: RadarSummary | null }) {
 
       {summary.keyPoints.length > 0 && (
         <div>
-          <h3 className="text-xs font-semibold uppercase text-gray-500 mb-2">
+          <h3 className="text-xs font-semibold uppercase text-muted-foreground mb-2">
             Key Points
           </h3>
           <ul className="space-y-2">
@@ -364,7 +364,7 @@ function SummaryView({ summary }: { summary: RadarSummary | null }) {
 
       {summary.actionItems.length > 0 && (
         <div>
-          <h3 className="text-xs font-semibold uppercase text-gray-500 mb-2">
+          <h3 className="text-xs font-semibold uppercase text-muted-foreground mb-2">
             Action Items
           </h3>
           <ul className="space-y-2">
@@ -379,14 +379,14 @@ function SummaryView({ summary }: { summary: RadarSummary | null }) {
       )}
 
       <div className="flex items-center gap-2 pt-2">
-        <span className="text-xs text-gray-500">Sentiment:</span>
+        <span className="text-xs text-muted-foreground">Sentiment:</span>
         <span
           className={cn(
             "px-2 py-0.5 rounded text-xs font-medium",
             summary.sentiment === "positive" &&
               "bg-emerald-500/20 text-emerald-400",
             summary.sentiment === "negative" && "bg-red-500/20 text-red-400",
-            summary.sentiment === "neutral" && "bg-gray-500/20 text-gray-400",
+            summary.sentiment === "neutral" && "bg-muted text-muted-foreground",
             summary.sentiment === "mixed" && "bg-amber-500/20 text-amber-400",
           )}
         >
@@ -409,7 +409,7 @@ function AIActionsPanel({
   onAICommand: (command: string) => void;
 }) {
   return (
-    <div className="mt-8 p-4 rounded-xl bg-gradient-to-br from-brand-500/10 to-cyan-500/10 border border-brand-500/20">
+    <Card className="mt-8 p-4">
       <div className="flex items-center gap-2 mb-3">
         <CuteSparklesIcon className="h-5 w-5 text-brand-400" />
         <span className="font-semibold text-sm">AI Assistant</span>
@@ -465,6 +465,6 @@ function AIActionsPanel({
           View Pending ({pendingActionsCount})
         </Button>
       )}
-    </div>
+    </Card>
   );
 }

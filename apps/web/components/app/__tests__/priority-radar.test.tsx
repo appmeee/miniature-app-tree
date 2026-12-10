@@ -724,8 +724,84 @@ describe("PriorityRadar", () => {
 
       const dialog = screen.getByRole("dialog");
       expect(dialog).toHaveClass("border-border");
-      expect(dialog).toHaveClass("bg-background/95");
+      expect(dialog).toHaveClass("bg-background");
     });
+  });
+
+  describe("layout", () => {
+    it("sits beside the panes on desktop instead of over them", () => {
+      const props = createDefaultProps();
+      render(<PriorityRadar {...props} />);
+
+      const dialog = screen.getByRole("dialog");
+      expect(dialog).toHaveClass("lg:static", "lg:w-[360px]", "lg:shrink-0");
+      expect(dialog).not.toHaveClass("lg:absolute");
+      expect(dialog).not.toHaveClass("lg:top-14");
+    });
+
+    it("puts the title and the close control in one header row with a divider", () => {
+      const props = createDefaultProps();
+      render(<PriorityRadar {...props} />);
+
+      const heading = screen.getByRole("heading", { level: 2 });
+      const headerRow = heading.closest(".border-b");
+      expect(headerRow).not.toBeNull();
+      const closeButton = screen
+        .getByTestId("chevron-left-icon")
+        .closest("button");
+      expect(headerRow).toContainElement(closeButton);
+      expect(headerRow).not.toContainElement(
+        screen.getByText("Critical messages requiring attention"),
+      );
+    });
+
+    it("shows the assistant as a plain card without a gradient", () => {
+      const props = createDefaultProps();
+      const { container } = render(<PriorityRadar {...props} />);
+
+      const card = screen.getByText("AI Assistant").closest(".bg-card\\/95");
+      expect(card).not.toBeNull();
+      expect(container.querySelector("[class*='bg-gradient']")).toBeNull();
+    });
+
+    it("uses semantic tokens instead of raw gray classes", () => {
+      const props = createDefaultProps({
+        mode: "summary",
+        summary: createMockSummary({ sentiment: "neutral" }),
+      });
+      const { container, unmount } = render(<PriorityRadar {...props} />);
+      expect(container.querySelector("[class*='gray-']")).toBeNull();
+      unmount();
+
+      const priorityProps = createDefaultProps({
+        mode: "priority",
+        priorities: [createMockPriority()],
+      });
+      const { container: priorityContainer } = render(
+        <PriorityRadar {...priorityProps} />,
+      );
+      expect(priorityContainer.querySelector("[class*='gray-']")).toBeNull();
+    });
+  });
+
+  describe("empty states", () => {
+    it.each([
+      ["priority", "No priorities yet", "Run /prioritize to analyze your inbox"],
+      ["actions", "No action items yet", "Run /actions to extract tasks"],
+      ["summary", "No summary yet", "Run /summarize to get an overview"],
+    ] as const)(
+      "shows a titled empty state in %s mode",
+      (mode, title, description) => {
+        const props = createDefaultProps({ mode });
+        render(<PriorityRadar {...props} />);
+
+        const titleElement = screen.getByText(title);
+        expect(titleElement).toHaveClass("text-foreground");
+        expect(screen.getByText(description)).toHaveClass(
+          "text-muted-foreground",
+        );
+      },
+    );
   });
 
   describe("button variant styling", () => {
@@ -1023,7 +1099,7 @@ describe("PriorityRadar", () => {
       const dialog = screen.getByRole("dialog");
       // Check for responsive positioning classes
       expect(dialog).toHaveClass("fixed");
-      expect(dialog).toHaveClass("lg:absolute");
+      expect(dialog).toHaveClass("lg:static");
     });
 
     it("includes backdrop for mobile screens", () => {
