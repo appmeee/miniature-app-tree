@@ -462,6 +462,8 @@ describe("SecuritySetupDialog", () => {
   });
 
   describe("enter_recovery phase", () => {
+    const realRecoveryKey =
+      "EsT1 t3bE JPZs Bz9H xApv jfQh PY9X gmGM bhbN Kz2L 2t9n aeKB";
     const recoveryProps = {
       ...defaultProps,
       phase: "enter_recovery" as SecuritySetupPhase,
@@ -543,16 +545,61 @@ describe("SecuritySetupDialog", () => {
         />,
       );
 
-      // Recovery keys start with 'E' and are > 40 chars
-      const recoveryKey = "E" + "a".repeat(50);
       await user.type(
         screen.getByLabelText("Recovery Key or Passphrase"),
-        recoveryKey,
+        realRecoveryKey,
       );
       await user.click(screen.getByRole("button", { name: "Restore" }));
 
       await waitFor(() => {
-        expect(onRestoreWithRecoveryKey).toHaveBeenCalledWith(recoveryKey);
+        expect(onRestoreWithRecoveryKey).toHaveBeenCalledWith(realRecoveryKey);
+      });
+    });
+
+    it("treats a long passphrase starting with E as a passphrase", async () => {
+      const onRestoreWithRecoveryKey = vi.fn().mockResolvedValue(true);
+      const onRestoreWithPassphrase = vi.fn().mockResolvedValue(true);
+      const user = userEvent.setup();
+      render(
+        <SecuritySetupDialog
+          {...recoveryProps}
+          onRestoreWithRecoveryKey={onRestoreWithRecoveryKey}
+          onRestoreWithPassphrase={onRestoreWithPassphrase}
+        />,
+      );
+
+      const longPassphrase = "E" + "a".repeat(50);
+      await user.type(
+        screen.getByLabelText("Recovery Key or Passphrase"),
+        longPassphrase,
+      );
+      await user.click(screen.getByRole("button", { name: "Restore" }));
+
+      await waitFor(() => {
+        expect(onRestoreWithPassphrase).toHaveBeenCalledWith(longPassphrase);
+      });
+      expect(onRestoreWithRecoveryKey).not.toHaveBeenCalled();
+    });
+
+    it("recognises a recovery key typed without spaces", async () => {
+      const onRestoreWithRecoveryKey = vi.fn().mockResolvedValue(true);
+      const user = userEvent.setup();
+      render(
+        <SecuritySetupDialog
+          {...recoveryProps}
+          onRestoreWithRecoveryKey={onRestoreWithRecoveryKey}
+        />,
+      );
+
+      const unspaced = realRecoveryKey.replace(/ /g, "");
+      await user.type(
+        screen.getByLabelText("Recovery Key or Passphrase"),
+        unspaced,
+      );
+      await user.click(screen.getByRole("button", { name: "Restore" }));
+
+      await waitFor(() => {
+        expect(onRestoreWithRecoveryKey).toHaveBeenCalledWith(unspaced);
       });
     });
 

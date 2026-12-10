@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordToggle } from "@/components/auth/auth-field";
+import { isRecoveryKey } from "./recovery-key-format";
 import {
   CuteShieldIcon,
   CuteKeyIcon,
@@ -154,12 +155,9 @@ export function SecuritySetupDialog({
     onPhaseChange("restoring");
 
     try {
-      // Try as recovery key first (they typically start with a specific pattern)
-      const isRecoveryKey = input.startsWith("E") && input.length > 40;
-
       let success = false;
       let restoreError: string | null = null;
-      if (isRecoveryKey) {
+      if (isRecoveryKey(input)) {
         try {
           success = await onRestoreWithRecoveryKey(input);
           if (!success) restoreError = "Restore returned false (check console)";
