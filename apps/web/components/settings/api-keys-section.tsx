@@ -30,6 +30,8 @@ import {
 } from "@/components/icons/cute-icons";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { SettingsRow } from "./settings-row";
+import { SettingsSection } from "./settings-section";
 import { useTranslation } from "@/lib/i18n";
 
 interface ApiKey {
@@ -52,8 +54,6 @@ interface CreateKeyResponse {
   createdAt: string;
   warning: string;
 }
-
-// Scope groups configuration - labels are translation keys
 const SCOPE_GROUPS_CONFIG = {
   messages: [
     { scope: "messages:read", labelKey: "messagesRead" },
@@ -94,8 +94,6 @@ export function ApiKeysSection() {
   });
   const [isCreating, setIsCreating] = React.useState(false);
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
-
-  // Fetch keys on mount
   React.useEffect(() => {
     fetchKeys();
   }, []);
@@ -199,43 +197,37 @@ export function ApiKeysSection() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <CuteKeyIcon className="h-5 w-5 text-muted-foreground" />
-          <h3 className="text-lg font-medium">{t("settings.apiKeys.title")}</h3>
-        </div>
-        <Button size="sm" onClick={() => setIsCreateOpen(true)}>
-          <CutePlusIcon className="h-4 w-4 mr-1" />
-          {t("settings.apiKeys.createKey")}
-        </Button>
-      </div>
-
-      <p className="text-sm text-muted-foreground">
-        {t("settings.apiKeys.description")}
-      </p>
-
-      {keys.length === 0 ? (
-        <div className="text-center py-8 text-muted-foreground">
-          <CuteKeyIcon className="h-8 w-8 mx-auto mb-2 opacity-50" />
-          <p>{t("settings.apiKeys.noKeysYet")}</p>
-          <p className="text-xs">{t("settings.apiKeys.createToEnable")}</p>
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {keys.map((key) => (
-            <div
+    <>
+      <SettingsSection
+        title={t("settings.apiKeys.title")}
+        description={t("settings.apiKeys.description")}
+        action={
+          <Button size="sm" onClick={() => setIsCreateOpen(true)}>
+            <CutePlusIcon className="h-4 w-4 mr-1" />
+            {t("settings.apiKeys.createKey")}
+          </Button>
+        }
+      >
+        {keys.length === 0 ? (
+          <div className="text-center py-8 text-muted-foreground">
+            <CuteKeyIcon className="h-8 w-8 mx-auto mb-2 opacity-50" />
+            <p className="text-sm">{t("settings.apiKeys.noKeysYet")}</p>
+            <p className="text-sm">{t("settings.apiKeys.createToEnable")}</p>
+          </div>
+        ) : (
+          keys.map((key) => (
+            <SettingsRow
               key={key.id}
-              className="flex items-center justify-between p-3 rounded-lg border bg-card"
-            >
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="font-medium truncate">{key.name}</p>
-                  <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+              label={
+                <span className="flex items-center gap-2">
+                  <span className="truncate">{key.name}</span>
+                  <code className="text-xs bg-muted px-1.5 py-0.5 rounded font-normal">
                     {key.keyPrefix}...
                   </code>
-                </div>
-                <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
+                </span>
+              }
+              description={
+                <span className="flex flex-wrap items-center gap-x-3">
                   <span>
                     {t("settings.apiKeys.scopes", { count: key.scopes.length })}
                   </span>
@@ -257,12 +249,13 @@ export function ApiKeysSection() {
                       </span>
                     </>
                   )}
-                </div>
-              </div>
+                </span>
+              }
+            >
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                className="text-destructive hover:text-destructive hover:bg-destructive/10"
                 disabled={deletingId === key.id}
                 onClick={() => handleDelete(key.id)}
               >
@@ -272,12 +265,10 @@ export function ApiKeysSection() {
                   <CuteTrashIcon className="h-4 w-4" />
                 )}
               </Button>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Create Key Dialog */}
+            </SettingsRow>
+          ))
+        )}
+      </SettingsSection>
       <Dialog
         open={isCreateOpen}
         onOpenChange={(open) => {
@@ -454,6 +445,6 @@ export function ApiKeysSection() {
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }

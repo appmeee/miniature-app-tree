@@ -33,6 +33,7 @@ import {
   InstagramIcon,
 } from "@/components/icons/channel-icons";
 import Link from "next/link";
+import { heroHeadingClass } from "@/components/public/display-heading";
 
 const allRules = [
   { label: "Auto-archive newsletters", dot: "bg-brand-500 dark:bg-brand-400", color: "text-brand-500 dark:text-brand-400", Icon: CuteArchiveIcon },
@@ -63,8 +64,8 @@ function CyclingRules() {
   ];
 
   return (
-    <div className="flex-1 h-32 md:h-64 flex flex-col justify-center gap-3 relative overflow-hidden">
-      <div className="flex flex-col gap-3">
+    <div className="w-full md:w-auto md:flex-1 md:h-64 flex flex-col gap-2">
+      <div className="relative md:flex-1 flex flex-col justify-center gap-3 overflow-hidden">
         <AnimatePresence mode="popLayout">
           {visible.map((rule, i) => (
             <motion.div
@@ -84,7 +85,7 @@ function CyclingRules() {
           ))}
         </AnimatePresence>
       </div>
-      <div className="absolute bottom-0 inset-x-0 text-center text-[10px] md:text-xs text-muted-foreground/60 font-mono uppercase tracking-[0.2em]">
+      <div className="text-center text-xs text-muted-foreground">
         Your Rules
       </div>
     </div>
@@ -95,7 +96,7 @@ export function StarLightHero() {
   return (
     <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden bg-background text-foreground selection:bg-brand-500/30 transition-colors duration-300">
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20">
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28">
         <div className="flex flex-col items-center text-center">
           {/* Badge */}
           <motion.div
@@ -115,7 +116,7 @@ export function StarLightHero() {
             initial={{ y: 20 }}
             animate={{ y: 0 }}
             transition={{ duration: 0.6, delay: 0.1 }}
-            className="text-5xl md:text-8xl font-bold tracking-tight mb-6 leading-[1.05]"
+            className={`${heroHeadingClass} mb-6 leading-[1.05]`}
           >
             All your messages.
             <br />
@@ -141,12 +142,9 @@ export function StarLightHero() {
             className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto"
           >
             <Link href="/auth/signup">
-              <Button
-                size="lg"
-                className="w-full sm:w-auto text-lg h-14 px-8 bg-foreground text-background rounded-full font-semibold hover:bg-foreground/90 transition-all duration-300 shadow-[0_0_30px_rgba(74,137,104,0.25)] hover:shadow-[0_0_50px_rgba(74,137,104,0.4)]"
-              >
+              <Button size="lg" className="w-full sm:w-auto">
                 Get Started
-                <CuteArrowRightIcon className="ml-2 w-5 h-5" />
+                <CuteArrowRightIcon className="ml-2 w-4 h-4" />
               </Button>
             </Link>
             <Button
@@ -157,7 +155,7 @@ export function StarLightHero() {
                   .getElementById("how-it-works")
                   ?.scrollIntoView({ behavior: "smooth" });
               }}
-              className="w-full sm:w-auto text-lg h-14 px-8 rounded-full border-border bg-white/50 dark:bg-white/5 backdrop-blur-sm hover:bg-slate-100 dark:hover:bg-white/10 text-muted-foreground hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+              className="w-full sm:w-auto"
             >
               See How It Works
             </Button>
@@ -173,48 +171,49 @@ export function StarLightHero() {
             {/* Glow behind container */}
             <div className="absolute -inset-4 bg-gradient-to-b from-brand-500/10 via-brand-500/5 to-transparent rounded-3xl blur-xl" />
 
-            <div className="relative rounded-2xl border border-border backdrop-blur-xl bg-card/70 p-2 md:p-4 shadow-2xl shadow-black/10 dark:shadow-black/50 overflow-hidden aspect-[16/9] md:aspect-[21/9]">
+            <div className="relative rounded-2xl border border-border backdrop-blur-xl bg-card/70 p-2 md:p-4 shadow-2xl shadow-black/10 dark:shadow-black/50 overflow-hidden md:aspect-[21/9]">
               {/* Subtle grid */}
               <div className="absolute inset-0 bg-[linear-gradient(rgba(0,0,0,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(0,0,0,0.02)_1px,transparent_1px)] dark:bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:32px_32px] [mask-image:radial-gradient(ellipse_at_center,black_40%,transparent_80%)]" />
 
-              <div className="relative h-full w-full flex items-center justify-between px-4 md:px-12 gap-4 md:gap-12">
+              <div className="relative h-full w-full flex flex-col md:flex-row items-center justify-between px-4 py-4 md:py-0 md:px-12 gap-4 md:gap-12">
                 {/* Left Side: Chaos */}
-                <div className="flex-1 h-32 md:h-64 relative">
-                  {[
-                    { Icon: GmailIcon, top: "0%", left: "3%", delay: 0 },
-                    { Icon: SlackIcon, top: "55%", left: "0%", delay: 1 },
-                    { Icon: WhatsAppIcon, top: "8%", left: "42%", delay: 1.5 },
-                    { Icon: IMessageIcon, top: "38%", left: "78%", delay: 0.5 },
-                    { Icon: DiscordIcon, top: "22%", left: "18%", delay: 2 },
-                    { Icon: OutlookIcon, top: "68%", left: "28%", delay: 0.8 },
-                    { Icon: SignalIcon, top: "48%", left: "22%", delay: 1.2 },
-                    { Icon: TeamsIcon, top: "12%", left: "68%", delay: 0.3 },
-                    { Icon: LinkedInIcon, top: "72%", left: "55%", delay: 1.8 },
-                    { Icon: GoogleMessagesIcon, top: "32%", left: "42%", delay: 0.6 },
-                    { Icon: GoogleVoiceIcon, top: "62%", left: "68%", delay: 1.4 },
-                    { Icon: TelegramIcon, top: "5%", left: "82%", delay: 0.9 },
-                    { Icon: FacebookMessengerIcon, top: "75%", left: "78%", delay: 1.6 },
-                    { Icon: InstagramIcon, top: "45%", left: "58%", delay: 2.2 },
-                  ].map((item, i) => (
-                    <motion.div
-                      key={i}
-                      animate={{
-                        y: [0, -8, 0],
-                        opacity: [0.4, 0.9, 0.4],
-                      }}
-                      transition={{
-                        duration: 3,
-                        repeat: Infinity,
-                        delay: item.delay,
-                        ease: "easeInOut",
-                      }}
-                      className="absolute p-1.5 md:p-2.5 rounded-xl bg-muted/80 dark:bg-white/[0.06] border border-border shadow-lg shadow-black/5 dark:shadow-black/20"
-                      style={{ top: item.top, left: item.left }}
-                    >
-                      <item.Icon size={20} className="md:w-6 md:h-6" />
-                    </motion.div>
-                  ))}
-                  <div className="absolute bottom-0 inset-x-0 text-center text-[10px] md:text-xs text-muted-foreground/60 font-mono uppercase tracking-[0.2em]">
+                <div className="w-full md:w-auto md:flex-1 h-40 md:h-64 flex flex-col gap-2">
+                  <div className="relative flex-1">
+                    {[
+                      { Icon: GmailIcon, position: "top-[0%] left-[3%]", delay: 0 },
+                      { Icon: SlackIcon, position: "top-[55%] left-[0%]", delay: 1 },
+                      { Icon: WhatsAppIcon, position: "top-[8%] left-[42%]", delay: 1.5 },
+                      { Icon: IMessageIcon, position: "top-[38%] left-[78%]", delay: 0.5 },
+                      { Icon: DiscordIcon, position: "top-[22%] left-[18%]", delay: 2 },
+                      { Icon: OutlookIcon, position: "top-[68%] left-[28%]", delay: 0.8 },
+                      { Icon: SignalIcon, position: "top-[48%] left-[22%]", delay: 1.2 },
+                      { Icon: TeamsIcon, position: "top-[12%] left-[68%]", delay: 0.3 },
+                      { Icon: LinkedInIcon, position: "top-[72%] left-[55%]", delay: 1.8 },
+                      { Icon: GoogleMessagesIcon, position: "top-[32%] left-[42%]", delay: 0.6 },
+                      { Icon: GoogleVoiceIcon, position: "top-[62%] left-[68%]", delay: 1.4 },
+                      { Icon: TelegramIcon, position: "top-[5%] left-[82%]", delay: 0.9 },
+                      { Icon: FacebookMessengerIcon, position: "top-[75%] left-[78%]", delay: 1.6 },
+                      { Icon: InstagramIcon, position: "top-[45%] left-[58%]", delay: 2.2 },
+                    ].map((item, i) => (
+                      <motion.div
+                        key={i}
+                        animate={{
+                          y: [0, -8, 0],
+                          opacity: [0.4, 0.9, 0.4],
+                        }}
+                        transition={{
+                          duration: 3,
+                          repeat: Infinity,
+                          delay: item.delay,
+                          ease: "easeInOut",
+                        }}
+                        className={`absolute ${item.position} p-1.5 md:p-2.5 rounded-xl bg-muted/80 dark:bg-white/[0.06] border border-border shadow-lg shadow-black/5 dark:shadow-black/20`}
+                      >
+                        <item.Icon size={20} className="md:w-6 md:h-6" />
+                      </motion.div>
+                    ))}
+                  </div>
+                  <div className="text-center text-xs text-muted-foreground">
                     15+ Platforms
                   </div>
                 </div>

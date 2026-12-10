@@ -160,12 +160,12 @@ describe("ProblemSection", () => {
       expect(tagline.parentElement).toHaveClass("text-center");
     });
 
-    it("tagline has monospace font", () => {
+    it("tagline uses the page font", () => {
       render(<ProblemSection />);
       const tagline = screen.getByText(
         "One relationship. Fragmented context. Missed commitments.",
       );
-      expect(tagline).toHaveClass("font-mono");
+      expect(tagline.className).not.toMatch(/font-mono|tracking-/);
     });
 
     it("tagline has small text size", () => {
@@ -181,7 +181,7 @@ describe("ProblemSection", () => {
       const tagline = screen.getByText(
         "One relationship. Fragmented context. Missed commitments.",
       );
-      expect(tagline).toHaveClass("text-muted-foreground/60");
+      expect(tagline).toHaveClass("text-muted-foreground");
     });
 
     it("tagline has top margin", () => {

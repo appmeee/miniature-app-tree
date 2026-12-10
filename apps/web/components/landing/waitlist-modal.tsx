@@ -107,12 +107,14 @@ export function WaitlistModal({
                 <h2 className="text-lg font-semibold text-foreground">
                   Desktop App Waitlist
                 </h2>
-                <button
+                <Button
+                  variant="ghost"
+                  size="icon"
                   onClick={handleClose}
-                  className="p-2 -mr-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                  className="-mr-2 text-muted-foreground hover:text-foreground"
                 >
                   <CuteXIcon className="w-5 h-5" />
-                </button>
+                </Button>
               </div>
 
               {/* Content */}
@@ -168,8 +170,9 @@ export function WaitlistModal({
 
                       <Button
                         type="submit"
+                        size="lg"
                         disabled={isSubmitting || !email.trim()}
-                        className="w-full h-12 bg-brand-600 hover:bg-brand-500 text-white font-semibold disabled:opacity-50 transition-colors"
+                        className="w-full"
                       >
                         {isSubmitting ? (
                           <>
@@ -210,10 +213,7 @@ export function WaitlistModal({
                         Position #{position}
                       </div>
                     )}
-                    <Button
-                      onClick={handleClose}
-                      className="mt-6 w-full h-12 bg-muted hover:bg-muted/80 text-foreground font-medium"
-                    >
+                    <Button onClick={handleClose} size="lg" className="mt-6 w-full">
                       Done
                     </Button>
                   </motion.div>

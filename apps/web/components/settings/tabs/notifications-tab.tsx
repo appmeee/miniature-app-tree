@@ -4,18 +4,17 @@ import { useCallback, ChangeEvent } from "react";
 import { TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { Separator } from "@/components/ui/separator";
+import { Input } from "@/components/ui/input";
 import {
   CuteBellIcon,
   CuteBellOffIcon,
   CuteBellRingIcon,
-  CuteVolumeIcon,
-  CuteVolumeOffIcon,
-  CuteClockIcon,
   CuteAlertIcon,
 } from "@/components/icons/cute-icons";
 import { useNotifications } from "@/hooks/use-notifications";
 import { availableChannels } from "../constants";
+import { SettingsRow } from "../settings-row";
+import { SettingsSection } from "../settings-section";
 
 export function NotificationsTab() {
   const {
@@ -29,8 +28,6 @@ export function NotificationsTab() {
     setNotifyFor,
     setDoNotDisturb,
   } = useNotifications();
-
-  // Memoized handlers for "Notify me about" switches
   const handleAllMessagesChange = useCallback(
     (checked: boolean) => setNotifyFor("allMessages", checked),
     [setNotifyFor],
@@ -50,8 +47,6 @@ export function NotificationsTab() {
     (checked: boolean) => setNotifyFor("priority", checked),
     [setNotifyFor],
   );
-
-  // Memoized handlers for Do Not Disturb
   const handleDndEnabledChange = useCallback(
     (checked: boolean) => setDoNotDisturb({ enabled: checked }),
     [setDoNotDisturb],
@@ -68,8 +63,6 @@ export function NotificationsTab() {
       setDoNotDisturb({ endTime: e.target.value }),
     [setDoNotDisturb],
   );
-
-  // Memoized handler for channel notification toggle
   const handleChannelNotificationChange = useCallback(
     (channelId: string, checked: boolean) =>
       setChannelNotificationEnabled(channelId, checked),
@@ -77,8 +70,7 @@ export function NotificationsTab() {
   );
 
   return (
-    <TabsContent value="notifications" className="space-y-6">
-      {/* Permission Banner */}
+    <TabsContent value="notifications" className="space-y-8">
       {notificationsSupported && notificationPermission !== "granted" && (
         <div
           className={`p-4 rounded-xl border ${
@@ -130,157 +122,121 @@ export function NotificationsTab() {
         </div>
       )}
 
-      <div>
-        <h3 className="text-lg font-medium mb-4">Notification Preferences</h3>
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <CuteBellIcon className="h-5 w-5 text-muted-foreground" />
-              <div>
-                <p className="font-medium">Enable Notifications</p>
-                <p className="text-sm text-muted-foreground">
-                  Receive notifications for new messages
-                </p>
-              </div>
-            </div>
-            <Switch
-              checked={notificationPrefs.enabled}
-              onCheckedChange={setNotificationsEnabled}
-              disabled={notificationPermission !== "granted"}
-            />
+      <SettingsSection title="Notification Preferences">
+        <SettingsRow
+          label="Enable Notifications"
+          description="Receive notifications for new messages"
+        >
+          <Switch
+            checked={notificationPrefs.enabled}
+            onCheckedChange={setNotificationsEnabled}
+            disabled={notificationPermission !== "granted"}
+          />
+        </SettingsRow>
+
+        <SettingsRow
+          label="Notification Sound"
+          description="Play a sound when notifications arrive"
+        >
+          <Switch
+            checked={notificationPrefs.soundEnabled}
+            onCheckedChange={setNotificationSoundEnabled}
+            disabled={!notificationPrefs.enabled}
+          />
+        </SettingsRow>
+      </SettingsSection>
+
+      <SettingsSection title="Notify me about">
+        <SettingsRow label="All messages">
+          <Switch
+            checked={notificationPrefs.notifyFor.allMessages}
+            onCheckedChange={handleAllMessagesChange}
+            disabled={!notificationPrefs.enabled}
+          />
+        </SettingsRow>
+        <SettingsRow label="Direct messages">
+          <Switch
+            checked={notificationPrefs.notifyFor.directMessages}
+            onCheckedChange={handleDirectMessagesChange}
+            disabled={!notificationPrefs.enabled}
+          />
+        </SettingsRow>
+        <SettingsRow label="Mentions">
+          <Switch
+            checked={notificationPrefs.notifyFor.mentions}
+            onCheckedChange={handleMentionsChange}
+            disabled={!notificationPrefs.enabled}
+          />
+        </SettingsRow>
+        <SettingsRow label="Priority messages">
+          <Switch
+            checked={notificationPrefs.notifyFor.priority}
+            onCheckedChange={handlePriorityChange}
+            disabled={!notificationPrefs.enabled}
+          />
+        </SettingsRow>
+      </SettingsSection>
+
+      <SettingsSection title="Do Not Disturb">
+        <SettingsRow
+          label="Pause notifications"
+          description="Pause notifications during specific hours"
+        >
+          <Switch
+            checked={notificationPrefs.doNotDisturb.enabled}
+            onCheckedChange={handleDndEnabledChange}
+            disabled={!notificationPrefs.enabled}
+          />
+        </SettingsRow>
+        {notificationPrefs.doNotDisturb.enabled && (
+          <div className="flex flex-wrap items-center gap-4 py-3">
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+              From
+              <Input
+                type="time"
+                value={notificationPrefs.doNotDisturb.startTime}
+                onChange={handleDndStartTimeChange}
+                className="w-32"
+              />
+            </label>
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+              to
+              <Input
+                type="time"
+                value={notificationPrefs.doNotDisturb.endTime}
+                onChange={handleDndEndTimeChange}
+                className="w-32"
+              />
+            </label>
           </div>
+        )}
+      </SettingsSection>
 
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              {notificationPrefs.soundEnabled ? (
-                <CuteVolumeIcon className="h-5 w-5 text-muted-foreground" />
-              ) : (
-                <CuteVolumeOffIcon className="h-5 w-5 text-muted-foreground" />
-              )}
-              <div>
-                <p className="font-medium">Notification Sound</p>
-                <p className="text-sm text-muted-foreground">
-                  Play a sound when notifications arrive
-                </p>
-              </div>
-            </div>
-            <Switch
-              checked={notificationPrefs.soundEnabled}
-              onCheckedChange={setNotificationSoundEnabled}
-              disabled={!notificationPrefs.enabled}
-            />
-          </div>
-
-          <Separator />
-
-          <div className="space-y-3">
-            <p className="text-sm font-medium">Notify me about:</p>
-            <div className="flex items-center justify-between">
-              <span className="text-sm">All messages</span>
+      <SettingsSection title="Notification channels">
+        {availableChannels.map((channel) => {
+          const Icon = channel.icon;
+          const isEnabled = notificationPrefs.channels[channel.id] ?? true;
+          return (
+            <SettingsRow
+              key={channel.id}
+              label={
+                <span className="flex items-center gap-2">
+                  <Icon className="h-4 w-4 shrink-0" />
+                  {channel.name}
+                </span>
+              }
+            >
               <Switch
-                checked={notificationPrefs.notifyFor.allMessages}
-                onCheckedChange={handleAllMessagesChange}
+                checked={isEnabled}
+                onCheckedChange={(checked) =>
+                  handleChannelNotificationChange(channel.id, checked)
+                }
                 disabled={!notificationPrefs.enabled}
               />
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm">Direct messages</span>
-              <Switch
-                checked={notificationPrefs.notifyFor.directMessages}
-                onCheckedChange={handleDirectMessagesChange}
-                disabled={!notificationPrefs.enabled}
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm">Mentions</span>
-              <Switch
-                checked={notificationPrefs.notifyFor.mentions}
-                onCheckedChange={handleMentionsChange}
-                disabled={!notificationPrefs.enabled}
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm">Priority messages</span>
-              <Switch
-                checked={notificationPrefs.notifyFor.priority}
-                onCheckedChange={handlePriorityChange}
-                disabled={!notificationPrefs.enabled}
-              />
-            </div>
-          </div>
-
-          <Separator />
-
-          <div>
-            <div className="flex items-center gap-3 mb-4">
-              <CuteClockIcon className="h-5 w-5 text-muted-foreground" />
-              <div>
-                <p className="font-medium">Do Not Disturb</p>
-                <p className="text-sm text-muted-foreground">
-                  Pause notifications during specific hours
-                </p>
-              </div>
-              <div className="ml-auto">
-                <Switch
-                  checked={notificationPrefs.doNotDisturb.enabled}
-                  onCheckedChange={handleDndEnabledChange}
-                  disabled={!notificationPrefs.enabled}
-                />
-              </div>
-            </div>
-            {notificationPrefs.doNotDisturb.enabled && (
-              <div className="flex items-center gap-4 pl-8">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm text-muted-foreground">From</span>
-                  <input
-                    type="time"
-                    value={notificationPrefs.doNotDisturb.startTime}
-                    onChange={handleDndStartTimeChange}
-                    className="bg-background border rounded px-2 py-1 text-sm"
-                  />
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm text-muted-foreground">to</span>
-                  <input
-                    type="time"
-                    value={notificationPrefs.doNotDisturb.endTime}
-                    onChange={handleDndEndTimeChange}
-                    className="bg-background border rounded px-2 py-1 text-sm"
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-
-          <Separator />
-
-          <div className="space-y-3">
-            <p className="text-sm font-medium">Notification channels:</p>
-            {availableChannels.map((channel) => {
-              const Icon = channel.icon;
-              const isEnabled = notificationPrefs.channels[channel.id] ?? true;
-              return (
-                <div
-                  key={channel.id}
-                  className="flex items-center justify-between"
-                >
-                  <div className="flex items-center gap-2">
-                    <Icon className="h-4 w-4" />
-                    <span className="text-sm">{channel.name}</span>
-                  </div>
-                  <Switch
-                    checked={isEnabled}
-                    onCheckedChange={(checked) =>
-                      handleChannelNotificationChange(channel.id, checked)
-                    }
-                    disabled={!notificationPrefs.enabled}
-                  />
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+            </SettingsRow>
+          );
+        })}
+      </SettingsSection>
     </TabsContent>
   );
 }

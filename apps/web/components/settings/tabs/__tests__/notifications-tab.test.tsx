@@ -126,7 +126,7 @@ describe("NotificationsTab", () => {
 
     it('renders the "Notify me about" section', () => {
       renderNotificationsTab();
-      expect(screen.getByText("Notify me about:")).toBeInTheDocument();
+      expect(screen.getByText("Notify me about")).toBeInTheDocument();
       expect(screen.getByText("All messages")).toBeInTheDocument();
       expect(screen.getByText("Direct messages")).toBeInTheDocument();
       expect(screen.getByText("Mentions")).toBeInTheDocument();
@@ -143,7 +143,7 @@ describe("NotificationsTab", () => {
 
     it("renders the Notification channels section", () => {
       renderNotificationsTab();
-      expect(screen.getByText("Notification channels:")).toBeInTheDocument();
+      expect(screen.getByText("Notification channels")).toBeInTheDocument();
       // Check for some channel names
       expect(screen.getByText("iMessage")).toBeInTheDocument();
       expect(screen.getByText("WhatsApp")).toBeInTheDocument();
@@ -933,8 +933,7 @@ describe("NotificationsTab", () => {
     it("has correct structure for settings tab panel", () => {
       const { container } = renderNotificationsTab();
 
-      // Should have space-y-6 class for proper spacing
-      const tabsContent = container.querySelector(".space-y-6");
+      const tabsContent = container.querySelector(".space-y-8");
       expect(tabsContent).toBeInTheDocument();
     });
   });

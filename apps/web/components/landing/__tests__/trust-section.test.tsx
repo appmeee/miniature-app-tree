@@ -636,15 +636,15 @@ describe("StarLightTrust", () => {
       const proofText = screen.getByText(
         /15\+ platforms.*5 safety layers.*Free to start/,
       );
-      expect(proofText).toHaveClass("text-muted-foreground/60");
+      expect(proofText).toHaveClass("text-muted-foreground");
     });
 
-    it("social proof text uses monospace font", () => {
+    it("social proof text uses the page font", () => {
       render(<StarLightTrust />);
       const proofText = screen.getByText(
         /15\+ platforms.*5 safety layers.*Free to start/,
       );
-      expect(proofText).toHaveClass("font-mono");
+      expect(proofText.className).not.toMatch(/font-mono|tracking-/);
     });
 
     it("social proof text is small", () => {
@@ -837,12 +837,13 @@ describe("StarLightTrust", () => {
       expect(footer).toBeInTheDocument();
     });
 
-    it("CTA button has shadow glow effect", () => {
+    it("CTA button uses the primitive's lg main action look", () => {
       render(<StarLightTrust />);
       const ctaButton = screen.getByRole("button", {
         name: /Join Desktop Waitlist/i,
       });
-      expect(ctaButton.className).toMatch(/shadow-\[0_0_30px/);
+      expect(ctaButton).toHaveAttribute("data-size", "lg");
+      expect(ctaButton.className).not.toMatch(/shadow-\[|rounded-full|bg-foreground|h-14/);
     });
   });
 

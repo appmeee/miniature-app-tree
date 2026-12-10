@@ -15,6 +15,9 @@ import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 import { useTranslation } from "@/lib/i18n";
 import { AtmosphericBackground } from "@/components/ui/atmospheric-background";
+import { PublicNav } from "@/components/public/public-nav";
+import { PublicFooter } from "@/components/public/public-footer";
+import { displayHeadingClass } from "@/components/public/display-heading";
 
 type FeatureKey =
   | "aiHandles"
@@ -74,22 +77,18 @@ export default function DownloadPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-brand-100 via-cyan-50 to-white dark:bg-none dark:bg-background text-foreground">
+    <div className="min-h-screen bg-background text-foreground">
       <AtmosphericBackground />
-      {/* Header */}
-      <header className="border-b border-black/5 dark:border-white/5">
-        <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-          <Link
-            href="/"
-            className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <CuteArrowLeftIcon className="h-4 w-4" />
-            <span className="text-sm">{t("download.page.backToApp")}</span>
-          </Link>
-        </div>
-      </header>
+      <PublicNav />
 
-      <main className="max-w-4xl mx-auto px-4 py-16">
+      <main className="max-w-4xl mx-auto px-4 pt-32 pb-16">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-2 mb-8 text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <CuteArrowLeftIcon className="h-4 w-4" />
+          <span className="text-sm">{t("download.page.backToApp")}</span>
+        </Link>
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -102,7 +101,7 @@ export default function DownloadPage() {
             className="w-24 h-24 mx-auto mb-8 rounded-3xl shadow-2xl shadow-brand-500/20"
           />
 
-          <h1 className="text-4xl sm:text-5xl font-bold mb-4">
+          <h1 className={`${displayHeadingClass} mb-4`}>
             {t("download.page.title")}
           </h1>
           <p className="text-xl text-muted-foreground mb-4 max-w-xl mx-auto">
@@ -170,8 +169,9 @@ export default function DownloadPage() {
                   {error && <p className="text-sm text-red-500">{error}</p>}
                   <Button
                     type="submit"
+                    size="lg"
                     disabled={isSubmitting || !email.trim()}
-                    className="w-full h-12 bg-brand-600 hover:bg-brand-500 text-white font-semibold disabled:opacity-50 transition-colors"
+                    className="w-full"
                   >
                     {isSubmitting ? (
                       <>
@@ -257,7 +257,7 @@ export default function DownloadPage() {
               {t("download.page.cantWait")}
             </p>
             <Link href="/auth/signup">
-              <Button className="bg-white dark:bg-white/[0.06] border border-brand-500/50 text-brand-600 dark:text-brand-400 hover:bg-black/[0.04] dark:hover:bg-white/[0.10] hover:text-brand-700 dark:hover:text-brand-300 gap-2">
+              <Button variant="outline">
                 {t("download.page.tryWebVersion")}
               </Button>
             </Link>
@@ -265,12 +265,9 @@ export default function DownloadPage() {
         </motion.div>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-black/5 dark:border-white/5 py-8 mt-12">
-        <div className="max-w-4xl mx-auto px-4 text-center text-sm text-muted-foreground">
-          <p>{t("footer.copyright", { year: new Date().getFullYear() })}</p>
-        </div>
-      </footer>
+      <PublicFooter
+        copyright={t("footer.copyright", { year: new Date().getFullYear() })}
+      />
     </div>
   );
 }

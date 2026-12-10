@@ -276,7 +276,7 @@ describe("Popover", () => {
         const content = screen.getByTestId("popover-content");
         expect(content).toHaveClass("z-50");
         expect(content).toHaveClass("w-72");
-        expect(content).toHaveClass("rounded-xl");
+        expect(content).toHaveClass("rounded-lg");
         expect(content).toHaveClass("p-4");
         expect(content).toHaveClass("text-popover-foreground");
         expect(content).toHaveClass("outline-none");

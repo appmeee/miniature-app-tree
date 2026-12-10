@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { SettingsRow } from "../settings-row";
 import { usePremiumTheme } from "@/contexts/premium-theme-context";
 import { CuteLockIcon, CuteCheckIcon } from "@/components/icons/cute-icons";
 import type { PremiumTheme } from "@/lib/themes/premium-themes";
@@ -100,10 +101,7 @@ function ThemeRow({
   const scrollRef = useRef<HTMLDivElement>(null);
 
   return (
-    <div
-      ref={scrollRef}
-      className="flex gap-2 overflow-x-auto pb-1 scrollbar-none -mx-1 px-1"
-    >
+    <div ref={scrollRef} className="flex flex-wrap gap-2">
       {themes.map((theme) => {
         const isSelected = currentThemeId === theme.id;
         const isLocked = !isPremium && theme.id !== "default";
@@ -206,23 +204,21 @@ export function ThemeSelector() {
   );
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="font-medium text-sm">Color Theme</p>
-          <p className="text-xs text-muted-foreground">
-            {currentTheme.name}
-            {activeCategory ? ` \u00B7 ${activeCategory.label}` : ""}
-          </p>
-        </div>
-        {!isPremium && (
-          <span className="text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400 font-medium px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/30">
-            Pro
-          </span>
-        )}
-      </div>
-
-      <div className="space-y-3">
+    <SettingsRow
+      stacked
+      label={
+        <span className="flex items-center gap-2">
+          Color Theme
+          {!isPremium && (
+            <span className="text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400 font-medium px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/30">
+              Pro
+            </span>
+          )}
+        </span>
+      }
+      description={`${currentTheme.name}${activeCategory ? ` \u00B7 ${activeCategory.label}` : ""}`}
+    >
+      <div className="w-full space-y-3">
         {categories.map((category) => (
           <div key={category.label} className="space-y-1">
             <p className="text-[11px] font-medium text-muted-foreground/70 uppercase tracking-wider px-1">
@@ -237,6 +233,6 @@ export function ThemeSelector() {
           </div>
         ))}
       </div>
-    </div>
+    </SettingsRow>
   );
 }

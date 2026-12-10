@@ -31,6 +31,7 @@ import {
 } from "@/components/icons/pricing-icons";
 import { WaitlistModal } from "./waitlist-modal";
 import { Button } from "@/components/ui/button";
+import { displayHeadingClass } from "@/components/public/display-heading";
 
 const controlLevels = [
   {
@@ -83,7 +84,7 @@ export function StarLightTrust() {
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="text-4xl md:text-6xl font-bold"
+          className={displayHeadingClass}
         >
           You control the{" "}
           <span className="bg-gradient-to-r from-brand-500 to-brand-400 dark:from-brand-400 dark:to-brand-300 bg-clip-text text-transparent">
@@ -183,13 +184,9 @@ export function StarLightTrust() {
         </div>
 
         <div className="mb-10">
-          <Button
-            onClick={() => setIsWaitlistOpen(true)}
-            size="lg"
-            className="text-lg h-14 px-8 bg-foreground text-background rounded-full font-semibold hover:bg-slate-800 dark:hover:bg-white/90 transition-all duration-300 shadow-[0_0_30px_rgba(74,137,104,0.25)] hover:shadow-[0_0_50px_rgba(74,137,104,0.4)]"
-          >
+          <Button onClick={() => setIsWaitlistOpen(true)} size="lg">
             Join Desktop Waitlist
-            <CuteArrowRightIcon className="ml-2 w-5 h-5" />
+            <CuteArrowRightIcon className="ml-2 w-4 h-4" />
           </Button>
         </div>
 
@@ -226,7 +223,7 @@ export function StarLightTrust() {
           ))}
         </div>
 
-        <p className="text-muted-foreground/60 text-xs font-mono tracking-wider">
+        <p className="text-xs text-muted-foreground">
           15+ platforms • 5 safety layers • Free to start
         </p>
       </div>

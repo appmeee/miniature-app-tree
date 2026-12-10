@@ -9,6 +9,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
+import { useSession } from "next-auth/react";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
@@ -51,6 +52,8 @@ const STORAGE_KEYS = {
 // ═══════════════════════════════════════════════════════════════════════════
 
 export function UserPreferencesProvider({ children }: { children: ReactNode }) {
+  const { status } = useSession();
+  const isAuthenticated = status === "authenticated";
   const [highContrast, setHighContrastState] = useState(false);
   const [soundEnabled, setSoundEnabledState] = useState(true);
   const [autoSync, setAutoSyncState] = useState(true);
@@ -83,13 +86,20 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
       const interval = parseInt(savedSyncInterval, 10);
       if (!isNaN(interval) && interval > 0) setSyncIntervalState(interval);
     }
+  }, []);
 
-    // 2. Then fetch from database (source of truth)
+  useEffect(() => {
+    if (status === "loading") return;
+    if (status === "unauthenticated") {
+      setIsLoading(false);
+      return;
+    }
+
     const controller = new AbortController();
     fetchFromDatabase(controller.signal);
 
     return () => controller.abort();
-  }, []);
+  }, [status]);
 
   const fetchFromDatabase = async (signal?: AbortSignal) => {
     try {
@@ -156,6 +166,7 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
       pendingUpdates.current = {};
 
       if (Object.keys(updates).length === 0) return;
+      if (!isAuthenticated) return;
 
       setIsSaving(true);
       try {
@@ -171,7 +182,7 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
         setIsSaving(false);
       }
     }, 500); // 500ms debounce
-  }, []);
+  }, [isAuthenticated]);
 
   // ─────────────────────────────────────────────────────────────────────────
   // APPLY HIGH CONTRAST

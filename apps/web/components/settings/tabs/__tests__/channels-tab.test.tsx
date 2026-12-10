@@ -70,7 +70,9 @@ global.fetch = mockFetch;
 
 // Mock channel icons - use empty content to avoid duplicating channel names
 vi.mock("@/components/icons/channel-icons", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/components/icons/channel-icons")>()),
+  ...(await importOriginal<
+    typeof import("@/components/icons/channel-icons")
+  >()),
   SlackIcon: ({ className }: { className?: string }) => (
     <span data-testid="slack-icon" className={className} />
   ),
@@ -591,7 +593,7 @@ describe("ChannelsTab", () => {
       // Find the Gmail card by its channel name then look for the trash icon button
       const gmailCard = screen
         .getByText("Gmail")
-        .closest('[class*="rounded-2xl"]');
+        .closest("[data-settings-row]");
       expect(gmailCard).toBeInTheDocument();
       // The trash button is found by having the trash icon inside
       const trashButton = gmailCard?.querySelector(
@@ -648,7 +650,7 @@ describe("ChannelsTab", () => {
       // Find the Outlook card by its channel name then look for the trash icon button
       const outlookCard = screen
         .getByText("Outlook")
-        .closest('[class*="rounded-2xl"]');
+        .closest("[data-settings-row]");
       expect(outlookCard).toBeInTheDocument();
       const trashButton = outlookCard?.querySelector(
         'button[class*="destructive"]',
@@ -913,17 +915,11 @@ describe("ChannelsTab", () => {
       render(<ChannelsTab />);
 
       await waitFor(() => {
-        // Each channel card should have icon, name, and description
-        const channelCards = document.querySelectorAll(
-          '[class*="rounded-2xl"]',
-        );
-        expect(channelCards.length).toBeGreaterThan(0);
+        const channelRows = document.querySelectorAll("[data-settings-row]");
+        expect(channelRows.length).toBeGreaterThan(0);
 
-        // First card should have proper structure
-        const firstCard = channelCards[0];
-        expect(
-          firstCard.querySelector('[class*="h-12 w-12"]'),
-        ).toBeInTheDocument();
+        const firstRow = channelRows[0];
+        expect(firstRow.querySelectorAll("p")).toHaveLength(2);
       });
     });
 
@@ -980,14 +976,12 @@ describe("ChannelsTab", () => {
       });
     });
 
-    it("renders channel cards with transition effects", async () => {
+    it("divides channel rows from one another", async () => {
       render(<ChannelsTab />);
 
       await waitFor(() => {
-        const channelCards = document.querySelectorAll(
-          '[class*="transition-colors"]',
-        );
-        expect(channelCards.length).toBeGreaterThan(0);
+        const row = document.querySelector("[data-settings-row]");
+        expect(row?.parentElement).toHaveClass("divide-y");
       });
     });
   });

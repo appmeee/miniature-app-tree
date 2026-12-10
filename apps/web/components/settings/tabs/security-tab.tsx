@@ -12,7 +12,6 @@ import {
 import { TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
@@ -34,6 +33,8 @@ import { DeviceVerificationDialog } from "@/components/security/device-verificat
 import { ApiKeysSection } from "@/components/settings/api-keys-section";
 import { WebhooksSection } from "@/components/settings/webhooks-section";
 import { toast } from "sonner";
+import { SettingsRow } from "../settings-row";
+import { SettingsSection } from "../settings-section";
 
 export function SecurityTab() {
   const {
@@ -45,8 +46,6 @@ export function SecurityTab() {
     isCryptoEnabled,
     client,
   } = useMatrixCore();
-
-  // Device verification hook
   const {
     verificationRequest,
     isVerifying,
@@ -57,8 +56,6 @@ export function SecurityTab() {
   const [showVerificationDialog, setShowVerificationDialog] =
     React.useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = React.useState(false);
-
-  // Auto-show verification dialog when there's an incoming request
   React.useEffect(() => {
     if (verificationRequest && verificationRequest.phase !== "idle") {
       setShowVerificationDialog(true);
@@ -66,15 +63,11 @@ export function SecurityTab() {
   }, [verificationRequest]);
   const [isDeleting, setIsDeleting] = React.useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = React.useState("");
-
-  // Deletion status state
   const [deletionStatus, setDeletionStatus] = React.useState<{
     scheduled: boolean;
     scheduledAt?: string;
     daysRemaining?: number;
   } | null>(null);
-
-  // Fetch deletion status on mount
   React.useEffect(() => {
     fetch("/api/user/delete-account")
       .then((res) => (res.ok ? res.json() : null))
@@ -83,8 +76,6 @@ export function SecurityTab() {
       })
       .catch(() => {});
   }, []);
-
-  // Handle account deletion request (GDPR Right to Erasure with grace period)
   const handleDeleteAccount = async () => {
     if (deleteConfirmText !== "DELETE MY ACCOUNT") return;
 
@@ -114,8 +105,6 @@ export function SecurityTab() {
       setDeleteConfirmText("");
     }
   };
-
-  // Cancel scheduled deletion
   const handleCancelDeletion = async () => {
     setIsDeleting(true);
     try {
@@ -136,177 +125,138 @@ export function SecurityTab() {
 
   return (
     <>
-      <TabsContent value="security" className="space-y-6">
-        {/* Message Encryption Section */}
-        <div>
-          <h3 className="text-lg font-medium mb-4">Message Encryption</h3>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium">End-to-End Encryption</p>
-                <p className="text-sm text-muted-foreground">
-                  {isCryptoEnabled
-                    ? "Your messages are encrypted"
-                    : "Encryption not available"}
-                </p>
-              </div>
-              <Badge variant={isCryptoEnabled ? "default" : "secondary"}>
-                {isCryptoEnabled ? "Active" : "Inactive"}
-              </Badge>
-            </div>
+      <TabsContent value="security" className="space-y-8">
+        <SettingsSection title="Message Encryption">
+          <SettingsRow
+            label="End-to-End Encryption"
+            description={
+              isCryptoEnabled
+                ? "Your messages are encrypted"
+                : "Encryption not available"
+            }
+          >
+            <Badge variant={isCryptoEnabled ? "default" : "secondary"}>
+              {isCryptoEnabled ? "Active" : "Inactive"}
+            </Badge>
+          </SettingsRow>
 
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium">Recovery Key</p>
-                <p className="text-sm text-muted-foreground">
-                  {hasServerBackup
-                    ? "Recovery key saved - you can restore on new devices"
-                    : "Set up a recovery key to access messages on other devices"}
-                </p>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setSecuritySetupPhase("choose_method")}
-                disabled={!matrixConnected}
-              >
-                {hasServerBackup ? "Manage" : "Set Up"}
-              </Button>
-            </div>
+          <SettingsRow
+            label="Recovery Key"
+            description={
+              hasServerBackup
+                ? "Recovery key saved - you can restore on new devices"
+                : "Set up a recovery key to access messages on other devices"
+            }
+          >
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setSecuritySetupPhase("choose_method")}
+              disabled={!matrixConnected}
+            >
+              {hasServerBackup ? "Manage" : "Set Up"}
+            </Button>
+          </SettingsRow>
 
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium">Device Verification</p>
-                <p className="text-sm text-muted-foreground">
-                  Verify this device to sync encrypted messages securely
-                </p>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setShowVerificationDialog(true);
-                  startSelfVerification();
-                }}
-                disabled={!matrixConnected || !isCryptoEnabled || isVerifying}
-              >
-                {isVerifying ? (
-                  <>
-                    <CuteLoaderIcon className="h-4 w-4 mr-2 animate-spin" />
-                    Verifying...
-                  </>
-                ) : (
-                  <>
-                    <CuteShieldIcon className="h-4 w-4 mr-2" />
-                    Verify Device
-                  </>
-                )}
-              </Button>
-            </div>
-          </div>
-        </div>
+          <SettingsRow
+            label="Device Verification"
+            description="Verify this device to sync encrypted messages securely"
+          >
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setShowVerificationDialog(true);
+                startSelfVerification();
+              }}
+              disabled={!matrixConnected || !isCryptoEnabled || isVerifying}
+            >
+              {isVerifying ? (
+                <>
+                  <CuteLoaderIcon className="h-4 w-4 mr-2 animate-spin" />
+                  Verifying...
+                </>
+              ) : (
+                <>
+                  <CuteShieldIcon className="h-4 w-4 mr-2" />
+                  Verify Device
+                </>
+              )}
+            </Button>
+          </SettingsRow>
+        </SettingsSection>
 
-        <Separator />
+        <SettingsSection title="Account Security">
+          <SettingsRow
+            label="Two-Factor Authentication"
+            description="Add an extra layer of security"
+          >
+            <Button variant="outline" size="sm">
+              Enable
+            </Button>
+          </SettingsRow>
 
-        <div>
-          <h3 className="text-lg font-medium mb-4">Account Security</h3>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium">Two-Factor Authentication</p>
-                <p className="text-sm text-muted-foreground">
-                  Add an extra layer of security
-                </p>
-              </div>
-              <Button variant="outline" size="sm">
-                Enable
-              </Button>
-            </div>
+          <SettingsRow
+            label="Session Management"
+            description="View and manage active sessions"
+          >
+            <Button variant="outline" size="sm">
+              View Sessions
+            </Button>
+          </SettingsRow>
+        </SettingsSection>
 
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium">Session Management</p>
-                <p className="text-sm text-muted-foreground">
-                  View and manage active sessions
-                </p>
-              </div>
-              <Button variant="outline" size="sm">
-                View Sessions
-              </Button>
-            </div>
-          </div>
-        </div>
-
-        <Separator />
-
-        {/* API Keys Section */}
         <ApiKeysSection />
 
-        <Separator />
-
-        {/* Webhooks Section */}
         <WebhooksSection />
 
-        <Separator />
+        <SettingsSection title="Privacy">
+          <SettingsRow
+            label="Private Read Receipts"
+            description="Hide when you've read messages from other users"
+          >
+            <Switch
+              checked={readReceiptPrivacy}
+              onCheckedChange={setReadReceiptPrivacy}
+            />
+          </SettingsRow>
 
-        <div>
-          <h3 className="text-lg font-medium mb-4">Privacy</h3>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium">Private Read Receipts</p>
-                <p className="text-sm text-muted-foreground">
-                  Hide when you&apos;ve read messages from other users
-                </p>
-              </div>
-              <Switch
-                checked={readReceiptPrivacy}
-                onCheckedChange={setReadReceiptPrivacy}
-              />
-            </div>
+          <SettingsRow
+            label="Data Collection"
+            description="Allow anonymous usage statistics"
+          >
+            <Switch defaultChecked />
+          </SettingsRow>
 
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium">Data Collection</p>
-                <p className="text-sm text-muted-foreground">
-                  Allow anonymous usage statistics
-                </p>
-              </div>
-              <Switch defaultChecked />
-            </div>
+          <SettingsRow
+            label="Message History"
+            description="Days to keep message history"
+          >
+            <Select value="30">
+              <SelectTrigger className="w-full sm:w-48">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="7">7 days</SelectItem>
+                <SelectItem value="30">30 days</SelectItem>
+                <SelectItem value="90">90 days</SelectItem>
+                <SelectItem value="365">1 year</SelectItem>
+                <SelectItem value="forever">Forever</SelectItem>
+              </SelectContent>
+            </Select>
+          </SettingsRow>
+        </SettingsSection>
 
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium">Message History</p>
-                <p className="text-sm text-muted-foreground">
-                  Days to keep message history
-                </p>
-              </div>
-              <Select value="30">
-                <SelectTrigger className="w-40">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="7">7 days</SelectItem>
-                  <SelectItem value="30">30 days</SelectItem>
-                  <SelectItem value="90">90 days</SelectItem>
-                  <SelectItem value="365">1 year</SelectItem>
-                  <SelectItem value="forever">Forever</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </div>
-
-        <Separator />
-
-        {/* Danger Zone */}
-        <div>
-          <h3 className="text-lg font-medium mb-4 text-destructive flex items-center gap-2">
-            <CuteAlertIcon className="w-5 h-5" />
-            Danger Zone
-          </h3>
-          <div className="rounded-lg border border-destructive/50 p-4">
+        <SettingsSection
+          title={
+            <span className="flex items-center gap-2">
+              <CuteAlertIcon className="w-5 h-5" />
+              Danger Zone
+            </span>
+          }
+          titleClassName="text-destructive"
+        >
+          <div className="rounded-lg border border-destructive/50 px-4 py-1">
             {deletionStatus?.scheduled ? (
               <div className="space-y-4">
                 <div className="flex items-start gap-3 p-3 bg-destructive/10 rounded-lg">
@@ -346,13 +296,10 @@ export function SecurityTab() {
                 </Button>
               </div>
             ) : (
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium">Delete Account</p>
-                  <p className="text-sm text-muted-foreground">
-                    Schedule your account for deletion (15-day grace period)
-                  </p>
-                </div>
+              <SettingsRow
+                label="Delete Account"
+                description="Schedule your account for deletion (15-day grace period)"
+              >
                 <Button
                   variant="destructive"
                   size="sm"
@@ -361,13 +308,11 @@ export function SecurityTab() {
                   <SadWaveIcon className="w-4 h-4 mr-2" />
                   Goodbye...
                 </Button>
-              </div>
+              </SettingsRow>
             )}
           </div>
-        </div>
+        </SettingsSection>
       </TabsContent>
-
-      {/* Delete Account Confirmation Dialog */}
       <Dialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -431,8 +376,6 @@ export function SecurityTab() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      {/* Device Verification Dialog */}
       <DeviceVerificationDialog
         open={showVerificationDialog || !!verificationRequest}
         request={verificationRequest}

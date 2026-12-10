@@ -24,6 +24,8 @@ import {
 } from "@/components/icons/cute-icons";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { SettingsRow } from "./settings-row";
+import { SettingsSection } from "./settings-section";
 import { useTranslation } from "@/lib/i18n";
 
 interface WebhookSubscription {
@@ -46,8 +48,6 @@ interface CreateWebhookResponse {
   events: string[];
   createdAt: string;
 }
-
-// Event groups configuration - labels are translation keys
 const EVENT_GROUPS_CONFIG = {
   messages: [
     {
@@ -138,8 +138,6 @@ export function WebhooksSection() {
   const [isTesting, setIsTesting] = React.useState<string | null>(null);
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
   const [togglingId, setTogglingId] = React.useState<string | null>(null);
-
-  // Fetch webhooks on mount
   React.useEffect(() => {
     fetchWebhooks();
   }, []);
@@ -171,8 +169,6 @@ export function WebhooksSection() {
       toast.error(t("settings.webhooks.toast.selectEvent"));
       return;
     }
-
-    // Basic URL validation
     try {
       new URL(formData.url);
     } catch {
@@ -306,132 +302,114 @@ export function WebhooksSection() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <CuteWebhookIcon className="h-5 w-5 text-muted-foreground" />
-          <h3 className="text-lg font-medium">
-            {t("settings.webhooks.title")}
-          </h3>
-        </div>
-        <Button size="sm" onClick={() => setIsCreateOpen(true)}>
-          <CutePlusIcon className="h-4 w-4 mr-1" />
-          {t("settings.webhooks.addWebhook")}
-        </Button>
-      </div>
-
-      <p className="text-sm text-muted-foreground">
-        {t("settings.webhooks.description")}
-      </p>
-
-      {webhooks.length === 0 ? (
-        <div className="text-center py-8 text-muted-foreground">
-          <CuteWebhookIcon className="h-8 w-8 mx-auto mb-2 opacity-50" />
-          <p>{t("settings.webhooks.noWebhooksConfigured")}</p>
-          <p className="text-xs">{t("settings.webhooks.addToReceive")}</p>
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {webhooks.map((webhook) => (
-            <div
+    <>
+      <SettingsSection
+        title={t("settings.webhooks.title")}
+        description={t("settings.webhooks.description")}
+        action={
+          <Button size="sm" onClick={() => setIsCreateOpen(true)}>
+            <CutePlusIcon className="h-4 w-4 mr-1" />
+            {t("settings.webhooks.addWebhook")}
+          </Button>
+        }
+      >
+        {webhooks.length === 0 ? (
+          <div className="text-center py-8 text-muted-foreground">
+            <CuteWebhookIcon className="h-8 w-8 mx-auto mb-2 opacity-50" />
+            <p className="text-sm">
+              {t("settings.webhooks.noWebhooksConfigured")}
+            </p>
+            <p className="text-sm">{t("settings.webhooks.addToReceive")}</p>
+          </div>
+        ) : (
+          webhooks.map((webhook) => (
+            <SettingsRow
               key={webhook.id}
-              className={cn(
-                "flex items-center justify-between p-3 rounded-lg border bg-card",
-                !webhook.isActive && "opacity-60",
-              )}
+              className={cn(!webhook.isActive && "opacity-60")}
+              label={<span className="block truncate">{webhook.name}</span>}
+              description={
+                <>
+                  <span className="block truncate">{webhook.url}</span>
+                  <span className="flex flex-wrap items-center gap-x-3">
+                    <span>
+                      {t("settings.webhooks.events", {
+                        count: webhook.events.length,
+                      })}
+                    </span>
+                    <span>•</span>
+                    <span>
+                      {webhook.lastTriggeredAt
+                        ? t("settings.webhooks.lastTriggered", {
+                            date: formatDate(webhook.lastTriggeredAt),
+                          })
+                        : t("settings.webhooks.neverTriggered")}
+                    </span>
+                  </span>
+                  {webhook.lastError && (
+                    <span className="block truncate text-destructive">
+                      {t("settings.webhooks.lastError", {
+                        error: webhook.lastError,
+                      })}
+                    </span>
+                  )}
+                </>
+              }
             >
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="font-medium truncate">{webhook.name}</p>
-                  {webhook.isActive ? (
-                    webhook.failCount > 0 ? (
-                      <Badge variant="destructive" className="text-xs">
-                        {t("settings.webhooks.failures", {
-                          count: webhook.failCount,
-                        })}
-                      </Badge>
-                    ) : (
-                      <Badge
-                        variant="secondary"
-                        className="text-xs bg-green-500/10 text-green-500"
-                      >
-                        {t("settings.webhooks.active")}
-                      </Badge>
-                    )
-                  ) : (
-                    <Badge variant="secondary" className="text-xs">
-                      {t("settings.webhooks.disabled")}
-                    </Badge>
-                  )}
-                </div>
-                <p className="text-xs text-muted-foreground truncate mt-0.5">
-                  {webhook.url}
-                </p>
-                <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
-                  <span>
-                    {t("settings.webhooks.events", {
-                      count: webhook.events.length,
+              {webhook.isActive ? (
+                webhook.failCount > 0 ? (
+                  <Badge variant="destructive" className="text-xs">
+                    {t("settings.webhooks.failures", {
+                      count: webhook.failCount,
                     })}
-                  </span>
-                  <span>•</span>
-                  <span>
-                    {webhook.lastTriggeredAt
-                      ? t("settings.webhooks.lastTriggered", {
-                          date: formatDate(webhook.lastTriggeredAt),
-                        })
-                      : t("settings.webhooks.neverTriggered")}
-                  </span>
-                </div>
-                {webhook.lastError && (
-                  <p className="text-xs text-destructive mt-1 truncate">
-                    {t("settings.webhooks.lastError", {
-                      error: webhook.lastError,
-                    })}
-                  </p>
+                  </Badge>
+                ) : (
+                  <Badge
+                    variant="secondary"
+                    className="text-xs bg-green-500/10 text-green-500"
+                  >
+                    {t("settings.webhooks.active")}
+                  </Badge>
+                )
+              ) : (
+                <Badge variant="secondary" className="text-xs">
+                  {t("settings.webhooks.disabled")}
+                </Badge>
+              )}
+              <Switch
+                checked={webhook.isActive}
+                disabled={togglingId === webhook.id}
+                onCheckedChange={(checked) => handleToggle(webhook.id, checked)}
+              />
+              <Button
+                variant="ghost"
+                size="icon"
+                disabled={isTesting === webhook.id || !webhook.isActive}
+                onClick={() => handleTest(webhook.id)}
+                title={t("tooltips.sendTestWebhook")}
+              >
+                {isTesting === webhook.id ? (
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                ) : (
+                  <CuteZapIcon className="h-4 w-4" />
                 )}
-              </div>
-              <div className="flex items-center gap-2">
-                <Switch
-                  checked={webhook.isActive}
-                  disabled={togglingId === webhook.id}
-                  onCheckedChange={(checked) =>
-                    handleToggle(webhook.id, checked)
-                  }
-                />
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  disabled={isTesting === webhook.id || !webhook.isActive}
-                  onClick={() => handleTest(webhook.id)}
-                  title={t("tooltips.sendTestWebhook")}
-                >
-                  {isTesting === webhook.id ? (
-                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                  ) : (
-                    <CuteZapIcon className="h-4 w-4" />
-                  )}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
-                  disabled={deletingId === webhook.id}
-                  onClick={() => handleDelete(webhook.id)}
-                >
-                  {deletingId === webhook.id ? (
-                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                  ) : (
-                    <CuteTrashIcon className="h-4 w-4" />
-                  )}
-                </Button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Create Webhook Dialog */}
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                disabled={deletingId === webhook.id}
+                onClick={() => handleDelete(webhook.id)}
+              >
+                {deletingId === webhook.id ? (
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                ) : (
+                  <CuteTrashIcon className="h-4 w-4" />
+                )}
+              </Button>
+            </SettingsRow>
+          ))
+        )}
+      </SettingsSection>
       <Dialog
         open={isCreateOpen}
         onOpenChange={(open) => {
@@ -590,6 +568,6 @@ export function WebhooksSection() {
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }
