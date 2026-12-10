@@ -2,7 +2,11 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
-import type { PlanId, PlanLimits } from "@/lib/billing/plans";
+import {
+  FULL_ACCESS_LIMITS,
+  type PlanId,
+  type PlanLimits,
+} from "@/lib/billing/plans";
 
 export interface SubscriptionInfo {
   planId: PlanId;
@@ -97,11 +101,13 @@ export function useSubscription(): UseSubscriptionResult {
 
   return {
     tier: subscription?.planId ?? "free",
-    isPro: subscription?.isPro ?? false,
-    isBusiness: subscription?.isBusiness ?? false,
-    isEnterprise: subscription?.isEnterprise ?? false,
-    desktop: subscription?.desktop ?? null,
-    discordGuildsAllowed: subscription?.discordGuildsAllowed ?? 3, // Default to free tier limit
+    isPro: subscription?.isPro ?? true,
+    isBusiness: subscription?.isBusiness ?? true,
+    isEnterprise: subscription?.isEnterprise ?? true,
+    desktop: subscription?.desktop ?? FULL_ACCESS_LIMITS.desktop,
+    discordGuildsAllowed:
+      subscription?.discordGuildsAllowed ??
+      FULL_ACCESS_LIMITS.discordGuildsAllowed,
     subscription,
     isLoading,
     error,

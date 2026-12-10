@@ -79,8 +79,7 @@ const platforms: Platform[] = [
     authType: "oauth",
     color: "text-indigo-600",
     bgColor: "bg-indigo-100",
-    cloudNote:
-      "This integration runs on the cloud. Your messages, contacts, and credentials are stored securely in our servers.",
+    cloudNote: "Your messages, contacts and credentials are stored there.",
   },
   {
     id: "slack",
@@ -91,8 +90,7 @@ const platforms: Platform[] = [
     authType: "oauth",
     color: "text-purple-600",
     bgColor: "bg-purple-100",
-    cloudNote:
-      "This integration runs on the cloud. Your messages, contacts, and credentials are stored securely in our servers.",
+    cloudNote: "Your messages, contacts and credentials are stored there.",
   },
   {
     id: "gmail",
@@ -102,8 +100,7 @@ const platforms: Platform[] = [
     authType: "oauth",
     color: "text-red-600",
     bgColor: "bg-red-100",
-    cloudNote:
-      "This integration runs on the cloud. Your messages, contacts, and credentials are stored securely in our servers.",
+    cloudNote: "Your messages, contacts and credentials are stored there.",
   },
   {
     id: "outlook",
@@ -113,8 +110,7 @@ const platforms: Platform[] = [
     authType: "oauth",
     color: "text-blue-600",
     bgColor: "bg-blue-100",
-    cloudNote:
-      "This integration runs on the cloud. Your messages, contacts, and credentials are stored securely in our servers.",
+    cloudNote: "Your messages, contacts and credentials are stored there.",
   },
   {
     id: "teams",
@@ -124,8 +120,7 @@ const platforms: Platform[] = [
     authType: "oauth",
     color: "text-indigo-600",
     bgColor: "bg-indigo-100",
-    cloudNote:
-      "This integration runs on the cloud. Your messages, contacts, and credentials are stored securely in our servers.",
+    cloudNote: "Your messages, contacts and credentials are stored there.",
   },
   {
     id: "whatsapp",
@@ -136,8 +131,7 @@ const platforms: Platform[] = [
     authType: "qr",
     color: "text-green-600",
     bgColor: "bg-green-100",
-    cloudNote:
-      "This integration runs on the cloud. Your messages, contacts, and credentials are stored securely in our servers.",
+    cloudNote: "Your messages, contacts and credentials are stored there.",
   },
   {
     id: "signal",
@@ -148,8 +142,7 @@ const platforms: Platform[] = [
     authType: "qr",
     color: "text-blue-600",
     bgColor: "bg-blue-100",
-    cloudNote:
-      "This integration runs on the cloud. Your messages, contacts, and credentials are stored securely in our servers.",
+    cloudNote: "Your messages, contacts and credentials are stored there.",
   },
   {
     id: "imessage",
@@ -170,8 +163,7 @@ const platforms: Platform[] = [
     authType: "qr",
     color: "text-blue-600",
     bgColor: "bg-blue-100",
-    cloudNote:
-      "This integration runs on the cloud via Matrix bridge. Requires Pro plan or higher.",
+    cloudNote: "It connects through a Matrix bridge.",
   },
   {
     id: "googlevoice",
@@ -182,8 +174,7 @@ const platforms: Platform[] = [
     authType: "oauth",
     color: "text-green-600",
     bgColor: "bg-green-100",
-    cloudNote:
-      "This integration runs on the cloud via Matrix bridge. Requires Pro plan or higher.",
+    cloudNote: "It connects through a Matrix bridge.",
   },
   {
     id: "linkedin",
@@ -194,8 +185,7 @@ const platforms: Platform[] = [
     authType: "oauth",
     color: "text-blue-700",
     bgColor: "bg-blue-100",
-    cloudNote:
-      "This integration runs on the cloud via Matrix bridge. Requires Pro plan or higher.",
+    cloudNote: "It connects through a Matrix bridge.",
   },
   {
     id: "telegram",
@@ -206,8 +196,7 @@ const platforms: Platform[] = [
     authType: "qr",
     color: "text-sky-500",
     bgColor: "bg-sky-100",
-    cloudNote:
-      "This integration runs on the cloud via Matrix bridge. Requires Pro plan or higher.",
+    cloudNote: "It connects through a Matrix bridge.",
   },
   {
     id: "messenger",
@@ -218,8 +207,7 @@ const platforms: Platform[] = [
     authType: "cookie",
     color: "text-blue-500",
     bgColor: "bg-blue-100",
-    cloudNote:
-      "This integration runs on the cloud via Matrix bridge. Requires Pro plan or higher.",
+    cloudNote: "It connects through a Matrix bridge.",
   },
   {
     id: "instagram",
@@ -230,8 +218,7 @@ const platforms: Platform[] = [
     authType: "cookie",
     color: "text-pink-500",
     bgColor: "bg-pink-100",
-    cloudNote:
-      "This integration runs on the cloud via Matrix bridge. Requires Pro plan or higher.",
+    cloudNote: "It connects through a Matrix bridge.",
   },
 ];
 
@@ -1199,7 +1186,7 @@ export function IntegrationsModal({
               <CuteCloudIcon className="h-4 w-4 mt-0.5 flex-shrink-0" />
               <div>
                 <p className="font-medium text-foreground mb-1">
-                  This integration runs on the cloud.
+                  This integration runs on your own server.
                 </p>
                 <p>{selectedPlatform.cloudNote}</p>
                 <button className="text-primary hover:underline mt-1">

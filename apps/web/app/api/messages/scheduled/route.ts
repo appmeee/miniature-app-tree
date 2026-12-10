@@ -2,19 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db/prisma";
 import { z } from "zod";
-import { getUserPlanId } from "@/lib/billing/subscription";
-import type { PlanId } from "@/lib/billing/plans";
+import { getUserLimits } from "@/lib/billing/subscription";
 import { rateLimiters, rateLimitResponse } from "@/lib/security/rate-limit";
 
 /**
- * Check if user has Pro+ tier access (message scheduling feature)
+ * Check if user has access (message scheduling feature)
  */
 async function hasSchedulingAccess(userId: string): Promise<boolean> {
-  const planId = await getUserPlanId(userId);
-  const tierOrder: PlanId[] = ["free", "pro", "business", "enterprise"];
-  const userTierIndex = tierOrder.indexOf(planId);
-  const proTierIndex = tierOrder.indexOf("pro");
-  return userTierIndex >= proTierIndex;
+  const limits = await getUserLimits(userId);
+  return limits.desktop.messageScheduling;
 }
 
 const createScheduledMessageSchema = z.object({

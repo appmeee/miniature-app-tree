@@ -46,7 +46,7 @@ import {
 } from "@/lib/ai/gemini-service";
 
 import { getUserLimits } from "@/lib/billing/subscription";
-import type { PlanLimits } from "@/lib/billing/plans";
+import { isUnlimited, type PlanLimits } from "@/lib/billing/plans";
 import {
   checkQuotaByChannel,
   recordAiUsageByChannel,
@@ -1297,7 +1297,7 @@ export class AgentOrchestrator {
       const limits = await getCachedUserLimits(event.userId);
       const messageAge = Date.now() - new Date(messageTimestamp).getTime();
       const maxAge = limits.messageHistoryDays * 24 * 60 * 60 * 1000;
-      if (messageAge > maxAge) {
+      if (!isUnlimited(limits.messageHistoryDays) && messageAge > maxAge) {
         console.log(
           `[Orchestrator] Skipping analysis - message older than ${limits.messageHistoryDays} days`,
         );

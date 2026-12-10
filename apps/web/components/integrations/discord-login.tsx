@@ -187,7 +187,7 @@ export function DiscordLogin({
   });
   const [guilds, setGuilds] = useState<DiscordGuild[]>([]);
   const [guildLimit, setGuildLimit] = useState<GuildLimitState>({
-    limit: 3, // Default to free tier limit
+    limit: -1,
     planName: "Free",
     loaded: false,
   });
@@ -757,7 +757,7 @@ export function DiscordLogin({
         if (response.ok) {
           const data = await response.json();
           setGuildLimit({
-            limit: data.discordGuildsAllowed ?? 3,
+            limit: data.discordGuildsAllowed ?? -1,
             planName: data.plan?.name ?? "Free",
             loaded: true,
           });
