@@ -62,5 +62,7 @@ export function extractGmailBody(message: Record<string, unknown>): GmailBody {
 }
 
 export function gmailBodyToPlainText(body: GmailBody): string {
-  return htmlToText(body.content);
+  return body.mimeType === "text/html"
+    ? htmlToText(body.content)
+    : body.content;
 }
