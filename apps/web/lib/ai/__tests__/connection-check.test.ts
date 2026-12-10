@@ -210,6 +210,29 @@ describe("checkAIConnection", () => {
       expect(String(error)).not.toContain(OPENAI_KEY);
     });
 
+    it("points to the account rather than a pause when the key has used up its quota", async () => {
+      openAICreate.mockRejectedValue(
+        new OpenAIRateLimitError(
+          429,
+          {
+            message: "You exceeded your current quota",
+            type: "insufficient_quota",
+            code: "insufficient_quota",
+          },
+          "429 You exceeded your current quota",
+          {},
+        ),
+      );
+
+      await expect(
+        checkAIConnection({
+          provider: "openai",
+          model: "gpt-4o-mini",
+          apiKey: OPENAI_KEY,
+        }),
+      ).rejects.toMatchObject({ reason: "rejected" });
+    });
+
     it("tries once and reports a rate limit rather than waiting it out", async () => {
       openAICreate.mockRejectedValue(
         new OpenAIRateLimitError(429, { message: "slow" }, "429 slow", {}),

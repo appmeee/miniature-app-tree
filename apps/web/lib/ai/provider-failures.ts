@@ -35,7 +35,9 @@ export function openAIFailure(error: unknown): AIConnectionFailure | null {
   if (error instanceof AuthenticationError) return "invalid_key";
   if (error instanceof PermissionDeniedError) return "no_model_access";
   if (error instanceof NotFoundError) return "no_model_access";
-  if (error instanceof RateLimitError) return "rate_limited";
+  if (error instanceof RateLimitError) {
+    return error.code === "insufficient_quota" ? "rejected" : "rate_limited";
+  }
   if (error instanceof APIConnectionError) return "unreachable";
   if (error instanceof InternalServerError) return "provider_unavailable";
   if (error instanceof OpenAIError) return "rejected";
