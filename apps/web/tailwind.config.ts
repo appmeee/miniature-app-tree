@@ -1,7 +1,6 @@
 import type { Config } from "tailwindcss";
 import plugin from "tailwindcss/plugin";
 
-// Inlined from lib/design-tokens.ts to avoid jiti module resolution issues
 const brandColors = {
   50: "#F0F5F2",
   100: "#DAEAE1",
@@ -180,7 +179,6 @@ const config: Config = {
           foreground: "hsl(var(--card-foreground))",
         },
 
-        // Design system colors (from design-tokens.ts)
         brand: brandColors,
         gray: neutralScale,
         zinc: neutralScale,
