@@ -1,0 +1,175 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NextRequest, type NextMiddleware } from "next/server";
+import { NextFetchEvent } from "next/dist/server/web/spec-extension/fetch-event";
+
+const { sessionChecks } = vi.hoisted(() => {
+  const checkedPaths: string[] = [];
+  return { sessionChecks: checkedPaths };
+});
+
+vi.mock("next-auth", () => ({
+  default: () => ({
+    auth:
+      (handler: NextMiddleware): NextMiddleware =>
+      (request, event) => {
+        sessionChecks.push(request.nextUrl.pathname);
+        return handler(request, event);
+      },
+  }),
+}));
+
+import middleware from "../middleware";
+
+const noDatabaseBody = { error: "This site has no database configured." };
+
+const respond = async (path: string): Promise<Response> => {
+  const request = new NextRequest(`http://localhost${path}`);
+  const event = new NextFetchEvent({ request, page: "/", context: undefined });
+  const response = await middleware(request, event);
+  if (!(response instanceof Response)) {
+    throw new Error(`middleware returned no response for ${path}`);
+  }
+  return response;
+};
+
+const expectSecurityHeaders = (response: Response) => {
+  expect(response.headers.get("X-Frame-Options")).toBe("DENY");
+  expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
+  expect(response.headers.get("Content-Security-Policy")).toContain(
+    "default-src 'self'",
+  );
+};
+
+const expectPassedThrough = (response: Response) => {
+  expect(response.headers.get("x-middleware-next")).toBe("1");
+  expect(response.headers.get("location")).toBeNull();
+};
+
+describe("middleware", () => {
+  beforeEach(() => {
+    sessionChecks.length = 0;
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  describe("with no database configured", () => {
+    beforeEach(() => {
+      vi.stubEnv("DATABASE_URL", undefined);
+    });
+
+    it.each([
+      ["/en/auth/signin", "/en/setup"],
+      ["/en/auth/signup", "/en/setup"],
+      ["/en/app", "/en/setup"],
+      ["/es/app/settings", "/es/setup"],
+      ["/en/auth/reset-password", "/en/setup"],
+      ["/en/auth/error", "/en/setup"],
+      ["/en/demo", "/en/setup"],
+      ["/en/monitoring", "/en/setup"],
+    ])("sends %s to %s", async (path, setupPath) => {
+      const response = await respond(path);
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toBe(
+        `http://localhost${setupPath}`,
+      );
+      expectSecurityHeaders(response);
+    });
+
+    it("drops the query string when it sends a visitor to setup", async () => {
+      const response = await respond("/en/auth/signin?callbackUrl=/en/app");
+      expect(response.headers.get("location")).toBe(
+        "http://localhost/en/setup",
+      );
+    });
+
+    it.each([
+      "/en",
+      "/en/pricing",
+      "/en/setup",
+      "/en/privacy",
+      "/en/terms",
+      "/en/contact",
+      "/en/status",
+      "/en/download",
+    ])("serves the public page %s", async (path) => {
+      const response = await respond(path);
+      expectPassedThrough(response);
+      expectSecurityHeaders(response);
+      expect(response.headers.get("X-Locale")).toBe("en");
+    });
+
+    it("still redirects / to a locale", async () => {
+      const response = await respond("/");
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toBe("http://localhost/en");
+    });
+
+    it.each([
+      "/api/agent/contact-rules",
+      "/api/admin/broadcast/tos-update",
+      "/api/auth/session",
+      "/api/messages",
+    ])("answers %s with 503 and a JSON reason", async (path) => {
+      const response = await respond(path);
+      expect(response.status).toBe(503);
+      expect(response.headers.get("content-type")).toContain(
+        "application/json",
+      );
+      expect(await response.json()).toEqual(noDatabaseBody);
+      expectSecurityHeaders(response);
+    });
+
+    it.each(["/api/contact-sales", "/api/unfurl"])(
+      "lets the database-free route %s through",
+      async (path) => {
+        const response = await respond(path);
+        expectPassedThrough(response);
+        expectSecurityHeaders(response);
+      },
+    );
+
+    it("never checks a session", async () => {
+      for (const path of [
+        "/",
+        "/en",
+        "/en/auth/signin",
+        "/en/app",
+        "/api/messages",
+        "/api/contact-sales",
+      ]) {
+        await respond(path);
+      }
+      expect(sessionChecks).toEqual([]);
+    });
+  });
+
+  describe("with a database configured", () => {
+    beforeEach(() => {
+      vi.stubEnv("DATABASE_URL", "postgresql://app@db.example.test:5432/app");
+    });
+
+    it("serves the sign-in page through the session check", async () => {
+      const response = await respond("/en/auth/signin");
+      expect(sessionChecks).toEqual(["/en/auth/signin"]);
+      expectPassedThrough(response);
+      expect(response.headers.get("X-Locale")).toBe("en");
+    });
+
+    it("lets API routes through the session check", async () => {
+      const response = await respond("/api/messages");
+      expect(sessionChecks).toEqual(["/api/messages"]);
+      expect(response.status).not.toBe(503);
+      expectPassedThrough(response);
+      expectSecurityHeaders(response);
+    });
+
+    it("serves public pages through the session check", async () => {
+      const response = await respond("/en/pricing");
+      expect(sessionChecks).toEqual(["/en/pricing"]);
+      expectPassedThrough(response);
+      expectSecurityHeaders(response);
+    });
+  });
+});

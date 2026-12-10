@@ -1,8 +1,9 @@
 import NextAuth from "next-auth";
 import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
+import type { NextFetchEvent, NextMiddleware, NextRequest } from "next/server";
 import { authConfig } from "./auth.config";
 import { locales, defaultLocale, type Locale } from "@/lib/i18n/config";
+import { isDatabaseConfigured } from "@/lib/site/database-configured";
 
 // Get locale from pathname (e.g., /en/app -> 'en')
 function getLocaleFromPathname(pathname: string): Locale | null {
@@ -85,7 +86,7 @@ function applySecurityHeaders(
 const { auth } = NextAuth(authConfig);
 
 // Zero Trust Security Middleware
-export default auth(async function middleware(request) {
+const handleRequest: NextMiddleware = async (request) => {
   const { pathname } = request.nextUrl;
 
   // Skip locale handling for API routes, static files, and Vercel system paths
@@ -124,7 +125,75 @@ export default auth(async function middleware(request) {
   // User identity available via session API, not exposed in HTTP headers
 
   return response;
-});
+};
+
+const handleRequestWithSession = auth(handleRequest);
+
+const databaseFreeApiRoutes = ["/api/contact-sales", "/api/unfurl"];
+
+function respondWithoutDatabase(request: NextRequest): NextResponse {
+  return applySecurityHeaders(
+    request,
+    NextResponse.json(
+      { error: "This site has no database configured." },
+      { status: 503 },
+    ),
+  );
+}
+
+async function needsAnAccount(
+  request: NextRequest,
+  locale: Locale,
+): Promise<boolean> {
+  const { pathname } = request.nextUrl;
+  const accountPages = `/${locale}/auth`;
+  if (pathname === accountPages || pathname.startsWith(`${accountPages}/`)) {
+    return true;
+  }
+  const signedOutVisitorAllowed = await authConfig.callbacks?.authorized?.({
+    auth: null,
+    request,
+  });
+  return signedOutVisitorAllowed !== true;
+}
+
+function redirectToSetup(request: NextRequest, locale: Locale): NextResponse {
+  const setupUrl = request.nextUrl.clone();
+  setupUrl.pathname = `/${locale}/setup`;
+  setupUrl.search = "";
+  return applySecurityHeaders(request, NextResponse.redirect(setupUrl));
+}
+
+async function handleRequestWithoutDatabase(
+  request: NextRequest,
+  event: NextFetchEvent,
+) {
+  const { pathname } = request.nextUrl;
+
+  if (
+    pathname.startsWith("/api/") &&
+    !databaseFreeApiRoutes.includes(pathname)
+  ) {
+    return respondWithoutDatabase(request);
+  }
+
+  const locale = getLocaleFromPathname(pathname);
+  if (locale && (await needsAnAccount(request, locale))) {
+    return redirectToSetup(request, locale);
+  }
+
+  return handleRequest(request, event);
+}
+
+export default function middleware(
+  request: NextRequest,
+  event: NextFetchEvent,
+) {
+  if (isDatabaseConfigured()) {
+    return handleRequestWithSession(request, event);
+  }
+  return handleRequestWithoutDatabase(request, event);
+}
 
 export const config = {
   matcher: [
