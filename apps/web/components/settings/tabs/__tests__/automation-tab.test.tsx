@@ -321,13 +321,17 @@ describe("AutomationTab", () => {
       expect(screen.getByTestId("signature-editor")).toBeInTheDocument();
     });
 
-    it("renders section icons", () => {
+    it("renders each section as a labelled region", () => {
       renderAutomationTab();
-      expect(screen.getByTestId("mail-icon")).toBeInTheDocument();
-      expect(screen.getByTestId("tag-icon")).toBeInTheDocument();
-      expect(screen.getByTestId("bell-icon")).toBeInTheDocument();
-      expect(screen.getByTestId("edit-icon")).toBeInTheDocument();
-      expect(screen.getByTestId("pencil-icon")).toBeInTheDocument();
+      [
+        "Auto Bcc",
+        "Auto Labels",
+        "Auto Reminders",
+        "Auto Drafts",
+        "Email Signatures",
+      ].forEach((name) => {
+        expect(screen.getByRole("region", { name })).toBeInTheDocument();
+      });
     });
   });
 
@@ -878,9 +882,7 @@ describe("AutomationTab", () => {
       renderAutomationTab();
 
       const remindersText = screen.getByText("Enable Auto Reminders");
-      const remindersContainer = remindersText.closest(
-        ".flex.items-center.justify-between",
-      );
+      const remindersContainer = remindersText.closest("[data-settings-row]");
       const remindersSwitch =
         remindersContainer?.querySelector('[role="switch"]');
       expect(remindersSwitch).toHaveAttribute("data-state", "checked");
@@ -939,9 +941,7 @@ describe("AutomationTab", () => {
       renderAutomationTab();
 
       const draftsText = screen.getByText("Enable Auto Drafts");
-      const draftsContainer = draftsText.closest(
-        ".flex.items-center.justify-between",
-      );
+      const draftsContainer = draftsText.closest("[data-settings-row]");
       const draftsSwitch = draftsContainer?.querySelector('[role="switch"]');
       expect(draftsSwitch).toHaveAttribute("data-state", "unchecked");
     });
