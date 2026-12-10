@@ -1,0 +1,416 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { NextRequest } from "next/server";
+import type { PersonAIConnection } from "@/lib/ai/connection-store";
+
+const { authMock, checkAIConnectionMock, auditLogMock } = vi.hoisted(() => ({
+  authMock: vi.fn(),
+  checkAIConnectionMock:
+    vi.fn<(connection: PersonAIConnection) => Promise<void>>(),
+  auditLogMock: vi.fn(),
+}));
+
+vi.mock("@/auth", () => ({ auth: authMock }));
+vi.mock("@/lib/db/prisma", async () => {
+  const { fakeAIConnectionDb } =
+    await import("@/lib/ai/__tests__/fake-ai-connection-db");
+  return { prisma: fakeAIConnectionDb.prisma };
+});
+vi.mock("@/lib/ai/connection-check", () => ({
+  checkAIConnection: checkAIConnectionMock,
+}));
+vi.mock("@/lib/monitoring/audit-logger", () => ({
+  auditLogger: { log: auditLogMock },
+}));
+
+import { fakeAIConnectionDb } from "@/lib/ai/__tests__/fake-ai-connection-db";
+import { AIConnectionError } from "@/lib/ai/connection-errors";
+import { GET, PUT, DELETE } from "../route";
+import { POST as TEST } from "../test/route";
+
+const FAKE_KEY = "fake-anthropic-key-for-route-tests-1a2b";
+const OTHER_FAKE_KEY = "fake-openai-key-for-route-tests-9z8y";
+
+let personCounter = 0;
+let person = "";
+const consoleCalls: unknown[][] = [];
+
+function signIn(userId: string) {
+  authMock.mockResolvedValue({ user: { id: userId } });
+}
+
+function request(body?: unknown): NextRequest {
+  if (body === undefined) return new NextRequest("http://localhost/");
+  return new NextRequest("http://localhost/", {
+    method: "POST",
+    body: typeof body === "string" ? body : JSON.stringify(body),
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+async function readBody(response: Response): Promise<unknown> {
+  const text = await response.text();
+  expect(text).not.toContain(FAKE_KEY);
+  expect(text).not.toContain(OTHER_FAKE_KEY);
+  return JSON.parse(text);
+}
+
+describe("/api/settings/ai", () => {
+  beforeEach(() => {
+    fakeAIConnectionDb.reset();
+    authMock.mockReset();
+    checkAIConnectionMock.mockReset();
+    checkAIConnectionMock.mockResolvedValue(undefined);
+    auditLogMock.mockReset();
+    auditLogMock.mockResolvedValue(undefined);
+    personCounter += 1;
+    person = `person-${personCounter}`;
+    signIn(person);
+    vi.stubEnv("ENCRYPTION_KEY", "test-encryption-key-for-route-tests");
+    consoleCalls.length = 0;
+    for (const method of ["log", "info", "warn", "error", "debug"] as const) {
+      vi.spyOn(console, method).mockImplementation((...args: unknown[]) => {
+        consoleCalls.push(args);
+      });
+    }
+  });
+
+  afterEach(() => {
+    const printed = JSON.stringify(
+      consoleCalls.map((args) => args.map((arg) => String(arg))),
+    );
+    expect(printed).not.toContain(FAKE_KEY);
+    expect(printed).not.toContain(OTHER_FAKE_KEY);
+    expect(JSON.stringify(auditLogMock.mock.calls)).not.toContain(FAKE_KEY);
+    expect(JSON.stringify(auditLogMock.mock.calls)).not.toContain(
+      OTHER_FAKE_KEY,
+    );
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  describe("without a session", () => {
+    it.each([
+      ["reading", () => GET(request())],
+      [
+        "saving",
+        () => PUT(request({ provider: "anthropic", apiKey: FAKE_KEY })),
+      ],
+      ["removing", () => DELETE(request())],
+      [
+        "testing",
+        () => TEST(request({ provider: "anthropic", apiKey: FAKE_KEY })),
+      ],
+    ])("refuses %s", async (_label, send) => {
+      authMock.mockResolvedValue(null);
+
+      const response = await send();
+
+      expect(response.status).toBe(401);
+      expect(checkAIConnectionMock).not.toHaveBeenCalled();
+      expect(fakeAIConnectionDb.upsertCalls).toHaveLength(0);
+    });
+  });
+
+  describe("reading", () => {
+    it("says nothing is connected for a person who has not connected", async () => {
+      const response = await GET(request());
+
+      expect(response.status).toBe(200);
+      await expect(readBody(response)).resolves.toEqual({ connection: null });
+    });
+  });
+
+  describe("saving", () => {
+    it("tests the key first, then saves it and answers with only the last four characters", async () => {
+      const response = await PUT(
+        request({
+          provider: "anthropic",
+          model: "claude-sonnet-5-5",
+          apiKey: FAKE_KEY,
+        }),
+      );
+
+      expect(response.status).toBe(200);
+      await expect(readBody(response)).resolves.toEqual({
+        connection: {
+          provider: "anthropic",
+          model: "claude-sonnet-5-5",
+          keyLastFour: "1a2b",
+          savedAt: "2026-12-10T12:01:00.000Z",
+        },
+      });
+      expect(checkAIConnectionMock).toHaveBeenCalledWith({
+        provider: "anthropic",
+        model: "claude-sonnet-5-5",
+        apiKey: FAKE_KEY,
+      });
+      expect(JSON.stringify(fakeAIConnectionDb.rows.get(person))).not.toContain(
+        FAKE_KEY,
+      );
+
+      const reread = await GET(request());
+      await expect(readBody(reread)).resolves.toEqual({
+        connection: {
+          provider: "anthropic",
+          model: "claude-sonnet-5-5",
+          keyLastFour: "1a2b",
+          savedAt: "2026-12-10T12:01:00.000Z",
+        },
+      });
+    });
+
+    it("uses the provider's default model when none is chosen", async () => {
+      const response = await PUT(
+        request({ provider: "anthropic", apiKey: FAKE_KEY }),
+      );
+
+      await expect(readBody(response)).resolves.toMatchObject({
+        connection: { provider: "anthropic", model: "claude-opus-5-5" },
+      });
+    });
+
+    it("trims spaces copied around the key", async () => {
+      await PUT(
+        request({ provider: "openai", apiKey: `  ${OTHER_FAKE_KEY}\n` }),
+      );
+
+      expect(checkAIConnectionMock).toHaveBeenCalledWith({
+        provider: "openai",
+        model: "gpt-4o-mini",
+        apiKey: OTHER_FAKE_KEY,
+      });
+    });
+
+    it("replaces an earlier connection", async () => {
+      await PUT(request({ provider: "anthropic", apiKey: FAKE_KEY }));
+      const response = await PUT(
+        request({ provider: "openai", apiKey: OTHER_FAKE_KEY }),
+      );
+
+      await expect(readBody(response)).resolves.toEqual({
+        connection: {
+          provider: "openai",
+          model: "gpt-4o-mini",
+          keyLastFour: "9z8y",
+          savedAt: "2026-12-10T12:02:00.000Z",
+        },
+      });
+      expect(fakeAIConnectionDb.rows.size).toBe(1);
+    });
+
+    it.each([
+      ["an unknown provider", { provider: "mistral", apiKey: FAKE_KEY }],
+      [
+        "a model the provider does not offer",
+        { provider: "openai", model: "claude-opus-5-5", apiKey: FAKE_KEY },
+      ],
+      [
+        "a model AppMeee does not offer",
+        { provider: "anthropic", model: "claude-instant", apiKey: FAKE_KEY },
+      ],
+      ["no key", { provider: "anthropic" }],
+      [
+        "a key with spaces inside",
+        { provider: "anthropic", apiKey: "fake key 1a2b" },
+      ],
+      [
+        "a key that is far too short",
+        { provider: "anthropic", apiKey: "1a2b" },
+      ],
+      [
+        "another person named in the body",
+        { provider: "anthropic", apiKey: FAKE_KEY, userId: "person-other" },
+      ],
+    ])("refuses %s without testing or saving", async (_label, body) => {
+      const response = await PUT(request(body));
+
+      expect(response.status).toBe(400);
+      await expect(readBody(response)).resolves.toEqual({
+        error: "Choose a provider and paste the whole key.",
+      });
+      expect(checkAIConnectionMock).not.toHaveBeenCalled();
+      expect(fakeAIConnectionDb.upsertCalls).toHaveLength(0);
+    });
+
+    it("refuses a body that is not JSON", async () => {
+      const response = await PUT(request(`{"apiKey":"${FAKE_KEY}"`));
+
+      expect(response.status).toBe(400);
+      await readBody(response);
+      expect(fakeAIConnectionDb.upsertCalls).toHaveLength(0);
+    });
+
+    it("saves nothing and says why in plain words when the test fails", async () => {
+      checkAIConnectionMock.mockRejectedValue(
+        new AIConnectionError("invalid_key"),
+      );
+
+      const response = await PUT(
+        request({ provider: "anthropic", apiKey: FAKE_KEY }),
+      );
+
+      expect(response.status).toBe(422);
+      await expect(readBody(response)).resolves.toEqual({
+        error:
+          "The key was not accepted. Check that you copied the whole key and that it is still active.",
+        reason: "invalid_key",
+      });
+      expect(fakeAIConnectionDb.upsertCalls).toHaveLength(0);
+      expect(fakeAIConnectionDb.rows.size).toBe(0);
+    });
+
+    it("keeps the earlier connection when a new key fails its test", async () => {
+      await PUT(request({ provider: "anthropic", apiKey: FAKE_KEY }));
+      checkAIConnectionMock.mockRejectedValue(
+        new AIConnectionError("no_model_access"),
+      );
+
+      await PUT(request({ provider: "openai", apiKey: OTHER_FAKE_KEY }));
+
+      const reread = await GET(request());
+      await expect(readBody(reread)).resolves.toMatchObject({
+        connection: { provider: "anthropic", keyLastFour: "1a2b" },
+      });
+    });
+
+    it("saves nothing and gives a general message when the test breaks unexpectedly", async () => {
+      checkAIConnectionMock.mockRejectedValue(
+        new Error(`socket closed while sending ${FAKE_KEY}`),
+      );
+
+      const response = await PUT(
+        request({ provider: "anthropic", apiKey: FAKE_KEY }),
+      );
+
+      expect(response.status).toBe(500);
+      await expect(readBody(response)).resolves.toEqual({
+        error: "Your AI connection could not be checked. Try again.",
+      });
+      expect(fakeAIConnectionDb.upsertCalls).toHaveLength(0);
+    });
+
+    it("gives a general message when the tested connection cannot be stored", async () => {
+      vi.stubEnv("ENCRYPTION_KEY", "");
+
+      const response = await PUT(
+        request({ provider: "anthropic", apiKey: FAKE_KEY }),
+      );
+
+      expect(response.status).toBe(500);
+      await expect(readBody(response)).resolves.toEqual({
+        error: "Your AI connection could not be saved. Try again.",
+      });
+      expect(fakeAIConnectionDb.rows.size).toBe(0);
+    });
+
+    it("records that the connection changed, without the key", async () => {
+      await PUT(request({ provider: "anthropic", apiKey: FAKE_KEY }));
+
+      expect(auditLogMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: person,
+          action: "SETTINGS_CHANGED",
+          metadata: { provider: "anthropic", model: "claude-opus-5-5" },
+        }),
+      );
+    });
+  });
+
+  describe("removing", () => {
+    it("removes the person's connection", async () => {
+      await PUT(request({ provider: "anthropic", apiKey: FAKE_KEY }));
+
+      const response = await DELETE(request());
+
+      expect(response.status).toBe(200);
+      await expect(readBody(response)).resolves.toEqual({ removed: true });
+      await expect(readBody(await GET(request()))).resolves.toEqual({
+        connection: null,
+      });
+    });
+
+    it("says nothing was removed when nothing was connected", async () => {
+      const response = await DELETE(request());
+
+      await expect(readBody(response)).resolves.toEqual({ removed: false });
+    });
+  });
+
+  describe("only the owner", () => {
+    it("can see or remove a connection", async () => {
+      await PUT(request({ provider: "anthropic", apiKey: FAKE_KEY }));
+      const owner = person;
+      signIn("person-intruder");
+
+      await expect(readBody(await GET(request()))).resolves.toEqual({
+        connection: null,
+      });
+      await expect(readBody(await DELETE(request()))).resolves.toEqual({
+        removed: false,
+      });
+      expect(fakeAIConnectionDb.rows.has(owner)).toBe(true);
+    });
+  });
+
+  describe("testing without saving", () => {
+    it("reports a working connection and saves nothing", async () => {
+      const response = await TEST(
+        request({ provider: "gemini", apiKey: OTHER_FAKE_KEY }),
+      );
+
+      expect(response.status).toBe(200);
+      await expect(readBody(response)).resolves.toEqual({
+        ok: true,
+        provider: "gemini",
+        model: "gemini-2.5-flash",
+      });
+      expect(checkAIConnectionMock).toHaveBeenCalledWith({
+        provider: "gemini",
+        model: "gemini-2.5-flash",
+        apiKey: OTHER_FAKE_KEY,
+      });
+      expect(fakeAIConnectionDb.upsertCalls).toHaveLength(0);
+    });
+
+    it("says why in plain words when the test fails", async () => {
+      checkAIConnectionMock.mockRejectedValue(
+        new AIConnectionError("rate_limited"),
+      );
+
+      const response = await TEST(
+        request({ provider: "anthropic", apiKey: FAKE_KEY }),
+      );
+
+      expect(response.status).toBe(422);
+      await expect(readBody(response)).resolves.toEqual({
+        error:
+          "The provider is limiting requests for this key right now. Try again in a minute.",
+        reason: "rate_limited",
+      });
+      expect(fakeAIConnectionDb.upsertCalls).toHaveLength(0);
+    });
+
+    it("refuses bad input without testing", async () => {
+      const response = await TEST(request({ provider: "anthropic" }));
+
+      expect(response.status).toBe(400);
+      expect(checkAIConnectionMock).not.toHaveBeenCalled();
+    });
+
+    it("limits how often one person can test keys", async () => {
+      const statuses: number[] = [];
+      for (let attempt = 0; attempt < 11; attempt += 1) {
+        const response = await TEST(
+          request({ provider: "anthropic", apiKey: FAKE_KEY }),
+        );
+        statuses.push(response.status);
+      }
+
+      expect(statuses.slice(0, 10).every((status) => status === 200)).toBe(
+        true,
+      );
+      expect(statuses[10]).toBe(429);
+      expect(checkAIConnectionMock).toHaveBeenCalledTimes(10);
+    });
+  });
+});
