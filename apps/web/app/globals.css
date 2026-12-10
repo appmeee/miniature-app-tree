@@ -81,20 +81,16 @@ html, body {
     @apply bg-background text-foreground;
     font-family: var(--font-sans);
     font-size: 16px;
-    line-height: 1.6;
-    letter-spacing: -0.015em;
+    line-height: 1.5;
+    letter-spacing: 0;
     font-weight: 400;
   }
 
   /* Improved typography for accessibility */
   h1, h2, h3, h4, h5, h6 {
-    font-weight: 700;
-    line-height: 1.2;
-    letter-spacing: -0.03em;
-  }
-
-  p {
-    line-height: 1.7;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
   }
 
   code, pre {
@@ -107,15 +103,6 @@ html, body {
     outline: 2px solid hsl(var(--primary));
     outline-offset: 2px;
     border-radius: 6px;
-  }
-
-  /* Improved readability for small text */
-  .text-xs {
-    letter-spacing: 0.02em;
-  }
-
-  .text-sm {
-    letter-spacing: 0.01em;
   }
 }
 
