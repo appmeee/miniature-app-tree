@@ -116,6 +116,7 @@ describe("middleware", () => {
       "/api/admin/broadcast/tos-update",
       "/api/auth/session",
       "/api/messages",
+      "/api/unfurl",
     ])("answers %s with 503 and a JSON reason", async (path) => {
       const response = await respond(path);
       expect(response.status).toBe(503);
@@ -126,14 +127,11 @@ describe("middleware", () => {
       expectSecurityHeaders(response);
     });
 
-    it.each(["/api/contact-sales", "/api/unfurl"])(
-      "lets the database-free route %s through",
-      async (path) => {
-        const response = await respond(path);
-        expectPassedThrough(response);
-        expectSecurityHeaders(response);
-      },
-    );
+    it("lets the contact form route through", async () => {
+      const response = await respond("/api/contact-sales");
+      expectPassedThrough(response);
+      expectSecurityHeaders(response);
+    });
 
     it("never checks a session", async () => {
       for (const path of [

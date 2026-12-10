@@ -139,7 +139,7 @@ function sessionCheckedMiddleware(): NextMiddleware {
   return middlewareWithSessionCheck;
 }
 
-const databaseFreeApiRoutes = ["/api/contact-sales", "/api/unfurl"];
+const databaseFreeApiRoutes = ["/api/contact-sales"];
 
 function respondWithoutDatabase(request: NextRequest): NextResponse {
   return applySecurityHeaders(
