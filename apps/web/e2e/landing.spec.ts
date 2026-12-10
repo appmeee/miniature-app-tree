@@ -33,6 +33,14 @@ test.describe("Landing Page", () => {
     expect(sidewaysScroll).toBeLessThanOrEqual(0);
   });
 
+  test("should display platform integrations", async ({ page }) => {
+    await page.goto("/");
+
+    await expect(page.getByText("Discord").first()).toBeVisible();
+    await expect(page.getByText("Slack").first()).toBeVisible();
+    await expect(page.getByText("Gmail").first()).toBeVisible();
+  });
+
   test("should play the product simulation under the message", async ({ page }) => {
     await page.goto("/");
 
