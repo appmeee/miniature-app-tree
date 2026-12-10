@@ -139,7 +139,7 @@
       "tryWeb": "Web-Version testen"
     },
     "footer": {
-      "copyright": "{{year}} AppMeee Inc.",
+      "copyright": "{{year}} Judge Human, Inc.",
       "copyrightDesktop": "{{year}} AppMeee Desktop",
       "privacy": "Datenschutz",
       "terms": "Nutzungsbedingungen"
@@ -1407,7 +1407,7 @@
     "noActions": "Keine ausstehenden Aktionen"
   },
   "footer": {
-    "copyright": "© {{year}} AppMeee. Alle Rechte vorbehalten."
+    "copyright": "© {{year}} Judge Human, Inc. Alle Rechte vorbehalten."
   },
   "pricing": {
     "hero": {
@@ -1555,7 +1555,7 @@
       "sections": {
         "introduction": {
           "title": "1. Einleitung",
-          "content": "AppMeee, betrieben von Vox Match, Corp ('wir', 'unser' oder 'uns'), ist dem Schutz Ihrer Privatsphäre verpflichtet. Diese Datenschutzrichtlinie erläutert, wie wir Ihre Daten erfassen, verwenden, offenlegen und schützen, wenn Sie unsere einheitliche Messaging-Plattform nutzen. Durch die Nutzung von AppMeee stimmen Sie den in dieser Richtlinie beschriebenen Datenpraktiken zu."
+          "content": "AppMeee, betrieben von Judge Human, Inc. ('wir', 'unser' oder 'uns'), ist dem Schutz Ihrer Privatsphäre verpflichtet. Diese Datenschutzrichtlinie erläutert, wie wir Ihre Daten erfassen, verwenden, offenlegen und schützen, wenn Sie unsere einheitliche Messaging-Plattform nutzen. Durch die Nutzung von AppMeee stimmen Sie den in dieser Richtlinie beschriebenen Datenpraktiken zu."
         },
         "informationWeCollect": {
           "title": "2. Von uns erfasste Informationen",
@@ -1684,7 +1684,7 @@
             "consent": "Wenn Sie die Weitergabe ausdrücklich genehmigen",
             "serviceProviders": "An Auftragsverarbeiter, die beim Betrieb unserer Plattform unter strengen Datenschutzvereinbarungen helfen",
             "legal": "Wenn gesetzlich vorgeschrieben, durch Gerichtsbeschluss oder behördliche Anforderung",
-            "safety": "Zum Schutz der Rechte, Sicherheit und des Eigentums von Vox Match, Corp, unseren Nutzern oder der Öffentlichkeit",
+            "safety": "Zum Schutz der Rechte, Sicherheit und des Eigentums von Judge Human, Inc., unseren Nutzern oder der Öffentlichkeit",
             "businessTransfers": "Im Zusammenhang mit einer Fusion, Übernahme oder einem Verkauf von Vermögenswerten (mit Benachrichtigung an Sie)"
           },
           "labels": {
@@ -1754,7 +1754,7 @@
         "contactUs": {
           "title": "15. Kontakt",
           "intro": "Wenn Sie Fragen, Bedenken oder Anfragen zu dieser Datenschutzrichtlinie oder unseren Datenpraktiken haben, kontaktieren Sie uns bitte:",
-          "companyName": "Vox Match, Corp (DBA AppMeee)",
+          "companyName": "Judge Human, Inc. (DBA AppMeee)",
           "privacyEmail": "privacy@appmeee.com",
           "dpoEmail": "dpo@appmeee.com",
           "privacyLabel": "E-Mail:",
@@ -1762,7 +1762,7 @@
         }
       },
       "footer": {
-        "copyright": "© {{year}} Vox Match, Corp (DBA AppMeee). Alle Rechte vorbehalten."
+        "copyright": "© {{year}} Judge Human, Inc. (DBA AppMeee). Alle Rechte vorbehalten."
       }
     },
     "terms": {
@@ -1772,7 +1772,7 @@
       "sections": {
         "acceptance": {
           "title": "1. Annahme der Bedingungen",
-          "content": "Durch den Zugriff auf oder die Nutzung von AppMeee (ein Dienst von Vox Match, Corp, 'Unternehmen', 'wir', 'uns' oder 'unser') stimmen Sie ('Nutzer', 'Sie' oder 'Ihr') diesen Nutzungsbedingungen ('Bedingungen'), unserer Datenschutzrichtlinie und allen geltenden Gesetzen und Vorschriften zu. Wenn Sie diesen Bedingungen nicht zustimmen, dürfen Sie unseren Dienst nicht nutzen. Wir behalten uns das Recht vor, diese Bedingungen jederzeit zu ändern, und Ihre fortgesetzte Nutzung stellt die Annahme etwaiger Änderungen dar."
+          "content": "Durch den Zugriff auf oder die Nutzung von AppMeee (ein Dienst von Judge Human, Inc., 'Unternehmen', 'wir', 'uns' oder 'unser') stimmen Sie ('Nutzer', 'Sie' oder 'Ihr') diesen Nutzungsbedingungen ('Bedingungen'), unserer Datenschutzrichtlinie und allen geltenden Gesetzen und Vorschriften zu. Wenn Sie diesen Bedingungen nicht zustimmen, dürfen Sie unseren Dienst nicht nutzen. Wir behalten uns das Recht vor, diese Bedingungen jederzeit zu ändern, und Ihre fortgesetzte Nutzung stellt die Annahme etwaiger Änderungen dar."
         },
         "descriptionOfService": {
           "title": "2. Beschreibung des Dienstes",
@@ -1856,7 +1856,7 @@
           "intro": "AppMeee allows you to connect third-party AI agents through the OpenClaw integration. By connecting an OpenClaw agent to your account, you acknowledge and agree to the following:",
           "items": {
             "userResponsibility": "You are solely responsible for any OpenClaw agent you connect to your account, including its configuration, behavior, and any actions it takes on your behalf",
-            "noEndorsement": "Vox Match, Corp does not sponsor, endorse, certify, or guarantee the safety, reliability, or accuracy of any third-party OpenClaw agent. The availability of the OpenClaw integration does not constitute an endorsement of any particular agent or agent provider",
+            "noEndorsement": "Judge Human, Inc. does not sponsor, endorse, certify, or guarantee the safety, reliability, or accuracy of any third-party OpenClaw agent. The availability of the OpenClaw integration does not constitute an endorsement of any particular agent or agent provider",
             "securityGuidance": "You must not connect an OpenClaw agent without implementing appropriate security infrastructure, including but not limited to: access controls, action logging, rate limiting, and human-in-the-loop oversight for high-risk actions",
             "agentActions": "Any actions performed by a connected OpenClaw agent—including sending messages, modifying data, or interacting with your connected platforms—are treated as actions performed by you. You bear full responsibility for these actions",
             "dataAccess": "Connected OpenClaw agents may access your account data, message content, and connected platform credentials within the scope you authorize. You are responsible for limiting agent permissions to the minimum necessary",
@@ -1870,7 +1870,7 @@
           "title": "8. Geistiges Eigentum",
           "ourProperty": {
             "label": "Unser Eigentum:",
-            "content": "Der AppMeee-Dienst, einschließlich seines Designs, Codes, seiner Funktionen, Logos, Marken und Dokumentation, ist Eigentum von Vox Match, Corp und durch Gesetze zum Schutz geistigen Eigentums geschützt. Sie dürfen ohne unsere schriftliche Genehmigung keine Kopien anfertigen, Änderungen vornehmen, verbreiten oder abgeleitete Werke erstellen."
+            "content": "Der AppMeee-Dienst, einschließlich seines Designs, Codes, seiner Funktionen, Logos, Marken und Dokumentation, ist Eigentum von Judge Human, Inc. und durch Gesetze zum Schutz geistigen Eigentums geschützt. Sie dürfen ohne unsere schriftliche Genehmigung keine Kopien anfertigen, Änderungen vornehmen, verbreiten oder abgeleitete Werke erstellen."
           },
           "yourContent": {
             "label": "Ihre Inhalte:",
@@ -1909,7 +1909,7 @@
         },
         "limitationOfLiability": {
           "title": "12. HAFTUNGSBESCHRÄNKUNG",
-          "intro": "SOWEIT NACH GELTENDEM RECHT ZULÄSSIG, HAFTEN VOX MATCH, CORP, SEINE GESCHÄFTSFÜHRER, MITARBEITER, PARTNER, VERTRETER, LIEFERANTEN ODER VERBUNDENEN UNTERNEHMEN IN KEINEM FALL FÜR INDIREKTE, ZUFÄLLIGE, BESONDERE, FOLGE-, STRAF- ODER EXEMPLARISCHE SCHÄDEN, EINSCHLIESSLICH, ABER NICHT BESCHRÄNKT AUF SCHÄDEN DURCH ENTGANGENEN GEWINN, GESCHÄFTSWERT, NUTZUNG, DATEN ODER ANDERE IMMATERIELLE VERLUSTE (SELBST WENN WIR AUF DIE MÖGLICHKEIT SOLCHER SCHÄDEN HINGEWIESEN WURDEN), DIE SICH ERGEBEN AUS:",
+          "intro": "SOWEIT NACH GELTENDEM RECHT ZULÄSSIG, HAFTEN JUDGE HUMAN, INC., SEINE GESCHÄFTSFÜHRER, MITARBEITER, PARTNER, VERTRETER, LIEFERANTEN ODER VERBUNDENEN UNTERNEHMEN IN KEINEM FALL FÜR INDIREKTE, ZUFÄLLIGE, BESONDERE, FOLGE-, STRAF- ODER EXEMPLARISCHE SCHÄDEN, EINSCHLIESSLICH, ABER NICHT BESCHRÄNKT AUF SCHÄDEN DURCH ENTGANGENEN GEWINN, GESCHÄFTSWERT, NUTZUNG, DATEN ODER ANDERE IMMATERIELLE VERLUSTE (SELBST WENN WIR AUF DIE MÖGLICHKEIT SOLCHER SCHÄDEN HINGEWIESEN WURDEN), DIE SICH ERGEBEN AUS:",
           "items": {
             "access": "IHREM ZUGRIFF AUF ODER IHRER NUTZUNG ODER UNFÄHIGKEIT ZUM ZUGRIFF AUF ODER ZUR NUTZUNG DES DIENSTES",
             "conduct": "JEGLICHEM VERHALTEN ODER INHALT DRITTER IM DIENST",
@@ -1926,7 +1926,7 @@
         },
         "indemnification": {
           "title": "13. Freistellung",
-          "content": "Sie erklären sich damit einverstanden, Vox Match, Corp, seine leitenden Angestellten, Geschäftsführer, Mitarbeiter, Vertreter, Lizenzgeber und Lieferanten gegen alle Ansprüche, Klagen, Forderungen, Verbindlichkeiten, Schäden, Verluste, Kosten und Ausgaben (einschließlich angemessener Anwaltsgebühren) zu verteidigen, freizustellen und schadlos zu halten, die sich ergeben aus oder in Zusammenhang stehen mit: (a) Ihrer Nutzung des Dienstes; (b) Ihrem Verstoß gegen diese Bedingungen; (c) Ihrem Verstoß gegen Rechte Dritter, einschließlich geistiger Eigentumsrechte oder Datenschutzrechte; (d) Ihren Inhalten oder Daten, die über den Dienst übertragen werden; oder (e) Ihrem fahrlässigen oder rechtswidrigen Verhalten."
+          "content": "Sie erklären sich damit einverstanden, Judge Human, Inc., seine leitenden Angestellten, Geschäftsführer, Mitarbeiter, Vertreter, Lizenzgeber und Lieferanten gegen alle Ansprüche, Klagen, Forderungen, Verbindlichkeiten, Schäden, Verluste, Kosten und Ausgaben (einschließlich angemessener Anwaltsgebühren) zu verteidigen, freizustellen und schadlos zu halten, die sich ergeben aus oder in Zusammenhang stehen mit: (a) Ihrer Nutzung des Dienstes; (b) Ihrem Verstoß gegen diese Bedingungen; (c) Ihrem Verstoß gegen Rechte Dritter, einschließlich geistiger Eigentumsrechte oder Datenschutzrechte; (d) Ihren Inhalten oder Daten, die über den Dienst übertragen werden; oder (e) Ihrem fahrlässigen oder rechtswidrigen Verhalten."
         },
         "forceMajeure": {
           "title": "14. Höhere Gewalt",
@@ -1942,7 +1942,7 @@
             "label": "Verbindliches Schiedsverfahren:",
             "content": "Jeder Streit, jede Kontroverse oder jeder Anspruch, der sich aus diesen Bedingungen oder dem Dienst ergibt oder damit zusammenhängt und nicht informell beigelegt werden kann, wird durch ein verbindliches Schiedsverfahren gelöst, das von der American Arbitration Association ('AAA') nach ihren Handelsschiedsregeln durchgeführt wird. Das Schiedsverfahren findet in Delaware, USA, statt, sofern nicht anders vereinbart. Die Entscheidung des Schiedsrichters ist endgültig und bindend."
           },
-          "classActionWaiver": "SAMMELKLAGEVERZICHT: SIE UND VOX MATCH, CORP VEREINBAREN, DASS JEDER NUR IN EIGENER EIGENSCHAFT UND NICHT ALS KLÄGER ODER MITGLIED EINER KLASSE IN EINER VERMEINTLICHEN SAMMEL-, KOLLEKTIV- ODER REPRÄSENTATIVKLAGE ANSPRÜCHE GEGEN DEN ANDEREN GELTEND MACHEN KANN. Sofern beide Parteien nicht zustimmen, darf kein Schiedsrichter oder Richter die Ansprüche mehrerer Personen zusammenfassen oder anderweitig ein repräsentatives oder Sammelverfahren leiten.",
+          "classActionWaiver": "SAMMELKLAGEVERZICHT: SIE UND JUDGE HUMAN, INC. VEREINBAREN, DASS JEDER NUR IN EIGENER EIGENSCHAFT UND NICHT ALS KLÄGER ODER MITGLIED EINER KLASSE IN EINER VERMEINTLICHEN SAMMEL-, KOLLEKTIV- ODER REPRÄSENTATIVKLAGE ANSPRÜCHE GEGEN DEN ANDEREN GELTEND MACHEN KANN. Sofern beide Parteien nicht zustimmen, darf kein Schiedsrichter oder Richter die Ansprüche mehrerer Personen zusammenfassen oder anderweitig ein repräsentatives oder Sammelverfahren leiten.",
           "exceptions": {
             "label": "Ausnahmen:",
             "content": "Jede Partei kann Ansprüche vor einem Amtsgericht geltend machen, wenn die Voraussetzungen erfüllt sind. Jede Partei kann einstweilige Verfügungen oder andere Billigkeitsmaßnahmen bei jedem zuständigen Gericht beantragen, um tatsächliche oder drohende Verletzungen geistiger Eigentumsrechte zu verhindern."
@@ -1964,7 +1964,7 @@
           "title": "18. Allgemeine Bestimmungen",
           "entireAgreement": {
             "label": "Vollständige Vereinbarung:",
-            "content": "Diese Bedingungen bilden zusammen mit unserer Datenschutzrichtlinie die gesamte Vereinbarung zwischen Ihnen und Vox Match, Corp bezüglich des Dienstes und ersetzen alle früheren Vereinbarungen und Absprachen."
+            "content": "Diese Bedingungen bilden zusammen mit unserer Datenschutzrichtlinie die gesamte Vereinbarung zwischen Ihnen und Judge Human, Inc. bezüglich des Dienstes und ersetzen alle früheren Vereinbarungen und Absprachen."
           },
           "severability": {
             "label": "Salvatorische Klausel:",
@@ -1994,7 +1994,7 @@
         "contactInformation": {
           "title": "20. Kontaktinformationen",
           "intro": "Bei Fragen, Bedenken oder Mitteilungen zu diesen Bedingungen kontaktieren Sie uns bitte:",
-          "companyName": "Vox Match, Corp (DBA AppMeee)",
+          "companyName": "Judge Human, Inc. (DBA AppMeee)",
           "department": "Rechtsabteilung",
           "email": "legal@appmeee.com",
           "emailLabel": "E-Mail:"
@@ -2002,7 +2002,7 @@
       }
     },
     "footer": {
-      "copyright": "© {{year}} Vox Match, Corp. Alle Rechte vorbehalten."
+      "copyright": "© {{year}} Judge Human, Inc. Alle Rechte vorbehalten."
     }
   },
   "email": {
