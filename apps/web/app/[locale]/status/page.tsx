@@ -39,6 +39,8 @@ import { ServiceGroup } from "@/components/status/service-group";
 import { IncidentHistory } from "@/components/status/incident-history";
 import { SubscribeToUpdates } from "@/components/status/subscribe-to-updates";
 import { AtmosphericBackground } from "@/components/ui/atmospheric-background";
+import { PublicNav } from "@/components/public/public-nav";
+import { PublicFooter } from "@/components/public/public-footer";
 
 interface ServiceStatus {
   name: string;
@@ -356,9 +358,10 @@ export default function StatusPage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <AtmosphericBackground />
-      {/* Header */}
-      <header className="border-b border-black/5 dark:border-white/5">
-        <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
+      <PublicNav />
+
+      <main className="max-w-4xl mx-auto px-4 pt-32 pb-12">
+        <div className="flex items-center justify-between mb-8">
           <Link
             href={isAuthenticated ? `/${locale}/app` : `/${locale}`}
             className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
@@ -380,9 +383,7 @@ export default function StatusPage() {
             Refresh
           </Button>
         </div>
-      </header>
 
-      <main className="max-w-4xl mx-auto px-4 py-12">
         {/* Title */}
         <div className="text-center mb-12">
           <div className="flex items-center justify-center gap-3 mb-4">
@@ -501,12 +502,9 @@ export default function StatusPage() {
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-black/5 dark:border-white/5 py-8 mt-12">
-        <div className="max-w-4xl mx-auto px-4 text-center text-sm text-muted-foreground">
-          <p>&copy; {new Date().getFullYear()} AppMeee. All rights reserved.</p>
-        </div>
-      </footer>
+      <PublicFooter
+        copyright={`© ${new Date().getFullYear()} AppMeee. All rights reserved.`}
+      />
     </div>
   );
 }
