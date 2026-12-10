@@ -22,6 +22,13 @@ describe("SetupPromptBlock", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Prompt copied");
   });
 
+  it("uses the primary button, not the brand colour kept for Compose and approvals", () => {
+    render(<SetupPromptBlock prompt={prompt} />);
+    const button = screen.getByRole("button", { name: "Copy prompt" });
+    expect(button).toHaveClass("bg-primary");
+    expect(button).not.toHaveClass("bg-brand-500");
+  });
+
   it("tells the person to copy by hand when the browser refuses", async () => {
     const user = userEvent.setup();
     render(<SetupPromptBlock prompt={prompt} />);

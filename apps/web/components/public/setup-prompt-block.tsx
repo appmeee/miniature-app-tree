@@ -32,7 +32,7 @@ export function SetupPromptBlock({ prompt }: { prompt: string }) {
           <p role="status" className="text-sm text-muted-foreground">
             {statusText[copyState]}
           </p>
-          <Button variant="brand" onClick={copyPrompt}>
+          <Button onClick={copyPrompt}>
             {copyState === "copied" ? (
               <CuteCheckIcon className="w-4 h-4 mr-2" />
             ) : (
