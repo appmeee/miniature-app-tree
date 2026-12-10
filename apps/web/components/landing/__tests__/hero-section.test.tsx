@@ -79,9 +79,11 @@ describe("HeroSection", () => {
       expect(within(headings[0]).getByText("All your messages.")).toHaveClass("block");
     });
 
-    it("sizes the headline with a viewport clamp", () => {
+    it("sizes the headline with a viewport clamp that keeps each line whole on a phone", () => {
       render(<HeroSection />);
-      expect(screen.getByRole("heading", { level: 1 }).className).toMatch(/text-\[clamp\(3rem,/);
+      const className = screen.getByRole("heading", { level: 1 }).className;
+      expect(className).toMatch(/(^|\s)text-\[clamp\(2\.5rem,10\.6vw,3rem\)\]/);
+      expect(className).toMatch(/(^|\s)md:text-\[clamp\(3rem,min\([^)]*vw,[^)]*vh\),7\.5rem\)\]/);
     });
 
     it("carries no copy beyond the message, the button labels and the simulation", () => {
