@@ -144,24 +144,35 @@ describe("Badge", () => {
   });
 
   describe("focus styles", () => {
-    it("has focus:outline-none", () => {
+    it("has focus-visible:outline-none", () => {
       render(<Badge>Badge</Badge>);
-      expect(screen.getByText("Badge")).toHaveClass("focus:outline-none");
+      expect(screen.getByText("Badge")).toHaveClass(
+        "focus-visible:outline-none",
+      );
     });
 
-    it("has focus:ring-2 for focus indicator", () => {
+    it("has focus-visible:ring-2 for focus indicator", () => {
       render(<Badge>Badge</Badge>);
-      expect(screen.getByText("Badge")).toHaveClass("focus:ring-2");
+      expect(screen.getByText("Badge")).toHaveClass("focus-visible:ring-2");
     });
 
-    it("has focus:ring-ring color", () => {
+    it("has focus-visible:ring-ring color", () => {
       render(<Badge>Badge</Badge>);
-      expect(screen.getByText("Badge")).toHaveClass("focus:ring-ring");
+      expect(screen.getByText("Badge")).toHaveClass("focus-visible:ring-ring");
     });
 
-    it("has focus:ring-offset-2", () => {
+    it("has focus-visible:ring-offset-2", () => {
       render(<Badge>Badge</Badge>);
-      expect(screen.getByText("Badge")).toHaveClass("focus:ring-offset-2");
+      expect(screen.getByText("Badge")).toHaveClass(
+        "focus-visible:ring-offset-2",
+      );
+    });
+
+    it("has focus-visible:ring-offset-background", () => {
+      render(<Badge>Badge</Badge>);
+      expect(screen.getByText("Badge")).toHaveClass(
+        "focus-visible:ring-offset-background",
+      );
     });
   });
 

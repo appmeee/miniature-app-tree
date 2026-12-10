@@ -5,27 +5,28 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-primary/50 focus-visible:ring-offset-4 focus-visible:scale-[1.02]",
+          "bg-primary text-primary-foreground hover:bg-primary/90",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         outline:
-          "border border-input bg-background hover:bg-accent hover:text-accent-foreground focus-visible:ring-foreground/30 focus-visible:ring-offset-4",
+          "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
+        brand: "bg-brand-500 text-white hover:bg-brand-600",
       },
       size: {
-        default: "h-11 min-h-[44px] px-4 py-2",
-        sm: "h-11 min-h-[44px] rounded-md px-3",
-        xs: "h-8 rounded-md px-2",
-        lg: "h-12 min-h-[48px] rounded-md px-8",
-        icon: "h-11 w-11 min-h-[44px] min-w-[44px]",
+        default: "h-9 px-4 py-2 touch:min-h-[44px] touch:min-w-[44px]",
+        sm: "h-8 px-3 touch:min-h-[44px] touch:min-w-[44px]",
+        xs: "h-7 px-2",
+        lg: "h-11 px-6 touch:min-h-[44px] touch:min-w-[44px]",
+        icon: "h-9 w-9 touch:min-h-[44px] touch:min-w-[44px]",
       },
     },
     defaultVariants: {

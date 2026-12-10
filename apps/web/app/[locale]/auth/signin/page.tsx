@@ -234,7 +234,7 @@ function SignInForm() {
                     </Label>
                     <div className="relative">
                       <CuteMailIcon
-                        className="absolute left-3 top-3 h-4 w-4 text-muted-foreground"
+                        className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                         aria-hidden="true"
                       />
                       <Input
@@ -268,7 +268,7 @@ function SignInForm() {
                     </div>
                     <div className="relative">
                       <CuteLockIcon
-                        className="absolute left-3 top-3 h-4 w-4 text-muted-foreground"
+                        className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                         aria-hidden="true"
                       />
                       <Input

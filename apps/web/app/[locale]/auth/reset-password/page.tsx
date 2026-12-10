@@ -196,7 +196,7 @@ function ResetPasswordForm() {
                     New password
                   </Label>
                   <div className="relative">
-                    <CuteLockIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <CuteLockIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
                       id="password"
                       type={showPassword ? "text" : "password"}
@@ -232,7 +232,7 @@ function ResetPasswordForm() {
                     Confirm password
                   </Label>
                   <div className="relative">
-                    <CuteLockIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <CuteLockIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
                       id="confirmPassword"
                       type={showPassword ? "text" : "password"}
@@ -266,7 +266,7 @@ function ResetPasswordForm() {
                     Email
                   </Label>
                   <div className="relative">
-                    <CuteMailIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <CuteMailIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
                       id="email"
                       type="email"

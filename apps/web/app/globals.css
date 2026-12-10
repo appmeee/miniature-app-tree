@@ -17,17 +17,17 @@ html, body {
     --popover-foreground: 0 0% 3.9%;
     --primary: 0 0% 9%;
     --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96.1%;
+    --secondary: 40 5% 94%;
     --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 38%; /* Improved contrast for WCAG AA compliance */
-    --accent: 0 0% 96.1%;
+    --muted: 40 5% 94%;
+    --muted-foreground: 45 4% 34%; /* Improved contrast for WCAG AA compliance */
+    --accent: 40 5% 94%;
     --accent-foreground: 0 0% 9%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
-    --ring: 0 0% 3.9%;
+    --border: 40 5% 88%;
+    --input: 40 5% 88%;
+    --ring: 148.6 29.9% 41.4%;
     --radius: 0.5rem;
     --particle-color: 174 60% 40%;
 
@@ -55,7 +55,7 @@ html, body {
     --destructive-foreground: 40 6% 95%;
     --border: 45 4% 15%;
     --input: 45 4% 15%;
-    --ring: 40 4% 80%;
+    --ring: 148.5 24.7% 51.6%;
     --particle-color: 174 60% 40%;
 
     /* Font variables persist in dark mode - same accessibility fallbacks */
@@ -81,20 +81,16 @@ html, body {
     @apply bg-background text-foreground;
     font-family: var(--font-sans);
     font-size: 16px;
-    line-height: 1.6;
-    letter-spacing: -0.015em;
+    line-height: 1.5;
+    letter-spacing: 0;
     font-weight: 400;
   }
 
   /* Improved typography for accessibility */
   h1, h2, h3, h4, h5, h6 {
-    font-weight: 700;
-    line-height: 1.2;
-    letter-spacing: -0.03em;
-  }
-
-  p {
-    line-height: 1.7;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
   }
 
   code, pre {
@@ -104,18 +100,8 @@ html, body {
 
   /* Better focus states for accessibility */
   :focus-visible {
-    outline: 2px solid hsl(var(--primary));
+    outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
-    border-radius: 6px;
-  }
-
-  /* Improved readability for small text */
-  .text-xs {
-    letter-spacing: 0.02em;
-  }
-
-  .text-sm {
-    letter-spacing: 0.01em;
   }
 }
 

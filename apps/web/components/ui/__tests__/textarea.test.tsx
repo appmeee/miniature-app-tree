@@ -418,6 +418,7 @@ describe("Textarea", () => {
       expect(textarea).toHaveClass("focus-visible:ring-2");
       expect(textarea).toHaveClass("focus-visible:ring-ring");
       expect(textarea).toHaveClass("focus-visible:ring-offset-2");
+      expect(textarea).toHaveClass("focus-visible:ring-offset-background");
     });
   });
 
