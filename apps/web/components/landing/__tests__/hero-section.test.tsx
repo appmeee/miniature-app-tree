@@ -39,7 +39,8 @@ vi.mock("next/link", () => ({
 }));
 
 // Mock cute icons
-vi.mock("@/components/icons/cute-icons", () => ({
+vi.mock("@/components/icons/cute-icons", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/icons/cute-icons")>()),
   CuteBrainIcon: ({ className }: { className?: string }) => (
     <svg data-testid="brain-icon" className={className} aria-hidden="true" />
   ),
@@ -56,7 +57,8 @@ vi.mock("@/components/icons/cute-icons", () => ({
 }));
 
 // Mock channel icons
-vi.mock("@/components/icons/channel-icons", () => ({
+vi.mock("@/components/icons/channel-icons", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/icons/channel-icons")>()),
   GmailIcon: ({ className, size }: { className?: string; size?: number }) => (
     <svg
       data-testid="gmail-icon"
@@ -278,7 +280,7 @@ describe("StarLightHero", () => {
       render(<StarLightHero />);
       const headline = screen.getByRole("heading", { level: 1 });
       expect(headline).toHaveClass("text-5xl");
-      expect(headline).toHaveClass("md:text-7xl");
+      expect(headline).toHaveClass("md:text-8xl");
     });
 
     it("applies bold font weight to headline", () => {
@@ -298,14 +300,14 @@ describe("StarLightHero", () => {
     it("renders the subheadline text", () => {
       render(<StarLightHero />);
       expect(
-        screen.getByText(/11 platforms\. One inbox\. AI with safety rails\./),
+        screen.getByText(/15\+ platforms\. One inbox\. AI with safety rails\./),
       ).toBeInTheDocument();
     });
 
     it("applies correct text size for responsive design", () => {
       render(<StarLightHero />);
       const subheadline = screen.getByText(
-        /11 platforms\. One inbox\. AI with safety rails\./,
+        /15\+ platforms\. One inbox\. AI with safety rails\./,
       );
       expect(subheadline).toHaveClass("text-lg");
       expect(subheadline).toHaveClass("md:text-xl");
@@ -314,24 +316,24 @@ describe("StarLightHero", () => {
     it("applies muted text color", () => {
       render(<StarLightHero />);
       const subheadline = screen.getByText(
-        /11 platforms\. One inbox\. AI with safety rails\./,
+        /15\+ platforms\. One inbox\. AI with safety rails\./,
       );
-      expect(subheadline).toHaveClass("text-slate-600");
+      expect(subheadline).toHaveClass("text-muted-foreground");
     });
 
     it("constrains max width for readability", () => {
       render(<StarLightHero />);
       const subheadline = screen.getByText(
-        /11 platforms\. One inbox\. AI with safety rails\./,
+        /15\+ platforms\. One inbox\. AI with safety rails\./,
       );
       expect(subheadline).toHaveClass("max-w-xl");
     });
   });
 
   describe("badge", () => {
-    it('renders the badge with "POWER. GOVERNED." text', () => {
+    it('renders the badge with "Power. Governed." text', () => {
       render(<StarLightHero />);
-      expect(screen.getByText("POWER. GOVERNED.")).toBeInTheDocument();
+      expect(screen.getByText("Power. Governed.")).toBeInTheDocument();
     });
 
     it("renders sparkles icon in badge", () => {
@@ -341,14 +343,14 @@ describe("StarLightHero", () => {
 
     it("applies rounded-full for pill shape", () => {
       render(<StarLightHero />);
-      const badgeText = screen.getByText("POWER. GOVERNED.");
+      const badgeText = screen.getByText("Power. Governed.");
       const badge = badgeText.closest("div");
       expect(badge).toHaveClass("rounded-full");
     });
 
     it("applies border and background styling", () => {
       render(<StarLightHero />);
-      const badgeText = screen.getByText("POWER. GOVERNED.");
+      const badgeText = screen.getByText("Power. Governed.");
       const badge = badgeText.closest("div");
       expect(badge).toHaveClass("border");
       expect(badge).toHaveClass("backdrop-blur-sm");
@@ -356,9 +358,9 @@ describe("StarLightHero", () => {
 
     it("applies uppercase tracking for badge text", () => {
       render(<StarLightHero />);
-      const badgeText = screen.getByText("POWER. GOVERNED.");
+      const badgeText = screen.getByText("Power. Governed.");
       const badge = badgeText.closest("span");
-      expect(badge).toHaveClass("tracking-wide");
+      expect(badge).toHaveClass("tracking-widest");
     });
   });
 
@@ -493,9 +495,9 @@ describe("StarLightHero", () => {
       expect(screen.getByTestId("google-voice-icon")).toBeInTheDocument();
     });
 
-    it('renders "11 Platforms" label', () => {
+    it('renders "15+ Platforms" label', () => {
       render(<StarLightHero />);
-      expect(screen.getByText("11 Platforms")).toBeInTheDocument();
+      expect(screen.getByText("15+ Platforms")).toBeInTheDocument();
     });
 
     it('renders "Your Rules" label', () => {
@@ -503,22 +505,24 @@ describe("StarLightHero", () => {
       expect(screen.getByText("Your Rules")).toBeInTheDocument();
     });
 
-    it("renders brain icon in center", () => {
+    it("renders processor graphic in center", () => {
       render(<StarLightHero />);
-      expect(screen.getByTestId("brain-icon")).toBeInTheDocument();
+      expect(document.querySelector('svg[viewBox="0 0 48 48"]')).toBeInTheDocument();
     });
 
-    it("brain icon has pulse animation class", () => {
+    it("processor graphic sits in a gradient circle", () => {
       render(<StarLightHero />);
-      const brainIcon = screen.getByTestId("brain-icon");
-      expect(brainIcon).toHaveClass("animate-pulse");
+      const circle = document
+        .querySelector('svg[viewBox="0 0 48 48"]')
+        ?.closest(".rounded-full");
+      expect(circle).toHaveClass("bg-gradient-to-br");
     });
 
     it("renders three order items on right side", () => {
       render(<StarLightHero />);
       // Each order item has a teal indicator dot
       const indicatorDots = document.querySelectorAll(
-        ".bg-brand-500.rounded-full.w-2.h-2",
+        ".p-3.rounded-xl.bg-muted\\/50",
       );
       expect(indicatorDots.length).toBe(3);
     });
@@ -538,18 +542,17 @@ describe("StarLightHero", () => {
       expect(bgElement).toBeInTheDocument();
     });
 
-    it("renders animated orbs", () => {
+    it("renders glow effects", () => {
       render(<StarLightHero />);
-      // Animated orbs have blur effects
-      const orb1 = document.querySelector(".blur-3xl");
-      const orb2 = document.querySelector(".blur-\\[100px\\]");
+      const orb1 = document.querySelector(".blur-xl.rounded-3xl");
+      const orb2 = document.querySelector(".blur-xl.rounded-full");
       expect(orb1).toBeInTheDocument();
       expect(orb2).toBeInTheDocument();
     });
 
     it("renders grid pattern overlay", () => {
       render(<StarLightHero />);
-      const gridOverlay = document.querySelector('[class*="bg-\\[url"]');
+      const gridOverlay = document.querySelector('[class*="bg-\\[linear-gradient"]');
       expect(gridOverlay).toBeInTheDocument();
     });
   });
@@ -628,8 +631,6 @@ describe("StarLightHero", () => {
       const sparklesIcon = screen.getByTestId("sparkles-icon");
       expect(sparklesIcon).toHaveAttribute("aria-hidden", "true");
 
-      const brainIcon = screen.getByTestId("brain-icon");
-      expect(brainIcon).toHaveAttribute("aria-hidden", "true");
     });
 
     it("section has implicit region role", () => {
@@ -641,10 +642,8 @@ describe("StarLightHero", () => {
     it("maintains readable color contrast with dark mode support", () => {
       render(<StarLightHero />);
       const headline = screen.getByRole("heading", { level: 1 });
-      // Light mode text color
-      expect(headline).toHaveClass("text-slate-900");
-      // Dark mode text color
-      expect(headline).toHaveClass("dark:text-white");
+      expect(headline.closest("section")).toHaveClass("text-foreground");
+      expect(headline.closest("section")).toHaveClass("bg-background");
     });
   });
 
@@ -652,31 +651,28 @@ describe("StarLightHero", () => {
     it("has dark mode background classes", () => {
       render(<StarLightHero />);
       const section = document.querySelector("section");
-      expect(section).toHaveClass("bg-white");
-      expect(section).toHaveClass("dark:bg-slate-950");
+      expect(section).toHaveClass("bg-background");
     });
 
     it("has dark mode text classes", () => {
       render(<StarLightHero />);
       const section = document.querySelector("section");
-      expect(section).toHaveClass("text-slate-900");
-      expect(section).toHaveClass("dark:text-white");
+      expect(section).toHaveClass("text-foreground");
     });
 
     it("badge has dark mode styling", () => {
       render(<StarLightHero />);
-      const badgeText = screen.getByText("POWER. GOVERNED.");
-      expect(badgeText).toHaveClass("text-brand-700");
-      expect(badgeText).toHaveClass("dark:text-brand-300");
+      const badgeText = screen.getByText("Power. Governed.");
+      expect(badgeText).toHaveClass("text-brand-600");
+      expect(badgeText).toHaveClass("dark:text-brand-300/90");
     });
 
     it("subheadline has dark mode styling", () => {
       render(<StarLightHero />);
       const subheadline = screen.getByText(
-        /11 platforms\. One inbox\. AI with safety rails\./,
+        /15\+ platforms\. One inbox\. AI with safety rails\./,
       );
-      expect(subheadline).toHaveClass("text-slate-600");
-      expect(subheadline).toHaveClass("dark:text-slate-400");
+      expect(subheadline).toHaveClass("text-muted-foreground");
     });
   });
 
@@ -687,22 +683,22 @@ describe("StarLightHero", () => {
       expect(gradientText).toHaveClass("animate-shimmer");
     });
 
-    it("has pulse animation on glow orb", () => {
+    it("has glow behind the demo container", () => {
       render(<StarLightHero />);
-      const pulseOrb = document.querySelector(".animate-pulse-glow");
+      const pulseOrb = document.querySelector(".blur-xl.bg-gradient-to-b");
       expect(pulseOrb).toBeInTheDocument();
     });
 
-    it("has float animation on second orb", () => {
+    it("has glow behind the processor graphic", () => {
       render(<StarLightHero />);
-      const floatOrb = document.querySelector(".animate-float-slow");
+      const floatOrb = document.querySelector(".blur-xl.bg-brand-500\\/10");
       expect(floatOrb).toBeInTheDocument();
     });
 
-    it("brain icon has pulse animation", () => {
+    it("floating platform icons are absolutely positioned", () => {
       render(<StarLightHero />);
-      const brainIcon = screen.getByTestId("brain-icon");
-      expect(brainIcon).toHaveClass("animate-pulse");
+      const floating = document.querySelector(".absolute.p-1\\.5");
+      expect(floating).toBeInTheDocument();
     });
   });
 
@@ -736,10 +732,10 @@ describe("StarLightHero", () => {
     it("icon containers have border and shadow styling", () => {
       render(<StarLightHero />);
       const iconContainer = document.querySelector(
-        ".absolute.p-1\\.5.rounded-lg.bg-white",
+        ".absolute.p-1\\.5.rounded-xl.bg-muted\\/80",
       );
       expect(iconContainer).toBeInTheDocument();
-      expect(iconContainer).toHaveClass("shadow-md");
+      expect(iconContainer).toHaveClass("shadow-lg");
       expect(iconContainer).toHaveClass("border");
     });
   });

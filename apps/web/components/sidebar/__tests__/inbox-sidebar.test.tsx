@@ -232,7 +232,8 @@ vi.mock("../slack-sidebar-section", () => ({
 }));
 
 // Mock cute icons
-vi.mock("@/components/icons/cute-icons", () => ({
+vi.mock("@/components/icons/cute-icons", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/icons/cute-icons")>()),
   CutePlusIcon: ({ className }: { className?: string }) => (
     <span data-testid="plus-icon" className={className} />
   ),
@@ -251,7 +252,8 @@ vi.mock("@/components/icons/cute-icons", () => ({
 }));
 
 // Mock channel icons
-vi.mock("@/components/icons/channel-icons", () => ({
+vi.mock("@/components/icons/channel-icons", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/icons/channel-icons")>()),
   GmailIcon: ({ className }: { className?: string }) => (
     <span data-testid="gmail-icon" className={className} />
   ),
@@ -1152,14 +1154,14 @@ describe("Sidebar", () => {
       render(<Sidebar {...defaultProps} />);
 
       const sidebar = getSidebar();
-      expect(sidebar).toHaveClass("bg-slate-50");
+      expect(sidebar).toHaveClass("bg-muted");
     });
 
     it("has dark mode background classes", () => {
       render(<Sidebar {...defaultProps} />);
 
       const sidebar = getSidebar();
-      expect(sidebar).toHaveClass("dark:bg-gray-950");
+      expect(sidebar).toHaveClass("dark:bg-background");
     });
   });
 

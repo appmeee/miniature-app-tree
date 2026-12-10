@@ -64,7 +64,8 @@ vi.mock("framer-motion", () => ({
 }));
 
 // Mock the icon components
-vi.mock("@/components/icons/cute-icons", () => ({
+vi.mock("@/components/icons/cute-icons", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/icons/cute-icons")>()),
   CuteSearchIcon: ({ className }: { className?: string }) => (
     <svg data-testid="search-icon" className={className} />
   ),
@@ -109,7 +110,8 @@ vi.mock("@/components/icons/cute-icons", () => ({
   ),
 }));
 
-vi.mock("@/components/icons/channel-icons", () => ({
+vi.mock("@/components/icons/channel-icons", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/icons/channel-icons")>()),
   GmailIcon: ({ size }: { size?: number }) => (
     <svg data-testid="gmail-icon" data-size={size} />
   ),
@@ -292,12 +294,12 @@ describe("AnimatedInboxDemo", () => {
   describe("Pagination", () => {
     it("renders pagination controls when there are multiple pages", () => {
       render(<AnimatedInboxDemo />);
-      expect(screen.getByText("1 of 2")).toBeInTheDocument();
+      expect(screen.getByText("1 of 3")).toBeInTheDocument();
     });
 
     it("renders pagination dots", () => {
       render(<AnimatedInboxDemo />);
-      const pageText = screen.getByText("1 of 2");
+      const pageText = screen.getByText("1 of 3");
       const paginationContainer = pageText.closest("div");
       expect(paginationContainer).toBeInTheDocument();
     });
@@ -307,9 +309,9 @@ describe("AnimatedInboxDemo", () => {
       render(<AnimatedInboxDemo />);
 
       // Find and click the next page button (rotated chevron)
-      const paginationContainer = screen.getByText("1 of 2").parentElement;
+      const paginationContainer = screen.getByText("1 of 3").parentElement;
       const buttons = paginationContainer?.querySelectorAll("button");
-      const nextButton = buttons?.[buttons.length - 2]; // Last button before page indicator
+      const nextButton = buttons?.[buttons.length - 1];
 
       if (nextButton) {
         await user.click(nextButton);
@@ -322,7 +324,7 @@ describe("AnimatedInboxDemo", () => {
 
     it("disables previous button on first page", () => {
       render(<AnimatedInboxDemo />);
-      const paginationContainer = screen.getByText("1 of 2").parentElement;
+      const paginationContainer = screen.getByText("1 of 3").parentElement;
       const prevButton =
         paginationContainer?.querySelector("button:first-child");
       expect(prevButton).toHaveAttribute("disabled");
@@ -334,7 +336,7 @@ describe("AnimatedInboxDemo", () => {
 
       // Navigate to page 2
       const paginationDots = screen
-        .getByText("1 of 2")
+        .getByText("1 of 3")
         .parentElement?.querySelectorAll("button");
       const secondPageDot = Array.from(paginationDots || []).find(
         (btn) =>
@@ -346,7 +348,7 @@ describe("AnimatedInboxDemo", () => {
         await vi.advanceTimersByTimeAsync(100);
       }
 
-      expect(screen.getByText("2 of 2")).toBeInTheDocument();
+      expect(screen.getByText("2 of 3")).toBeInTheDocument();
     });
   });
 
@@ -490,7 +492,7 @@ describe("AnimatedInboxDemo", () => {
       await user.click(gmailButton!);
       await vi.advanceTimersByTimeAsync(100);
 
-      expect(gmailButton).toHaveClass("bg-slate-100");
+      expect(gmailButton).toHaveClass("bg-muted");
     });
   });
 
@@ -1183,7 +1185,7 @@ describe("AnimatedInboxDemo", () => {
 
     it("shows active message count", () => {
       render(<AnimatedInboxDemo />);
-      expect(screen.getByText("10 active")).toBeInTheDocument();
+      expect(screen.getByText("14 active")).toBeInTheDocument();
     });
 
     it("updates active count after sending", async () => {
@@ -1206,7 +1208,7 @@ describe("AnimatedInboxDemo", () => {
         await vi.advanceTimersByTimeAsync(100);
       }
 
-      expect(screen.getByText("9 active")).toBeInTheDocument();
+      expect(screen.getByText("13 active")).toBeInTheDocument();
     });
   });
 
@@ -1275,9 +1277,9 @@ describe("AnimatedInboxDemo", () => {
 
       // Navigate to page 2
       const paginationDots = screen
-        .getByText("1 of 2")
+        .getByText("1 of 3")
         .parentElement?.querySelectorAll("button");
-      const nextButton = paginationDots?.[paginationDots.length - 2];
+      const nextButton = paginationDots?.[paginationDots.length - 1];
 
       if (nextButton && !nextButton.hasAttribute("disabled")) {
         await user.click(nextButton);
@@ -1290,7 +1292,7 @@ describe("AnimatedInboxDemo", () => {
       await vi.advanceTimersByTimeAsync(100);
 
       // No pagination shown for single-item channel
-      expect(screen.queryByText("of 2")).not.toBeInTheDocument();
+      expect(screen.queryByText("of 3")).not.toBeInTheDocument();
     });
   });
 
@@ -1301,7 +1303,7 @@ describe("AnimatedInboxDemo", () => {
     it("renders with correct max-width container", () => {
       const { container } = render(<AnimatedInboxDemo />);
       const mainDiv = container.firstChild;
-      expect(mainDiv).toHaveClass("max-w-6xl");
+      expect(mainDiv).toHaveClass("max-w-5xl");
     });
 
     it("applies rounded corners to main window", () => {
@@ -1352,7 +1354,7 @@ describe("AnimatedInboxDemo", () => {
 
     it("has disabled state for pagination buttons", () => {
       render(<AnimatedInboxDemo />);
-      const paginationContainer = screen.getByText("1 of 2").parentElement;
+      const paginationContainer = screen.getByText("1 of 3").parentElement;
       const prevButton = paginationContainer?.querySelector("button[disabled]");
       expect(prevButton).toBeInTheDocument();
     });
@@ -1397,7 +1399,7 @@ describe("AnimatedInboxDemo", () => {
       const calendarButton = screen
         .getByTestId("calendar-icon")
         .closest("button");
-      expect(calendarButton?.className).toContain("hover:bg-slate-100");
+      expect(calendarButton?.className).toContain("hover:bg-muted");
     });
 
     it("renders icons with appropriate sizes", () => {
@@ -1427,7 +1429,7 @@ describe("AnimatedInboxDemo", () => {
       const radarTitle = screen.getByText("Priority Radar");
       // Navigate up to find the panel with hidden md:block classes
       let panel = radarTitle.closest("div");
-      while (panel && !panel.className.includes("w-72")) {
+      while (panel && !panel.className.includes("w-56")) {
         panel = panel.parentElement?.closest("div") || null;
       }
       expect(panel).toHaveClass("hidden");
@@ -1601,7 +1603,7 @@ describe("AnimatedInboxDemo", () => {
       const allMessagesButton = screen
         .getByText("All Messages")
         .closest("button");
-      const badge = within(allMessagesButton!).getByText("10");
+      const badge = within(allMessagesButton!).getByText("14");
       expect(badge).toBeInTheDocument();
     });
 
@@ -1615,9 +1617,8 @@ describe("AnimatedInboxDemo", () => {
       await user.click(prioritizeButton);
       await vi.advanceTimersByTimeAsync(100);
 
-      // Should show high priority messages: Sarah, AWS, David, Mom
       const highBadges = screen.getAllByText("HIGH");
-      expect(highBadges.length).toBe(4);
+      expect(highBadges.length).toBe(5);
     });
 
     it("maintains message order in inbox", () => {
@@ -1682,7 +1683,7 @@ describe("AnimatedInboxDemo", () => {
 
       // First message should show as sent
       expect(screen.getByText("Replied")).toBeInTheDocument();
-      expect(screen.getByText("9 active")).toBeInTheDocument();
+      expect(screen.getByText("13 active")).toBeInTheDocument();
     });
 
     it("closes calendar when clicking AI action", async () => {
