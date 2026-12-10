@@ -14,6 +14,7 @@ overrides:
   app-builder-lib>tar: ^8.0.2
   archiver-utils>glob: ^14.0.6
   app-builder-lib>minimatch: ^11.0.8
+  '@electron/universal>minimatch': ^11.0.8
 
 importers:
 
@@ -7809,7 +7810,7 @@ snapshots:
       debug: 4.4.3
       dir-compare: 4.2.0
       fs-extra: 11.4.1
-      minimatch: 9.0.9
+      minimatch: 11.0.12
       plist: 3.1.0
     transitivePeerDependencies:
       - supports-color
