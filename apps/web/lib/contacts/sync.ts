@@ -16,7 +16,7 @@ import { z } from "zod";
 // ═══════════════════════════════════════════════════════════════════════════
 
 export const ContactSourceSchema = z.object({
-  platform: z.nativeEnum(ChannelType),
+  platform: z.enum(ChannelType),
   email: z.string().email().nullable(),
   name: z.string().min(1),
   avatar: z.string().url().nullable(),

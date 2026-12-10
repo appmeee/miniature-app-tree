@@ -103,7 +103,7 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid request", details: result.error.format() },
+        { error: "Invalid request", details: z.formatError(result.error) },
         { status: 400 },
       );
     }

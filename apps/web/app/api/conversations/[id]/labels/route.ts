@@ -108,7 +108,7 @@ export async function POST(
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid request data", details: result.error.errors },
+        { error: "Invalid request data", details: result.error.issues },
         { status: 400 },
       );
     }
@@ -143,7 +143,7 @@ export async function POST(
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Invalid request data", details: error.errors },
+        { error: "Invalid request data", details: error.issues },
         { status: 400 },
       );
     }
@@ -172,7 +172,7 @@ export async function PUT(
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid request data", details: result.error.errors },
+        { error: "Invalid request data", details: result.error.issues },
         { status: 400 },
       );
     }
@@ -213,7 +213,7 @@ export async function PUT(
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Invalid request data", details: error.errors },
+        { error: "Invalid request data", details: error.issues },
         { status: 400 },
       );
     }

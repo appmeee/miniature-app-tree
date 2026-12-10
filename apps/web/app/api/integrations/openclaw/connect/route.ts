@@ -10,7 +10,7 @@ const connectSchema = z.object({
   gatewayUrl: z.string().url().max(512),
   webhookToken: z.string().min(8).max(512),
   riskAcknowledged: z.literal(true, {
-    errorMap: () => ({ message: "Risk disclaimer must be acknowledged" }),
+    error: "Risk disclaimer must be acknowledged",
   }),
 });
 

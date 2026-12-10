@@ -104,7 +104,7 @@ export async function PATCH(
       const customResult = updateSchema.safeParse(body);
       if (!customResult.success) {
         return NextResponse.json(
-          { error: "Invalid request", details: customResult.error.errors },
+          { error: "Invalid request", details: customResult.error.issues },
           { status: 400 },
         );
       }

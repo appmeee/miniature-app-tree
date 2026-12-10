@@ -10,7 +10,7 @@ const subscribeSchema = z
     services: z.array(z.string()).default([]),
   })
   .refine((data) => data.email || data.webhook, {
-    message: "Either email or webhook URL is required",
+    error: "Either email or webhook URL is required",
   });
 
 const verifySchema = z.object({

@@ -10,7 +10,7 @@ import { orchestrator } from "@/lib/agent/core/orchestrator";
 // ═══════════════════════════════════════════════════════════════════════════
 
 const querySchema = z.object({
-  status: z.nativeEnum(ApprovalStatus).optional(),
+  status: z.enum(ApprovalStatus).optional(),
   limit: z.coerce.number().min(1).max(100).default(20),
   cursor: z.string().optional(),
 });
@@ -188,7 +188,7 @@ export async function PUT(request: Request) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid input", details: result.error.flatten() },
+        { error: "Invalid input", details: z.flattenError(result.error) },
         { status: 400 },
       );
     }
@@ -270,7 +270,7 @@ export async function PATCH(request: Request) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid input", details: result.error.flatten() },
+        { error: "Invalid input", details: z.flattenError(result.error) },
         { status: 400 },
       );
     }

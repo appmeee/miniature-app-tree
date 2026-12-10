@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
       const parsed = replySchema.safeParse(body);
       if (!parsed.success) {
         return NextResponse.json(
-          { error: "Invalid request", details: parsed.error.errors },
+          { error: "Invalid request", details: parsed.error.issues },
           { status: 400 },
         );
       }
@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
       const parsed = sendEmailSchema.safeParse(body);
       if (!parsed.success) {
         return NextResponse.json(
-          { error: "Invalid request", details: parsed.error.errors },
+          { error: "Invalid request", details: parsed.error.issues },
           { status: 400 },
         );
       }

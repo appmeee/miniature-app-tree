@@ -69,7 +69,7 @@ export async function POST(request: Request) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid request", details: result.error.format() },
+        { error: "Invalid request", details: z.formatError(result.error) },
         { status: 400 },
       );
     }

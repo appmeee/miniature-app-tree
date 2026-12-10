@@ -7,7 +7,7 @@ import { ContactRuleType } from "@prisma/client";
 const createRuleSchema = z.object({
   contactId: z.string().optional(),
   emailPattern: z.string().max(255).optional(),
-  ruleType: z.nativeEnum(ContactRuleType),
+  ruleType: z.enum(ContactRuleType),
   allowAutoReply: z.boolean().default(false),
   allowAutoCalendar: z.boolean().default(false),
   requireApproval: z.boolean().default(true),
@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
 
   if (!result.success) {
     return NextResponse.json(
-      { error: "Invalid input", details: result.error.flatten() },
+      { error: "Invalid input", details: z.flattenError(result.error) },
       { status: 400 },
     );
   }

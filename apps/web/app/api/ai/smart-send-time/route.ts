@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
 
     if (!validation.success) {
       return NextResponse.json(
-        { error: "Invalid request", details: validation.error.flatten() },
+        { error: "Invalid request", details: z.flattenError(validation.error) },
         { status: 400 },
       );
     }

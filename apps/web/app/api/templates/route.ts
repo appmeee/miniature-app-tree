@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { auth } from "@/auth";
 import {
   createTemplate,
@@ -42,7 +43,7 @@ export async function GET(request: NextRequest) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid parameters", details: result.error.flatten() },
+        { error: "Invalid parameters", details: z.flattenError(result.error) },
         { status: 400 },
       );
     }
@@ -95,7 +96,7 @@ export async function POST(request: NextRequest) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid request", details: result.error.flatten() },
+        { error: "Invalid request", details: z.flattenError(result.error) },
         { status: 400 },
       );
     }

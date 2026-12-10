@@ -9,7 +9,7 @@ import { ControlMode } from "@prisma/client";
 // ═══════════════════════════════════════════════════════════════════════════
 
 const updateSettingsSchema = z.object({
-  controlMode: z.nativeEnum(ControlMode).optional(),
+  controlMode: z.enum(ControlMode).optional(),
   minConfidenceThreshold: z.number().min(0).max(1).optional(),
   autoApprovalThreshold: z.number().min(0).max(1).optional(),
   maxActionsPerHour: z.number().min(1).max(1000).optional(),
@@ -202,7 +202,7 @@ export async function PATCH(request: Request) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid input", details: result.error.flatten() },
+        { error: "Invalid input", details: z.flattenError(result.error) },
         { status: 400 },
       );
     }

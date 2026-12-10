@@ -79,7 +79,10 @@ export const GET = withApiKey(
 
     if (!parseResult.success) {
       return NextResponse.json(
-        { error: "Invalid parameters", details: parseResult.error.flatten() },
+        {
+          error: "Invalid parameters",
+          details: z.flattenError(parseResult.error),
+        },
         { status: 400 },
       );
     }
@@ -168,7 +171,10 @@ export const POST = withApiKey(
     const parseResult = sendMessageSchema.safeParse(body);
     if (!parseResult.success) {
       return NextResponse.json(
-        { error: "Invalid request body", details: parseResult.error.flatten() },
+        {
+          error: "Invalid request body",
+          details: z.flattenError(parseResult.error),
+        },
         { status: 400 },
       );
     }

@@ -328,7 +328,7 @@ importers:
         version: 0.4.6(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
       openai:
         specifier: ^4.24.1
-        version: 4.104.0(encoding@0.1.13)(ws@8.23.2(bufferutil@4.0.9)(utf-8-validate@6.0.5))(zod@3.25.76)
+        version: 4.104.0(encoding@0.1.13)(ws@8.23.2(bufferutil@4.0.9)(utf-8-validate@6.0.5))(zod@4.6.7)
       pg:
         specifier: ^8.16.3
         version: 8.16.3
@@ -360,8 +360,8 @@ importers:
         specifier: ^0.1.10
         version: 0.1.10
       zod:
-        specifier: ^3.22.4
-        version: 3.25.76
+        specifier: ^4.6.7
+        version: 4.6.7
       zustand:
         specifier: ^4.4.7
         version: 4.5.7(@types/react@19.2.2)(react@19.2.0)
@@ -7828,8 +7828,8 @@ packages:
   zlib-sync@0.1.10:
     resolution: {integrity: sha512-t7/pYg5tLBznL1RuhmbAt8rNp5tbhr+TSrJFnMkRtrGIaPJZ6Dc0uR4u3OoQI2d6cGlVI62E3Gy6gwkxyIqr/w==}
 
-  zod@3.25.76:
-    resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
+  zod@4.6.7:
+    resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
   zustand@3.7.2:
     resolution: {integrity: sha512-PIJDIZKtokhof+9+60cpockVOq05sJzHCriyvaLBmEJixseQ1a5Kdov6fWZfWOu5SK9c+FhH1jU0tntLxRJYMA==}
@@ -13834,7 +13834,7 @@ snapshots:
     dependencies:
       mimic-fn: 2.1.0
 
-  openai@4.104.0(encoding@0.1.13)(ws@8.23.2(bufferutil@4.0.9)(utf-8-validate@6.0.5))(zod@3.25.76):
+  openai@4.104.0(encoding@0.1.13)(ws@8.23.2(bufferutil@4.0.9)(utf-8-validate@6.0.5))(zod@4.6.7):
     dependencies:
       '@types/node': 18.19.130
       '@types/node-fetch': 2.6.13
@@ -13845,7 +13845,7 @@ snapshots:
       node-fetch: 2.7.0(encoding@0.1.13)
     optionalDependencies:
       ws: 8.23.2(bufferutil@4.0.9)(utf-8-validate@6.0.5)
-      zod: 3.25.76
+      zod: 4.6.7
     transitivePeerDependencies:
       - encoding
 
@@ -15899,7 +15899,7 @@ snapshots:
     dependencies:
       nan: 2.23.1
 
-  zod@3.25.76: {}
+  zod@4.6.7: {}
 
   zustand@3.7.2(react@19.2.0):
     optionalDependencies:

@@ -63,7 +63,7 @@ export async function PATCH(
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid request data", details: result.error.errors },
+        { error: "Invalid request data", details: result.error.issues },
         { status: 400 },
       );
     }
@@ -85,7 +85,7 @@ export async function PATCH(
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Invalid request data", details: error.errors },
+        { error: "Invalid request data", details: error.issues },
         { status: 400 },
       );
     }
