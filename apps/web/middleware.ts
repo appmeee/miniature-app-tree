@@ -151,6 +151,16 @@ function respondWithoutDatabase(request: NextRequest): NextResponse {
   );
 }
 
+function isSessionRequest(request: NextRequest): boolean {
+  return (
+    request.method === "GET" && request.nextUrl.pathname === "/api/auth/session"
+  );
+}
+
+function respondSignedOut(request: NextRequest): NextResponse {
+  return applySecurityHeaders(request, NextResponse.json(null));
+}
+
 async function needsAnAccount(
   request: NextRequest,
   locale: Locale,
@@ -178,6 +188,10 @@ async function handleRequestWithoutDatabase(
   request: NextRequest,
 ): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
+
+  if (isSessionRequest(request)) {
+    return respondSignedOut(request);
+  }
 
   if (
     pathname.startsWith("/api/") &&

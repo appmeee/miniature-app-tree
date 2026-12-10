@@ -23,8 +23,8 @@ let middleware: NextMiddleware;
 
 const noDatabaseBody = { error: "This site has no database configured." };
 
-const respond = async (path: string): Promise<Response> => {
-  const request = new NextRequest(`http://localhost${path}`);
+const respond = async (path: string, method = "GET"): Promise<Response> => {
+  const request = new NextRequest(`http://localhost${path}`, { method });
   const event = new NextFetchEvent({ request, page: "/", context: undefined });
   const response = await middleware(request, event);
   if (!(response instanceof Response)) {
@@ -114,7 +114,7 @@ describe("middleware", () => {
     it.each([
       "/api/agent/contact-rules",
       "/api/admin/broadcast/tos-update",
-      "/api/auth/session",
+      "/api/auth/csrf",
       "/api/messages",
       "/api/unfurl",
     ])("answers %s with 503 and a JSON reason", async (path) => {
@@ -125,6 +125,22 @@ describe("middleware", () => {
       );
       expect(await response.json()).toEqual(noDatabaseBody);
       expectSecurityHeaders(response);
+    });
+
+    it("answers a session request as signed out", async () => {
+      const response = await respond("/api/auth/session");
+      expect(response.status).toBe(200);
+      expect(response.headers.get("content-type")).toContain(
+        "application/json",
+      );
+      expect(await response.text()).toBe("null");
+      expectSecurityHeaders(response);
+    });
+
+    it("answers a session update with 503", async () => {
+      const response = await respond("/api/auth/session", "POST");
+      expect(response.status).toBe(503);
+      expect(await response.json()).toEqual(noDatabaseBody);
     });
 
     it("lets the contact form route through", async () => {
