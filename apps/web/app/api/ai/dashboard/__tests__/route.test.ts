@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import type { Mock } from "vitest";
+import type { Mock, MockInstance } from "vitest";
 import { NextRequest } from "next/server";
 import type { complete } from "@/lib/ai/provider";
 
@@ -45,6 +45,7 @@ function stubNoAIProvider(): void {
 
 describe("POST /api/ai/dashboard AI routing", () => {
   let fetchMock: Mock<typeof fetch>;
+  let consoleErrorSpy: MockInstance<typeof console.error>;
 
   beforeEach(() => {
     completeMock.mockReset();
@@ -54,7 +55,7 @@ describe("POST /api/ai/dashboard AI routing", () => {
       Promise.reject(new Error("Network access is disabled in tests")),
     );
     vi.stubGlobal("fetch", fetchMock);
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
   afterEach(() => {
@@ -124,5 +125,18 @@ describe("POST /api/ai/dashboard AI routing", () => {
         messages,
       },
     });
+  });
+
+  it("logs the fallback without naming a provider", async () => {
+    stubNoAIProvider();
+    const failure = new Error("OpenAI not configured");
+    completeMock.mockRejectedValue(failure);
+
+    await POST(createRequest());
+
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      "AI generation failed, falling back to heuristic:",
+      failure,
+    );
   });
 });
