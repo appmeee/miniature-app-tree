@@ -108,8 +108,19 @@ async function syncMessage(userId: string, data: unknown) {
     // and the new content is real decrypted text, update it
     const existingMessage = await prisma.message.findUnique({
       where: { id: existing.messageId },
-      select: { content: true },
+      select: {
+        content: true,
+        userId: true,
+        conversation: { select: { userId: true } },
+      },
     });
+
+    if (
+      existingMessage?.userId !== userId ||
+      existingMessage.conversation.userId !== userId
+    ) {
+      return NextResponse.json({ synced: false, reason: "already_synced" });
+    }
 
     const isDecryptedUpdate =
       existingMessage &&
@@ -154,6 +165,10 @@ async function syncMessage(userId: string, data: unknown) {
       { error: "Room not mapped. Sync room first." },
       { status: 400 },
     );
+  }
+
+  if (roomMapping.conversation.userId !== userId) {
+    return NextResponse.json({ error: "Room not found" }, { status: 404 });
   }
 
   // Upsert the message (avoid unique constraint errors)
