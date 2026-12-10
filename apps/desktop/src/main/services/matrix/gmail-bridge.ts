@@ -1,6 +1,7 @@
 import { EventEmitter } from "events";
 import Store from "electron-store";
 import { getMatrixService, MatrixMessage } from "./matrix-service";
+import { htmlToText } from "./html-to-text";
 
 export interface GmailBridgeConfig {
   matrixHomeserver: string;
@@ -704,7 +705,7 @@ ${body}
    * Strip HTML tags
    */
   private stripHtml(html: string): string {
-    return html.replace(/<[^>]*>/g, "");
+    return htmlToText(html);
   }
 
   /**
