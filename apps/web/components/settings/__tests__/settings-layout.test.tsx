@@ -55,6 +55,18 @@ describe("SettingsRow", () => {
     expect(row).toHaveClass("flex-col", "sm:flex-row", "sm:justify-between");
   });
 
+  it("keeps the control under the text when stacked", () => {
+    render(
+      <SettingsRow label="Theme" stacked>
+        <span>swatches</span>
+      </SettingsRow>,
+    );
+    const row = screen.getByText("Theme").closest("[data-settings-row]");
+    expect(row).toHaveClass("flex-col");
+    expect(row).not.toHaveClass("sm:flex-row");
+    expect(screen.getByText("swatches").parentElement).toHaveClass("w-full");
+  });
+
   it("merges a custom class name", () => {
     render(<SettingsRow label="Row" className="custom-class" />);
     expect(screen.getByText("Row").closest("[data-settings-row]")).toHaveClass(

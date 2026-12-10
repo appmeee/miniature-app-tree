@@ -114,10 +114,7 @@ export function ProfileTab({ onTimezoneChange }: ProfileTabProps) {
         </SettingsRow>
 
         <SettingsRow label="Timezone" description="Set your local timezone">
-          <Select
-            value={selectedTimezone}
-            onValueChange={handleTimezoneChange}
-          >
+          <Select value={selectedTimezone} onValueChange={handleTimezoneChange}>
             <SelectTrigger className="w-full sm:w-64">
               <SelectValue placeholder="Select timezone">
                 {selectedTimezone && getTimezoneDisplayLabel(selectedTimezone)}

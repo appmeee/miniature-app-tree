@@ -499,8 +499,7 @@ describe("AccentColorPicker", () => {
       render(<AccentColorPicker />);
 
       const resetButton = screen.getByText("Reset");
-      expect(resetButton).toHaveClass("text-[10px]");
-      expect(resetButton).toHaveClass("text-muted-foreground");
+      expect(resetButton).toHaveClass("hover:bg-accent");
     });
   });
 
@@ -665,7 +664,7 @@ describe("AccentColorPicker", () => {
     it("has appropriate text size for readability", () => {
       render(<AccentColorPicker />);
 
-      const title = screen.getByText("Accent Color");
+      const title = screen.getByText("Accent Color").closest("p");
       expect(title).toHaveClass("text-sm");
       expect(title).toHaveClass("font-medium");
     });

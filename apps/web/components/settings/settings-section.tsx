@@ -25,7 +25,10 @@ export function SettingsSection({
         <div className="min-w-0 space-y-1">
           <h3
             id={headingId}
-            className={cn("text-base font-semibold text-foreground", titleClassName)}
+            className={cn(
+              "text-base font-semibold text-foreground",
+              titleClassName,
+            )}
           >
             {title}
           </h3>

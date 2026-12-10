@@ -5,6 +5,7 @@ interface SettingsRowProps {
   label: ReactNode;
   description?: ReactNode;
   children?: ReactNode;
+  stacked?: boolean;
   className?: string;
 }
 
@@ -12,13 +13,15 @@ export function SettingsRow({
   label,
   description,
   children,
+  stacked = false,
   className,
 }: SettingsRowProps) {
   return (
     <div
       data-settings-row
       className={cn(
-        "flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4",
+        "flex flex-col gap-2 py-3",
+        !stacked && "sm:flex-row sm:items-center sm:justify-between sm:gap-4",
         className,
       )}
     >
@@ -29,7 +32,12 @@ export function SettingsRow({
         ) : null}
       </div>
       {children ? (
-        <div className="flex min-w-0 shrink-0 items-center gap-2">
+        <div
+          className={cn(
+            "flex min-w-0 items-center gap-2",
+            stacked ? "w-full" : "shrink-0",
+          )}
+        >
           {children}
         </div>
       ) : null}

@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 import { TabsContent } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
-import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -27,6 +27,8 @@ import { useUserPreferences } from "@/contexts/user-preferences-context";
 import { useSubscription } from "@/hooks/use-subscription";
 import { ThemeSelector, AccentColorPicker } from "../appearance";
 import { cn } from "@/lib/utils";
+import { SettingsRow } from "../settings-row";
+import { SettingsSection } from "../settings-section";
 
 export function PreferencesTab() {
   const { theme, setTheme } = useTheme();
@@ -50,79 +52,72 @@ export function PreferencesTab() {
   ];
 
   const ambientModes: { id: AmbientMode; premium: boolean }[] = [
-    { id: "flow", premium: false }, // Free - default balanced mode
-    { id: "focus", premium: true }, // Pro - distraction-free
-    { id: "zen", premium: true }, // Pro - calm/muted
+    { id: "flow", premium: false },
+    { id: "focus", premium: true },
+    { id: "zen", premium: true },
   ];
 
   return (
-    <TabsContent value="preferences" className="space-y-6">
-      <div>
-        <h3 className="text-lg font-medium mb-4">Appearance</h3>
-        <div className="space-y-5">
-          {/* Base Theme - Free */}
-          <div className="space-y-3">
-            <div>
-              <p className="font-medium text-sm">Theme</p>
-              <p className="text-xs text-muted-foreground">
-                Light, dark, or match your system
-              </p>
-            </div>
+    <TabsContent value="preferences" className="space-y-8">
+      <SettingsSection title="Appearance">
+        <SettingsRow
+          stacked
+          label="Theme"
+          description="Light, dark, or match your system"
+        >
+          <div className="inline-flex p-1 rounded-xl bg-muted/50">
+            {baseThemes.map((t) => {
+              const isSelected = theme === t.id;
+              const Icon = t.icon;
 
-            <div className="inline-flex p-1 rounded-xl bg-muted/50">
-              {baseThemes.map((t) => {
-                const isSelected = theme === t.id;
-                const Icon = t.icon;
-
-                return (
-                  <motion.button
-                    key={t.id}
-                    onClick={() => setTheme(t.id)}
-                    className={cn(
-                      "relative px-4 py-2 rounded-lg text-sm font-medium transition-colors",
-                      "flex items-center gap-2",
-                      isSelected
-                        ? "text-foreground"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                  >
-                    {isSelected && (
-                      <motion.div
-                        layoutId="themeIndicator"
-                        className="absolute inset-0 bg-background rounded-lg shadow-sm border border-border/50"
-                        transition={{
-                          type: "spring",
-                          stiffness: 400,
-                          damping: 30,
-                        }}
-                      />
-                    )}
-                    <Icon className="relative z-10 w-4 h-4" />
-                    <span className="relative z-10">{t.name}</span>
-                  </motion.button>
-                );
-              })}
-            </div>
+              return (
+                <motion.button
+                  key={t.id}
+                  onClick={() => setTheme(t.id)}
+                  className={cn(
+                    "relative px-4 py-2 rounded-lg text-sm font-medium transition-colors",
+                    "flex items-center gap-2",
+                    isSelected
+                      ? "text-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                >
+                  {isSelected && (
+                    <motion.div
+                      layoutId="themeIndicator"
+                      className="absolute inset-0 bg-background rounded-lg shadow-sm border border-border/50"
+                      transition={{
+                        type: "spring",
+                        stiffness: 400,
+                        damping: 30,
+                      }}
+                    />
+                  )}
+                  <Icon className="relative z-10 w-4 h-4" />
+                  <span className="relative z-10">{t.name}</span>
+                </motion.button>
+              );
+            })}
           </div>
+        </SettingsRow>
 
-          {/* Workspace Mode - Partially Premium */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium text-sm">Workspace Mode</p>
-                <p className="text-xs text-muted-foreground">
-                  Choose your visual environment
-                </p>
-              </div>
+        <SettingsRow
+          stacked
+          label={
+            <span className="flex items-center justify-between gap-2">
+              Workspace Mode
               {mode === "focus" && (
                 <kbd className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-mono text-muted-foreground bg-muted rounded border border-border">
                   <span>⌘⇧F</span>
                 </kbd>
               )}
-            </div>
-
+            </span>
+          }
+          description="Choose your visual environment"
+        >
+          <div className="flex w-full flex-col gap-2">
             <div className="inline-flex p-1 rounded-xl bg-muted/50">
               {ambientModes.map(({ id, premium }) => {
                 const isSelected = mode === id;
@@ -171,100 +166,82 @@ export function PreferencesTab() {
                 );
               })}
             </div>
-
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               {ambientModeConfig[mode].description}
               {mode === "focus" && (
                 <span className="text-primary"> • Sidebars hidden</span>
               )}
             </p>
           </div>
+        </SettingsRow>
 
-          {/* Premium Color Theme */}
-          <ThemeSelector />
+        <ThemeSelector />
 
-          {/* Custom Accent Color */}
-          <AccentColorPicker />
+        <AccentColorPicker />
 
-          {/* Premium Upgrade Teaser */}
-          {!isPro && (
+        {!isPro && (
+          <div className="py-3">
             <div className="p-3 rounded-lg bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/20 dark:to-orange-950/20 border border-amber-200/50 dark:border-amber-500/20">
               <div className="flex items-center gap-2">
                 <span className="text-base">✨</span>
-                <p className="text-xs text-amber-700 dark:text-amber-300">
-                  <button className="font-medium hover:underline underline-offset-2">
+                <p className="text-sm text-amber-700 dark:text-amber-300">
+                  <Button
+                    variant="link"
+                    className="h-auto p-0 text-sm font-medium text-inherit"
+                  >
                     Upgrade to Pro
-                  </button>{" "}
+                  </Button>{" "}
                   to unlock all themes and accent colors
                 </p>
               </div>
             </div>
-          )}
-
-          {/* High Contrast - Free (accessibility) */}
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="font-medium text-sm">High Contrast</p>
-              <p className="text-xs text-muted-foreground">
-                Improve visibility for accessibility
-              </p>
-            </div>
-            <Switch checked={highContrast} onCheckedChange={setHighContrast} />
           </div>
+        )}
 
-          {/* Sound Effects - Free */}
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="font-medium text-sm">Sound Effects</p>
-              <p className="text-xs text-muted-foreground">
-                Play sounds for actions
-              </p>
-            </div>
-            <Switch checked={soundEnabled} onCheckedChange={setSoundEnabled} />
-          </div>
-        </div>
-      </div>
+        <SettingsRow
+          label="High Contrast"
+          description="Improve visibility for accessibility"
+        >
+          <Switch checked={highContrast} onCheckedChange={setHighContrast} />
+        </SettingsRow>
 
-      <Separator />
+        <SettingsRow
+          label="Sound Effects"
+          description="Play sounds for actions"
+        >
+          <Switch checked={soundEnabled} onCheckedChange={setSoundEnabled} />
+        </SettingsRow>
+      </SettingsSection>
 
-      <div>
-        <h3 className="text-lg font-medium mb-4">Sync Settings</h3>
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="font-medium text-sm">Auto Sync</p>
-              <p className="text-xs text-muted-foreground">
-                Automatically sync messages
-              </p>
-            </div>
-            <Switch checked={autoSync} onCheckedChange={setAutoSync} />
-          </div>
+      <SettingsSection title="Sync Settings">
+        <SettingsRow
+          label="Auto Sync"
+          description="Automatically sync messages"
+        >
+          <Switch checked={autoSync} onCheckedChange={setAutoSync} />
+        </SettingsRow>
 
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="font-medium text-sm">Sync Interval</p>
-              <p className="text-xs text-muted-foreground">
-                How often to check for new messages
-              </p>
-            </div>
-            <Select
-              value={String(syncInterval)}
-              onValueChange={(value) => setSyncInterval(parseInt(value, 10))}
-              disabled={!autoSync}
-            >
-              <SelectTrigger className="w-40">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="1">Every minute</SelectItem>
-                <SelectItem value="5">Every 5 minutes</SelectItem>
-                <SelectItem value="15">Every 15 minutes</SelectItem>
-                <SelectItem value="30">Every 30 minutes</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-      </div>
+        <SettingsRow
+          label="Sync Interval"
+          description="How often to check for new messages"
+        >
+          <Select
+            value={String(syncInterval)}
+            onValueChange={(value) => setSyncInterval(parseInt(value, 10))}
+            disabled={!autoSync}
+          >
+            <SelectTrigger className="w-full sm:w-48">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="1">Every minute</SelectItem>
+              <SelectItem value="5">Every 5 minutes</SelectItem>
+              <SelectItem value="15">Every 15 minutes</SelectItem>
+              <SelectItem value="30">Every 30 minutes</SelectItem>
+            </SelectContent>
+          </Select>
+        </SettingsRow>
+      </SettingsSection>
     </TabsContent>
   );
 }
