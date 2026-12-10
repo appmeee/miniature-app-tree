@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useId } from "react";
 import { iconSvgProps } from "./icon-props";
 import type { IconProps } from "./types";
 
@@ -62,6 +62,7 @@ export function ThreadConnectionIcon(props: IconProps) {
 }
 
 export function AmbientModeIcon(props: IconProps) {
+  const gradientId = `ambient-grad-${useId().replace(/:/g, "")}`;
   return (
     <svg
       viewBox="0 0 24 24"
@@ -70,14 +71,14 @@ export function AmbientModeIcon(props: IconProps) {
       {...iconSvgProps(props, { size: 24 })}
     >
       <defs>
-        <linearGradient id="ambient-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="currentColor" stopOpacity="0.2" />
           <stop offset="50%" stopColor="currentColor" stopOpacity="0.5" />
           <stop offset="100%" stopColor="currentColor" stopOpacity="0.2" />
         </linearGradient>
       </defs>
-      <circle cx="12" cy="12" r="10" fill="url(#ambient-grad)" />
-      <circle cx="12" cy="12" r="6" fill="url(#ambient-grad)" />
+      <circle cx="12" cy="12" r="10" fill={`url(#${gradientId})`} />
+      <circle cx="12" cy="12" r="6" fill={`url(#${gradientId})`} />
       <circle cx="12" cy="12" r="2" fill="currentColor" />
     </svg>
   );
@@ -106,6 +107,7 @@ export function SmartReplyIcon(props: IconProps) {
 }
 
 export function WorkspaceFlowIcon(props: IconProps) {
+  const gradientId = `flow-grad-${useId().replace(/:/g, "")}`;
   return (
     <svg
       viewBox="0 0 24 24"
@@ -114,7 +116,7 @@ export function WorkspaceFlowIcon(props: IconProps) {
       {...iconSvgProps(props, { size: 24 })}
     >
       <defs>
-        <linearGradient id="flow-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+        <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" stopColor="currentColor" stopOpacity="0" />
           <stop offset="50%" stopColor="currentColor" stopOpacity="1" />
           <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
@@ -122,7 +124,7 @@ export function WorkspaceFlowIcon(props: IconProps) {
       </defs>
       <path
         d="M2 12C2 12 4 6 12 6C20 6 22 12 22 12C22 12 20 18 12 18C4 18 2 12 2 12Z"
-        stroke="url(#flow-grad)"
+        stroke={`url(#${gradientId})`}
         strokeWidth="2"
         className="animate-pulse"
       />
