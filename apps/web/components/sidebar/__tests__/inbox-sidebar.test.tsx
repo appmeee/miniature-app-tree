@@ -232,7 +232,8 @@ vi.mock("../slack-sidebar-section", () => ({
 }));
 
 // Mock cute icons
-vi.mock("@/components/icons/cute-icons", () => ({
+vi.mock("@/components/icons/cute-icons", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/icons/cute-icons")>()),
   CutePlusIcon: ({ className }: { className?: string }) => (
     <span data-testid="plus-icon" className={className} />
   ),
@@ -251,7 +252,8 @@ vi.mock("@/components/icons/cute-icons", () => ({
 }));
 
 // Mock channel icons
-vi.mock("@/components/icons/channel-icons", () => ({
+vi.mock("@/components/icons/channel-icons", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/icons/channel-icons")>()),
   GmailIcon: ({ className }: { className?: string }) => (
     <span data-testid="gmail-icon" className={className} />
   ),

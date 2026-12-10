@@ -64,7 +64,8 @@ vi.mock("framer-motion", () => ({
 }));
 
 // Mock the icon components
-vi.mock("@/components/icons/cute-icons", () => ({
+vi.mock("@/components/icons/cute-icons", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/icons/cute-icons")>()),
   CuteSearchIcon: ({ className }: { className?: string }) => (
     <svg data-testid="search-icon" className={className} />
   ),
@@ -109,7 +110,8 @@ vi.mock("@/components/icons/cute-icons", () => ({
   ),
 }));
 
-vi.mock("@/components/icons/channel-icons", () => ({
+vi.mock("@/components/icons/channel-icons", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/icons/channel-icons")>()),
   GmailIcon: ({ size }: { size?: number }) => (
     <svg data-testid="gmail-icon" data-size={size} />
   ),

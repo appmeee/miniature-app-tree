@@ -55,7 +55,8 @@ vi.mock("@/lib/i18n", () => ({
 }));
 
 // Mock icons - return simple components with data-testid
-vi.mock("@/components/icons/cute-icons", () => ({
+vi.mock("@/components/icons/cute-icons", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/icons/cute-icons")>()),
   CuteSettingsIcon: ({ className }: { className?: string }) => (
     <span data-testid="settings-icon" className={className} />
   ),
@@ -67,7 +68,8 @@ vi.mock("@/components/icons/cute-icons", () => ({
   ),
 }));
 
-vi.mock("@/components/icons/channel-icons", () => ({
+vi.mock("@/components/icons/channel-icons", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/icons/channel-icons")>()),
   GmailIcon: ({ className }: { className?: string }) => (
     <span data-testid="gmail-icon" className={className} />
   ),

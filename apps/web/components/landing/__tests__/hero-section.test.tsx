@@ -39,7 +39,8 @@ vi.mock("next/link", () => ({
 }));
 
 // Mock cute icons
-vi.mock("@/components/icons/cute-icons", () => ({
+vi.mock("@/components/icons/cute-icons", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/icons/cute-icons")>()),
   CuteBrainIcon: ({ className }: { className?: string }) => (
     <svg data-testid="brain-icon" className={className} aria-hidden="true" />
   ),
@@ -56,7 +57,8 @@ vi.mock("@/components/icons/cute-icons", () => ({
 }));
 
 // Mock channel icons
-vi.mock("@/components/icons/channel-icons", () => ({
+vi.mock("@/components/icons/channel-icons", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/icons/channel-icons")>()),
   GmailIcon: ({ className, size }: { className?: string; size?: number }) => (
     <svg
       data-testid="gmail-icon"
