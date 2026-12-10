@@ -582,6 +582,12 @@ describe("GET /api/matrix/account with stored message-server rows", () => {
     expect(requestedPaths()).toEqual([WHOAMI_PATH]);
     expectNoChannelWrites();
     expect(rows).toEqual(order);
+    expect(mockPrisma.channel.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: storedUserId, type: "MATRIX" },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      }),
+    );
   });
 
   it.each<RegistrationFailure>([
