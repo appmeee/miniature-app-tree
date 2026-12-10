@@ -64,7 +64,7 @@ describe("Tabs", () => {
       renderTabs();
       const tabsList = screen.getByRole("tablist");
       expect(tabsList).toHaveClass("inline-flex");
-      expect(tabsList).toHaveClass("h-10");
+      expect(tabsList).toHaveClass("h-9");
       expect(tabsList).toHaveClass("items-center");
       expect(tabsList).toHaveClass("justify-center");
       expect(tabsList).toHaveClass("rounded-md");
@@ -128,7 +128,7 @@ describe("Tabs", () => {
       expect(trigger).toHaveClass("whitespace-nowrap");
       expect(trigger).toHaveClass("rounded-sm");
       expect(trigger).toHaveClass("px-3");
-      expect(trigger).toHaveClass("py-1.5");
+      expect(trigger).toHaveClass("py-1");
       expect(trigger).toHaveClass("text-sm");
       expect(trigger).toHaveClass("font-medium");
       expect(trigger).toHaveClass("focus-visible:ring-offset-background");

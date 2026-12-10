@@ -54,7 +54,7 @@ describe("Card", () => {
   describe("base styles", () => {
     it("has rounded corners", () => {
       render(<Card data-testid="card">Card</Card>);
-      expect(screen.getByTestId("card")).toHaveClass("rounded-xl");
+      expect(screen.getByTestId("card")).toHaveClass("rounded-lg");
     });
 
     it("has border styles", () => {
@@ -619,7 +619,7 @@ describe("Card composition", () => {
       expect(footer).toHaveClass("footer-custom");
 
       // Base styles preserved
-      expect(card).toHaveClass("rounded-xl");
+      expect(card).toHaveClass("rounded-lg");
       expect(header).toHaveClass("flex");
       expect(title).toHaveClass("text-2xl");
       expect(description).toHaveClass("text-sm");
