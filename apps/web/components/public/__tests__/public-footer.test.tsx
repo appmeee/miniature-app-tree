@@ -94,7 +94,7 @@ describe("PublicFooter", () => {
 
     it("shows no other company name", () => {
       renderFooter();
-      expect(getFooter().textContent).not.toMatch(/Vox Match|AppMeee Inc/i);
+      expect(getFooter().textContent).not.toMatch(/Corp\b|AppMeee Inc/i);
     });
   });
 

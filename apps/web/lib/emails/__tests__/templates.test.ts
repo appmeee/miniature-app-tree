@@ -28,6 +28,6 @@ describe("email footers", () => {
   });
 
   it.each(emails)("%s names no other company", (_name, html) => {
-    expect(html).not.toMatch(/© 2025|Vox Match/);
+    expect(html).not.toMatch(/© 2025|Corp\b/);
   });
 });
