@@ -155,6 +155,14 @@ describe("HeroSection", () => {
       expect(screen.getByRole("button", { name: "Pause the simulation" })).toBeInTheDocument();
     });
 
+    it("stops every looping flourish when paused", async () => {
+      const user = userEvent.setup();
+      const { container } = render(<HeroSection />);
+      expect(container.querySelectorAll("[data-sim-loop]").length).toBeGreaterThan(0);
+      await user.click(screen.getByRole("button", { name: "Pause the simulation" }));
+      expect(container.querySelectorAll("[data-sim-loop]")).toHaveLength(0);
+    });
+
     it("offers no chapter stepping while it plays", () => {
       render(<HeroSection />);
       expect(screen.queryByRole("button", { name: "Next chapter" })).toBeNull();
@@ -190,6 +198,11 @@ describe("HeroSection", () => {
     it("never shows the moving pointer", () => {
       const { container } = render(<HeroSection />);
       expect(container.querySelector("[data-sim-pointer]")).toBeNull();
+    });
+
+    it("keeps the still free of looping flourishes", () => {
+      const { container } = render(<HeroSection />);
+      expect(container.querySelectorAll("[data-sim-loop]")).toHaveLength(0);
     });
   });
 });

@@ -41,7 +41,12 @@ export function ProductSimulation({
         <div aria-hidden="true" inert data-simulation-window>
           <SimulationViewport fit="width">
             {(variant) => (
-              <SimStage state={state} variant={variant} showPointer={!clock.reducedMotion} />
+              <SimStage
+                state={state}
+                variant={variant}
+                showPointer={!clock.reducedMotion}
+                live={clock.playing && !clock.reducedMotion}
+              />
             )}
           </SimulationViewport>
         </div>

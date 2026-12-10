@@ -2,6 +2,7 @@ import { memo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CuteSparklesIcon } from "@/components/icons/cute-icons";
 import { cn } from "@/lib/utils";
+import { useSimLive } from "./sim-live";
 
 export const AgentStrip = memo(function AgentStrip({
   status,
@@ -12,6 +13,7 @@ export const AgentStrip = memo(function AgentStrip({
   controlMode: string;
   compact: boolean;
 }) {
+  const live = useSimLive();
   return (
     <div
       className={cn(
@@ -21,11 +23,14 @@ export const AgentStrip = memo(function AgentStrip({
     >
       <div className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-600 text-brand-50 dark:bg-brand-500 dark:text-neutral-950">
         <CuteSparklesIcon className="h-4 w-4" />
-        <motion.span
-          animate={{ scale: [1, 1.7], opacity: [0.45, 0] }}
-          transition={{ duration: 1.8, repeat: Infinity, ease: "easeOut" }}
-          className="absolute inset-0 rounded-full bg-brand-500"
-        />
+        {live && (
+          <motion.span
+            data-sim-loop
+            animate={{ scale: [1, 1.7], opacity: [0.45, 0] }}
+            transition={{ duration: 1.8, repeat: Infinity, ease: "easeOut" }}
+            className="absolute inset-0 rounded-full bg-brand-500"
+          />
+        )}
       </div>
       <span className="text-[13.5px] font-semibold">Agent</span>
       <span className="rounded-full border border-brand-500/50 px-2 py-0.5 text-[11px] font-semibold text-brand-700 dark:text-brand-300">

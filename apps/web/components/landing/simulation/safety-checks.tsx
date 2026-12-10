@@ -7,9 +7,11 @@ import {
 } from "@/components/icons/cute-icons";
 import { cn } from "@/lib/utils";
 import { TypedText } from "./conversation";
+import { useSimLive } from "./sim-live";
 import type { CheckRow, GuardState } from "./types";
 
 function CheckMark({ check, running }: { check: CheckRow; running: boolean }) {
+  const live = useSimLive();
   if (check.status === "passed") {
     return (
       <motion.span
@@ -36,8 +38,9 @@ function CheckMark({ check, running }: { check: CheckRow; running: boolean }) {
   }
   return (
     <span className="relative flex h-6 w-6 items-center justify-center rounded-full border-2 border-neutral-300 dark:border-neutral-700">
-      {running && (
+      {running && live && (
         <motion.span
+          data-sim-loop
           animate={{ rotate: 360 }}
           transition={{ duration: 0.8, repeat: Infinity, ease: "linear" }}
           className="absolute -inset-[2px] rounded-full border-2 border-transparent border-t-brand-500"

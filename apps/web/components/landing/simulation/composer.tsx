@@ -7,6 +7,7 @@ import {
 } from "@/components/icons/cute-icons";
 import { cn } from "@/lib/utils";
 import { TypedText } from "./conversation";
+import { useSimLive } from "./sim-live";
 import type { ReplyState } from "./types";
 
 function Confidence({ value }: { value: number }) {
@@ -31,6 +32,8 @@ export function Composer({
   pressed: boolean;
   compact: boolean;
 }) {
+  const live = useSimLive();
+  const beckoning = reply.awaitingApproval && live;
   return (
     <div className="rounded-2xl border border-brand-500/50 bg-card p-4 shadow-xl shadow-neutral-950/10 dark:bg-neutral-900 dark:shadow-neutral-950/50">
       <div className={cn("flex gap-2", compact ? "flex-col items-start" : "items-center")}>
@@ -64,13 +67,14 @@ export function Composer({
           </span>
           <motion.span
             data-sim-anchor="approve"
+            data-sim-loop={beckoning ? "" : undefined}
             animate={{
-              scale: pressed ? 0.93 : reply.awaitingApproval ? [1, 1.04, 1] : 1,
+              scale: pressed ? 0.93 : beckoning ? [1, 1.04, 1] : 1,
             }}
             transition={
               pressed
                 ? { duration: 0.12 }
-                : { duration: 1.4, repeat: reply.awaitingApproval ? Infinity : 0 }
+                : { duration: 1.4, repeat: beckoning ? Infinity : 0 }
             }
             className={cn(
               "flex h-8 items-center gap-1.5 rounded-lg px-3.5 text-[12.5px] font-semibold transition-colors",

@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { CuteCheckIcon } from "@/components/icons/cute-icons";
 import { cn } from "@/lib/utils";
 import { PLATFORMS, PlatformIcon, initialsOf } from "./platform-meta";
+import { useSimLive } from "./sim-live";
 import type { ConversationState, PlatformId } from "./types";
 
 export function ConversationHeader({ conversation }: { conversation: ConversationState }) {
@@ -85,17 +86,22 @@ export function SentBubble({
   );
 }
 
+const caretClass = "ml-0.5 inline-block h-[1.05em] w-[2px] translate-y-[2px] bg-brand-500";
+
 export function TypedText({ text, typing }: { text: string; typing: boolean }) {
+  const live = useSimLive();
   return (
     <span>
       {text}
-      {typing && (
+      {typing && live && (
         <motion.span
+          data-sim-loop
           animate={{ opacity: [1, 0] }}
           transition={{ duration: 0.55, repeat: Infinity, repeatType: "reverse" }}
-          className="ml-0.5 inline-block h-[1.05em] w-[2px] translate-y-[2px] bg-brand-500"
+          className={caretClass}
         />
       )}
+      {typing && !live && <span className={caretClass} />}
     </span>
   );
 }

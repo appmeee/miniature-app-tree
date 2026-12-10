@@ -5,6 +5,7 @@ import { ChannelList } from "./channel-list";
 import { InboxList } from "./inbox-list";
 import { PlatformGrid } from "./platform-grid";
 import { SimPanel } from "./sim-panel";
+import { SimLiveContext } from "./sim-live";
 import { SimPointer } from "./sim-pointer";
 import { SimWindow } from "./sim-window";
 import { STAGE_SIZE, type StageVariant } from "./stage-size";
@@ -125,10 +126,12 @@ export function SimStage({
   state,
   variant,
   showPointer,
+  live,
 }: {
   state: SimulationState;
   variant: StageVariant;
   showPointer: boolean;
+  live: boolean;
 }) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const { width, height } = STAGE_SIZE[variant];
@@ -139,14 +142,16 @@ export function SimStage({
       className="relative select-none text-left text-foreground antialiased"
       style={{ width, height }}
     >
-      <SimWindow
-        caption={state.chapterTitle}
-        chapterIndex={state.chapterIndex}
-        chapterProgress={state.chapterProgress}
-        compact={compact}
-      >
-        {compact ? <CompactStage state={state} /> : <WideStage state={state} />}
-      </SimWindow>
+      <SimLiveContext.Provider value={live}>
+        <SimWindow
+          caption={state.chapterTitle}
+          chapterIndex={state.chapterIndex}
+          chapterProgress={state.chapterProgress}
+          compact={compact}
+        >
+          {compact ? <CompactStage state={state} /> : <WideStage state={state} />}
+        </SimWindow>
+      </SimLiveContext.Provider>
       {showPointer && (
         <SimPointer
           pointer={state.pointer}

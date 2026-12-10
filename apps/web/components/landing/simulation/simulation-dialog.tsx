@@ -89,7 +89,14 @@ function SimulationPlayer({
           <div className="relative min-h-0 flex-1 px-4 sm:px-8">
             <div aria-hidden="true" inert data-simulation-window className="h-full">
               <SimulationViewport fit="contain" className="h-full">
-                {(variant) => <SimStage state={state} variant={variant} showPointer={!clock.reducedMotion} />}
+                {(variant) => (
+                  <SimStage
+                    state={state}
+                    variant={variant}
+                    showPointer={!clock.reducedMotion}
+                    live={clock.playing && !clock.reducedMotion}
+                  />
+                )}
               </SimulationViewport>
             </div>
           </div>
