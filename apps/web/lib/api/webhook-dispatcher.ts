@@ -40,6 +40,8 @@ export const WEBHOOK_EVENTS = {
 
 export type WebhookEvent = keyof typeof WEBHOOK_EVENTS;
 
+class DeliveryStatusError extends Error {}
+
 interface WebhookPayload {
   event: WebhookEvent;
   timestamp: string;
@@ -143,10 +145,7 @@ async function sendWebhook(
       }
 
       // Non-2xx response
-      const errorText = await response.text().catch(() => "Unknown error");
-      throw new Error(
-        `HTTP ${response.status}: ${errorText.substring(0, 200)}`,
-      );
+      throw new DeliveryStatusError(`HTTP ${response.status}`);
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : "Unknown error";
@@ -162,7 +161,10 @@ async function sendWebhook(
         where: { id: subscriptionId },
         data: {
           failCount: { increment: 1 },
-          lastError: errorMessage,
+          lastError:
+            error instanceof DeliveryStatusError
+              ? error.message
+              : "Request failed",
           lastTriggeredAt: new Date(),
         },
       });
@@ -223,16 +225,15 @@ export async function sendTestWebhook(
       return { success: true, statusCode: response.status };
     }
 
-    const errorText = await response.text().catch(() => "");
     return {
       success: false,
       statusCode: response.status,
-      error: `HTTP ${response.status}: ${errorText.substring(0, 200)}`,
+      error: `HTTP ${response.status}`,
     };
-  } catch (error) {
+  } catch {
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Unknown error",
+      error: "Request failed",
     };
   }
 }
