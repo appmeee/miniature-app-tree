@@ -14,6 +14,20 @@ const brandColors = {
   950: "#142821",
 };
 
+const neutralScale = {
+  50: "hsl(40 6% 97%)",
+  100: "hsl(40 5% 94%)",
+  200: "hsl(40 5% 88%)",
+  300: "hsl(40 4% 78%)",
+  400: "hsl(40 4% 58%)",
+  500: "hsl(45 4% 44%)",
+  600: "hsl(45 4% 34%)",
+  700: "hsl(45 4% 24%)",
+  800: "hsl(45 4% 15%)",
+  900: "hsl(48 5% 10%)",
+  950: "hsl(50 6% 7%)",
+};
+
 const platformColors = {
   discord: "#5865f2",
   slack: "#4a154b",
@@ -167,6 +181,11 @@ const config: Config = {
 
         // Design system colors (from design-tokens.ts)
         brand: brandColors,
+        gray: neutralScale,
+        zinc: neutralScale,
+        slate: neutralScale,
+        neutral: neutralScale,
+        stone: neutralScale,
         mint: "#8BBDA2",
         cream: "#fef9f4",
         platform: platformColors,

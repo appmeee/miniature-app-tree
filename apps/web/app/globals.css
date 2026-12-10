@@ -17,16 +17,16 @@ html, body {
     --popover-foreground: 0 0% 3.9%;
     --primary: 0 0% 9%;
     --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96.1%;
+    --secondary: 40 5% 94%;
     --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 38%; /* Improved contrast for WCAG AA compliance */
-    --accent: 0 0% 96.1%;
+    --muted: 40 5% 94%;
+    --muted-foreground: 45 4% 34%; /* Improved contrast for WCAG AA compliance */
+    --accent: 40 5% 94%;
     --accent-foreground: 0 0% 9%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
+    --border: 40 5% 88%;
+    --input: 40 5% 88%;
     --ring: 0 0% 3.9%;
     --radius: 0.5rem;
     --particle-color: 174 60% 40%;
