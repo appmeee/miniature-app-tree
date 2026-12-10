@@ -48,13 +48,13 @@ export function LegalPage({ title, lastUpdated, sections, intro }: LegalPageProp
             className="mb-12 text-sm lg:sticky lg:top-28 lg:mb-0 lg:self-start"
           >
             <ol className="space-y-2">
-              {sections.map((section, index) => (
+              {sections.map((section) => (
                 <li key={section.id}>
                   <a
                     href={`#${section.id}`}
                     className="text-muted-foreground transition-colors hover:text-foreground"
                   >
-                    {index + 1}. {section.title}
+                    {section.title}
                   </a>
                 </li>
               ))}
@@ -63,11 +63,10 @@ export function LegalPage({ title, lastUpdated, sections, intro }: LegalPageProp
 
           <div className="max-w-[68ch] space-y-12 break-words text-base leading-7 text-foreground/80 [&_a]:text-foreground [&_a]:underline [&_a]:underline-offset-4 [&_strong]:font-semibold [&_strong]:text-foreground">
             {intro}
-            {sections.map((section, index) => (
+            {sections.map((section) => (
               <LegalSection
                 key={section.id}
                 id={section.id}
-                number={index + 1}
                 title={section.title}
               >
                 {section.body}

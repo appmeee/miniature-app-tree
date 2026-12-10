@@ -45,18 +45,18 @@ const renderPage = () =>
 describe("LegalSection", () => {
   it("renders a numbered h2 carrying the id", () => {
     render(
-      <LegalSection id="intro" number={3} title="Introduction">
+      <LegalSection id="intro" title="Introduction">
         <p>Body</p>
       </LegalSection>,
     );
-    const heading = screen.getByRole("heading", { level: 2, name: "3. Introduction" });
+    const heading = screen.getByRole("heading", { level: 2, name: "Introduction" });
     expect(heading).toHaveAttribute("id", "intro");
     expect(heading).toHaveClass("text-xl", "font-semibold", "text-foreground", "scroll-mt-28");
   });
 
   it("spaces its content with space-y-4", () => {
     const { container } = render(
-      <LegalSection id="intro" number={1} title="Introduction">
+      <LegalSection id="intro" title="Introduction">
         <p>Body</p>
       </LegalSection>,
     );
@@ -127,9 +127,9 @@ describe("LegalPage", () => {
       "#third",
     ]);
     expect(links.map((link) => link.textContent)).toEqual([
-      "1. First part",
-      "2. Second part",
-      "3. Third part",
+      "First part",
+      "Second part",
+      "Third part",
     ]);
   });
 
@@ -138,16 +138,16 @@ describe("LegalPage", () => {
     const headings = screen.getAllByRole("heading", { level: 2 });
     expect(headings.map((heading) => heading.id)).toEqual(["first", "second", "third"]);
     expect(headings.map((heading) => heading.textContent)).toEqual([
-      "1. First part",
-      "2. Second part",
-      "3. Third part",
+      "First part",
+      "Second part",
+      "Third part",
     ]);
   });
 
   it("renders the intro before the first section", () => {
     renderPage();
     const intro = screen.getByText("Read this first");
-    const firstHeading = screen.getByRole("heading", { level: 2, name: "1. First part" });
+    const firstHeading = screen.getByRole("heading", { level: 2, name: "First part" });
     expect(
       intro.compareDocumentPosition(firstHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
