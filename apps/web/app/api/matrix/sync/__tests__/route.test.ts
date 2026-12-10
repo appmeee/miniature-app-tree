@@ -335,6 +335,24 @@ describe("POST /api/matrix/sync syncRoom", () => {
       }),
     );
   });
+
+  it("keeps a mapping another account created at the same moment", async () => {
+    mockMappingFindUnique.mockResolvedValue(null);
+    mockMappingUpsert.mockResolvedValue({
+      id: "mapping-1",
+      conversationId: `conv-${OTHER}`,
+      matrixRoomId: ROOM_ID,
+      bridgeType: "DISCORD",
+    });
+
+    const response = await post({
+      action: "syncRoom",
+      data: { matrixRoomId: ROOM_ID, name: "Room" },
+    });
+
+    expect(mockMappingUpsert.mock.calls[0][0].update).toEqual({});
+    expect(response.status).toBe(404);
+  });
 });
 
 describe("POST /api/matrix/sync syncBatch", () => {

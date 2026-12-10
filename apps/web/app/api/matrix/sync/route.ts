@@ -380,18 +380,19 @@ async function syncRoom(userId: string, data: unknown) {
   });
 
   // Upsert room mapping
-  await prisma.matrixRoomMapping.upsert({
+  const mapping = await prisma.matrixRoomMapping.upsert({
     where: { matrixRoomId: room.matrixRoomId },
-    update: {
-      conversationId: conversation.id,
-      bridgeType: bridgeType || "DISCORD",
-    },
+    update: {},
     create: {
       conversationId: conversation.id,
       matrixRoomId: room.matrixRoomId,
       bridgeType: bridgeType || "DISCORD", // Default to DISCORD if unknown
     },
   });
+
+  if (mapping.conversationId !== conversation.id) {
+    return NextResponse.json({ error: "Room not found" }, { status: 404 });
+  }
 
   return NextResponse.json({ synced: true, conversationId: conversation.id });
 }
