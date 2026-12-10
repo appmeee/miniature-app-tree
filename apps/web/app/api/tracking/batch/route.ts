@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid parameters", details: result.error.flatten() },
+        { error: "Invalid parameters", details: z.flattenError(result.error) },
         { status: 400 },
       );
     }
