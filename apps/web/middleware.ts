@@ -82,11 +82,8 @@ function applySecurityHeaders(
   return response;
 }
 
-// Create NextAuth middleware instance (Edge-compatible, no database access)
-const { auth } = NextAuth(authConfig);
-
 // Zero Trust Security Middleware
-const handleRequest: NextMiddleware = async (request) => {
+function handleRequest(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;
 
   // Skip locale handling for API routes, static files, and Vercel system paths
@@ -125,9 +122,22 @@ const handleRequest: NextMiddleware = async (request) => {
   // User identity available via session API, not exposed in HTTP headers
 
   return response;
-};
+}
 
-const handleRequestWithSession = auth(handleRequest);
+const handleRequestAfterSessionCheck: NextMiddleware = (request) =>
+  handleRequest(request);
+
+let middlewareWithSessionCheck: NextMiddleware | null = null;
+
+function sessionCheckedMiddleware(): NextMiddleware {
+  if (middlewareWithSessionCheck) {
+    return middlewareWithSessionCheck;
+  }
+  // Create NextAuth middleware instance (Edge-compatible, no database access)
+  const { auth } = NextAuth(authConfig);
+  middlewareWithSessionCheck = auth(handleRequestAfterSessionCheck);
+  return middlewareWithSessionCheck;
+}
 
 const databaseFreeApiRoutes = ["/api/contact-sales", "/api/unfurl"];
 
@@ -166,8 +176,7 @@ function redirectToSetup(request: NextRequest, locale: Locale): NextResponse {
 
 async function handleRequestWithoutDatabase(
   request: NextRequest,
-  event: NextFetchEvent,
-) {
+): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
 
   if (
@@ -182,7 +191,7 @@ async function handleRequestWithoutDatabase(
     return redirectToSetup(request, locale);
   }
 
-  return handleRequest(request, event);
+  return applySecurityHeaders(request, handleRequest(request));
 }
 
 export default function middleware(
@@ -190,9 +199,9 @@ export default function middleware(
   event: NextFetchEvent,
 ) {
   if (isDatabaseConfigured()) {
-    return handleRequestWithSession(request, event);
+    return sessionCheckedMiddleware()(request, event);
   }
-  return handleRequestWithoutDatabase(request, event);
+  return handleRequestWithoutDatabase(request);
 }
 
 export const config = {

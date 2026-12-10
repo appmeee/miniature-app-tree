@@ -2,23 +2,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest, type NextMiddleware } from "next/server";
 import { NextFetchEvent } from "next/dist/server/web/spec-extension/fetch-event";
 
-const { sessionChecks } = vi.hoisted(() => {
+const { sessionChecks, setUpAuth } = vi.hoisted(() => {
   const checkedPaths: string[] = [];
-  return { sessionChecks: checkedPaths };
-});
-
-vi.mock("next-auth", () => ({
-  default: () => ({
+  const setUp = vi.fn(() => ({
     auth:
       (handler: NextMiddleware): NextMiddleware =>
       (request, event) => {
-        sessionChecks.push(request.nextUrl.pathname);
+        checkedPaths.push(request.nextUrl.pathname);
         return handler(request, event);
       },
-  }),
+  }));
+  return { sessionChecks: checkedPaths, setUpAuth: setUp };
+});
+
+vi.mock("next-auth", () => ({
+  default: setUpAuth,
 }));
 
-import middleware from "../middleware";
+let middleware: NextMiddleware;
 
 const noDatabaseBody = { error: "This site has no database configured." };
 
@@ -46,8 +47,11 @@ const expectPassedThrough = (response: Response) => {
 };
 
 describe("middleware", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     sessionChecks.length = 0;
+    setUpAuth.mockClear();
+    vi.resetModules();
+    middleware = (await import("../middleware")).default;
   });
 
   afterEach(() => {
@@ -100,10 +104,11 @@ describe("middleware", () => {
       expect(response.headers.get("X-Locale")).toBe("en");
     });
 
-    it("still redirects / to a locale", async () => {
+    it("still redirects / to a locale, with the security headers", async () => {
       const response = await respond("/");
       expect(response.status).toBe(307);
       expect(response.headers.get("location")).toBe("http://localhost/en");
+      expectSecurityHeaders(response);
     });
 
     it.each([
@@ -143,6 +148,13 @@ describe("middleware", () => {
       }
       expect(sessionChecks).toEqual([]);
     });
+
+    it("never sets up the auth library", async () => {
+      for (const path of ["/", "/en", "/en/auth/signin", "/api/messages"]) {
+        await respond(path);
+      }
+      expect(setUpAuth).not.toHaveBeenCalled();
+    });
   });
 
   describe("with a database configured", () => {
@@ -170,6 +182,20 @@ describe("middleware", () => {
       expect(sessionChecks).toEqual(["/en/pricing"]);
       expectPassedThrough(response);
       expectSecurityHeaders(response);
+    });
+
+    it("still redirects / to a locale through the session check", async () => {
+      const response = await respond("/");
+      expect(sessionChecks).toEqual(["/"]);
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toBe("http://localhost/en");
+    });
+
+    it("sets up the auth library once for many requests", async () => {
+      for (const path of ["/en", "/en/auth/signin", "/api/messages"]) {
+        await respond(path);
+      }
+      expect(setUpAuth).toHaveBeenCalledTimes(1);
     });
   });
 });
