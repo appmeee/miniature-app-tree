@@ -99,9 +99,9 @@ describe("HeroSection", () => {
   });
 
   describe("the actions", () => {
-    it("links Get Started to sign up", () => {
+    it("links Get Started to the setup page", () => {
       render(<HeroSection />);
-      expect(screen.getByRole("link", { name: "Get Started" })).toHaveAttribute("href", "/auth/signup");
+      expect(screen.getByRole("link", { name: "Get Started" })).toHaveAttribute("href", "/setup");
     });
 
     it("offers Watch it work as a button", () => {

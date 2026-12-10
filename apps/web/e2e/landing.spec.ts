@@ -11,7 +11,9 @@ test.describe("Landing Page", () => {
     await expect(
       page.getByText("15+ platforms. One inbox. AI with safety rails."),
     ).toBeVisible();
-    await expect(page.getByRole("link", { name: "Get Started" })).toBeVisible();
+    const getStarted = page.getByRole("link", { name: "Get Started" });
+    await expect(getStarted).toBeVisible();
+    await expect(getStarted).toHaveAttribute("href", /\/setup$/);
   });
 
   test("should navigate to signin page", async ({ page }) => {

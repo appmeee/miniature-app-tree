@@ -52,7 +52,7 @@ export function HeroSection() {
           </p>
           <div className="flex flex-col gap-3 sm:flex-row">
             <Button asChild size="lg" className="h-12 px-6 text-base">
-              <Link href="/auth/signup">
+              <Link href="/setup">
                 Get Started
                 <CuteArrowRightIcon className="ml-2 h-4 w-4" />
               </Link>
