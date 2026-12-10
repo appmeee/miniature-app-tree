@@ -139,8 +139,8 @@ describe("Sidebar", () => {
     const props = renderSidebar();
     const toggle = screen.getByRole("button", { name: "Collapse sidebar" });
     const footer = screen.getByRole("button", { name: "Settings" }).parentElement;
-    expect(footer).not.toBeNull();
-    expect(within(footer as HTMLElement).getByRole("button", { name: "Collapse sidebar" })).toBe(toggle);
+    if (!footer) throw new Error("Settings row has no footer container");
+    expect(within(footer).getByRole("button", { name: "Collapse sidebar" })).toBe(toggle);
     expect(toggle).not.toHaveClass("absolute");
     expect(toggle).toHaveTextContent("Collapse");
 
