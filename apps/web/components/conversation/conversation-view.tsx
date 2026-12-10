@@ -218,6 +218,16 @@ interface ConversationDetails {
   avatarUrl?: string;
 }
 
+const EMAIL_CHANNEL_TYPES = new Set(["gmail", "outlook"]);
+
+function isEmailMessage(
+  msg: Message,
+  conversation: ConversationDetails | null,
+): boolean {
+  const channelType = msg.channel?.type ?? conversation?.channel?.type ?? "";
+  return EMAIL_CHANNEL_TYPES.has(channelType.toLowerCase());
+}
+
 interface SmartReply {
   text: string;
   confidence: number;
@@ -2785,7 +2795,8 @@ export function ConversationView({
                             <CuteFileIcon className="h-4 w-4 flex-shrink-0" />
                             <span className="break-all">{msg.content}</span>
                           </div>
-                        ) : isHtmlContent(msg.content) ? (
+                        ) : isEmailMessage(msg, conversation) &&
+                          isHtmlContent(msg.content) ? (
                           // Render HTML emails properly (Gmail, etc.)
                           <div
                             className="prose prose-sm dark:prose-invert max-w-none [&_table]:w-full [&_img]:max-w-full [&_img]:h-auto email-content"

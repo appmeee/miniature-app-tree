@@ -2,24 +2,86 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, waitFor, cleanup } from "@testing-library/react";
 import { ConversationView } from "../conversation-view";
 
-const matrixCoreStub = vi.hoisted(() => ({
-  sendMessage: () => Promise.resolve(),
-  sendAttachment: () => Promise.resolve(),
-  sendVoiceMessage: () => Promise.resolve(),
-  isConnected: false,
-  client: null,
-  rooms: [],
-  sendReadReceipt: () => undefined,
-  getReadReceipts: () => [],
-  getDisappearingTimer: () => null,
-  sendTyping: () => undefined,
-  getTypingUsers: () => [],
-  sendReaction: () => Promise.resolve(),
-  removeReaction: () => Promise.resolve(),
-  getAggregatedReactions: () => [],
-  editMessage: () => Promise.resolve(),
-  redactMessage: () => Promise.resolve(),
-}));
+interface TimelineEventContent {
+  msgtype: string;
+  body: string;
+  format?: string;
+  formatted_body?: string;
+}
+
+interface TimelineEvent {
+  getType: () => string;
+  getId: () => string;
+  getContent: () => TimelineEventContent;
+  getClearContent: () => null;
+  getSender: () => string;
+  isEncrypted: () => boolean;
+  isDecryptionFailure: () => boolean;
+  getDate: () => Date;
+}
+
+interface TimelineMember {
+  userId: string;
+  name: string;
+  getMxcAvatarUrl: () => undefined;
+}
+
+interface TimelineRoom {
+  roomId: string;
+  name: string;
+  getJoinedMembers: () => TimelineMember[];
+  getMember: (userId: string) => TimelineMember | null;
+  getMxcAvatarUrl: () => undefined;
+  getLiveTimeline: () => { getEvents: () => TimelineEvent[] };
+}
+
+interface TimelineClient {
+  getRoom: (roomId: string) => TimelineRoom | null;
+  getUserId: () => string;
+  getAccessToken: () => null;
+  scrollback: () => Promise<void>;
+}
+
+interface MatrixCoreStub {
+  client: TimelineClient | null;
+  rooms: TimelineRoom[];
+  isConnected: boolean;
+  sendMessage: () => Promise<void>;
+  sendAttachment: () => Promise<void>;
+  sendVoiceMessage: () => Promise<void>;
+  sendReadReceipt: () => void;
+  getReadReceipts: () => never[];
+  getDisappearingTimer: () => null;
+  sendTyping: () => void;
+  getTypingUsers: () => never[];
+  sendReaction: () => Promise<void>;
+  removeReaction: () => Promise<void>;
+  getAggregatedReactions: () => never[];
+  editMessage: () => Promise<void>;
+  redactMessage: () => Promise<void>;
+}
+
+const matrixCoreStub = vi.hoisted(() => {
+  const stub: MatrixCoreStub = {
+    client: null,
+    rooms: [],
+    isConnected: false,
+    sendMessage: () => Promise.resolve(),
+    sendAttachment: () => Promise.resolve(),
+    sendVoiceMessage: () => Promise.resolve(),
+    sendReadReceipt: () => undefined,
+    getReadReceipts: () => [],
+    getDisappearingTimer: () => null,
+    sendTyping: () => undefined,
+    getTypingUsers: () => [],
+    sendReaction: () => Promise.resolve(),
+    removeReaction: () => Promise.resolve(),
+    getAggregatedReactions: () => [],
+    editMessage: () => Promise.resolve(),
+    redactMessage: () => Promise.resolve(),
+  };
+  return stub;
+});
 
 vi.mock("@/components/providers/matrix/core-provider", () => ({
   useMatrixCore: () => matrixCoreStub,
@@ -145,6 +207,68 @@ const GMAIL_BODY =
 const OUTLOOK_BODY =
   '&lt;p style="font-weight:bold"&gt;Agenda for &lt;a href="https://example.test/agenda"&gt;Monday&lt;/a&gt;&lt;/p&gt;';
 
+const TAG_BODY =
+  '<a href="https://example.test" style="position:fixed;inset:0">Sign in again</a>';
+
+const ENCODED_TAG_BODY =
+  '&lt;a href="https://example.test" style="position:fixed;inset:0"&gt;Sign in again&lt;/a&gt;';
+
+const DOUBLY_ENCODED_TAG_BODY =
+  '&amp;lt;a href="https://example.test" style="position:fixed;inset:0"&amp;gt;Sign in again&amp;lt;/a&amp;gt;';
+
+const DOUBLY_ENCODED_NUMERIC_TAG_BODY =
+  '&lt;b&gt;Notice&lt;/b&gt; &amp;#60;a href="https://example.test" style="position:fixed;inset:0"&amp;#62;Sign in again&amp;#60;/a&amp;#62;';
+
+const CHAT_ROOM_ID = "!chat:example.test";
+const CHAT_SENDER = "@whatsapp_15550100:example.test";
+
+const timelineEvent = (
+  id: string,
+  content: TimelineEventContent,
+): TimelineEvent => ({
+  getType: () => "m.room.message",
+  getId: () => id,
+  getContent: () => content,
+  getClearContent: () => null,
+  getSender: () => CHAT_SENDER,
+  isEncrypted: () => false,
+  isDecryptionFailure: () => false,
+  getDate: () => new Date("2026-01-05T10:00:00.000Z"),
+});
+
+const serveTimeline = (events: TimelineEvent[]) => {
+  const member: TimelineMember = {
+    userId: CHAT_SENDER,
+    name: "Sam",
+    getMxcAvatarUrl: () => undefined,
+  };
+  const room: TimelineRoom = {
+    roomId: CHAT_ROOM_ID,
+    name: "Sam",
+    getJoinedMembers: () => [member],
+    getMember: (userId) => (userId === CHAT_SENDER ? member : null),
+    getMxcAvatarUrl: () => undefined,
+    getLiveTimeline: () => ({ getEvents: () => events }),
+  };
+  matrixCoreStub.client = {
+    getRoom: (roomId) => (roomId === CHAT_ROOM_ID ? room : null),
+    getUserId: () => "@owner:example.test",
+    getAccessToken: () => null,
+    scrollback: () => Promise.resolve(),
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => jsonResponse(404, { error: "Not found" })),
+  );
+};
+
+const expectLiteralText = (node: HTMLElement, body: string) => {
+  expect(node.textContent).toContain(body);
+  expect(node.querySelector(".email-content")).toBeNull();
+  expect(node.querySelector('a[href="https://example.test"]')).toBeNull();
+  expect(node.querySelector("[style]")).toBeNull();
+};
+
 describe("ConversationView message bodies", () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockImplementation(() => undefined);
@@ -154,6 +278,7 @@ describe("ConversationView message bodies", () => {
 
   afterEach(() => {
     cleanup();
+    matrixCoreStub.client = null;
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -222,6 +347,100 @@ describe("ConversationView message bodies", () => {
         "https://mail.example.test/view",
       );
       expect(body.querySelector("img")).not.toBeNull();
+    });
+  });
+
+  describe("chat messages", () => {
+    it("shows a stored chat body that contains a tag as literal text", async () => {
+      serveConversation(
+        "conv-whatsapp",
+        conversationReply("conv-whatsapp", "whatsapp"),
+        [storedMessage("whatsapp-1", "WHATSAPP", TAG_BODY)],
+      );
+
+      const { container } = render(
+        <ConversationView conversationId="conv-whatsapp" />,
+      );
+
+      expectLiteralText(
+        await renderedMessage(container, "whatsapp-1"),
+        TAG_BODY,
+      );
+    });
+
+    it("shows a timeline body that contains a tag as literal text", async () => {
+      serveTimeline([
+        timelineEvent("$tag", { msgtype: "m.text", body: TAG_BODY }),
+      ]);
+
+      const { container } = render(
+        <ConversationView conversationId={`matrix:${CHAT_ROOM_ID}`} />,
+      );
+
+      expectLiteralText(await renderedMessage(container, "$tag"), TAG_BODY);
+    });
+
+    it("shows an entity-encoded tag as literal text", async () => {
+      serveTimeline([
+        timelineEvent("$encoded", {
+          msgtype: "m.text",
+          body: ENCODED_TAG_BODY,
+        }),
+      ]);
+
+      const { container } = render(
+        <ConversationView conversationId={`matrix:${CHAT_ROOM_ID}`} />,
+      );
+
+      expectLiteralText(
+        await renderedMessage(container, "$encoded"),
+        ENCODED_TAG_BODY,
+      );
+    });
+
+    it("shows a doubly encoded tag as literal text", async () => {
+      serveTimeline([
+        timelineEvent("$double", {
+          msgtype: "m.text",
+          body: DOUBLY_ENCODED_TAG_BODY,
+        }),
+        timelineEvent("$double-numeric", {
+          msgtype: "m.text",
+          body: DOUBLY_ENCODED_NUMERIC_TAG_BODY,
+        }),
+      ]);
+
+      const { container } = render(
+        <ConversationView conversationId={`matrix:${CHAT_ROOM_ID}`} />,
+      );
+
+      expectLiteralText(
+        await renderedMessage(container, "$double"),
+        DOUBLY_ENCODED_TAG_BODY,
+      );
+      expectLiteralText(
+        await renderedMessage(container, "$double-numeric"),
+        DOUBLY_ENCODED_NUMERIC_TAG_BODY,
+      );
+    });
+
+    it("shows the plain body of a formatted timeline message", async () => {
+      serveTimeline([
+        timelineEvent("$formatted", {
+          msgtype: "m.text",
+          body: "Lunch at noon",
+          format: "org.matrix.custom.html",
+          formatted_body: "<b>Lunch</b> at noon",
+        }),
+      ]);
+
+      const { container } = render(
+        <ConversationView conversationId={`matrix:${CHAT_ROOM_ID}`} />,
+      );
+      const node = await renderedMessage(container, "$formatted");
+
+      expect(node.textContent).toContain("Lunch at noon");
+      expect(node.querySelector("b")).toBeNull();
     });
   });
 });
