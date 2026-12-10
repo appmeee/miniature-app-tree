@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid request", details: result.error.errors },
+        { error: "Invalid request", details: result.error.issues },
         { status: 400 },
       );
     }
@@ -169,7 +169,7 @@ export async function PUT(request: NextRequest) {
     const result = orderSchema.safeParse(body);
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid request", details: result.error.errors },
+        { error: "Invalid request", details: result.error.issues },
         { status: 400 },
       );
     }

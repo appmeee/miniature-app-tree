@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
     const validation = signUpSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 },
       );
     }

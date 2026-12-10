@@ -22,7 +22,7 @@ const updateFeatureSchema = z.object({
   action: z.nativeEnum(AgentAction),
   enabled: z.boolean().optional(),
   requiresApproval: z.boolean().optional(),
-  config: z.record(z.unknown()).nullable().optional(),
+  config: z.record(z.string(), z.unknown()).nullable().optional(),
 });
 
 const batchUpdateSchema = z.array(updateFeatureSchema);

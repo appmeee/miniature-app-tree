@@ -32,7 +32,7 @@ const notificationPreferencesSchema = z
         endTime: z.string().optional(),
       })
       .optional(),
-    channels: z.record(z.boolean()).optional(),
+    channels: z.record(z.string(), z.boolean()).optional(),
   })
   .optional();
 
