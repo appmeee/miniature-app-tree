@@ -88,6 +88,7 @@ describe("safeFetch destination checks", () => {
     "http://[::ffff:7f00:1]/",
     "http://[::ffff:127.0.0.1]/",
     "http://[::ffff:a00:1]/",
+    "http://[::ffff:0:7f00:1]/",
     "http://[::1]/",
     "http://[::]/",
     "http://169.254.169.254/latest/meta-data/",

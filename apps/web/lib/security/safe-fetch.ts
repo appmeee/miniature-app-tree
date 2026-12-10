@@ -67,6 +67,7 @@ const BLOCKED_IPV4_RANGES: Array<[string, number]> = [
 ];
 const BLOCKED_IPV6_RANGES: Array<[string, number]> = [
   ["::", 96],
+  ["::ffff:0:0:0", 96],
   ["64:ff9b:1::", 48],
   ["fc00::", 7],
   ["fe80::", 10],
