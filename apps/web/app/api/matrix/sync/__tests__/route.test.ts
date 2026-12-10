@@ -408,3 +408,41 @@ describe("POST /api/matrix/sync syncBatch", () => {
     );
   });
 });
+
+describe("POST /api/matrix/sync server log", () => {
+  it("logs event details without the message text or sender", async () => {
+    const consoleMethods = ["log", "info", "warn", "error", "debug"] as const;
+    const spies = consoleMethods.map((method) =>
+      vi.spyOn(console, method).mockImplementation(() => {}),
+    );
+    const messageText = "pineapple-text-that-must-stay-private";
+    const senderId = "@whatsapp_15550001111:example.test";
+    const displayName = "Private Display Name";
+    mockMappingFindUnique.mockResolvedValue(mappingOwnedBy(OWNER));
+
+    try {
+      const response = await post({
+        action: "syncMessage",
+        data: syncedMessage({
+          content: messageText,
+          sender: senderId,
+          senderDisplayName: displayName,
+        }),
+      });
+      expect(response.status).toBe(200);
+      await vi.waitFor(() => expect(mockProcess).toHaveBeenCalledTimes(1));
+
+      const logged = spies
+        .flatMap((spy) => spy.mock.calls)
+        .map((args) => JSON.stringify(args));
+      expect(logged.length).toBeGreaterThan(0);
+      for (const line of logged) {
+        expect(line).not.toContain(messageText.slice(0, 10));
+        expect(line).not.toContain("15550001111");
+        expect(line).not.toContain(displayName);
+      }
+    } finally {
+      spies.forEach((spy) => spy.mockRestore());
+    }
+  });
+});

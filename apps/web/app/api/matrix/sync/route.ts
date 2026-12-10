@@ -94,8 +94,7 @@ async function syncMessage(userId: string, data: unknown) {
   console.log("[Matrix Sync] Syncing message:", {
     eventId: message.matrixEventId.substring(0, 20) + "...",
     direction: message.direction,
-    contentPreview: message.content.substring(0, 30),
-    sender: message.sender.substring(0, 30),
+    contentLength: message.content.length,
   });
 
   // Check if already synced
@@ -605,7 +604,7 @@ async function triggerAgentForMessage(
       bridgeType: bridgeType || "native",
       conversationId,
       isDM: isDirect,
-      contentPreview: message.content.substring(0, 50),
+      contentLength: message.content.length,
     });
 
     // Process through orchestrator
