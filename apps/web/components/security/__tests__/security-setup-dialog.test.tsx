@@ -770,6 +770,70 @@ describe("SecuritySetupDialog", () => {
     });
   });
 
+  describe("saving the generated recovery key", () => {
+    const generatedKey = "KEY-TO-SAVE";
+
+    const reachSaveKeyScreen = async (
+      clipboardWrite: () => Promise<void>,
+    ) => {
+      const onComplete = vi.fn();
+      const props = {
+        ...defaultProps,
+        onComplete,
+        onCreateWithGeneratedKey: vi
+          .fn()
+          .mockResolvedValue({ recoveryKey: generatedKey }),
+      };
+      const user = userEvent.setup();
+      const writeText = vi
+        .spyOn(navigator.clipboard, "writeText")
+        .mockImplementation(clipboardWrite);
+      const view = render(
+        <SecuritySetupDialog {...props} phase="choose_method" />,
+      );
+      await user.click(screen.getByText("Generate Recovery Key"));
+      await waitFor(() => {
+        expect(props.onCreateWithGeneratedKey).toHaveBeenCalled();
+      });
+      view.rerender(
+        <SecuritySetupDialog {...props} phase="show_recovery_key" />,
+      );
+      return { user, onComplete, writeText };
+    };
+
+    it("keeps Continue disabled when the clipboard write fails", async () => {
+      const { user, writeText } = await reachSaveKeyScreen(() =>
+        Promise.reject(new Error("denied")),
+      );
+
+      await user.click(screen.getByRole("button", { name: "Copy" }));
+
+      await waitFor(() => {
+        expect(writeText).toHaveBeenCalledWith(generatedKey);
+      });
+      expect(screen.queryByText("Copied!")).not.toBeInTheDocument();
+      expect(
+        await screen.findByText(
+          "Could not copy the key. Download it or copy it by hand.",
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "I've saved my recovery key" }),
+      ).toBeDisabled();
+    });
+
+    it("enables Continue only after the clipboard write succeeds", async () => {
+      const { user } = await reachSaveKeyScreen(() => Promise.resolve());
+
+      await user.click(screen.getByRole("button", { name: "Copy" }));
+
+      expect(await screen.findByText("Copied!")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "I've saved my recovery key" }),
+      ).toBeEnabled();
+    });
+  });
+
   describe("restoring phase", () => {
     const restoringProps = {
       ...defaultProps,

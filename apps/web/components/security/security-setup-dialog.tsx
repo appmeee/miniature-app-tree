@@ -71,6 +71,7 @@ export function SecuritySetupDialog({
   >(null);
   const [copied, setCopied] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -83,6 +84,7 @@ export function SecuritySetupDialog({
       setGeneratedRecoveryKey(null);
       setCopied(false);
       setDownloaded(false);
+      setCopyFailed(false);
       setLoading(false);
       setLocalError(null);
     }
@@ -187,12 +189,17 @@ export function SecuritySetupDialog({
     onPhaseChange,
   ]);
 
-  const handleCopyKey = useCallback(() => {
-    if (generatedRecoveryKey) {
-      navigator.clipboard.writeText(generatedRecoveryKey);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+  const handleCopyKey = useCallback(async () => {
+    if (!generatedRecoveryKey) return;
+    try {
+      await navigator.clipboard.writeText(generatedRecoveryKey);
+    } catch {
+      setCopyFailed(true);
+      return;
     }
+    setCopyFailed(false);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   }, [generatedRecoveryKey]);
 
   const handleDownloadKey = useCallback(() => {
@@ -524,6 +531,12 @@ export function SecuritySetupDialog({
                   {downloaded ? "Saved!" : "Download"}
                 </Button>
               </div>
+
+              {copyFailed && (
+                <p role="alert" className="text-sm text-destructive">
+                  Could not copy the key. Download it or copy it by hand.
+                </p>
+              )}
             </div>
 
             <DialogFooter>
