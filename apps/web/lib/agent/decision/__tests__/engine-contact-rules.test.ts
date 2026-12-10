@@ -189,6 +189,22 @@ describe("DecisionEngine stored contact rules", () => {
     expect(execute).not.toHaveBeenCalled();
   });
 
+  it("makes no reply to a blocked contact whose rule allows replies with approval", async () => {
+    const rule = makeRule({
+      ruleType: "BLOCKED",
+      allowAutoReply: true,
+      requireApproval: true,
+    });
+
+    const decision = await makeEngine().decide(
+      event,
+      makeContext([rule], "BLOCKED"),
+    );
+
+    expect(decision).toBeNull();
+    expect(execute).not.toHaveBeenCalled();
+  });
+
   it("replies without approval when the contact rule allows it", async () => {
     const rule = makeRule({
       ruleType: "TRUSTED",
