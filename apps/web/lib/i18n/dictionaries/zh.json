@@ -1413,140 +1413,25 @@
   },
   "pricing": {
     "hero": {
-      "badge": "邮件 + 消息，统一管理",
-      "title": "一个收件箱，管理",
-      "titleHighlight": "所有通讯",
-      "subtitle": "Gmail、Outlook、Slack、Discord、iMessage、WhatsApp——全部集中在一处。每个计划都包含 AI 驱动的优先级排序和智能回复。"
+      "title": "Free, or set up for you",
+      "subtitle": "AppMeee is open source and runs on your own devices. Run it yourself for free, or have someone from the team set it up for you."
     },
-    "billing": {
-      "monthly": "月付",
-      "yearly": "年付",
-      "discount": "-30%",
-      "saveYearly": "年付节省 {{percentage}}%",
-      "billedYearly": "按年计费 ${{amount}}/年",
-      "perMonth": "/月"
+    "selfHosted": {
+      "name": "Run it yourself",
+      "price": "Free",
+      "description": "Everything in the repository, on your own devices.",
+      "licence": "Open source under AGPL v3",
+      "data": "You host the app, its database and its message server",
+      "assistant": "Set it up with your own AI assistant using the copy-and-paste prompt",
+      "setupAction": "Set it up",
+      "codeAction": "View the code"
     },
-    "plans": {
-      "free": "免费",
-      "custom": "自定义",
-      "contactSales": "联系销售",
-      "getStartedFree": "免费开始",
-      "comingSoon": "即将推出",
-      "releaseDate": "预计3月(?)发布"
-    },
-    "trustBadges": {
-      "encrypted": {
-        "label": "端到端加密",
-        "desc": "您的数据保持私密"
-      },
-      "realtime": {
-        "label": "实时同步",
-        "desc": "即时消息同步"
-      },
-      "ai": {
-        "label": "AI 原生",
-        "desc": "内置智能自动化"
-      },
-      "zdr": {
-        "label": "ZDR 政策",
-        "desc": "零数据保留"
-      }
-    },
-    "comparison": {
-      "title": "比较所有功能",
-      "subtitle": "每个计划包含的所有功能",
-      "features": "功能",
-      "soon": "即将推出",
-      "unlimited": "无限制"
-    },
-    "categories": {
-      "platformConnections": "平台连接",
-      "messaging": "消息",
-      "calendarScheduling": "日历和日程",
-      "email": "邮件（Gmail 和 Outlook）",
-      "aiFeatures": "AI 功能",
-      "dataHistory": "数据和历史",
-      "teamIntegrations": "团队和集成",
-      "desktopApp": "桌面应用",
-      "support": "支持"
-    },
-    "features": {
-      "totalConnections": "总连接数",
-      "accountsPerPlatform": "每平台账户数",
-      "discordServers": "Discord 服务器",
-      "discordAccounts": "Discord 账户",
-      "whatsappAccounts": "WhatsApp 账户",
-      "signalAccounts": "Signal 账户",
-      "imessage": "iMessage（仅限 macOS）",
-      "slackWorkspaces": "Slack 工作区",
-      "teamsAccounts": "Teams 账户",
-      "googleMessages": "Google Messages",
-      "googleVoice": "Google Voice",
-      "linkedinMessaging": "LinkedIn 消息",
-      "googleCalendar": "Google 日历",
-      "calcom": "Cal.com",
-      "meetingScheduling": "从收件箱安排会议",
-      "calendarAvailability": "回复中显示日历空闲时间",
-      "unifiedEmailInbox": "统一邮件收件箱",
-      "unifiedSearch": "跨账户统一搜索",
-      "autoLabels": "自动标签和智能分类",
-      "autoArchive": "自动归档和自动提醒",
-      "splitInbox": "分栏收件箱视图",
-      "snooze": "稍后提醒和跟进提醒",
-      "sendLater": "定时发送/计划发送",
-      "emailTemplates": "邮件模板和快捷短语",
-      "readReceipts": "已读回执和打开追踪",
-      "oneClickUnsubscribe": "一键退订",
-      "threadSummarization": "会话摘要（AI）",
-      "smartBcc": "智能密送追踪",
-      "aiAnalysesPerDay": "每日 AI 分析次数",
-      "smartRepliesPerDay": "每日智能回复次数",
-      "autoReply": "自动回复",
-      "conversationSummaries": "对话摘要",
-      "customRulesFilters": "自定义规则和筛选器",
-      "messageHistory": "消息历史",
-      "discordSyncHistory": "Discord 同步历史",
-      "teamMembers": "团队成员",
-      "webhooks": "Webhook（n8n、Zapier）",
-      "apiAccess": "API 访问",
-      "ssoSaml": "SSO/SAML",
-      "onPremise": "本地部署",
-      "premiumThemes": "高级主题",
-      "customAccentColors": "自定义强调色",
-      "focusMode": "专注模式",
-      "messageScheduling": "消息定时发送",
-      "messageTemplates": "消息模板",
-      "quickComposeHotkey": "快速撰写快捷键",
-      "multiWindowMode": "多窗口模式",
-      "prioritySync": "优先同步",
-      "communitySupport": "社区支持",
-      "emailSupport": "邮件支持",
-      "prioritySupport": "优先支持",
-      "dedicatedAccountManager": "专属客户经理",
-      "customSlas": "自定义 SLA",
-      "featurePrioritization": "功能优先开发"
-    },
-    "timeValues": {
-      "30days": "30天",
-      "90days": "90天",
-      "1year": "1年",
-      "7days": "7天"
-    },
-    "cta": {
-      "title": "准备好统一您的通讯了吗？",
-      "subtitle": "不再在 Gmail、Outlook、Slack 和消息应用之间切换。一个智能收件箱管理一切。",
-      "startFreeTrial": "开始免费试用",
-      "talkToSales": "联系销售",
-      "disclaimer": "无需信用卡 • 14天免费试用 • 随时取消"
-    },
-    "nav": {
-      "signIn": "登录",
-      "getStarted": "开始使用"
-    },
-    "footer": {
-      "privacy": "隐私",
-      "terms": "条款",
-      "home": "首页"
+    "managed": {
+      "name": "We set it up for you",
+      "description": "For people who would rather not do it themselves. A person from the team sets AppMeee up on your devices and hands it over working.",
+      "oneTime": "One-time",
+      "priceOnRequest": "Price on request",
+      "action": "Request setup"
     }
   },
   "legal": {
@@ -1757,8 +1642,8 @@
           "title": "15. 联系我们",
           "intro": "如果您对本隐私政策或我们的数据处理方式有任何疑问、顾虑或请求，请联系我们：",
           "companyName": "Judge Human, Inc.（商号 AppMeee）",
-          "privacyEmail": "privacy@appmeee.com",
-          "dpoEmail": "dpo@appmeee.com",
+          "privacyEmail": "{{email}}",
+          "dpoEmail": "{{email}}",
           "privacyLabel": "电子邮件：",
           "dpoLabel": "数据保护咨询："
         }
@@ -1998,7 +1883,7 @@
           "intro": "如有关于这些条款的问题、顾虑或通知，请联系我们：",
           "companyName": "Judge Human, Inc.（商号 AppMeee）",
           "department": "法务部",
-          "email": "legal@appmeee.com",
+          "email": "{{email}}",
           "emailLabel": "电子邮件："
         }
       }

@@ -1,0 +1,50 @@
+import { describe, it, expect } from "vitest";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+
+const dictionaryDirectory = path.join(__dirname, "..", "dictionaries");
+const dictionaryFiles = readdirSync(dictionaryDirectory).filter((file) => file.endsWith(".json"));
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const collectKeys = (value: unknown, prefix = ""): string[] => {
+  if (!isRecord(value)) return [prefix];
+  return Object.entries(value).flatMap(([key, child]) =>
+    collectKeys(child, prefix ? `${prefix}.${key}` : key),
+  );
+};
+
+const loadDictionary = (file: string): unknown =>
+  JSON.parse(readFileSync(path.join(dictionaryDirectory, file), "utf8"));
+
+const loadPricingKeys = (file: string): string[] => {
+  const dictionary = loadDictionary(file);
+  if (!isRecord(dictionary)) return [];
+  return collectKeys(dictionary.pricing).sort();
+};
+
+describe("dictionaries", () => {
+  it("has seven dictionary files", () => {
+    expect(dictionaryFiles).toHaveLength(7);
+  });
+
+  it.each(dictionaryFiles)("%s parses", (file) => {
+    expect(() => loadDictionary(file)).not.toThrow();
+  });
+
+  it.each(dictionaryFiles.filter((file) => file !== "en.json"))(
+    "%s has the same pricing keys as en.json",
+    (file) => {
+      expect(loadPricingKeys(file)).toEqual(loadPricingKeys("en.json"));
+    },
+  );
+
+  it.each(dictionaryFiles)("%s has no subscription plan pricing keys", (file) => {
+    const keys = loadPricingKeys(file);
+    expect(keys.length).toBeGreaterThan(0);
+    for (const removed of ["billing", "plans", "comparison", "features", "categories", "timeValues", "cta"]) {
+      expect(keys.some((key) => key.startsWith(`${removed}.`))).toBe(false);
+    }
+  });
+});

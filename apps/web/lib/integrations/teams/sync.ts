@@ -308,7 +308,8 @@ export class TeamsSyncService {
           conversationId,
           externalId: msg.id,
           from: msg.from,
-          content: htmlToText(msg.body),
+          content:
+            msg.bodyContentType === "html" ? htmlToText(msg.body) : msg.body,
           direction: isFromMe
             ? MessageDirection.OUTBOUND
             : MessageDirection.INBOUND,

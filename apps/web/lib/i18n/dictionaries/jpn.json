@@ -1414,140 +1414,25 @@
   },
   "pricing": {
     "hero": {
-      "badge": "メール + メッセージング、統合",
-      "title": "すべてのコミュニケーションを",
-      "titleHighlight": "一つの受信箱で",
-      "subtitle": "Gmail、Outlook、Slack、Discord、iMessage、WhatsApp—すべてを一箇所で。AI優先順位付けとスマート返信をすべてのプランに含む。"
+      "title": "Free, or set up for you",
+      "subtitle": "AppMeee is open source and runs on your own devices. Run it yourself for free, or have someone from the team set it up for you."
     },
-    "billing": {
-      "monthly": "月額",
-      "yearly": "年額",
-      "discount": "-30%",
-      "saveYearly": "年間{{percentage}}%節約",
-      "billedYearly": "年額${{amount}}請求",
-      "perMonth": "/月"
+    "selfHosted": {
+      "name": "Run it yourself",
+      "price": "Free",
+      "description": "Everything in the repository, on your own devices.",
+      "licence": "Open source under AGPL v3",
+      "data": "You host the app, its database and its message server",
+      "assistant": "Set it up with your own AI assistant using the copy-and-paste prompt",
+      "setupAction": "Set it up",
+      "codeAction": "View the code"
     },
-    "plans": {
-      "free": "無料",
-      "custom": "カスタム",
-      "contactSales": "営業に問い合わせ",
-      "getStartedFree": "無料で始める",
-      "comingSoon": "近日公開",
-      "releaseDate": "3月頃リリース予定(?)"
-    },
-    "trustBadges": {
-      "encrypted": {
-        "label": "E2E暗号化",
-        "desc": "データはプライベートに保護"
-      },
-      "realtime": {
-        "label": "リアルタイム",
-        "desc": "即座のメッセージ同期"
-      },
-      "ai": {
-        "label": "AIネイティブ",
-        "desc": "スマート自動化を内蔵"
-      },
-      "zdr": {
-        "label": "ZDRポリシー",
-        "desc": "データ保持ゼロ"
-      }
-    },
-    "comparison": {
-      "title": "すべての機能を比較",
-      "subtitle": "各プランに含まれるもの",
-      "features": "機能",
-      "soon": "近日",
-      "unlimited": "無制限"
-    },
-    "categories": {
-      "platformConnections": "プラットフォーム接続",
-      "messaging": "メッセージング",
-      "calendarScheduling": "カレンダーとスケジュール",
-      "email": "メール (Gmail と Outlook)",
-      "aiFeatures": "AI機能",
-      "dataHistory": "データと履歴",
-      "teamIntegrations": "チームと統合",
-      "desktopApp": "デスクトップアプリ",
-      "support": "サポート"
-    },
-    "features": {
-      "totalConnections": "合計接続数",
-      "accountsPerPlatform": "プラットフォームごとのアカウント",
-      "discordServers": "Discordサーバー",
-      "discordAccounts": "Discordアカウント",
-      "whatsappAccounts": "WhatsAppアカウント",
-      "signalAccounts": "Signalアカウント",
-      "imessage": "iMessage (macOSのみ)",
-      "slackWorkspaces": "Slackワークスペース",
-      "teamsAccounts": "Teamsアカウント",
-      "googleMessages": "Googleメッセージ",
-      "googleVoice": "Google Voice",
-      "linkedinMessaging": "LinkedInメッセージ",
-      "googleCalendar": "Googleカレンダー",
-      "calcom": "Cal.com",
-      "meetingScheduling": "受信箱から会議をスケジュール",
-      "calendarAvailability": "返信にカレンダー空き状況",
-      "unifiedEmailInbox": "統合メール受信箱",
-      "unifiedSearch": "アカウント横断統合検索",
-      "autoLabels": "自動ラベルとスマート分類",
-      "autoArchive": "自動アーカイブとリマインダー",
-      "splitInbox": "分割受信箱ビュー",
-      "snooze": "スヌーズとフォローアップリマインダー",
-      "sendLater": "後で送信 / スケジュール",
-      "emailTemplates": "メールテンプレートとスニペット",
-      "readReceipts": "開封確認と開封追跡",
-      "oneClickUnsubscribe": "ワンクリック購読解除",
-      "threadSummarization": "スレッド要約 (AI)",
-      "smartBcc": "スマートBCC追跡",
-      "aiAnalysesPerDay": "1日あたりのAI分析",
-      "smartRepliesPerDay": "1日あたりのスマート返信",
-      "autoReply": "自動返信",
-      "conversationSummaries": "会話の要約",
-      "customRulesFilters": "カスタムルールとフィルター",
-      "messageHistory": "メッセージ履歴",
-      "discordSyncHistory": "Discord同期履歴",
-      "teamMembers": "チームメンバー",
-      "webhooks": "Webhook (n8n, Zapier)",
-      "apiAccess": "APIアクセス",
-      "ssoSaml": "SSO/SAML",
-      "onPremise": "オンプレミス展開",
-      "premiumThemes": "プレミアムテーマ",
-      "customAccentColors": "カスタムアクセントカラー",
-      "focusMode": "フォーカスモード",
-      "messageScheduling": "メッセージスケジュール",
-      "messageTemplates": "メッセージテンプレート",
-      "quickComposeHotkey": "クイック作成ホットキー",
-      "multiWindowMode": "マルチウィンドウモード",
-      "prioritySync": "優先同期",
-      "communitySupport": "コミュニティサポート",
-      "emailSupport": "メールサポート",
-      "prioritySupport": "優先サポート",
-      "dedicatedAccountManager": "専任アカウントマネージャー",
-      "customSlas": "カスタムSLA",
-      "featurePrioritization": "機能優先化"
-    },
-    "timeValues": {
-      "30days": "30日間",
-      "90days": "90日間",
-      "1year": "1年間",
-      "7days": "7日間"
-    },
-    "cta": {
-      "title": "コミュニケーションを一元化する準備はできましたか？",
-      "subtitle": "Gmail、Outlook、Slack、メッセージアプリの切り替えをやめましょう。すべてを一つのインテリジェントな受信箱で。",
-      "startFreeTrial": "無料トライアルを開始",
-      "talkToSales": "営業担当に相談",
-      "disclaimer": "クレジットカード不要 • 14日間無料トライアル • いつでもキャンセル可能"
-    },
-    "nav": {
-      "signIn": "ログイン",
-      "getStarted": "始める"
-    },
-    "footer": {
-      "privacy": "プライバシー",
-      "terms": "利用規約",
-      "home": "ホーム"
+    "managed": {
+      "name": "We set it up for you",
+      "description": "For people who would rather not do it themselves. A person from the team sets AppMeee up on your devices and hands it over working.",
+      "oneTime": "One-time",
+      "priceOnRequest": "Price on request",
+      "action": "Request setup"
     }
   },
   "legal": {
@@ -1758,8 +1643,8 @@
           "title": "15. お問い合わせ",
           "intro": "本プライバシーポリシーまたは当社のデータ取り扱いに関するご質問、ご懸念、ご要望がございましたら、以下までご連絡ください：",
           "companyName": "Judge Human, Inc.（DBA AppMeee）",
-          "privacyEmail": "privacy@appmeee.com",
-          "dpoEmail": "dpo@appmeee.com",
+          "privacyEmail": "{{email}}",
+          "dpoEmail": "{{email}}",
           "privacyLabel": "メール：",
           "dpoLabel": "データ保護に関するお問い合わせ："
         }
@@ -1999,7 +1884,7 @@
           "intro": "本規約に関するご質問、ご懸念、または通知については、以下までご連絡ください：",
           "companyName": "Judge Human, Inc.（DBA AppMeee）",
           "department": "法務部",
-          "email": "legal@appmeee.com",
+          "email": "{{email}}",
           "emailLabel": "メール："
         }
       }

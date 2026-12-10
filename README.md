@@ -2,6 +2,12 @@
 
 A unified messaging platform for busy professionals. Aggregates 14+ messaging platforms including iMessage, Discord, Slack, Gmail, WhatsApp, and more into a single inbox with AI-powered auto-replies and end-to-end encryption via Matrix.
 
+## Set it up with your AI assistant
+
+AppMeee is open source and runs on your own computer. The quickest way to set it up is to let an AI coding assistant that can run commands (in your terminal or editor) do it with you: copy the prompt from [appmeee.com/setup](https://www.appmeee.com/setup) or [docs/setup-prompt.md](docs/setup-prompt.md), paste it into the assistant in an empty folder, and follow along. It checks your computer first and asks before it installs or starts anything.
+
+If it does not work on your computer, paid setup is available through the [contact page](https://www.appmeee.com/contact).
+
 ## Features
 
 - **Unified Inbox** - View messages from all platforms in one timeline
@@ -14,42 +20,51 @@ A unified messaging platform for busy professionals. Aggregates 14+ messaging pl
 
 ## Quick Start
 
-### Docker (Recommended)
+The web app runs on your computer with Node.js; its database and the Matrix server run in Docker. Everything listens on `localhost` only.
+
+You need git, Docker with Compose v2, Node.js 24 (22.12 or newer works), pnpm through `corepack enable`, and openssl.
 
 ```bash
-# Clone the repository
-git clone https://github.com/DrDrewCain/miniature-app-tree.git
+git clone https://github.com/appmeee/miniature-app-tree.git
 cd miniature-app-tree
-
-# Configure environment
-cp .env.example .env
-# Edit .env with your values
-
-# Start all services
-docker compose up -d
-
-# Start with bridges enabled
-docker compose --profile bridges up -d
-```
-
-Access the app at http://localhost:3000
-
-### Development
-
-```bash
-# Install dependencies
 pnpm install
 
-# Generate local SSL certificates (required for OAuth)
+# Settings: the web app, Prisma and the local services all read apps/web/.env
+cp .env.example apps/web/.env
+chmod 600 apps/web/.env
+# Fill in apps/web/.env:
+#   NEXTAUTH_SECRET, ENCRYPTION_KEY       openssl rand -base64 32 (each)
+#   APPMEEE_DB_PASSWORD, SYNAPSE_DB_PASSWORD   openssl rand -hex 24 (each)
+#   DATABASE_URL                           put the APPMEEE_DB_PASSWORD value in place of PASSWORD
+
+# App database (127.0.0.1:5433) and Matrix server (localhost:8008)
+docker compose -f docker-compose.local.yml --env-file apps/web/.env up -d
+
+# Database tables
+cd apps/web
+pnpm db:generate
+pnpm db:push
+
+# Start the app
+pnpm dev --hostname 127.0.0.1
+```
+
+Open http://localhost:3000, create your account and sign in. `pnpm matrix:stop` and `pnpm matrix:up` (from the repository root) stop and start the containers; their data stays in Docker volumes.
+
+### HTTPS on a local name (optional)
+
+Only needed for providers that refuse `http://localhost` redirect addresses, such as Slack. It needs administrator rights.
+
+```bash
 # Install mkcert first: brew install mkcert (macOS) or see https://github.com/FiloSottile/mkcert
 mkcert -install
-mkcert localhost local.appmeee.com
+cd apps/web
+mkdir -p certificates
+mkcert -cert-file certificates/localhost+2.pem -key-file certificates/localhost+2-key.pem localhost local.appmeee.com 127.0.0.1
 
-# Add to /etc/hosts
 echo "127.0.0.1 local.appmeee.com" | sudo tee -a /etc/hosts
 
-# Start development server with HTTPS
-cd apps/web
+# Set NEXTAUTH_URL=https://local.appmeee.com:3000 in apps/web/.env, then
 pnpm dev:https
 ```
 
@@ -57,51 +72,30 @@ Access at https://local.appmeee.com:3000
 
 ## Docker Services
 
-| Service             | Port      | Description            |
-| ------------------- | --------- | ---------------------- |
-| `appmeee`           | 3000      | Web application        |
-| `postgres`          | 5432      | Application database   |
-| `synapse`           | 8008/8448 | Matrix homeserver      |
-| `supabase-realtime` | 4000      | Realtime subscriptions |
+`docker-compose.local.yml` (used above):
 
-### Bridge Services (Optional)
+| Service        | Port           | Description                                   |
+| -------------- | -------------- | --------------------------------------------- |
+| `postgres`     | 127.0.0.1:5433 | Application database                          |
+| `synapse`      | 127.0.0.1:8008 | Matrix homeserver                             |
+| `synapse-db`   |                | Matrix database                               |
+| `synapse-init` |                | Writes the Matrix server's settings, then exits |
 
-Enable with `--profile bridges`:
-
-- `bridge-whatsapp` - WhatsApp via mautrix-whatsapp
-- `bridge-signal` - Signal via mautrix-signal
-- `bridge-discord` - Discord via mautrix-discord
-- `bridge-slack` - Slack via mautrix-slack
-- `bridge-imessage` - iMessage via mautrix-imessage (requires Mac)
-- `bridge-gmessages` - Google Messages via mautrix-gmessages
-- `bridge-gvoice` - Google Voice via mautrix-gvoice
-- `bridge-linkedin` - LinkedIn via mautrix-linkedin
+`docker-compose.yml` describes an all-in-Docker stack (web app, Supabase, bridges). It does not yet produce a working app: the web image is built against a hosted Matrix server and nothing creates the database tables. Use the steps above.
 
 ## Configuration
 
-Copy `.env.example` to `.env` and configure:
+`.env.example` lists every setting. Copy it to `apps/web/.env` and fill it in. Keep each value alone on its line, with no comment after it: Docker Compose reads a trailing comment as part of the value.
 
-```bash
-# Required
-NEXTAUTH_SECRET=           # openssl rand -base64 32
-ENCRYPTION_KEY=            # openssl rand -hex 32
-
-# OAuth Integrations
-GOOGLE_CLIENT_ID=
-GOOGLE_CLIENT_SECRET=
-DISCORD_CLIENT_ID=
-DISCORD_CLIENT_SECRET=
-SLACK_CLIENT_ID=
-SLACK_CLIENT_SECRET=
-
-# AI Features
-OPENAI_API_KEY=
-GOOGLE_GENERATIVE_AI_API_KEY=
-
-# Matrix
-MATRIX_SERVER_NAME=localhost
-SYNAPSE_REGISTRATION_SECRET=   # openssl rand -hex 32
-```
+| Setting                                                  | Value                                                         |
+| -------------------------------------------------------- | ------------------------------------------------------------- |
+| `NEXTAUTH_SECRET`, `ENCRYPTION_KEY`                      | `openssl rand -base64 32`, one each (required)                |
+| `APPMEEE_DB_PASSWORD`, `SYNAPSE_DB_PASSWORD`             | `openssl rand -hex 24`, one each (required)                   |
+| `DATABASE_URL`                                           | the example's URL with the `APPMEEE_DB_PASSWORD` value in it  |
+| `NEXT_PUBLIC_MATRIX_SERVER_NAME`                         | `appmeee.local`; it cannot change after the first start       |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`               | your own Google OAuth client, for Gmail and Google sign-in    |
+| `GOOGLE_GENERATIVE_AI_API_KEY`, `OPENAI_API_KEY`, `OLLAMA_BASE_URL` | one AI provider, for the AI features              |
+| `DISCORD_*`, `SLACK_*`, `MICROSOFT_*`                    | your own OAuth apps for those services                        |
 
 ## Project Structure
 
@@ -140,14 +134,15 @@ AppMeee/
 ## Commands
 
 ```bash
-# Docker
-docker compose up -d              # Start all services
-docker compose down               # Stop all services
-docker compose logs -f appmeee    # View logs
-docker compose --profile bridges up -d  # Start with bridges
+# Local services (from the repository root)
+pnpm matrix:up                    # Start the database and Matrix server
+pnpm matrix:stop                  # Stop them, keeping their data
+pnpm matrix:status                # Show their state
+pnpm matrix:logs                  # Follow the Matrix server's logs
 
 # Development
-cd apps/web && pnpm dev:https     # Start dev server (HTTPS)
+cd apps/web && pnpm dev --hostname 127.0.0.1   # Start dev server (http://localhost:3000)
+cd apps/web && pnpm dev:https     # Start dev server (HTTPS, see above)
 pnpm build                        # Production build
 pnpm lint                         # Run linter
 pnpm check-types                  # TypeScript check

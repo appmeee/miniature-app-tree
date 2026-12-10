@@ -12,7 +12,7 @@
  * - Add customer portal link for subscription management
  */
 
-import { PlanId, PlanLimits, PLANS, getPlan } from "./plans";
+import { PlanId, PlanLimits, PLANS, FULL_ACCESS_LIMITS } from "./plans";
 import { prisma } from "@/lib/db/prisma";
 
 export interface UserSubscription {
@@ -93,17 +93,13 @@ export async function getUserLimits(userId: string): Promise<PlanLimits> {
     return cached.limits;
   }
 
-  // Get plan and limits
-  const planId = await getUserPlanId(userId);
-  const plan = getPlan(planId);
-
   // Cache the limits
   planLimitsCache.set(userId, {
-    limits: plan.limits,
+    limits: FULL_ACCESS_LIMITS,
     expiresAt: Date.now() + CACHE_TTL_MS,
   });
 
-  return plan.limits;
+  return FULL_ACCESS_LIMITS;
 }
 
 /**

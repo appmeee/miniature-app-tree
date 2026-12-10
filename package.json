@@ -7,13 +7,13 @@
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "check-types": "turbo run check-types",
-    "matrix:start": "docker start appmeee-synapse-db appmeee-synapse appmeee-bridge-discord appmeee-bridge-slack appmeee-bridge-whatsapp appmeee-bridge-signal",
-    "matrix:stop": "docker stop appmeee-bridge-signal appmeee-bridge-whatsapp appmeee-bridge-slack appmeee-bridge-discord appmeee-synapse appmeee-synapse-db",
-    "matrix:restart": "pnpm matrix:stop && pnpm matrix:start",
-    "matrix:status": "docker ps -a --format 'table {{.Names}}\t{{.Status}}' --filter name=appmeee",
-    "matrix:logs": "docker logs -f appmeee-synapse",
-    "matrix:up": "docker compose -f docker/docker-compose.yml up -d",
-    "matrix:down": "docker compose -f docker/docker-compose.yml down"
+    "matrix:start": "docker compose -f docker-compose.local.yml --env-file apps/web/.env start",
+    "matrix:stop": "docker compose -f docker-compose.local.yml --env-file apps/web/.env stop",
+    "matrix:restart": "docker compose -f docker-compose.local.yml --env-file apps/web/.env restart",
+    "matrix:status": "docker compose -f docker-compose.local.yml --env-file apps/web/.env ps -a",
+    "matrix:logs": "docker compose -f docker-compose.local.yml --env-file apps/web/.env logs -f synapse",
+    "matrix:up": "docker compose -f docker-compose.local.yml --env-file apps/web/.env up -d",
+    "matrix:down": "docker compose -f docker-compose.local.yml --env-file apps/web/.env down"
   },
   "devDependencies": {
     "prettier": "^3.6.2",
@@ -40,7 +40,12 @@
       "tar@<7.5.24": "^7.5.24",
       "@giphy/react-components>react-use": "^17.6.1",
       "engine.io-client>ws": "^8.23.2",
-      "@prisma/config>effect": "^3.22.6"
+      "@prisma/config>effect": "^3.22.6",
+      "@electron/rebuild>node-gyp": "^13.2.0",
+      "app-builder-lib>tar": "^8.0.2",
+      "archiver-utils>glob": "^14.0.6",
+      "app-builder-lib>minimatch": "^11.0.8",
+      "@electron/universal>minimatch": "^11.0.8"
     }
   },
   "workspaces": [

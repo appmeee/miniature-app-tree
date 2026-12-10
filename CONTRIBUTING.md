@@ -10,7 +10,7 @@ By participating in this project, you agree to maintain a respectful and inclusi
 
 ### Prerequisites
 
-- Node.js 22+
+- Node.js 24 (22.12 or newer works)
 - pnpm 10+
 - Docker (for running the full stack)
 - macOS (for desktop app development)
@@ -19,28 +19,24 @@ By participating in this project, you agree to maintain a respectful and inclusi
 
 ```bash
 # Clone the repository
-git clone https://github.com/DrDrewCain/miniature-app-tree.git
+git clone https://github.com/appmeee/miniature-app-tree.git
 cd miniature-app-tree
 
 # Install dependencies
 pnpm install
 
-# Set up environment
-cp apps/web/.env.example apps/web/.env.local
-# Edit .env.local with your values
+# Set up environment (the README's Configuration section lists the values)
+cp .env.example apps/web/.env
+# Edit apps/web/.env with your values
 
-# Generate Prisma client
-cd apps/web && pnpm db:generate
+# Start the local database and Matrix server
+pnpm matrix:up
+
+# Generate the Prisma client and create the tables
+cd apps/web && pnpm db:generate && pnpm db:push
 
 # Start development server
-pnpm dev
-```
-
-### Running with Docker
-
-```bash
-cp .env.example .env
-docker compose up -d
+pnpm dev --hostname 127.0.0.1
 ```
 
 ## Development Workflow

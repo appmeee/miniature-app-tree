@@ -12,24 +12,7 @@
 
 import type { AgentAction, ChannelType } from "@prisma/client";
 import type { AgentContext, AgentEvent, AgentCapability } from "../core/types";
-
-// Lazy-loaded Google AI SDK
-let modelInstance: import("@google/generative-ai").GenerativeModel | null =
-  null;
-
-async function getModel(): Promise<
-  import("@google/generative-ai").GenerativeModel
-> {
-  if (modelInstance) return modelInstance;
-  const { GoogleGenerativeAI } = await import("@google/generative-ai");
-  const apiKey =
-    process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
-    process.env.GOOGLE_AI_API_KEY ||
-    "";
-  const genAI = new GoogleGenerativeAI(apiKey);
-  modelInstance = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
-  return modelInstance;
-}
+import { complete } from "@/lib/ai/provider";
 
 /**
  * Detected meeting from a message
@@ -203,8 +186,6 @@ export class MeetingDetectorCapability implements AgentCapability<
     input: MeetingDetectionInput,
     _context: AgentContext,
   ): Promise<DetectedMeeting> {
-    const model = await getModel();
-
     // Get current date for context
     const now = new Date();
     const userTimezone = input.userTimezone || "America/Los_Angeles";
@@ -248,16 +229,13 @@ Guidelines:
 - If time is relative (e.g., "tomorrow"), calculate the ISO date`;
 
     try {
-      const result = await model.generateContent({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.1,
-          maxOutputTokens: 512,
-          responseMimeType: "application/json",
-        },
+      const responseText = await complete(prompt, {
+        temperature: 0.1,
+        maxTokens: 512,
+        jsonMode: true,
       });
 
-      const parsed = JSON.parse(result.response.text());
+      const parsed = JSON.parse(responseText);
 
       // Build attendees list
       const attendees: string[] = [];

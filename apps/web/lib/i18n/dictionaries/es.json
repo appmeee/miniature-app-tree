@@ -1414,140 +1414,25 @@
   },
   "pricing": {
     "hero": {
-      "badge": "Email + Mensajeria, unificados",
-      "title": "Una bandeja para",
-      "titleHighlight": " todas tus comunicaciones",
-      "subtitle": "Gmail, Outlook, Slack, Discord, iMessage, WhatsApp—todo en un solo lugar. Priorizacion con IA y respuestas inteligentes incluidas en cada plan."
+      "title": "Free, or set up for you",
+      "subtitle": "AppMeee is open source and runs on your own devices. Run it yourself for free, or have someone from the team set it up for you."
     },
-    "billing": {
-      "monthly": "Mensual",
-      "yearly": "Anual",
-      "discount": "-30%",
-      "saveYearly": "Ahorra {{percentage}}% anual",
-      "billedYearly": "Facturado ${{amount}}/ano",
-      "perMonth": "/mes"
+    "selfHosted": {
+      "name": "Run it yourself",
+      "price": "Free",
+      "description": "Everything in the repository, on your own devices.",
+      "licence": "Open source under AGPL v3",
+      "data": "You host the app, its database and its message server",
+      "assistant": "Set it up with your own AI assistant using the copy-and-paste prompt",
+      "setupAction": "Set it up",
+      "codeAction": "View the code"
     },
-    "plans": {
-      "free": "Gratis",
-      "custom": "Personalizado",
-      "contactSales": "Contactar Ventas",
-      "getStartedFree": "Comenzar Gratis",
-      "comingSoon": "Proximamente",
-      "releaseDate": "Lanzamiento previsto para marzo(?)"
-    },
-    "trustBadges": {
-      "encrypted": {
-        "label": "Cifrado E2E",
-        "desc": "Tus datos permanecen privados"
-      },
-      "realtime": {
-        "label": "Tiempo Real",
-        "desc": "Sincronizacion instantanea"
-      },
-      "ai": {
-        "label": "IA Nativa",
-        "desc": "Automatizacion inteligente integrada"
-      },
-      "zdr": {
-        "label": "Politica ZDR",
-        "desc": "Cero retencion de datos"
-      }
-    },
-    "comparison": {
-      "title": "Compara todas las funciones",
-      "subtitle": "Todo lo que obtienes con cada plan",
-      "features": "Funciones",
-      "soon": "Pronto",
-      "unlimited": "Ilimitado"
-    },
-    "categories": {
-      "platformConnections": "Conexiones de Plataforma",
-      "messaging": "Mensajeria",
-      "calendarScheduling": "Calendario y Programacion",
-      "email": "Email (Gmail y Outlook)",
-      "aiFeatures": "Funciones de IA",
-      "dataHistory": "Datos e Historial",
-      "teamIntegrations": "Equipo e Integraciones",
-      "desktopApp": "App de Escritorio",
-      "support": "Soporte"
-    },
-    "features": {
-      "totalConnections": "Conexiones totales",
-      "accountsPerPlatform": "Cuentas por plataforma",
-      "discordServers": "Servidores Discord",
-      "discordAccounts": "Cuentas Discord",
-      "whatsappAccounts": "Cuentas WhatsApp",
-      "signalAccounts": "Cuentas Signal",
-      "imessage": "iMessage (solo macOS)",
-      "slackWorkspaces": "Espacios de trabajo Slack",
-      "teamsAccounts": "Cuentas Teams",
-      "googleMessages": "Google Messages",
-      "googleVoice": "Google Voice",
-      "linkedinMessaging": "Mensajes LinkedIn",
-      "googleCalendar": "Google Calendar",
-      "calcom": "Cal.com",
-      "meetingScheduling": "Programacion de reuniones desde bandeja",
-      "calendarAvailability": "Disponibilidad de calendario en respuestas",
-      "unifiedEmailInbox": "Bandeja de email unificada",
-      "unifiedSearch": "Busqueda unificada entre cuentas",
-      "autoLabels": "Etiquetas automaticas y categorizacion",
-      "autoArchive": "Archivo automatico y recordatorios",
-      "splitInbox": "Vistas de bandeja dividida",
-      "snooze": "Posponer y recordatorios de seguimiento",
-      "sendLater": "Enviar despues / programacion",
-      "emailTemplates": "Plantillas y fragmentos de email",
-      "readReceipts": "Acuses de recibo y seguimiento",
-      "oneClickUnsubscribe": "Cancelar suscripcion con un clic",
-      "threadSummarization": "Resumen de hilos (IA)",
-      "smartBcc": "Seguimiento inteligente de CCO",
-      "aiAnalysesPerDay": "Analisis de IA por dia",
-      "smartRepliesPerDay": "Respuestas inteligentes por dia",
-      "autoReply": "Respuesta automatica",
-      "conversationSummaries": "Resumenes de conversacion",
-      "customRulesFilters": "Reglas y filtros personalizados",
-      "messageHistory": "Historial de mensajes",
-      "discordSyncHistory": "Historial de sincronizacion Discord",
-      "teamMembers": "Miembros del equipo",
-      "webhooks": "Webhooks (n8n, Zapier)",
-      "apiAccess": "Acceso API",
-      "ssoSaml": "SSO/SAML",
-      "onPremise": "Implementacion local",
-      "premiumThemes": "Temas premium",
-      "customAccentColors": "Colores de acento personalizados",
-      "focusMode": "Modo enfoque",
-      "messageScheduling": "Programacion de mensajes",
-      "messageTemplates": "Plantillas de mensajes",
-      "quickComposeHotkey": "Tecla rapida de composicion",
-      "multiWindowMode": "Modo multiventana",
-      "prioritySync": "Sincronizacion prioritaria",
-      "communitySupport": "Soporte comunitario",
-      "emailSupport": "Soporte por email",
-      "prioritySupport": "Soporte prioritario",
-      "dedicatedAccountManager": "Gestor de cuenta dedicado",
-      "customSlas": "SLAs personalizados",
-      "featurePrioritization": "Priorizacion de funciones"
-    },
-    "timeValues": {
-      "30days": "30 dias",
-      "90days": "90 dias",
-      "1year": "1 ano",
-      "7days": "7 dias"
-    },
-    "cta": {
-      "title": "Listo para centralizar tus comunicaciones?",
-      "subtitle": "Deja de cambiar entre Gmail, Outlook, Slack y apps de mensajeria. Una bandeja inteligente para todo.",
-      "startFreeTrial": "Iniciar Prueba Gratis",
-      "talkToSales": "Hablar con Ventas",
-      "disclaimer": "Sin tarjeta de credito • 14 dias de prueba gratis • Cancela cuando quieras"
-    },
-    "nav": {
-      "signIn": "Iniciar Sesion",
-      "getStarted": "Comenzar"
-    },
-    "footer": {
-      "privacy": "Privacidad",
-      "terms": "Terminos",
-      "home": "Inicio"
+    "managed": {
+      "name": "We set it up for you",
+      "description": "For people who would rather not do it themselves. A person from the team sets AppMeee up on your devices and hands it over working.",
+      "oneTime": "One-time",
+      "priceOnRequest": "Price on request",
+      "action": "Request setup"
     }
   },
   "legal": {
@@ -1758,8 +1643,8 @@
           "title": "15. Contáctenos",
           "intro": "Si tiene preguntas, inquietudes o solicitudes relacionadas con esta Política de Privacidad o nuestras prácticas de datos, contáctenos:",
           "companyName": "Judge Human, Inc. (DBA AppMeee)",
-          "privacyEmail": "privacy@appmeee.com",
-          "dpoEmail": "dpo@appmeee.com",
+          "privacyEmail": "{{email}}",
+          "dpoEmail": "{{email}}",
           "privacyLabel": "Correo electrónico:",
           "dpoLabel": "Consultas de Protección de Datos:"
         }
@@ -1999,7 +1884,7 @@
           "intro": "Para preguntas, inquietudes o notificaciones relacionadas con estos Términos, contáctenos:",
           "companyName": "Judge Human, Inc. (DBA AppMeee)",
           "department": "Departamento Legal",
-          "email": "legal@appmeee.com",
+          "email": "{{email}}",
           "emailLabel": "Correo electrónico:"
         }
       }

@@ -116,7 +116,7 @@
     "electron": "^42.11.18",
     "electron-builder": "^26.18.1",
     "esbuild": "^0.27.2",
-    "node-gyp": "^10.0.0",
+    "node-gyp": "^13.2.0",
     "sharp": "^0.35.6",
     "typescript": "^5.1.3"
   }
