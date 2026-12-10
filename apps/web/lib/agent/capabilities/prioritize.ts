@@ -10,24 +10,7 @@
 
 import type { AgentAction } from "@prisma/client";
 import type { AgentContext, AgentEvent, AgentCapability } from "../core/types";
-
-// Lazy-loaded Google AI SDK to reduce bundle size and memory during build
-let modelInstance: import("@google/generative-ai").GenerativeModel | null =
-  null;
-
-async function getModel(): Promise<
-  import("@google/generative-ai").GenerativeModel
-> {
-  if (modelInstance) return modelInstance;
-  const { GoogleGenerativeAI } = await import("@google/generative-ai");
-  const apiKey =
-    process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
-    process.env.GOOGLE_AI_API_KEY ||
-    "";
-  const genAI = new GoogleGenerativeAI(apiKey);
-  modelInstance = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
-  return modelInstance;
-}
+import { complete } from "@/lib/ai/provider";
 
 /**
  * Priority levels with numeric values for comparison
@@ -342,17 +325,11 @@ Consider:
 - Financial/legal/business impact
 - Emotional urgency vs. actual urgency`;
 
-    const model = await getModel();
-    const result = await model.generateContent({
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.3,
-        maxOutputTokens: 1024,
-        responseMimeType: "application/json",
-      },
+    const responseText = await complete(prompt, {
+      temperature: 0.3,
+      maxTokens: 1024,
+      jsonMode: true,
     });
-
-    const responseText = result.response.text();
     try {
       return JSON.parse(responseText);
     } catch {
