@@ -12,30 +12,7 @@
  */
 
 import type { ConversationMessage } from "../core/types";
-
-// Lazy-loaded AI - only initialized when needed
-let modelInstance: import("@google/generative-ai").GenerativeModel | null =
-  null;
-
-async function getModel(): Promise<
-  import("@google/generative-ai").GenerativeModel
-> {
-  if (modelInstance) return modelInstance;
-
-  const { GoogleGenerativeAI } = await import("@google/generative-ai");
-  const apiKey =
-    process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
-    process.env.GOOGLE_AI_API_KEY ||
-    "";
-
-  if (!apiKey) {
-    throw new Error("Google AI API key not configured");
-  }
-
-  const genAI = new GoogleGenerativeAI(apiKey);
-  modelInstance = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
-  return modelInstance;
-}
+import { complete } from "@/lib/ai/provider";
 
 export interface CommitmentExtraction {
   /** Scheduled meetings or events */
@@ -76,8 +53,6 @@ export async function extractCommitments(
   }
 
   try {
-    const model = await getModel();
-
     const messagesText = messages
       .map((m) => `${m.sender}: ${m.content}`)
       .join("\n");
@@ -110,16 +85,11 @@ Example output:
   "deadlines": ["Project deadline: end of month"]
 }`;
 
-    const result = await model.generateContent({
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.1,
-        maxOutputTokens: 512,
-        responseMimeType: "application/json",
-      },
+    const responseText = await complete(prompt, {
+      temperature: 0.1,
+      maxTokens: 512,
+      jsonMode: true,
     });
-
-    const responseText = result.response.text();
     const parsed = JSON.parse(responseText) as CommitmentExtraction;
 
     // Validate structure
