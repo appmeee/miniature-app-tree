@@ -33,6 +33,8 @@ const nextConfig = {
   // Disable x-powered-by header (hides Next.js usage)
   poweredByHeader: false,
 
+  agentRules: false,
+
   // Production: compress responses
   compress: true,
 
@@ -104,7 +106,8 @@ const nextConfig = {
   // Experimental settings
   experimental: {
     // Use pnpm for package resolution
-    externalDir: true
+    externalDir: true,
+    agentUpgrade: false,
   },
 
   // Rewrites for Microsoft domain verification (locale-prefixed path)
