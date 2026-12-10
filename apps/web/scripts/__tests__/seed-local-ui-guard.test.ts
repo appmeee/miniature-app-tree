@@ -65,4 +65,33 @@ describe("assertLocalSeedTarget", () => {
       assertLocalSeedTarget({ DATABASE_URL: localUrl, NODE_ENV: "production" }),
     ).toThrow(/production/i);
   });
+
+  it("refuses a host query parameter that overrides the hostname", () => {
+    expect(() =>
+      assertLocalSeedTarget({
+        DATABASE_URL: "postgresql://u:p@localhost:5432/db?host=db.example.com",
+      }),
+    ).toThrow(/host/i);
+  });
+
+  it("refuses a socket path in the host query parameter", () => {
+    expect(() =>
+      assertLocalSeedTarget({
+        DATABASE_URL:
+          "postgresql://u:p@127.0.0.1:5432/db?host=%2Fvar%2Frun%2Fpostgresql",
+      }),
+    ).toThrow(/host/i);
+  });
+
+  it("refuses a protocol other than postgres or postgresql", () => {
+    expect(() =>
+      assertLocalSeedTarget({ DATABASE_URL: "mysql://u:p@127.0.0.1:3306/db" }),
+    ).toThrow(/protocol/i);
+  });
+
+  it("accepts the postgres protocol alias", () => {
+    expect(() =>
+      assertLocalSeedTarget({ DATABASE_URL: "postgres://u:p@localhost/db" }),
+    ).not.toThrow();
+  });
 });
