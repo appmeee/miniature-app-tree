@@ -290,6 +290,10 @@ class NotificationService {
         }
       });
 
+      notification.on("failed", (_event, error) => {
+        console.error("[Notifications] Failed to show notification:", error);
+      });
+
       notification.show();
       return notification;
     } catch (error) {
