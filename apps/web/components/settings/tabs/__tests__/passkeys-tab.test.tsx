@@ -1167,9 +1167,9 @@ describe("PasskeysTab", () => {
         expect(screen.getByText("MacBook Pro")).toBeInTheDocument();
       });
 
-      // Check for the presence of device icons (Fingerprint/Key icons)
-      const passkeyItems = document.querySelectorAll(".border.rounded-lg");
+      const passkeyItems = document.querySelectorAll("[data-settings-row]");
       expect(passkeyItems.length).toBeGreaterThan(0);
+      expect(passkeyItems[0].querySelector("svg")).toBeInTheDocument();
     });
   });
 
