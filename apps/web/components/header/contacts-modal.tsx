@@ -14,6 +14,9 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Users } from "lucide-react";
 import {
   CuteSearchIcon,
   CuteMessageIcon,
@@ -25,7 +28,6 @@ import {
   CuteChevronRightIcon,
   CuteStarIcon,
 } from "@/components/icons/cute-icons";
-import { ContactsIcon } from "@/components/icons/feature-icons";
 import {
   GmailIcon,
   SlackIcon,
@@ -83,6 +85,20 @@ const platformNames: Record<string, string> = {
   DISCORD: "Discord",
   IMESSAGE: "iMessage",
 };
+
+const sortOptions = ["recent", "name", "frequent"] as const;
+
+type SortOption = (typeof sortOptions)[number];
+
+const sortLabels: Record<SortOption, string> = {
+  recent: "Recent",
+  name: "Name",
+  frequent: "Frequent",
+};
+
+function isSortOption(value: string): value is SortOption {
+  return sortOptions.some((option) => option === value);
+}
 
 function getInitials(name: string | null, email: string | null): string {
   if (name) {
@@ -152,10 +168,10 @@ function ContactItem({
       onClick={onClick}
       onKeyDown={onKeyDown}
       className={cn(
-        "w-full flex items-center gap-4 p-4 rounded-xl text-left transition-all duration-150",
-        "hover:bg-gradient-to-r hover:from-cyan-500/10 hover:to-transparent",
-        "focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:ring-offset-2 focus:ring-offset-background",
-        isSelected && "bg-cyan-500/10 ring-2 ring-cyan-500/50",
+        "w-full flex items-center gap-4 p-4 rounded-lg text-left transition-colors",
+        "hover:bg-accent",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        isSelected && "bg-accent",
       )}
       role="option"
       aria-selected={isSelected}
@@ -279,9 +295,7 @@ export function ContactsModal({
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [sortBy, setSortBy] = useState<"recent" | "name" | "frequent">(
-    "recent",
-  );
+  const [sortBy, setSortBy] = useState<SortOption>("recent");
   const searchInputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -394,12 +408,7 @@ export function ContactsModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className={cn(
-          "w-[95vw] max-w-2xl max-h-[85vh] p-0 overflow-hidden",
-          "bg-white dark:bg-gray-900",
-          "border border-gray-200 dark:border-gray-800",
-          "shadow-2xl",
-        )}
+        className="w-[95vw] max-w-2xl max-h-[85vh] p-0 overflow-hidden"
         aria-describedby="contacts-modal-description"
         hideCloseButton
       >
@@ -412,21 +421,11 @@ export function ContactsModal({
         </DialogHeader>
 
         {/* Header with Search */}
-        <div className="relative px-6 pt-6 pb-4 border-b border-gray-200 dark:border-gray-800">
-          {/* Ambient glow */}
-          <div
-            className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-24 bg-cyan-500/5 dark:bg-cyan-500/10 blur-3xl pointer-events-none"
-            aria-hidden="true"
-          />
-
-          <div className="relative flex items-center justify-between mb-4">
+        <div className="px-6 pt-6 pb-4 border-b border-border">
+          <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-4">
-              <div className="p-2.5 bg-cyan-500/10 dark:bg-cyan-500/20 rounded-xl">
-                <ContactsIcon
-                  size={22}
-                  className="text-cyan-500 dark:text-cyan-400"
-                  aria-hidden="true"
-                />
+              <div className="p-2.5 bg-muted rounded-lg">
+                <Users className="h-5 w-5 text-foreground" aria-hidden="true" />
               </div>
               <div>
                 <h2 className="text-xl font-semibold">Contacts</h2>
@@ -440,29 +439,20 @@ export function ContactsModal({
 
             <div className="flex items-center gap-2">
               {/* Sort options */}
-              <div
-                className="flex items-center bg-gray-100 dark:bg-gray-800 rounded-lg p-1"
-                role="tablist"
-                aria-label="Sort contacts"
+              <Tabs
+                value={sortBy}
+                onValueChange={(value) => {
+                  if (isSortOption(value)) setSortBy(value);
+                }}
               >
-                {(["recent", "name", "frequent"] as const).map((option) => (
-                  <button
-                    key={option}
-                    onClick={() => setSortBy(option)}
-                    className={cn(
-                      "px-3 py-1.5 text-xs font-medium rounded-md transition-all capitalize",
-                      "focus:outline-none focus:ring-2 focus:ring-cyan-500/50",
-                      sortBy === option
-                        ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
-                        : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white",
-                    )}
-                    role="tab"
-                    aria-selected={sortBy === option}
-                  >
-                    {option}
-                  </button>
-                ))}
-              </div>
+                <TabsList aria-label="Sort contacts">
+                  {sortOptions.map((option) => (
+                    <TabsTrigger key={option} value={option} className="text-xs">
+                      {sortLabels[option]}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
 
               {/* Close button */}
               <Button
@@ -480,7 +470,7 @@ export function ContactsModal({
           {/* Search input */}
           <div className="relative">
             <CuteSearchIcon
-              className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400"
+              className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
               aria-hidden="true"
             />
             <Input
@@ -489,12 +479,7 @@ export function ContactsModal({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               onKeyDown={handleKeyDown}
-              className={cn(
-                "h-10 pl-10 text-sm",
-                "bg-gray-100 dark:bg-gray-800 border-gray-200 dark:border-gray-700",
-                "focus-visible:ring-2 focus-visible:ring-cyan-500/50",
-                "rounded-xl",
-              )}
+              className="h-10 pl-10 text-sm"
               aria-label="Search contacts"
               aria-describedby="search-hint"
               aria-controls="contacts-list"
@@ -514,23 +499,23 @@ export function ContactsModal({
 
           {/* Keyboard hints */}
           <div
-            className="flex items-center gap-4 mt-3 text-xs text-gray-500 dark:text-gray-400"
+            className="flex items-center gap-4 mt-3 text-xs text-muted-foreground"
             aria-hidden="true"
           >
             <span className="flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 bg-gray-200 dark:bg-gray-700 rounded text-[10px]">
+              <kbd className="px-1.5 py-0.5 bg-muted rounded text-[10px]">
                 ↑↓
               </kbd>
               Navigate
             </span>
             <span className="flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 bg-gray-200 dark:bg-gray-700 rounded text-[10px]">
+              <kbd className="px-1.5 py-0.5 bg-muted rounded text-[10px]">
                 Enter
               </kbd>
               Select
             </span>
             <span className="flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 bg-gray-200 dark:bg-gray-700 rounded text-[10px]">
+              <kbd className="px-1.5 py-0.5 bg-muted rounded text-[10px]">
                 Esc
               </kbd>
               Close
@@ -554,37 +539,31 @@ export function ContactsModal({
                 aria-busy="true"
               >
                 <CuteLoaderIcon
-                  className="h-8 w-8 animate-spin text-cyan-400"
+                  className="h-8 w-8 animate-spin text-muted-foreground"
                   aria-hidden="true"
                 />
                 <span className="sr-only">Loading contacts</span>
               </div>
             ) : error ? (
               <div className="text-center py-12 px-4" role="alert">
-                <ContactsIcon
-                  size={48}
-                  className="text-gray-300 dark:text-gray-600 mx-auto mb-3"
+                <Users
+                  className="h-12 w-12 text-muted-foreground/40 mx-auto mb-3"
                   aria-hidden="true"
                 />
-                <p className="text-base text-gray-500 dark:text-gray-400">
+                <p className="text-base text-muted-foreground">
                   {error}
                 </p>
               </div>
             ) : filteredContacts.length === 0 ? (
-              <div className="text-center py-12 px-4">
-                <CuteSearchIcon
-                  className="h-12 w-12 text-muted-foreground/40 mx-auto mb-3"
-                  aria-hidden="true"
-                />
-                <p className="text-base font-medium">
-                  {search ? "No matches found" : "No contacts yet"}
-                </p>
-                <p className="text-sm text-muted-foreground mt-1">
-                  {search
+              <EmptyState
+                icon={CuteSearchIcon}
+                title={search ? "No matches found" : "No contacts yet"}
+                description={
+                  search
                     ? "Try a different search term"
-                    : "Start messaging to add contacts"}
-                </p>
-              </div>
+                    : "Start messaging to add contacts"
+                }
+              />
             ) : (
               <div className="space-y-1" role="presentation">
                 {filteredContacts.map((contact, index) => (
@@ -604,10 +583,10 @@ export function ContactsModal({
 
         {/* Status bar */}
         <div
-          className="px-4 py-3 border-t border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/50"
+          className="px-4 py-3 border-t border-border bg-muted/50"
           aria-live="polite"
         >
-          <p className="text-xs text-gray-500 dark:text-gray-400 text-center">
+          <p className="text-xs text-muted-foreground text-center">
             {filteredContacts.length > 0 && (
               <>
                 Showing {filteredContacts.length} of {contacts.length} contacts
