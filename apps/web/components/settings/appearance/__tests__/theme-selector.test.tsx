@@ -163,9 +163,9 @@ describe("ThemeSelector", () => {
       expect(screen.getByText("Color Theme")).toBeInTheDocument();
     });
 
-    it("renders the description text", () => {
+    it("renders the current theme name with its category", () => {
       render(<ThemeSelector />);
-      expect(screen.getByText("Choose your visual style")).toBeInTheDocument();
+      expect(screen.getByText("Default \u00B7 Classic")).toBeInTheDocument();
     });
 
     it("renders all theme options", () => {
@@ -191,10 +191,12 @@ describe("ThemeSelector", () => {
       expect(previewBubbles.length).toBeGreaterThan(0);
     });
 
-    it("renders in a grid layout with 5 columns", () => {
+    it("renders themes in a scrollable row under the category label", () => {
       const { container } = render(<ThemeSelector />);
-      const grid = container.querySelector(".grid-cols-5");
-      expect(grid).toBeInTheDocument();
+      expect(screen.getByText("Classic")).toBeInTheDocument();
+      const row = container.querySelector(".overflow-x-auto");
+      expect(row).toBeInTheDocument();
+      expect(row?.querySelectorAll("button")).toHaveLength(5);
     });
   });
 
@@ -368,8 +370,7 @@ describe("ThemeSelector", () => {
       mockContextState.isPremium = false;
       const { container } = render(<ThemeSelector />);
 
-      // Locked themes should have opacity-60 class on the button element
-      const lockedButtons = container.querySelectorAll("button.opacity-60");
+      const lockedButtons = container.querySelectorAll("button.opacity-50");
       expect(lockedButtons.length).toBeGreaterThanOrEqual(4);
     });
 
@@ -383,40 +384,27 @@ describe("ThemeSelector", () => {
   });
 
   describe("hover interactions", () => {
-    it("shows tooltip with description on hover for unlocked theme", async () => {
+    it("keeps the theme name visible on hover for an unlocked theme", async () => {
       const user = userEvent.setup();
       render(<ThemeSelector />);
 
       const nordButton = screen.getByText("Nord").closest("button");
       await user.hover(nordButton!);
 
-      await waitFor(() => {
-        expect(
-          screen.getByText("Arctic, north-bluish color palette"),
-        ).toBeInTheDocument();
-      });
+      expect(screen.getByText("Nord")).toBeInTheDocument();
+      expect(mockContextState.setTheme).not.toHaveBeenCalled();
     });
 
-    it("hides tooltip when mouse leaves", async () => {
+    it("does not select a theme when the mouse leaves", async () => {
       const user = userEvent.setup();
       render(<ThemeSelector />);
 
       const nordButton = screen.getByText("Nord").closest("button");
       await user.hover(nordButton!);
-
-      await waitFor(() => {
-        expect(
-          screen.getByText("Arctic, north-bluish color palette"),
-        ).toBeInTheDocument();
-      });
-
       await user.unhover(nordButton!);
 
-      await waitFor(() => {
-        expect(
-          screen.queryByText("Arctic, north-bluish color palette"),
-        ).not.toBeInTheDocument();
-      });
+      expect(screen.getByText("Nord")).toBeInTheDocument();
+      expect(mockContextState.setTheme).not.toHaveBeenCalled();
     });
 
     it("does not show tooltip for locked themes", async () => {
@@ -435,7 +423,7 @@ describe("ThemeSelector", () => {
       ).not.toBeInTheDocument();
     });
 
-    it("shows tooltip for default theme (always unlocked)", async () => {
+    it("keeps the default theme enabled on hover when not premium", async () => {
       mockContextState.isPremium = false;
       const user = userEvent.setup();
       render(<ThemeSelector />);
@@ -443,11 +431,7 @@ describe("ThemeSelector", () => {
       const defaultButton = screen.getByText("Default").closest("button");
       await user.hover(defaultButton!);
 
-      await waitFor(() => {
-        expect(
-          screen.getByText("Clean and minimal AppMeee theme"),
-        ).toBeInTheDocument();
-      });
+      expect(defaultButton).not.toBeDisabled();
     });
   });
 
@@ -613,7 +597,7 @@ describe("ThemeSelector", () => {
 
     it("applies rounded corners to theme preview bubbles", () => {
       const { container } = render(<ThemeSelector />);
-      const roundedBubbles = container.querySelectorAll(".rounded-2xl");
+      const roundedBubbles = container.querySelectorAll(".rounded-lg");
       expect(roundedBubbles.length).toBeGreaterThan(0);
     });
 
