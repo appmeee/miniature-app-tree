@@ -986,13 +986,6 @@ export default function Home() {
               background: rgb(55 65 81 / 0.8);
             }
 
-            /* Focus styles */
-            *:focus-visible {
-              outline: 2px solid rgb(20 184 166 / 0.5);
-              outline-offset: 2px;
-              border-radius: 4px;
-            }
-
             /* Animations */
             @keyframes float {
               0%,
