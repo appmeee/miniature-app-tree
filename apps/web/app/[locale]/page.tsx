@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, lazy, Suspense } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
@@ -21,16 +21,9 @@ import {
 } from "@/components/icons/channel-icons";
 import { useTranslation } from "@/lib/i18n";
 
-import { StarLightHero } from "@/components/landing/hero-section";
-import { AtmosphericBackground } from "@/components/ui/atmospheric-background";
+import { HeroSection } from "@/components/landing/hero-section";
 import { PublicNav } from "@/components/public/public-nav";
 import { PublicFooter } from "@/components/public/public-footer";
-import { displayHeadingClass } from "@/components/public/display-heading";
-
-const ProblemSection = lazy(() => import("@/components/landing/problem-section").then(m => ({ default: m.ProblemSection })));
-const StarLightBento = lazy(() => import("@/components/landing/bento-grid").then(m => ({ default: m.StarLightBento })));
-const AnimatedInboxDemo = lazy(() => import("@/components/landing/animated-inbox-demo").then(m => ({ default: m.AnimatedInboxDemo })));
-const StarLightTrust = lazy(() => import("@/components/landing/trust-section").then(m => ({ default: m.StarLightTrust })));
 
 const platforms = [
   {
@@ -92,47 +85,12 @@ const platforms = [
 ];
 
 function WebLandingPage() {
-  const { t } = useTranslation();
-
   return (
-    <div className="min-h-screen bg-background font-sans text-foreground selection:bg-brand-500/30 transition-colors duration-300 relative">
-      <AtmosphericBackground />
+    <div className="relative min-h-screen bg-background font-sans text-foreground selection:bg-brand-500/30 transition-colors duration-300">
       <PublicNav />
-
       <main id="main-content">
-        <StarLightHero />
-        <Suspense>
-          <ProblemSection />
-          <StarLightBento />
-          {/* Animated Demo Section */}
-          <section
-            id="how-it-works"
-            className="py-24 px-4 bg-background relative overflow-hidden scroll-mt-16"
-          >
-            <div className="max-w-6xl mx-auto relative z-10">
-              <div className="text-center mb-12">
-                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white dark:bg-white/5 border border-black/10 dark:border-white/10 mb-6">
-                  <span className="text-sm font-medium text-muted-foreground">
-                    {t("landing.demo.badge")}
-                  </span>
-                </div>
-                <h2 className={`${displayHeadingClass} text-foreground mb-4`}>
-                  {t("landing.demo.title")}{" "}
-                  <span className="text-brand-600 dark:text-brand-400">
-                    {t("landing.demo.titleHighlight")}
-                  </span>
-                </h2>
-                <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-                  {t("landing.demo.description")}
-                </p>
-              </div>
-              <AnimatedInboxDemo />
-            </div>
-          </section>
-          <StarLightTrust />
-        </Suspense>
+        <HeroSection />
       </main>
-
       <PublicFooter />
     </div>
   );
