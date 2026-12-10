@@ -13,10 +13,8 @@ import {
   CuteLoaderIcon,
   CuteArrowRightIcon,
 } from "@/components/icons/cute-icons";
-import {
-  CalendarIcon,
-  SparkleCalendarIcon,
-} from "@/components/icons/feature-icons";
+import { Calendar, CalendarCheck } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { format, differenceInMinutes } from "date-fns";
 import { useTranslation } from "@/lib/i18n/context";
 
@@ -100,7 +98,7 @@ function EventItem({ event, index }: { event: CalendarEvent; index: number }) {
       transition={{ delay: index * 0.05, duration: 0.2 }}
       className={cn(
         "group flex items-start gap-3 py-3 px-4",
-        "border-b border-border/50 last:border-b-0",
+        "border-b border-border last:border-b-0",
         status === "now" && "bg-brand-50/50 dark:bg-brand-950/30",
         status === "past" && "opacity-50",
       )}
@@ -244,23 +242,17 @@ export function CalendarPeek({
         <Button
           variant="ghost"
           size="icon"
-          className={cn("hidden sm:flex h-9 w-9", className)}
+          className={cn("hidden sm:flex", className)}
           aria-label={t("header.calendar.viewCalendar")}
         >
-          <CalendarIcon size={20} />
+          <Calendar className="h-5 w-5" aria-hidden="true" />
         </Button>
       </PopoverTrigger>
 
       <PopoverContent
         align="end"
         sideOffset={8}
-        className={cn(
-          "w-[340px] p-0 overflow-hidden",
-          "bg-popover",
-          "border border-border",
-          "shadow-xl",
-          "rounded-xl",
-        )}
+        className="w-[340px] p-0 overflow-hidden"
       >
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: -10 }}
@@ -268,7 +260,7 @@ export function CalendarPeek({
           transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
         >
           {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-border/50">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-border">
             <h3 className="font-semibold text-foreground">
               {t("header.calendar.todaysSchedule")}
             </h3>
@@ -281,13 +273,13 @@ export function CalendarPeek({
           <div className="max-h-[300px] overflow-y-auto">
             {isLoading ? (
               <div className="flex items-center justify-center py-12">
-                <CuteLoaderIcon className="h-6 w-6 animate-spin text-brand-500" />
+                <CuteLoaderIcon className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
             ) : error ? (
               <div className="text-center py-10 px-4">
-                <CalendarIcon
-                  size={40}
-                  className="text-muted-foreground/40 mx-auto mb-3"
+                <Calendar
+                  className="h-10 w-10 text-muted-foreground/40 mx-auto mb-3"
+                  aria-hidden="true"
                 />
                 <p className="text-sm text-muted-foreground">
                   {error.includes("refresh token")
@@ -304,20 +296,11 @@ export function CalendarPeek({
                 </Button>
               </div>
             ) : events.length === 0 ? (
-              <div className="text-center py-10 px-4">
-                <div className="w-14 h-14 rounded-full bg-brand-50 dark:bg-brand-950/50 flex items-center justify-center mx-auto mb-3">
-                  <SparkleCalendarIcon
-                    size={28}
-                    className="text-brand-500 dark:text-brand-400"
-                  />
-                </div>
-                <p className="text-sm font-medium text-foreground">
-                  {t("header.calendar.allClear")}
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {t("header.calendar.noMoreEventsToday")}
-                </p>
-              </div>
+              <EmptyState
+                icon={CalendarCheck}
+                title={t("header.calendar.allClear")}
+                description={t("header.calendar.noMoreEventsToday")}
+              />
             ) : (
               <div>
                 {events.map((event, index) => (
@@ -329,21 +312,18 @@ export function CalendarPeek({
 
           {/* Footer */}
           {onOpenFullCalendar && (
-            <div className="px-4 py-3 border-t border-border/50 bg-muted/50">
-              <button
-                className={cn(
-                  "w-full text-center text-sm font-medium",
-                  "text-brand-600 dark:text-brand-400",
-                  "hover:text-brand-700 dark:hover:text-brand-300",
-                  "transition-colors",
-                )}
+            <div className="px-3 py-3 border-t border-border">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full"
                 onClick={() => {
                   setOpen(false);
                   onOpenFullCalendar();
                 }}
               >
                 {t("header.calendar.viewFullCalendar")}
-              </button>
+              </Button>
             </div>
           )}
         </motion.div>

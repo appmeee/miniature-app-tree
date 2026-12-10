@@ -6,18 +6,14 @@ import {
   CuteMoreVerticalIcon,
   CuteTargetIcon,
 } from "@/components/icons/cute-icons";
+import { Bell, Bot } from "lucide-react";
 import { useTheme } from "next-themes";
-import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n";
 import { AppMeeeIcon } from "@/components/icons/channel-icons";
 import { useElectron } from "@/hooks/use-electron";
-import {
-  NotificationIcon,
-  AgentIcon,
-  ThemeIcon,
-} from "@/components/icons/feature-icons";
+import { ThemeIcon } from "@/components/icons/feature-icons";
 import { NotificationsPeek } from "@/components/header/notifications-peek";
 import { useFocusMode } from "@/contexts/focus-mode-context";
 import { CalendarPeek } from "@/components/header/calendar-peek";
@@ -91,7 +87,7 @@ export function Header({
       className={cn(
         "flex items-center justify-between h-14 px-4 border-b",
         "bg-background/90 backdrop-blur-sm",
-        "border-black/5 dark:border-white/5",
+        "border-border",
         className,
       )}
     >
@@ -136,15 +132,14 @@ export function Header({
           aria-label={t("accessibility.searchAndCommands")}
           className={cn(
             "flex items-center gap-2 w-full px-3 py-2 rounded-lg h-auto",
-            "bg-black/[0.03] dark:bg-white/[0.05]",
-            "text-slate-500 dark:text-gray-400 text-sm",
-            "hover:bg-black/[0.06] dark:hover:bg-white/[0.08] transition-colors",
+            "bg-muted text-muted-foreground text-sm",
+            "hover:bg-accent hover:text-foreground transition-colors",
           )}
         >
           <CuteSearchIcon className="h-4 w-4" aria-hidden="true" />
           <span className="flex-1 text-left">{t("common.search")}</span>
           <kbd
-            className="hidden lg:flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-medium bg-white dark:bg-white/[0.08] rounded border border-black/10 dark:border-white/10"
+            className="hidden lg:flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-medium bg-background rounded border border-border"
             aria-hidden="true"
           >
             <CuteCommandIcon className="h-2.5 w-2.5" />K
@@ -158,7 +153,7 @@ export function Header({
         <Button
           variant="ghost"
           size="icon"
-          className="md:hidden h-9 w-9"
+          className="md:hidden"
           onClick={onSearchClick}
           aria-label={t("common.search")}
         >
@@ -191,13 +186,16 @@ export function Header({
           variant="ghost"
           size="icon"
           className={cn(
-            "hidden sm:flex h-9 w-9 relative",
+            "hidden sm:flex relative",
             agentActive && "text-brand-600 dark:text-brand-400",
           )}
           onClick={onAgentClick}
           aria-label={agentActive ? t("agent.active") : t("agent.title")}
         >
-          <AgentStatusIcon active={agentActive} processing={agentProcessing} />
+          <Bot
+            className={cn("h-5 w-5", agentProcessing && "animate-pulse")}
+            aria-hidden="true"
+          />
           {pendingActionsCount > 0 && (
             <span className="absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] flex items-center justify-center px-1 text-[9px] font-bold rounded-full bg-brand-500 text-white tabular-nums">
               {pendingActionsCount > 9 ? "9+" : pendingActionsCount}
@@ -210,7 +208,7 @@ export function Header({
           variant="ghost"
           size="icon"
           className={cn(
-            "hidden sm:flex h-9 w-9",
+            "hidden sm:flex",
             isFocusMode && "bg-brand-500/10 text-brand-600 dark:text-brand-400",
           )}
           onClick={toggleFocusMode}
@@ -228,25 +226,24 @@ export function Header({
         <Button
           variant="ghost"
           size="icon"
-          className="hidden sm:flex h-9 w-9"
+          className="hidden sm:flex"
           onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
           aria-label={t("common.toggleTheme")}
         >
           {/* Both icons rendered, CSS shows/hides based on dark class */}
-          <ThemeIcon size={20} isDark className="hidden dark:block" />
-          <ThemeIcon size={20} className="block dark:hidden" />
+          <ThemeIcon size={20} isDark className="hidden h-5 w-5 dark:block" />
+          <ThemeIcon size={20} className="block h-5 w-5 dark:hidden" />
         </Button>
 
         {/* Command Palette Button */}
         <Button
-          variant="default"
-          size="sm"
-          className="hidden sm:flex h-9 gap-1.5 bg-black dark:bg-white text-white dark:text-black hover:bg-black/80 dark:hover:bg-white/90 rounded-full"
+          variant="outline"
+          className="hidden sm:flex gap-1.5"
           onClick={onCommandPaletteClick}
           aria-label="Open command palette"
         >
           <CuteCommandIcon className="h-4 w-4" />
-          <span className="text-sm">Command</span>
+          <span>Command</span>
         </Button>
 
         {/* Mobile Menu */}
@@ -256,7 +253,7 @@ export function Header({
               <Button
                 variant="ghost"
                 size="icon"
-                className="sm:hidden h-9 w-9"
+                className="sm:hidden"
                 aria-label={t("common.menu")}
               >
                 <CuteMoreVerticalIcon className="h-5 w-5" aria-hidden="true" />
@@ -264,7 +261,7 @@ export function Header({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
               <DropdownMenuItem onClick={onAgentClick}>
-                <AgentIcon size={16} className="mr-2" />
+                <Bot className="h-4 w-4 mr-2" aria-hidden="true" />
                 {t("agent.title")}
                 {pendingActionsCount > 0 && (
                   <span className="ml-auto text-xs text-brand-600 dark:text-brand-400">
@@ -273,7 +270,7 @@ export function Header({
                 )}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={onNotificationsClick}>
-                <NotificationIcon size={16} className="mr-2" />
+                <Bell className="h-4 w-4 mr-2" aria-hidden="true" />
                 {t("common.notifications")}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={toggleFocusMode}>
@@ -301,65 +298,5 @@ export function Header({
         )}
       </div>
     </header>
-  );
-}
-
-interface AgentStatusIconProps {
-  active?: boolean;
-  processing?: boolean;
-  className?: string;
-}
-
-function AgentStatusIcon({
-  active,
-  processing,
-  className,
-}: AgentStatusIconProps) {
-  return (
-    <div className={cn("relative flex items-center justify-center", className)}>
-      {/* Outer glow ring — always visible when active */}
-      <AnimatePresence>
-        {active && (
-          <motion.div
-            className="absolute inset-[-4px] rounded-full"
-            style={{
-              background: "radial-gradient(circle, rgba(74,137,104,0.25) 0%, transparent 70%)",
-            }}
-            initial={{ scale: 0.8, opacity: 0 }}
-            animate={{
-              scale: processing ? [1, 1.4, 1] : [1, 1.2, 1],
-              opacity: processing ? [0.6, 0.15, 0.6] : [0.4, 0.1, 0.4],
-            }}
-            exit={{ scale: 0.8, opacity: 0 }}
-            transition={{
-              duration: processing ? 1.2 : 3,
-              repeat: Infinity,
-              ease: "easeInOut",
-            }}
-          />
-        )}
-      </AnimatePresence>
-
-      {/* Orb body */}
-      <div
-        className={cn(
-          "relative w-6 h-6 rounded-full flex items-center justify-center transition-all duration-300",
-          active
-            ? "bg-gradient-to-br from-brand-400 to-brand-600 shadow-glow-sm"
-            : "bg-white/10 dark:bg-white/5",
-        )}
-      >
-        <AgentIcon size={14} className={active ? "text-white" : ""} />
-
-        {/* Processing orbital ring */}
-        {processing && (
-          <motion.div
-            className="absolute inset-[-3px] rounded-full border border-brand-400/60 border-t-transparent"
-            animate={{ rotate: 360 }}
-            transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-          />
-        )}
-      </div>
-    </div>
   );
 }

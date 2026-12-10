@@ -12,6 +12,8 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Calendar } from "lucide-react";
 import {
   CuteCalendarIcon,
   CuteClockIcon,
@@ -24,7 +26,6 @@ import {
   CuteSparklesIcon,
   CuteXIcon,
 } from "@/components/icons/cute-icons";
-import { CalendarIcon } from "@/components/icons/feature-icons";
 import {
   format,
   differenceInMinutes,
@@ -108,9 +109,9 @@ function EventItem({
       transition={{ delay: index * 0.03, duration: 0.2 }}
       onClick={onSelect}
       className={cn(
-        "w-full group relative p-4 rounded-xl transition-all duration-200 text-left",
-        "hover:bg-gradient-to-r hover:from-brand-500/10 hover:to-transparent",
-        "focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:ring-offset-2 focus:ring-offset-background",
+        "w-full group relative p-4 rounded-lg transition-colors text-left",
+        "hover:bg-accent",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         status === "now" && "bg-brand-500/15 border border-brand-500/30",
         status === "soon" && "bg-amber-500/10 border border-amber-500/20",
         status === "later" && "bg-muted/30 border border-transparent",
@@ -174,7 +175,7 @@ function EventItem({
               className={cn(
                 "flex items-center gap-1.5 text-sm font-medium px-3 py-1 rounded-lg",
                 "bg-brand-500/10 text-brand-400 hover:bg-brand-500/20 transition-colors",
-                "focus:outline-none focus:ring-2 focus:ring-brand-500/50",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               )}
               aria-label={`Join video call for ${event.title}`}
             >
@@ -349,12 +350,7 @@ export function CalendarModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className={cn(
-          "w-[95vw] max-w-3xl max-h-[85vh] p-0 overflow-hidden",
-          "bg-background",
-          "border border-border",
-          "shadow-2xl",
-        )}
+        className="w-[95vw] max-w-3xl max-h-[85vh] p-0 overflow-hidden"
         aria-describedby="calendar-modal-description"
         hideCloseButton
       >
@@ -367,21 +363,11 @@ export function CalendarModal({
         </DialogHeader>
 
         {/* Header */}
-        <div className="relative px-6 pt-6 pb-4 border-b border-border">
-          {/* Ambient glow */}
-          <div
-            className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-24 bg-brand-500/5 dark:bg-brand-500/10 blur-3xl pointer-events-none"
-            aria-hidden="true"
-          />
-
-          <div className="relative flex items-center justify-between">
+        <div className="px-6 pt-6 pb-4 border-b border-border">
+          <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <div className="p-2.5 bg-brand-500/10 dark:bg-brand-500/20 rounded-xl">
-                <CalendarIcon
-                  size={22}
-                  className="text-brand-500 dark:text-brand-400"
-                  aria-hidden="true"
-                />
+              <div className="p-2.5 bg-muted rounded-lg">
+                <Calendar className="h-5 w-5 text-foreground" aria-hidden="true" />
               </div>
               <div>
                 <h2 className="text-lg font-semibold">Calendar</h2>
@@ -400,7 +386,7 @@ export function CalendarModal({
                   onClick={() => setView("day")}
                   className={cn(
                     "px-3 py-1.5 text-xs font-medium rounded-md transition-all",
-                    "focus:outline-none focus:ring-2 focus:ring-brand-500/50",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     view === "day"
                       ? "bg-background shadow-sm text-foreground"
                       : "text-muted-foreground hover:text-foreground",
@@ -415,7 +401,7 @@ export function CalendarModal({
                   onClick={() => setView("week")}
                   className={cn(
                     "px-3 py-1.5 text-xs font-medium rounded-md transition-all",
-                    "focus:outline-none focus:ring-2 focus:ring-brand-500/50",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     view === "week"
                       ? "bg-background shadow-sm text-foreground"
                       : "text-muted-foreground hover:text-foreground",
@@ -487,7 +473,7 @@ export function CalendarModal({
                 aria-busy="true"
               >
                 <CuteLoaderIcon
-                  className="h-8 w-8 animate-spin text-brand-400"
+                  className="h-8 w-8 animate-spin text-muted-foreground"
                   aria-hidden="true"
                 />
                 <span className="sr-only">Loading calendar events</span>
@@ -523,21 +509,18 @@ export function CalendarModal({
                 aria-label="Today's events"
               >
                 {events.length === 0 ? (
-                  <div className="text-center py-12">
-                    <div className="w-16 h-16 rounded-full bg-brand-500/10 flex items-center justify-center mx-auto mb-4">
-                      <CuteSparklesIcon
-                        className="h-7 w-7 text-brand-400"
-                        aria-hidden="true"
-                      />
-                    </div>
-                    <p className="text-base font-medium">All clear!</p>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      No events scheduled for{" "}
-                      {isToday(currentDate)
-                        ? "today"
-                        : format(currentDate, "MMMM d")}
-                    </p>
-                  </div>
+                  <EmptyState
+                    icon={CuteSparklesIcon}
+                    title="All clear!"
+                    description={
+                      <>
+                        No events scheduled for{" "}
+                        {isToday(currentDate)
+                          ? "today"
+                          : format(currentDate, "MMMM d")}
+                      </>
+                    }
+                  />
                 ) : (
                   events.map((event, index) => (
                     <EventItem
@@ -619,7 +602,6 @@ export function CalendarModal({
           {onCreateEvent && (
             <Button
               size="sm"
-              className="bg-brand-500 hover:bg-brand-600 text-white px-4"
               onClick={() => {
                 onOpenChange(false);
                 onCreateEvent();

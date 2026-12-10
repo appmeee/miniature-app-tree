@@ -98,7 +98,7 @@ export function ConversationPanel({
             variant="ghost"
             size="icon"
             onClick={() => onSetSelectedConversation(undefined)}
-            className="bg-gray-900/50 backdrop-blur-sm"
+            className="bg-background/80 backdrop-blur-sm"
           >
             <CuteChevronLeftIcon className="h-4 w-4" />
           </Button>

@@ -149,31 +149,31 @@ export function AppShell({
           onAgentClick={onAgentClick}
         />
 
-        {/* Main Content Area */}
-        <main
-          id="main-content"
-          role="main"
-          className={cn(
-            "flex-1 overflow-hidden relative",
-            "pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-0",
-          )}
-        >
-          {children}
-        </main>
-      </div>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <AgentBar
+            pendingActions={pendingActions}
+            isProcessing={agentProcessing}
+            processingLabel={agentProcessingLabel}
+            insight={agentInsight}
+            sidebarCollapsed={sidebarCollapsed}
+            onReview={onAgentReview}
+            onApproveAll={onAgentApproveAll}
+            onDismiss={onAgentDismiss}
+            onDismissInsight={onDismissInsight}
+          />
 
-      {/* Agent Bar — contextual AI bar + pending actions */}
-      <AgentBar
-        pendingActions={pendingActions}
-        isProcessing={agentProcessing}
-        processingLabel={agentProcessingLabel}
-        insight={agentInsight}
-        sidebarCollapsed={sidebarCollapsed}
-        onReview={onAgentReview}
-        onApproveAll={onAgentApproveAll}
-        onDismiss={onAgentDismiss}
-        onDismissInsight={onDismissInsight}
-      />
+          <main
+            id="main-content"
+            role="main"
+            className={cn(
+              "flex flex-1 min-h-0 min-w-0 overflow-hidden relative",
+              "pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-0",
+            )}
+          >
+            {children}
+          </main>
+        </div>
+      </div>
 
       {/* Mobile Bottom Nav */}
       <MobileNav

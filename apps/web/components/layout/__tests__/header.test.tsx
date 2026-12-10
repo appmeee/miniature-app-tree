@@ -384,6 +384,54 @@ describe("Header", () => {
 
       expect(handleAgentClick).toHaveBeenCalledTimes(1);
     });
+
+    it("shows a line icon instead of a gradient orb", () => {
+      render(<Header agentActive agentProcessing />);
+      const agentButton = screen.getByLabelText("Agent Active");
+      expect(agentButton.querySelector("svg.lucide-bot")).not.toBeNull();
+      expect(agentButton.querySelector("[class*='gradient']")).toBeNull();
+      expect(agentButton.querySelector("[style]")).toBeNull();
+    });
+  });
+
+  describe("header actions", () => {
+    it("are ghost icon buttons of one size with line icons of one size", () => {
+      render(<Header />);
+      const actions = [
+        screen.getByLabelText("Agent"),
+        screen.getByLabelText("Focus Mode"),
+        screen.getByLabelText("Toggle theme"),
+      ];
+      actions.forEach((action) => {
+        expect(action).toHaveClass("h-9", "w-9", "hover:bg-accent");
+        action.querySelectorAll("svg:not(.hidden)").forEach((icon) => {
+          expect(icon).toHaveClass("h-5", "w-5");
+        });
+      });
+    });
+
+    it("uses semantic tokens instead of raw palette classes", () => {
+      render(<Header />);
+      const header = screen.getByRole("banner");
+      expect(
+        header.querySelector("[class*='slate-'], [class*='gray-'], [class*='zinc-']"),
+      ).toBeNull();
+      expect(header).toHaveClass("border-border");
+    });
+
+    it("uses line icons in the mobile menu", async () => {
+      const user = userEvent.setup();
+      render(<Header showMobileMenu />);
+
+      await user.click(screen.getByLabelText("Menu"));
+
+      const agentItem = await screen.findByRole("menuitem", { name: /Agent/i });
+      const notificationsItem = screen.getByRole("menuitem", {
+        name: /Notifications/i,
+      });
+      expect(agentItem.querySelector("svg.lucide-bot")).not.toBeNull();
+      expect(notificationsItem.querySelector("svg.lucide-bell")).not.toBeNull();
+    });
   });
 
   // ═══════════════════════════════════════════════════════════════════════
@@ -465,11 +513,13 @@ describe("Header", () => {
       expect(handleCommandClick).toHaveBeenCalledTimes(1);
     });
 
-    it("has inverted contrast styling", () => {
+    it("is an outline button of the default size", () => {
       render(<Header showMobileMenu={false} />);
       const commandButton = screen.getByRole("button", { name: /^Open command palette$/i });
-      expect(commandButton).toHaveClass("bg-black");
-      expect(commandButton).toHaveClass("dark:bg-white");
+      expect(commandButton).toHaveClass("border", "border-input", "bg-background");
+      expect(commandButton).toHaveClass("h-9", "px-4");
+      expect(commandButton).not.toHaveClass("rounded-full");
+      expect(commandButton).not.toHaveClass("bg-black");
     });
   });
 

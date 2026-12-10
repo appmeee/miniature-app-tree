@@ -26,7 +26,8 @@ import {
   DiscordIcon,
   IMessageIcon,
 } from "@/components/icons/channel-icons";
-import { NotificationIcon } from "@/components/icons/feature-icons";
+import { Bell } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useTranslation } from "@/lib/i18n/context";
 import { useInboxStore } from "@/stores/inbox-store";
 
@@ -121,9 +122,9 @@ function NotificationItem({
       transition={{ delay: index * 0.04, duration: 0.2 }}
       onClick={onClick}
       className={cn(
-        "w-full flex items-start gap-3 p-2.5 rounded-xl text-left group",
-        "hover:bg-gradient-to-r hover:from-brand-500/10 hover:to-transparent",
-        "transition-all duration-200",
+        "w-full flex items-start gap-3 p-2.5 rounded-md text-left group",
+        "hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "transition-colors",
         !notification.isRead && "bg-brand-500/5",
       )}
     >
@@ -278,10 +279,10 @@ export function NotificationsPeek({
         <Button
           variant="ghost"
           size="icon"
-          className={cn("hidden sm:flex h-9 w-9 relative", className)}
+          className={cn("hidden sm:flex relative", className)}
           aria-label={t("common.notifications")}
         >
-          <NotificationIcon size={20} />
+          <Bell className="h-5 w-5" aria-hidden="true" />
           {unreadCount > 0 && (
             <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-xs font-bold rounded-full bg-brand-500 text-white tabular-nums">
               {unreadCount > 9 ? "9+" : unreadCount}
@@ -293,13 +294,7 @@ export function NotificationsPeek({
       <PopoverContent
         align="end"
         sideOffset={8}
-        className={cn(
-          "w-80 p-0 overflow-hidden",
-          "bg-background/95 backdrop-blur-xl",
-          "border border-border/50",
-          "shadow-2xl shadow-black/20",
-          "rounded-2xl",
-        )}
+        className="w-80 p-0 overflow-hidden"
       >
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: -10 }}
@@ -307,14 +302,11 @@ export function NotificationsPeek({
           transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
         >
           {/* Header */}
-          <div className="relative px-4 pt-4 pb-3 border-b border-border/30">
-            {/* Ambient glow */}
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-16 bg-brand-500/20 blur-3xl pointer-events-none" />
-
-            <div className="relative">
+          <div className="px-4 pt-4 pb-3 border-b border-border">
+            <div>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <CuteBellIcon className="h-4 w-4 text-brand-400" />
+                  <CuteBellIcon className="h-4 w-4 text-muted-foreground" />
                   <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
                     {t("common.notifications")}
                   </span>
@@ -340,20 +332,16 @@ export function NotificationsPeek({
           <div className="p-2 max-h-[350px] overflow-y-auto">
             {isLoading ? (
               <div className="flex items-center justify-center py-8">
-                <CuteLoaderIcon className="h-5 w-5 animate-spin text-brand-400" />
+                <CuteLoaderIcon className="h-5 w-5 animate-spin text-muted-foreground" />
               </div>
             ) : notifications.length === 0 ? (
-              <div className="text-center py-8 px-4">
-                <div className="w-12 h-12 rounded-full bg-brand-500/10 flex items-center justify-center mx-auto mb-3">
-                  <CuteBellIcon className="h-5 w-5 text-brand-400" />
-                </div>
-                <p className="text-sm font-medium">
-                  {t("notifications.empty") || "All caught up!"}
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {t("notifications.emptySubtitle") || "No new notifications"}
-                </p>
-              </div>
+              <EmptyState
+                icon={CuteBellIcon}
+                title={t("notifications.empty") || "All caught up!"}
+                description={
+                  t("notifications.emptySubtitle") || "No new notifications"
+                }
+              />
             ) : (
               <div className="space-y-0.5">
                 {notifications.map((notification, index) => (
@@ -374,12 +362,7 @@ export function NotificationsPeek({
               <Button
                 variant="ghost"
                 size="sm"
-                className={cn(
-                  "w-full h-9 justify-between text-xs",
-                  "text-muted-foreground hover:text-foreground",
-                  "bg-muted/30 hover:bg-muted/50",
-                  "rounded-xl",
-                )}
+                className="w-full justify-between text-xs text-muted-foreground hover:text-foreground"
                 onClick={() => {
                   setOpen(false);
                   onOpenSettings();
