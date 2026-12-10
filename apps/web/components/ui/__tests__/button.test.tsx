@@ -132,7 +132,7 @@ describe("Button", () => {
       const button = screen.getByRole("button");
       expect(button).toHaveClass("h-7");
       expect(button).toHaveClass("px-2");
-      expect(button).toHaveClass("touch:min-h-[44px]");
+      expect(button).not.toHaveClass("touch:min-h-[44px]");
       expect(button).not.toHaveClass("min-h-[44px]");
     });
 
@@ -152,8 +152,14 @@ describe("Button", () => {
       expect(button).toHaveClass("px-4");
     });
 
-    it("gives every size a 44px minimum on coarse pointers only", () => {
-      const sizes = ["default", "sm", "xs", "lg", "icon"] as const;
+    it("keeps xs compact on every pointer", () => {
+      const classes = buttonVariants({ size: "xs" }).split(" ");
+      expect(classes).not.toContain("touch:min-h-[44px]");
+      expect(classes).not.toContain("touch:min-w-[44px]");
+    });
+
+    it("gives every other size a 44px minimum on coarse pointers only", () => {
+      const sizes = ["default", "sm", "lg", "icon"] as const;
       for (const size of sizes) {
         const classes = buttonVariants({ size }).split(" ");
         expect(classes).toContain("touch:min-h-[44px]");
