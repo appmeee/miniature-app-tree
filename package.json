@@ -43,7 +43,8 @@
       "@prisma/config>effect": "^3.22.6",
       "@electron/rebuild>node-gyp": "^13.2.0",
       "app-builder-lib>tar": "^8.0.2",
-      "archiver-utils>glob": "^14.0.6"
+      "archiver-utils>glob": "^14.0.6",
+      "app-builder-lib>minimatch": "^11.0.8"
     }
   },
   "workspaces": [
