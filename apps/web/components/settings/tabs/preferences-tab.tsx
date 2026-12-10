@@ -117,7 +117,7 @@ export function PreferencesTab() {
           }
           description="Choose your visual environment"
         >
-          <div className="flex w-full flex-col gap-2">
+          <div className="flex w-full flex-col items-start gap-2">
             <div className="inline-flex p-1 rounded-xl bg-muted/50">
               {ambientModes.map(({ id, premium }) => {
                 const isSelected = mode === id;
