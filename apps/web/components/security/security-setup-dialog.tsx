@@ -73,6 +73,7 @@ export function SecuritySetupDialog({
   const [downloaded, setDownloaded] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
   const [keySaved, setKeySaved] = useState(false);
+  const [confirmingClose, setConfirmingClose] = useState(false);
   const [loading, setLoading] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -87,6 +88,7 @@ export function SecuritySetupDialog({
       setDownloaded(false);
       setCopyFailed(false);
       setKeySaved(false);
+      setConfirmingClose(false);
       setLoading(false);
       setLocalError(null);
     }
@@ -227,6 +229,29 @@ export function SecuritySetupDialog({
     onPhaseChange("complete");
     onComplete();
   }, [onPhaseChange, onComplete]);
+
+  const handleOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      if (nextOpen || loading) return;
+      switch (phase) {
+        case "restoring":
+          return;
+        case "complete":
+          onComplete();
+          return;
+        case "show_recovery_key":
+          if (keySaved) {
+            handleContinueAfterKey();
+            return;
+          }
+          setConfirmingClose(true);
+          return;
+        default:
+          onSkip();
+      }
+    },
+    [phase, loading, keySaved, onSkip, onComplete, handleContinueAfterKey],
+  );
 
   const displayError = localError || error;
 
@@ -543,14 +568,36 @@ export function SecuritySetupDialog({
               )}
             </div>
 
+            {confirmingClose && (
+              <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+                <CuteAlertIcon className="h-4 w-4 shrink-0" />
+                If you close now you will lose this recovery key and cannot get
+                it back.
+              </div>
+            )}
+
             <DialogFooter>
-              <Button
-                onClick={handleContinueAfterKey}
-                disabled={!keySaved}
-                className="w-full"
-              >
-                I've saved my recovery key
-              </Button>
+              {confirmingClose ? (
+                <>
+                  <Button
+                    variant="outline"
+                    onClick={handleContinueAfterKey}
+                  >
+                    Close without saving
+                  </Button>
+                  <Button onClick={() => setConfirmingClose(false)}>
+                    Keep my key
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  onClick={handleContinueAfterKey}
+                  disabled={!keySaved}
+                  className="w-full"
+                >
+                  I've saved my recovery key
+                </Button>
+              )}
             </DialogFooter>
           </>
         );
@@ -624,7 +671,7 @@ export function SecuritySetupDialog({
   };
 
   return (
-    <Dialog open={open && phase !== "idle"}>
+    <Dialog open={open && phase !== "idle"} onOpenChange={handleOpenChange}>
       <DialogContent
         className="w-[calc(100%-2rem)] max-w-md mx-4 sm:mx-auto"
         onPointerDownOutside={(e) => e.preventDefault()}

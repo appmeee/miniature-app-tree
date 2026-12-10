@@ -868,6 +868,164 @@ describe("SecuritySetupDialog", () => {
     }, 10000);
   });
 
+  describe("closing the dialog", () => {
+    const closeButton = () => screen.getByRole("button", { name: "Close" });
+
+    const reachSaveKeyScreen = async (props: typeof defaultProps) => {
+      const onCreateWithGeneratedKey = vi
+        .fn()
+        .mockResolvedValue({ recoveryKey: "KEY-TO-SAVE" });
+      const merged = { ...props, onCreateWithGeneratedKey };
+      const user = userEvent.setup();
+      vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
+      const view = render(
+        <SecuritySetupDialog {...merged} phase="choose_method" />,
+      );
+      await user.click(screen.getByText("Generate Recovery Key"));
+      await waitFor(() => {
+        expect(onCreateWithGeneratedKey).toHaveBeenCalled();
+      });
+      view.rerender(
+        <SecuritySetupDialog {...merged} phase="show_recovery_key" />,
+      );
+      return user;
+    };
+
+    it.each([
+      "choose_method",
+      "enter_passphrase",
+      "enter_recovery",
+      "error",
+    ] as const)("skips setup when closed during %s", async (phase) => {
+      const onSkip = vi.fn();
+      const onComplete = vi.fn();
+      const user = userEvent.setup();
+      render(
+        <SecuritySetupDialog
+          {...defaultProps}
+          phase={phase}
+          onSkip={onSkip}
+          onComplete={onComplete}
+        />,
+      );
+
+      await user.click(closeButton());
+
+      expect(onSkip).toHaveBeenCalledTimes(1);
+      expect(onComplete).not.toHaveBeenCalled();
+    });
+
+    it("completes when closed after setup finished", async () => {
+      const onSkip = vi.fn();
+      const onComplete = vi.fn();
+      const user = userEvent.setup();
+      render(
+        <SecuritySetupDialog
+          {...defaultProps}
+          phase="complete"
+          onSkip={onSkip}
+          onComplete={onComplete}
+        />,
+      );
+
+      await user.click(closeButton());
+
+      expect(onComplete).toHaveBeenCalledTimes(1);
+      expect(onSkip).not.toHaveBeenCalled();
+    });
+
+    it("ignores closing while keys are being restored", async () => {
+      const onSkip = vi.fn();
+      const onComplete = vi.fn();
+      const user = userEvent.setup();
+      render(
+        <SecuritySetupDialog
+          {...defaultProps}
+          phase="restoring"
+          onSkip={onSkip}
+          onComplete={onComplete}
+        />,
+      );
+
+      await user.click(closeButton());
+
+      expect(onSkip).not.toHaveBeenCalled();
+      expect(onComplete).not.toHaveBeenCalled();
+    });
+
+    it("ignores closing while a key is being created", async () => {
+      const onSkip = vi.fn();
+      const onCreateWithGeneratedKey = vi.fn(() => new Promise<never>(() => {}));
+      const user = userEvent.setup();
+      render(
+        <SecuritySetupDialog
+          {...defaultProps}
+          phase="choose_method"
+          onSkip={onSkip}
+          onCreateWithGeneratedKey={onCreateWithGeneratedKey}
+        />,
+      );
+      await user.click(screen.getByText("Generate Recovery Key"));
+
+      await user.click(closeButton());
+
+      expect(onSkip).not.toHaveBeenCalled();
+    });
+
+    it("warns before closing a recovery key that was not saved", async () => {
+      const onComplete = vi.fn();
+      const user = await reachSaveKeyScreen({ ...defaultProps, onComplete });
+
+      await user.click(closeButton());
+
+      expect(
+        screen.getByText(
+          "If you close now you will lose this recovery key and cannot get it back.",
+        ),
+      ).toBeInTheDocument();
+      expect(onComplete).not.toHaveBeenCalled();
+    });
+
+    it("returns to the key when the warning is dismissed", async () => {
+      const onComplete = vi.fn();
+      const user = await reachSaveKeyScreen({ ...defaultProps, onComplete });
+      await user.click(closeButton());
+
+      await user.click(screen.getByRole("button", { name: "Keep my key" }));
+
+      expect(screen.getByText("KEY-TO-SAVE")).toBeInTheDocument();
+      expect(
+        screen.queryByText(
+          "If you close now you will lose this recovery key and cannot get it back.",
+        ),
+      ).not.toBeInTheDocument();
+      expect(onComplete).not.toHaveBeenCalled();
+    });
+
+    it("completes when the warning is confirmed", async () => {
+      const onComplete = vi.fn();
+      const user = await reachSaveKeyScreen({ ...defaultProps, onComplete });
+      await user.click(closeButton());
+
+      await user.click(
+        screen.getByRole("button", { name: "Close without saving" }),
+      );
+
+      expect(onComplete).toHaveBeenCalledTimes(1);
+    });
+
+    it("closes without a warning once the key was copied", async () => {
+      const onComplete = vi.fn();
+      const user = await reachSaveKeyScreen({ ...defaultProps, onComplete });
+      await user.click(screen.getByRole("button", { name: "Copy" }));
+      await screen.findByText("Copied!");
+
+      await user.click(closeButton());
+
+      expect(onComplete).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe("restoring phase", () => {
     const restoringProps = {
       ...defaultProps,
