@@ -479,7 +479,7 @@ describe("SplitInboxTabs", () => {
       );
 
       const allButton = screen.getByText("All").closest("button");
-      expect(allButton).toHaveClass("text-brand-300");
+      expect(allButton).toHaveClass("text-brand-600", "dark:text-brand-300");
     });
 
     it("applies active styles to selected section tab", () => {
@@ -493,7 +493,7 @@ describe("SplitInboxTabs", () => {
       );
 
       const priorityButton = screen.getByText("Priority").closest("button");
-      expect(priorityButton).toHaveClass("text-white");
+      expect(priorityButton).toHaveClass("text-foreground");
     });
 
     it("applies inactive styles to non-selected tabs", () => {
@@ -509,7 +509,23 @@ describe("SplitInboxTabs", () => {
       const newslettersButton = screen
         .getByText("Newsletters")
         .closest("button");
-      expect(newslettersButton).toHaveClass("text-zinc-400");
+      expect(newslettersButton).toHaveClass("text-muted-foreground");
+    });
+
+    it("sits on the theme surface with theme colours only", () => {
+      const sections = createMockSections();
+      render(
+        <SplitInboxTabs
+          sections={sections}
+          activeSection="priority"
+          onSectionChange={vi.fn()}
+          onAddSection={vi.fn()}
+        />,
+      );
+
+      const bar = screen.getByText("All").closest("button")?.parentElement;
+      expect(bar).toHaveClass("bg-background/80", "border-border");
+      expect(bar?.outerHTML).not.toMatch(/zinc-|text-white/);
     });
   });
 

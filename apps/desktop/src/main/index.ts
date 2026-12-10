@@ -11,6 +11,7 @@ import {
 } from "electron";
 import { join } from "path";
 import Store from "electron-store";
+import { windowBackgroundColor } from "./services/window-background";
 import {
   getMatrixService,
   MatrixService,
@@ -118,7 +119,7 @@ function createWindow() {
     titleBarStyle: "hiddenInset",
     trafficLightPosition: { x: 20, y: 20 },
     movable: true,
-    backgroundColor: "#000000",
+    backgroundColor: windowBackgroundColor(),
     icon: join(__dirname, "../../assets/icon.png"),
   });
 

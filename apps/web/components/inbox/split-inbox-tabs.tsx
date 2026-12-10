@@ -91,8 +91,8 @@ export function SplitInboxTabs({
       <div
         className={cn(
           "flex items-center gap-1 px-2 py-1.5",
-          "bg-zinc-900/50 backdrop-blur-sm",
-          "border-b border-zinc-800/60",
+          "bg-background/80 backdrop-blur-sm",
+          "border-b border-border",
           "overflow-x-auto scrollbar-none",
           className,
         )}
@@ -105,8 +105,8 @@ export function SplitInboxTabs({
             "text-sm font-medium transition-all duration-200",
             "whitespace-nowrap select-none",
             activeSection === null
-              ? "bg-brand-500/20 text-brand-300 shadow-[0_0_12px_rgba(74,137,104,0.15)]"
-              : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50",
+              ? "bg-brand-500/20 text-brand-600 dark:text-brand-300 shadow-[0_0_12px_rgba(74,137,104,0.15)]"
+              : "text-muted-foreground hover:text-foreground hover:bg-muted",
           )}
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
@@ -123,7 +123,7 @@ export function SplitInboxTabs({
         </motion.button>
 
         {/* Divider */}
-        <div className="w-px h-5 bg-zinc-700/50 mx-1" />
+        <div className="w-px h-5 bg-border mx-1" />
 
         {/* Section tabs with reorder */}
         <Reorder.Group
@@ -154,7 +154,7 @@ export function SplitInboxTabs({
         {/* Add section button */}
         {onAddSection && (
           <>
-            <div className="w-px h-5 bg-zinc-700/50 mx-1" />
+            <div className="w-px h-5 bg-border mx-1" />
             <Tooltip>
               <TooltipTrigger asChild>
                 <motion.button
@@ -162,8 +162,8 @@ export function SplitInboxTabs({
                   aria-label={t("inbox.sections.addSection")}
                   className={cn(
                     "flex items-center justify-center w-7 h-7 rounded-md",
-                    "text-zinc-500 hover:text-zinc-300",
-                    "hover:bg-zinc-800/50 transition-colors",
+                    "text-muted-foreground hover:text-foreground",
+                    "hover:bg-muted transition-colors",
                   )}
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.95 }}
@@ -237,7 +237,7 @@ function SectionTab({
               isDragging && "opacity-100",
             )}
           >
-            <GripVertical className="w-3 h-3 text-zinc-600" />
+            <GripVertical className="w-3 h-3 text-muted-foreground" />
           </motion.div>
 
           {/* Tab button */}
@@ -248,8 +248,8 @@ function SectionTab({
               "text-sm font-medium transition-all duration-200",
               "whitespace-nowrap select-none",
               isActive
-                ? "text-white"
-                : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50",
+                ? "text-foreground"
+                : "text-muted-foreground hover:text-foreground hover:bg-muted",
             )}
             style={{
               backgroundColor: isActive ? `${section.color}20` : undefined,
@@ -269,7 +269,7 @@ function SectionTab({
                 className={cn(
                   "flex items-center justify-center min-w-[18px] h-[18px] px-1",
                   "text-[10px] font-bold rounded-full",
-                  "bg-zinc-700 text-zinc-300",
+                  "bg-muted text-muted-foreground",
                 )}
                 style={{
                   backgroundColor: isActive ? section.color : undefined,
@@ -301,7 +301,7 @@ function SectionTab({
                 "absolute -right-1 top-1/2 -translate-y-1/2",
                 "opacity-0 group-hover:opacity-100",
                 "w-5 h-5 flex items-center justify-center rounded",
-                "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-700/50",
+                "text-muted-foreground hover:text-foreground hover:bg-muted",
                 "transition-opacity",
               )}
               onClick={(e) => e.stopPropagation()}

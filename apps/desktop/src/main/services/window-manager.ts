@@ -9,6 +9,7 @@
 import { BrowserWindow, screen } from "electron";
 import { join } from "path";
 import Store from "electron-store";
+import { windowBackgroundColor } from "./window-background";
 
 export interface ConversationWindow {
   conversationId: string;
@@ -146,7 +147,7 @@ class WindowManager {
       trafficLightPosition:
         process.platform === "darwin" ? { x: 15, y: 15 } : undefined,
       movable: true,
-      backgroundColor: "#000000",
+      backgroundColor: windowBackgroundColor(),
       title: title || "Conversation",
       // Don't show in taskbar on macOS when main window is shown
       skipTaskbar: false,

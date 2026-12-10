@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { motion } from "framer-motion";
 import { AppMeeeIcon } from "@/components/icons/channel-icons";
 import { AtmosphericBackground } from "@/components/ui/atmospheric-background";
+import { ThemeSwitch } from "@/components/public/theme-switch";
 
 const pageClassName =
   "relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-brand-50 px-4 py-10 dark:bg-background";
@@ -26,6 +27,9 @@ export function AuthCard({
   return (
     <div className={pageClassName}>
       <AtmosphericBackground />
+      <div className="relative z-20 mb-2 flex w-full max-w-md justify-end sm:absolute sm:top-4 sm:right-4 sm:mb-0 sm:w-auto sm:max-w-none">
+        <ThemeSwitch />
+      </div>
       <motion.div
         className="relative z-10 w-full max-w-md"
         initial={{ opacity: 0, y: 12 }}

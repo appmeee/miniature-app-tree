@@ -7,13 +7,12 @@ import {
   CuteTargetIcon,
 } from "@/components/icons/cute-icons";
 import { Bell, Bot } from "lucide-react";
-import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n";
 import { AppMeeeIcon } from "@/components/icons/channel-icons";
 import { useElectron } from "@/hooks/use-electron";
-import { ThemeIcon } from "@/components/icons/feature-icons";
+import { ThemeSwitch } from "@/components/public/theme-switch";
 import { NotificationsPeek } from "@/components/header/notifications-peek";
 import { useFocusMode } from "@/contexts/focus-mode-context";
 import { CalendarPeek } from "@/components/header/calendar-peek";
@@ -76,7 +75,6 @@ export function Header({
   onSelectContact,
 }: HeaderProps) {
   const { t } = useTranslation();
-  const { setTheme, resolvedTheme } = useTheme();
   const { isElectron, platform } = useElectron();
   const { isFocusMode, toggleFocusMode } = useFocusMode();
   const isMacElectron = isElectron && platform === "darwin";
@@ -222,18 +220,7 @@ export function Header({
           <CuteTargetIcon className="h-5 w-5" aria-hidden="true" />
         </Button>
 
-        {/* Dark/Light Mode Toggle - CSS-based to avoid hydration mismatch */}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="hidden sm:flex"
-          onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-          aria-label={t("common.toggleTheme")}
-        >
-          {/* Both icons rendered, CSS shows/hides based on dark class */}
-          <ThemeIcon size={20} isDark className="hidden h-5 w-5 dark:block" />
-          <ThemeIcon size={20} className="block h-5 w-5 dark:hidden" />
-        </Button>
+        <ThemeSwitch className="hidden sm:flex" />
 
         {/* Command Palette Button */}
         <Button

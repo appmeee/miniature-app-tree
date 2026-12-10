@@ -53,6 +53,8 @@
     "processing": "处理中...",
     "notifications": "通知",
     "toggleTheme": "切换主题",
+    "switchToLightTheme": "切换到浅色主题",
+    "switchToDarkTheme": "切换到深色主题",
     "commandPalette": "命令面板",
     "focusMode": "专注模式",
     "menu": "菜单"

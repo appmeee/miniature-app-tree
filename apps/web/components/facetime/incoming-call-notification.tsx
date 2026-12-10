@@ -47,7 +47,7 @@ export function IncomingCallNotification({
         transition={{ type: "spring", damping: 20, stiffness: 300 }}
         className="fixed top-4 left-1/2 -translate-x-1/2 z-[100] w-[340px]"
       >
-        <div className="bg-gradient-to-br from-gray-900 to-gray-800 rounded-2xl shadow-2xl border border-gray-700/50 overflow-hidden">
+        <div className="bg-popover rounded-2xl shadow-2xl border border-border overflow-hidden">
           {/* Animated call ring effect */}
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
             <div className="absolute -top-20 -left-20 w-40 h-40 bg-green-500/20 rounded-full animate-ping" />
@@ -65,10 +65,10 @@ export function IncomingCallNotification({
                 <div className="absolute inset-0 rounded-full border-2 border-green-400 animate-ping" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-white font-semibold text-lg truncate">
+                <p className="text-popover-foreground font-semibold text-lg truncate">
                   {call.caller}
                 </p>
-                <p className="text-gray-400 text-sm flex items-center gap-1">
+                <p className="text-muted-foreground text-sm flex items-center gap-1">
                   {call.isVideo ? (
                     <>
                       <Video className="w-3.5 h-3.5" />
@@ -82,7 +82,7 @@ export function IncomingCallNotification({
                   )}
                 </p>
               </div>
-              <div className="text-gray-400 text-sm">
+              <div className="text-muted-foreground text-sm">
                 {formatTime(elapsedTime)}
               </div>
             </div>
@@ -109,7 +109,7 @@ export function IncomingCallNotification({
 
             {/* FaceTime branding */}
             <div className="mt-3 text-center">
-              <p className="text-xs text-gray-500">Powered by FaceTime</p>
+              <p className="text-xs text-muted-foreground">Powered by FaceTime</p>
             </div>
           </div>
         </div>

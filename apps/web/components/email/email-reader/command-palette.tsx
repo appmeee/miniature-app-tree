@@ -242,9 +242,9 @@ export function CommandPalette({
         transition={{ duration: 0.15 }}
         className="absolute top-1/4 left-1/2 -translate-x-1/2 w-full max-w-md z-50"
       >
-        <div className="bg-gray-900 border border-white/10 rounded-xl shadow-2xl overflow-hidden">
+        <div className="bg-popover text-popover-foreground border border-border rounded-xl shadow-2xl overflow-hidden">
           {/* Search input */}
-          <div className="px-4 py-3 border-b border-white/5">
+          <div className="px-4 py-3 border-b border-border">
             <input
               ref={inputRef}
               type="text"
@@ -252,7 +252,7 @@ export function CommandPalette({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Type a command or shortcut..."
               autoFocus
-              className="w-full bg-transparent text-white placeholder:text-white/30 outline-none text-sm"
+              className="w-full bg-transparent text-foreground placeholder:text-muted-foreground outline-none text-sm"
             />
           </div>
 
@@ -266,35 +266,35 @@ export function CommandPalette({
                   onMouseEnter={() => setSelectedIndex(index)}
                   className={`w-full px-4 py-2.5 flex items-center gap-3 transition-colors ${
                     index === selectedIndex
-                      ? "bg-white/10 text-white"
-                      : "text-white/50 hover:bg-white/5 hover:text-white/80"
+                      ? "bg-accent text-accent-foreground"
+                      : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
                   }`}
                 >
                   <span className="w-5 flex justify-center">{cmd.icon}</span>
                   <span className="text-sm flex-1 text-left">{cmd.label}</span>
-                  <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-white/40 font-mono text-[10px]">
+                  <kbd className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-mono text-[10px]">
                     {cmd.key}
                   </kbd>
                 </button>
               ))
             ) : (
-              <div className="px-4 py-6 text-center text-white/30 text-sm">
+              <div className="px-4 py-6 text-center text-muted-foreground text-sm">
                 No commands found
               </div>
             )}
           </div>
 
           {/* Footer */}
-          <div className="px-4 py-2 border-t border-white/5 flex items-center justify-between text-[10px] text-white/30">
+          <div className="px-4 py-2 border-t border-border flex items-center justify-between text-[10px] text-muted-foreground">
             <span>
-              <kbd className="px-1 py-0.5 rounded bg-white/10 mr-1">up</kbd>
-              <kbd className="px-1 py-0.5 rounded bg-white/10">down</kbd> to
+              <kbd className="px-1 py-0.5 rounded bg-muted mr-1">up</kbd>
+              <kbd className="px-1 py-0.5 rounded bg-muted">down</kbd> to
               navigate
             </span>
             <span>
-              <kbd className="px-1 py-0.5 rounded bg-white/10 mr-1">enter</kbd>
+              <kbd className="px-1 py-0.5 rounded bg-muted mr-1">enter</kbd>
               to select{" "}
-              <kbd className="px-1 py-0.5 rounded bg-white/10 ml-2">esc</kbd> to
+              <kbd className="px-1 py-0.5 rounded bg-muted ml-2">esc</kbd> to
               close
             </span>
           </div>

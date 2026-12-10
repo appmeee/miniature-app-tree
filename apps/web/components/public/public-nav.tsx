@@ -13,6 +13,7 @@ import { AppLogo } from "@/components/icons/app-logo";
 import { repositoryUrl } from "@/lib/site/links";
 import { useTranslation } from "@/lib/i18n";
 import { useDatabaseConfigured } from "@/hooks/use-database-configured";
+import { ThemeSwitch } from "@/components/public/theme-switch";
 
 const desktopLinkClass =
   "text-sm font-medium text-muted-foreground hover:text-foreground transition-colors";
@@ -53,6 +54,7 @@ export function PublicNav() {
             </Link>
             <div className="h-4 w-px bg-border" />
             <div className="flex items-center gap-3">
+              <ThemeSwitch />
               <Link href="/auth/signin">
                 <Button variant="outline">{t("landing.nav.signIn")}</Button>
               </Link>
@@ -100,6 +102,12 @@ export function PublicNav() {
               <Link href="/auth/signin" className={mobileLinkClass}>
                 {t("landing.nav.signIn")}
               </Link>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">
+                  {t("settings.theme.title")}
+                </span>
+                <ThemeSwitch />
+              </div>
               <Link href="/download" className="block">
                 <Button className="w-full mt-4">
                   {t("landing.nav.downloadApp")}

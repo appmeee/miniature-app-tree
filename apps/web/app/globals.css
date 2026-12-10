@@ -4,7 +4,7 @@
 
 /* Prevent white flash on overscroll */
 html, body {
-  background-color: #121210;
+  background-color: hsl(var(--background));
 }
 
 @layer base {

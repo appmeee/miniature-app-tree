@@ -162,7 +162,7 @@ export function RecentOpens({
           {tracking.length === 0 ? (
             <EmptyState t={t} />
           ) : (
-            <div className="divide-y divide-zinc-800/50">
+            <div className="divide-y divide-border">
               <AnimatePresence mode="popLayout">
                 {tracking.map((record, index) => (
                   <OpenItem
@@ -208,7 +208,7 @@ function RecentOpensHeader({
   onToggleNotifications?: () => void;
 }) {
   return (
-    <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800/60">
+    <div className="flex items-center justify-between px-4 py-3 border-b border-border">
       <div className="flex items-center gap-2">
         <div className="relative">
           <Eye className="w-4 h-4 text-brand-400" aria-hidden="true" />
@@ -218,7 +218,7 @@ function RecentOpensHeader({
             transition={{ duration: 2, repeat: Infinity }}
           />
         </div>
-        <h3 className="text-sm font-semibold text-zinc-200">
+        <h3 className="text-sm font-semibold text-foreground">
           {t("inbox.recentOpens.title")}
         </h3>
       </div>
@@ -238,7 +238,7 @@ function RecentOpensHeader({
                   "p-1.5 rounded-md transition-colors",
                   notificationsEnabled
                     ? "text-brand-400 hover:bg-brand-500/10"
-                    : "text-zinc-500 hover:bg-zinc-800/50",
+                    : "text-muted-foreground hover:bg-muted",
                 )}
               >
                 {notificationsEnabled ? (
@@ -265,7 +265,7 @@ function RecentOpensHeader({
                 aria-label={t("inbox.recentOpens.refresh")}
                 className={cn(
                   "p-1.5 rounded-md transition-colors",
-                  "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800/50",
+                  "text-muted-foreground hover:text-foreground hover:bg-muted",
                   "disabled:opacity-50",
                 )}
               >
@@ -310,7 +310,7 @@ function OpenItem({
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: 20 }}
       className={cn(
-        "relative px-4 py-3 hover:bg-zinc-800/30 transition-colors cursor-pointer group",
+        "relative px-4 py-3 hover:bg-muted/50 transition-colors cursor-pointer group",
         isNew && "bg-brand-500/5",
       )}
       onClick={() =>
@@ -353,7 +353,7 @@ function OpenItem({
           </div>
           {isNew && (
             <motion.div
-              className="absolute -top-1 -right-1 w-3 h-3 bg-brand-500 rounded-full border-2 border-zinc-900"
+              className="absolute -top-1 -right-1 w-3 h-3 bg-brand-500 rounded-full border-2 border-background"
               animate={{ scale: [1, 1.2, 1] }}
               transition={{ duration: 1.5, repeat: Infinity }}
             />
@@ -362,16 +362,16 @@ function OpenItem({
 
         {/* Content */}
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-zinc-200 truncate">
+          <p className="text-sm font-medium text-foreground truncate">
             {record.subject || t("inbox.recentOpens.noSubject")}
           </p>
-          <p className="text-xs text-zinc-500 truncate mt-0.5">
+          <p className="text-xs text-muted-foreground truncate mt-0.5">
             {record.preview}
           </p>
 
           <div className="flex items-center gap-3 mt-2">
             {/* Last opened time */}
-            <div className="flex items-center gap-1 text-xs text-zinc-500">
+            <div className="flex items-center gap-1 text-xs text-muted-foreground">
               <Clock className="w-3 h-3" aria-hidden="true" />
               <span>
                 {record.lastOpenAt
@@ -383,7 +383,7 @@ function OpenItem({
             </div>
 
             {/* Device */}
-            <div className="flex items-center gap-1 text-xs text-zinc-500">
+            <div className="flex items-center gap-1 text-xs text-muted-foreground">
               <DeviceIcon className="w-3 h-3" aria-hidden="true" />
             </div>
           </div>
@@ -397,7 +397,7 @@ function OpenItem({
                 aria-label={t("inbox.recentOpens.viewConversation")}
                 className={cn(
                   "opacity-0 group-hover:opacity-100 p-1.5 rounded-md",
-                  "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-700/50",
+                  "text-muted-foreground hover:text-foreground hover:bg-muted",
                   "transition-all",
                 )}
               >
@@ -420,15 +420,15 @@ function EmptyState({ t }: { t: TranslationFn }) {
       <div
         className={cn(
           "w-16 h-16 rounded-2xl flex items-center justify-center mb-4",
-          "bg-zinc-800/50 border border-zinc-700/50",
+          "bg-muted border border-border",
         )}
       >
-        <Eye className="w-7 h-7 text-zinc-600" aria-hidden="true" />
+        <Eye className="w-7 h-7 text-muted-foreground" aria-hidden="true" />
       </div>
-      <h4 className="text-sm font-medium text-zinc-400 mb-1">
+      <h4 className="text-sm font-medium text-foreground mb-1">
         {t("inbox.recentOpens.emptyTitle")}
       </h4>
-      <p className="text-xs text-zinc-600 max-w-[200px]">
+      <p className="text-xs text-muted-foreground max-w-[200px]">
         {t("inbox.recentOpens.emptyDescription")}
       </p>
     </div>
