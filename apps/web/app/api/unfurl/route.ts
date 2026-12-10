@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { auth } from "@/auth";
 import {
   rateLimiters,
   getClientIP,
@@ -28,6 +29,11 @@ const batchUnfurlSchema = z.object({
  * Supports single URL or batch of up to 5 URLs.
  */
 export async function POST(request: NextRequest) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   // Rate limit by IP (more permissive since this is for UX)
   const ip = getClientIP(request);
   const rateLimit = await rateLimiters.apiRead.check(ip);
