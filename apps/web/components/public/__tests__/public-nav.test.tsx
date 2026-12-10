@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { beforeEach, describe, it, expect, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nProvider } from "@/lib/i18n";
@@ -21,6 +21,14 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+const { databaseConfigured } = vi.hoisted(() => ({
+  databaseConfigured: vi.fn(() => true),
+}));
+
+vi.mock("@/hooks/use-database-configured", () => ({
+  useDatabaseConfigured: databaseConfigured,
+}));
+
 const renderNav = () =>
   render(
     <I18nProvider locale="en" dictionary={en}>
@@ -31,6 +39,10 @@ const renderNav = () =>
 const getNav = () => screen.getByRole("navigation", { name: "Site navigation" });
 
 describe("PublicNav", () => {
+  beforeEach(() => {
+    databaseConfigured.mockReturnValue(true);
+  });
+
   describe("brand", () => {
     it("shows the landing page brand label", () => {
       renderNav();
@@ -114,6 +126,26 @@ describe("PublicNav", () => {
       renderNav();
       expect(getNav()).toHaveClass("bg-background/80", "border-border");
       expect(getNav().className).not.toMatch(/bg-white|bg-black|border-black|border-white/);
+    });
+  });
+
+  describe("on a site with no database", () => {
+    beforeEach(() => {
+      databaseConfigured.mockReturnValue(false);
+    });
+
+    it("leaves out the Status link", () => {
+      renderNav();
+      expect(screen.queryByRole("link", { name: "Status" })).not.toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Pricing" })).toBeInTheDocument();
+    });
+
+    it("leaves Status out of the mobile menu", async () => {
+      const user = userEvent.setup();
+      renderNav();
+      await user.click(screen.getByRole("button", { name: "Open menu" }));
+      expect(screen.queryByRole("link", { name: "Status" })).not.toBeInTheDocument();
+      expect(screen.getAllByRole("link", { name: "Pricing" })).toHaveLength(2);
     });
   });
 

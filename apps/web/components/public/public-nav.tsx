@@ -12,6 +12,7 @@ import {
 import { AppLogo } from "@/components/icons/app-logo";
 import { repositoryUrl } from "@/lib/site/links";
 import { useTranslation } from "@/lib/i18n";
+import { useDatabaseConfigured } from "@/hooks/use-database-configured";
 
 const desktopLinkClass =
   "text-sm font-medium text-muted-foreground hover:text-foreground transition-colors";
@@ -21,6 +22,7 @@ const mobileLinkClass = "block text-muted-foreground hover:text-foreground py-2"
 export function PublicNav() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { t } = useTranslation();
+  const databaseConfigured = useDatabaseConfigured();
 
   return (
     <nav
@@ -41,9 +43,11 @@ export function PublicNav() {
             <Link href="/pricing" className={desktopLinkClass}>
               {t("landing.nav.pricing")}
             </Link>
-            <Link href="/status" className={desktopLinkClass}>
-              {t("landing.nav.status")}
-            </Link>
+            {databaseConfigured && (
+              <Link href="/status" className={desktopLinkClass}>
+                {t("landing.nav.status")}
+              </Link>
+            )}
             <Link href={repositoryUrl} className={desktopLinkClass}>
               {t("landing.nav.github")}
             </Link>
@@ -88,9 +92,11 @@ export function PublicNav() {
               <Link href="/pricing" className={mobileLinkClass}>
                 {t("landing.nav.pricing")}
               </Link>
-              <Link href="/status" className={mobileLinkClass}>
-                {t("landing.nav.status")}
-              </Link>
+              {databaseConfigured && (
+                <Link href="/status" className={mobileLinkClass}>
+                  {t("landing.nav.status")}
+                </Link>
+              )}
               <Link href="/auth/signin" className={mobileLinkClass}>
                 {t("landing.nav.signIn")}
               </Link>

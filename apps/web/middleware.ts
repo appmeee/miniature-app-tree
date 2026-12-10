@@ -4,6 +4,10 @@ import type { NextFetchEvent, NextMiddleware, NextRequest } from "next/server";
 import { authConfig } from "./auth.config";
 import { locales, defaultLocale, type Locale } from "@/lib/i18n/config";
 import { isDatabaseConfigured } from "@/lib/site/database-configured";
+import {
+  siteDatabaseHeader,
+  siteWithoutDatabase,
+} from "@/lib/site/site-database-header";
 
 // Get locale from pathname (e.g., /en/app -> 'en')
 function getLocaleFromPathname(pathname: string): Locale | null {
@@ -158,7 +162,12 @@ function isSessionRequest(request: NextRequest): boolean {
 }
 
 function respondSignedOut(request: NextRequest): NextResponse {
-  return applySecurityHeaders(request, NextResponse.json(null));
+  return applySecurityHeaders(
+    request,
+    NextResponse.json(null, {
+      headers: { [siteDatabaseHeader]: siteWithoutDatabase },
+    }),
+  );
 }
 
 const publicPagesThatNeedADatabase = ["auth", "status"];

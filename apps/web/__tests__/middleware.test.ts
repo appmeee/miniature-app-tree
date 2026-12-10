@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest, type NextMiddleware } from "next/server";
 import { NextFetchEvent } from "next/dist/server/web/spec-extension/fetch-event";
+import {
+  siteDatabaseHeader,
+  siteWithoutDatabase,
+} from "@/lib/site/site-database-header";
 
 const { sessionChecks, setUpAuth } = vi.hoisted(() => {
   const checkedPaths: string[] = [];
@@ -138,6 +142,18 @@ describe("middleware", () => {
       expectSecurityHeaders(response);
     });
 
+    it("marks the signed-out answer as coming from a site with no database", async () => {
+      const response = await respond("/api/auth/session");
+      expect(response.headers.get(siteDatabaseHeader)).toBe(siteWithoutDatabase);
+    });
+
+    it("marks no other answer", async () => {
+      for (const path of ["/", "/en", "/en/pricing", "/en/app", "/api/messages", "/api/contact-sales"]) {
+        const response = await respond(path);
+        expect(response.headers.get(siteDatabaseHeader)).toBeNull();
+      }
+    });
+
     it("answers a session update with 503", async () => {
       const response = await respond("/api/auth/session", "POST");
       expect(response.status).toBe(503);
@@ -190,6 +206,13 @@ describe("middleware", () => {
       expect(response.status).not.toBe(503);
       expectPassedThrough(response);
       expectSecurityHeaders(response);
+    });
+
+    it("passes session lookups through the session check unmarked", async () => {
+      const response = await respond("/api/auth/session");
+      expect(sessionChecks).toEqual(["/api/auth/session"]);
+      expectPassedThrough(response);
+      expect(response.headers.get(siteDatabaseHeader)).toBeNull();
     });
 
     it("serves public pages through the session check", async () => {
