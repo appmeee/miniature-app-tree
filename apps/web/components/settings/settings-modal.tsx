@@ -44,6 +44,9 @@ export function SettingsModal({
   const { t } = useTranslation();
   const tabsContainerRef = React.useRef<HTMLDivElement>(null);
   const [hasMoreTabs, setHasMoreTabs] = React.useState(false);
+  const [tabsOrientation, setTabsOrientation] = React.useState<
+    "horizontal" | "vertical"
+  >("horizontal");
   const [preferences] = React.useState({
     notifications: true,
     soundEnabled: true,
@@ -57,6 +60,14 @@ export function SettingsModal({
       setActiveTab(initialTab);
     }
   }, [open, initialTab]);
+  React.useEffect(() => {
+    const sideBySide = window.matchMedia("(min-width: 768px)");
+    const applyOrientation = () =>
+      setTabsOrientation(sideBySide.matches ? "vertical" : "horizontal");
+    applyOrientation();
+    sideBySide.addEventListener("change", applyOrientation);
+    return () => sideBySide.removeEventListener("change", applyOrientation);
+  }, []);
   React.useEffect(() => {
     if (tabsContainerRef.current) {
       const activeTabElement = tabsContainerRef.current.querySelector(
@@ -122,6 +133,7 @@ export function SettingsModal({
         </DialogHeader>
 
         <Tabs
+          orientation={tabsOrientation}
           value={activeTab}
           onValueChange={(v) => setActiveTab(v as SettingsTab)}
           className="flex-1 flex flex-col md:flex-row min-h-0 min-w-0 border-t border-border"

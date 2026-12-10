@@ -561,6 +561,49 @@ describe("SettingsModal", () => {
       }
     });
 
+    it("moves down the tab list with the arrow keys from 768px wide", async () => {
+      const user = userEvent.setup();
+      const matchMedia = vi.mocked(window.matchMedia);
+      const narrow = matchMedia.getMockImplementation();
+      matchMedia.mockImplementation((query: string) => ({
+        matches: query === "(min-width: 768px)",
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      }));
+      render(<SettingsModal {...defaultProps} />);
+      const tabs = screen.getAllByRole("tab");
+      expect(screen.getByRole("tablist")).toHaveAttribute(
+        "aria-orientation",
+        "vertical",
+      );
+      tabs[0].focus();
+      await user.keyboard("{ArrowDown}");
+      expect(tabs[1]).toHaveFocus();
+      await user.keyboard("{ArrowRight}");
+      expect(tabs[1]).toHaveFocus();
+      if (narrow) matchMedia.mockImplementation(narrow);
+    });
+
+    it("moves along the tab row with the arrow keys below 768px", async () => {
+      const user = userEvent.setup();
+      render(<SettingsModal {...defaultProps} />);
+      const tabs = screen.getAllByRole("tab");
+      expect(screen.getByRole("tablist")).toHaveAttribute(
+        "aria-orientation",
+        "horizontal",
+      );
+      tabs[0].focus();
+      await user.keyboard("{ArrowRight}");
+      expect(tabs[1]).toHaveFocus();
+      await user.keyboard("{ArrowDown}");
+      expect(tabs[1]).toHaveFocus();
+    });
+
     it("aligns the footer buttons to the right in one row", () => {
       render(<SettingsModal {...defaultProps} />);
       const footer = screen.getByRole("button", { name: "Save Preferences" })
