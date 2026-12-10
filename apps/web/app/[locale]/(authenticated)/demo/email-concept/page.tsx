@@ -29,7 +29,7 @@ export default function EmailConceptPage() {
   };
 
   return (
-    <div className="h-screen w-screen overflow-hidden bg-black">
+    <div className="h-screen w-screen overflow-hidden bg-background">
       <EmailReaderConcept
         emails={emails}
         onStarEmail={handleStar}
