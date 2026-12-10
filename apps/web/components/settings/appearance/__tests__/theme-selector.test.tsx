@@ -133,7 +133,6 @@ const mockContextState = {
   currentTheme: mockThemes[0],
   setTheme: vi.fn(),
   themes: mockThemes,
-  isPremium: true,
   accentColor: null,
   setAccentColor: vi.fn(),
   resetAccentColor: vi.fn(),
@@ -150,7 +149,6 @@ describe("ThemeSelector", () => {
     mockContextState.currentTheme = mockThemes[0];
     mockContextState.setTheme = vi.fn();
     mockContextState.themes = mockThemes;
-    mockContextState.isPremium = true;
   });
 
   afterEach(() => {
@@ -304,58 +302,52 @@ describe("ThemeSelector", () => {
     });
   });
 
-  describe("premium theme indicator", () => {
-    it("shows Pro badge when user is not premium", () => {
-      mockContextState.isPremium = false;
-      render(<ThemeSelector />);
-      expect(screen.getByText("Pro")).toBeInTheDocument();
-    });
-
-    it("does not show Pro badge when user is premium", () => {
-      mockContextState.isPremium = true;
+  describe("no plan gate", () => {
+    it("shows no Pro badge", () => {
       render(<ThemeSelector />);
       expect(screen.queryByText("Pro")).not.toBeInTheDocument();
     });
 
-    it("shows lock icons on non-default themes when not premium", () => {
-      mockContextState.isPremium = false;
+    it("shows no plan label of any kind", () => {
       render(<ThemeSelector />);
-
-      // Should have 4 lock icons (one for each non-default theme)
-      const lockIcons = screen.getAllByTestId("lock-icon");
-      expect(lockIcons).toHaveLength(4);
+      expect(
+        screen.queryByText(/^(Pro|Business|Enterprise)$/),
+      ).not.toBeInTheDocument();
     });
 
-    it("does not show lock icons when user is premium", () => {
-      mockContextState.isPremium = true;
+    it("shows no lock icon on any theme", () => {
+      render(<ThemeSelector />);
+
+      expect(screen.queryAllByTestId("lock-icon")).toHaveLength(0);
+    });
+
+    it("does not show lock icons", () => {
       render(<ThemeSelector />);
 
       const lockIcons = screen.queryAllByTestId("lock-icon");
       expect(lockIcons).toHaveLength(0);
     });
 
-    it("disables non-default theme buttons when not premium", () => {
-      mockContextState.isPremium = false;
+    it("enables every non-default theme button", () => {
       render(<ThemeSelector />);
 
-      const nordButton = screen.getByText("Nord").closest("button");
-      expect(nordButton).toBeDisabled();
+      for (const theme of mockThemes) {
+        expect(screen.getByText(theme.name).closest("button")).toBeEnabled();
+      }
     });
 
-    it("does not call setTheme when clicking locked theme", async () => {
-      mockContextState.isPremium = false;
+    it("calls setTheme when clicking a non-default theme", async () => {
       const user = userEvent.setup();
       render(<ThemeSelector />);
 
       const nordButton = screen.getByText("Nord").closest("button");
       await user.click(nordButton!);
 
-      expect(mockContextState.setTheme).not.toHaveBeenCalled();
+      expect(mockContextState.setTheme).toHaveBeenCalledWith("nord");
     });
 
-    it("allows clicking default theme when not premium", async () => {
-      mockContextState.isPremium = false;
-      mockContextState.currentTheme = mockThemes[1]; // Set to Nord first
+    it("allows clicking default theme", async () => {
+      mockContextState.currentTheme = mockThemes[1];
       const user = userEvent.setup();
       render(<ThemeSelector />);
 
@@ -366,20 +358,17 @@ describe("ThemeSelector", () => {
       expect(mockContextState.setTheme).toHaveBeenCalledWith("default");
     });
 
-    it("applies opacity styling to locked themes", () => {
-      mockContextState.isPremium = false;
+    it("applies no locked opacity to any theme", () => {
       const { container } = render(<ThemeSelector />);
 
-      const lockedButtons = container.querySelectorAll("button.opacity-50");
-      expect(lockedButtons.length).toBeGreaterThanOrEqual(4);
+      expect(container.querySelectorAll("button.opacity-50")).toHaveLength(0);
     });
 
-    it("applies cursor-not-allowed to locked themes", () => {
-      mockContextState.isPremium = false;
+    it("applies cursor-not-allowed to no theme", () => {
       const { container } = render(<ThemeSelector />);
 
       const lockedButtons = container.querySelectorAll(".cursor-not-allowed");
-      expect(lockedButtons.length).toBe(4);
+      expect(lockedButtons.length).toBe(0);
     });
   });
 
@@ -407,8 +396,7 @@ describe("ThemeSelector", () => {
       expect(mockContextState.setTheme).not.toHaveBeenCalled();
     });
 
-    it("does not show tooltip for locked themes", async () => {
-      mockContextState.isPremium = false;
+    it("does not show a description tooltip on hover", async () => {
       const user = userEvent.setup();
       render(<ThemeSelector />);
 
@@ -423,8 +411,7 @@ describe("ThemeSelector", () => {
       ).not.toBeInTheDocument();
     });
 
-    it("keeps the default theme enabled on hover when not premium", async () => {
-      mockContextState.isPremium = false;
+    it("keeps the default theme enabled on hover", async () => {
       const user = userEvent.setup();
       render(<ThemeSelector />);
 
@@ -471,8 +458,7 @@ describe("ThemeSelector", () => {
       expect(mockContextState.setTheme).toHaveBeenCalledWith("nord");
     });
 
-    it("skips disabled buttons when tabbing (when not premium)", async () => {
-      mockContextState.isPremium = false;
+    it("tabs from the default theme straight to Nord", async () => {
       const user = userEvent.setup();
       render(<ThemeSelector />);
 
@@ -480,15 +466,12 @@ describe("ThemeSelector", () => {
       const defaultButton = screen.getByText("Default").closest("button");
       expect(defaultButton).toHaveFocus();
 
-      // Next tab should skip to the next focusable element (not Nord since it's disabled)
-      // Disabled buttons are not focusable
       await user.tab();
       const nordButton = screen.getByText("Nord").closest("button");
-      expect(nordButton).not.toHaveFocus();
+      expect(nordButton).toHaveFocus();
     });
 
-    it("does not trigger setTheme on Enter for disabled button", async () => {
-      mockContextState.isPremium = false;
+    it("triggers setTheme on Enter for a non-default theme", async () => {
       const user = userEvent.setup();
       render(<ThemeSelector />);
 
@@ -496,7 +479,7 @@ describe("ThemeSelector", () => {
       nordButton?.focus();
       await user.keyboard("{Enter}");
 
-      expect(mockContextState.setTheme).not.toHaveBeenCalled();
+      expect(mockContextState.setTheme).toHaveBeenCalledWith("nord");
     });
   });
 
@@ -511,12 +494,11 @@ describe("ThemeSelector", () => {
       expect(nordButton).toBeInTheDocument();
     });
 
-    it("locked themes have disabled attribute for screen readers", () => {
-      mockContextState.isPremium = false;
+    it("no theme carries a disabled attribute for screen readers", () => {
       render(<ThemeSelector />);
 
       const nordButton = screen.getByText("Nord").closest("button");
-      expect(nordButton).toHaveAttribute("disabled");
+      expect(nordButton).not.toHaveAttribute("disabled");
     });
 
     it("selected theme is visually distinguished", () => {
@@ -639,18 +621,16 @@ describe("ThemeSelector", () => {
       expect(screen.getAllByTestId("check-icon")).toHaveLength(1);
     });
 
-    it("updates when isPremium changes", () => {
-      mockContextState.isPremium = true;
+    it("stays unlocked across a re-render", () => {
       const { rerender } = render(<ThemeSelector />);
 
       expect(screen.queryByText("Pro")).not.toBeInTheDocument();
       expect(screen.queryAllByTestId("lock-icon")).toHaveLength(0);
 
-      mockContextState.isPremium = false;
       rerender(<ThemeSelector />);
 
-      expect(screen.getByText("Pro")).toBeInTheDocument();
-      expect(screen.getAllByTestId("lock-icon")).toHaveLength(4);
+      expect(screen.queryByText("Pro")).not.toBeInTheDocument();
+      expect(screen.queryAllByTestId("lock-icon")).toHaveLength(0);
     });
   });
 });

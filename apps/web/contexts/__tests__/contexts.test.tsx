@@ -47,14 +47,6 @@ vi.mock("next-auth/react", () => ({
   }),
 }));
 
-// Mock useSubscription hook
-vi.mock("@/hooks/use-subscription", () => ({
-  useSubscription: () => ({
-    isPro: true,
-    tier: "pro",
-  }),
-}));
-
 // Mock fetch for API calls
 const mockFetch = vi.fn();
 global.fetch = mockFetch;
@@ -497,8 +489,8 @@ describe("PremiumThemeContext", () => {
       expect(result.current).toHaveProperty("accentColor");
       expect(result.current).toHaveProperty("setAccentColor");
       expect(result.current).toHaveProperty("resetAccentColor");
-      expect(result.current).toHaveProperty("isPremium");
       expect(result.current).toHaveProperty("isSyncing");
+      expect(result.current).not.toHaveProperty("isPremium");
     });
   });
 
@@ -646,12 +638,21 @@ describe("PremiumThemeContext", () => {
     });
   });
 
-  describe("premium status", () => {
-    it("reflects premium status from useSubscription", () => {
+  describe("plan status", () => {
+    it("lets every account pick a theme without a plan check", async () => {
       const { result } = renderHook(() => usePremiumTheme(), {
         wrapper: PremiumThemeProvider,
       });
-      expect(result.current.isPremium).toBe(true);
+
+      await act(async () => {
+        result.current.setTheme("dracula");
+      });
+
+      expect(result.current.currentTheme.id).toBe("dracula");
+      const requestedUrls = mockFetch.mock.calls.map(([url]) => String(url));
+      expect(requestedUrls.some((url) => url.includes("/api/billing"))).toBe(
+        false,
+      );
     });
   });
 

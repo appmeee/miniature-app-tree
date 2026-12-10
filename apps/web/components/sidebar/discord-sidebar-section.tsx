@@ -15,8 +15,6 @@ import {
   CuteHashIcon,
   CuteFolderIcon,
   CuteGripVerticalIcon,
-  CuteLockIcon,
-  CuteSparklesIcon,
 } from "@/components/icons/cute-icons";
 import { DiscordIcon } from "@/components/icons/channel-icons";
 import {
@@ -31,7 +29,6 @@ import type {
 } from "@/components/providers/matrix/types";
 import { VoiceSection } from "@/components/discord";
 import { useVoiceConnection } from "@/hooks/use-voice-connection";
-import { useSubscription } from "@/hooks/use-subscription";
 
 interface DiscordGuild {
   id: string;
@@ -98,13 +95,6 @@ export function DiscordSidebarSection({
     categoryName: string;
   } | null>(null);
   const [dragOverCategory, setDragOverCategory] = useState<string | null>(null);
-
-  // Subscription/billing state for guild limits
-  const {
-    discordGuildsAllowed,
-    tier,
-    isLoading: subscriptionLoading,
-  } = useSubscription();
 
   // Voice connection state
   const voiceServerUrl = process.env.NEXT_PUBLIC_VOICE_SERVER_URL || "";
@@ -247,11 +237,6 @@ export function DiscordSidebarSection({
   const { getDiscordGuilds, fetchAvailableDiscordGuilds, bridgeDiscordGuild } =
     useMatrixBridges();
 
-  // Calculate bridged guild count and limit status
-  const bridgedGuildCount = guilds.filter((g) => g.bridged).length;
-  const isUnlimited = discordGuildsAllowed === -1;
-  const isAtLimit = !isUnlimited && bridgedGuildCount >= discordGuildsAllowed;
-
   // Fetch bridged guilds from Matrix room state (fast, no bridge commands)
   const fetchBridgedGuilds = useCallback(() => {
     if (!isConnected) return;
@@ -353,14 +338,6 @@ export function DiscordSidebarSection({
     async (guild: DiscordGuild) => {
       if (guild.bridged || bridgingGuildId) return;
 
-      // Check plan limits before bridging
-      if (isAtLimit) {
-        console.warn(
-          `[Discord Sidebar] Cannot bridge guild - at plan limit (${bridgedGuildCount}/${discordGuildsAllowed})`,
-        );
-        return;
-      }
-
       setBridgingGuildId(guild.id);
       try {
         console.log(
@@ -383,13 +360,7 @@ export function DiscordSidebarSection({
         setBridgingGuildId(null);
       }
     },
-    [
-      bridgingGuildId,
-      bridgeDiscordGuild,
-      isAtLimit,
-      bridgedGuildCount,
-      discordGuildsAllowed,
-    ],
+    [bridgingGuildId, bridgeDiscordGuild],
   );
 
   // Toggle guild expansion
@@ -619,43 +590,6 @@ export function DiscordSidebarSection({
                 Direct Messages
               </Button>
 
-              {/* Plan limit indicator - only show after subscription data loads */}
-              {!loading &&
-                hasFetched &&
-                !subscriptionLoading &&
-                !isUnlimited && (
-                  <div
-                    className={cn(
-                      "px-2 py-1.5 text-xs rounded-md mb-1",
-                      isAtLimit
-                        ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                        : "text-muted-foreground",
-                    )}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span>
-                        {bridgedGuildCount}/{discordGuildsAllowed} servers
-                      </span>
-                      {isAtLimit && (
-                        <a
-                          href="/settings/billing"
-                          className="text-amber-600 dark:text-amber-400 hover:underline font-medium"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          Upgrade
-                        </a>
-                      )}
-                    </div>
-                    {isAtLimit && (
-                      <p className="mt-0.5 text-[10px] opacity-80">
-                        {tier === "free"
-                          ? "Upgrade to Pro for 10 servers"
-                          : "Upgrade for more servers"}
-                      </p>
-                    )}
-                  </div>
-                )}
-
               {/* Loading state */}
               {loading && (
                 <div className="flex items-center justify-center py-2">
@@ -717,20 +651,11 @@ export function DiscordSidebarSection({
                               className={cn(
                                 "flex-1 justify-start h-8 text-sm group",
                                 !guild.bridged && !isBridging && "opacity-60",
-                                !guild.bridged &&
-                                  isAtLimit &&
-                                  "opacity-40 cursor-not-allowed",
                                 !hasCategories && "ml-6",
                               )}
-                              disabled={
-                                isBridging || (!guild.bridged && isAtLimit)
-                              }
+                              disabled={isBridging}
                               onClick={async () => {
-                                if (
-                                  !guild.bridged &&
-                                  !isBridging &&
-                                  !isAtLimit
-                                ) {
+                                if (!guild.bridged && !isBridging) {
                                   await handleBridgeGuild(guild);
                                 }
                                 if (guild.bridged) {
@@ -745,8 +670,6 @@ export function DiscordSidebarSection({
                               <div className="relative">
                                 {isBridging ? (
                                   <CuteLoaderIcon className="h-4 w-4 animate-spin mr-2" />
-                                ) : !guild.bridged && isAtLimit ? (
-                                  <CuteLockIcon className="h-4 w-4 mr-2 text-muted-foreground" />
                                 ) : guild.icon ? (
                                   <img
                                     src={guild.icon}
@@ -772,9 +695,6 @@ export function DiscordSidebarSection({
                                   {guild.channelCount}
                                 </span>
                               )}
-                              {!guild.bridged && isAtLimit && (
-                                <CuteSparklesIcon className="h-3 w-3 text-amber-500 ml-1" />
-                              )}
                             </Button>
                           </TooltipTrigger>
                           <TooltipContent side="right">
@@ -784,17 +704,7 @@ export function DiscordSidebarSection({
                                 ? "Bridging..."
                                 : guild.bridged
                                   ? `${guild.channelCount} channel${guild.channelCount !== 1 ? "s" : ""} in ${guild.categories.length} categories`
-                                  : isAtLimit
-                                    ? `${
-                                        tier === "free"
-                                          ? "Upgrade to Pro"
-                                          : tier === "pro"
-                                            ? "Upgrade to Business"
-                                            : tier === "business"
-                                              ? "Upgrade to Enterprise"
-                                              : "Upgrade"
-                                      } to bridge more servers (${bridgedGuildCount}/${discordGuildsAllowed} used)`
-                                    : "Click to bridge"}
+                                  : "Click to bridge"}
                             </p>
                           </TooltipContent>
                         </Tooltip>

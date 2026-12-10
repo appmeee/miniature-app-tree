@@ -7,19 +7,18 @@ import { Button } from "@/components/ui/button";
 import { SettingsRow } from "../settings-row";
 import { usePremiumTheme } from "@/contexts/premium-theme-context";
 import { accentColorPresets } from "@/lib/themes/premium-themes";
-import { CuteCheckIcon, CuteLockIcon } from "@/components/icons/cute-icons";
+import { CuteCheckIcon } from "@/components/icons/cute-icons";
 
 /**
  * Apple-style accent color picker with preset palette
  * Features circular color swatches with spring animations
  */
 export function AccentColorPicker() {
-  const { accentColor, setAccentColor, isPremium } = usePremiumTheme();
+  const { accentColor, setAccentColor } = usePremiumTheme();
   const [customColor, setCustomColor] = useState("#4A8968");
   const colorInputRef = useRef<HTMLInputElement>(null);
 
   const handlePresetClick = (colorValue: string) => {
-    if (!isPremium) return;
     setAccentColor(colorValue);
   };
 
@@ -40,16 +39,7 @@ export function AccentColorPicker() {
   return (
     <SettingsRow
       stacked
-      label={
-        <span className="flex items-center gap-2">
-          Accent Color
-          {!isPremium && (
-            <span className="text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400 font-medium px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/30">
-              Pro
-            </span>
-          )}
-        </span>
-      }
+      label="Accent Color"
       description="Personalize buttons and highlights"
     >
       <div className="flex w-full flex-col gap-3">
@@ -61,11 +51,7 @@ export function AccentColorPicker() {
               <motion.button
                 key={preset.name}
                 onClick={() => handlePresetClick(preset.value)}
-                disabled={!isPremium}
-                className={cn(
-                  "relative group",
-                  !isPremium && "opacity-60 cursor-not-allowed",
-                )}
+                className="relative group"
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{
@@ -73,8 +59,8 @@ export function AccentColorPicker() {
                   type: "spring",
                   stiffness: 400,
                 }}
-                whileHover={{ scale: isPremium ? 1.1 : 1 }}
-                whileTap={{ scale: isPremium ? 0.95 : 1 }}
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.95 }}
                 title={preset.name}
               >
                 <div
@@ -111,41 +97,33 @@ export function AccentColorPicker() {
                       </motion.div>
                     )}
                   </AnimatePresence>
-
-                  {!isPremium && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-background/40 rounded-full">
-                      <CuteLockIcon className="w-2.5 h-2.5 text-muted-foreground" />
-                    </div>
-                  )}
                 </div>
               </motion.button>
             );
           })}
 
-          {isPremium && (
-            <motion.button
-              onClick={() => colorInputRef.current?.click()}
-              className="relative w-7 h-7 rounded-full border-2 border-dashed border-muted-foreground/30 hover:border-muted-foreground/50 transition-colors flex items-center justify-center group"
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.95 }}
-              title="Custom color"
-            >
-              <div
-                className="w-4 h-4 rounded-full"
-                style={{
-                  background:
-                    "conic-gradient(red, yellow, lime, aqua, blue, magenta, red)",
-                }}
-              />
-              <input
-                ref={colorInputRef}
-                type="color"
-                value={customColor}
-                onChange={(e) => handleCustomColorChange(e.target.value)}
-                className="absolute inset-0 opacity-0 cursor-pointer"
-              />
-            </motion.button>
-          )}
+          <motion.button
+            onClick={() => colorInputRef.current?.click()}
+            className="relative w-7 h-7 rounded-full border-2 border-dashed border-muted-foreground/30 hover:border-muted-foreground/50 transition-colors flex items-center justify-center group"
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.95 }}
+            title="Custom color"
+          >
+            <div
+              className="w-4 h-4 rounded-full"
+              style={{
+                background:
+                  "conic-gradient(red, yellow, lime, aqua, blue, magenta, red)",
+              }}
+            />
+            <input
+              ref={colorInputRef}
+              type="color"
+              value={customColor}
+              onChange={(e) => handleCustomColorChange(e.target.value)}
+              className="absolute inset-0 opacity-0 cursor-pointer"
+            />
+          </motion.button>
         </div>
 
         <AnimatePresence>

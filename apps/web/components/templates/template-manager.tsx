@@ -11,7 +11,6 @@ import {
   extractVariables,
   previewTemplate,
 } from "@/lib/templates/template-utils";
-import { useSubscription } from "@/hooks/use-subscription";
 import { AITemplateGenerator } from "@/components/templates/ai-template-generator";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -75,7 +74,6 @@ export function TemplateManager({
     deleteTemplate,
   } = useTemplates();
 
-  const { tier } = useSubscription();
   const [showAIGenerator, setShowAIGenerator] = useState(false);
 
   const [editor, setEditor] = useState<EditorState>(initialEditorState);
@@ -193,15 +191,7 @@ export function TemplateManager({
           >
             AI Generate
           </Button>
-          <Button
-            onClick={handleCreate}
-            disabled={!canCreate}
-            title={
-              !canCreate
-                ? `Upgrade to create more templates (${tier} plan limit: ${limit})`
-                : undefined
-            }
-          >
+          <Button onClick={handleCreate} disabled={!canCreate}>
             New Template
           </Button>
         </div>
@@ -210,9 +200,7 @@ export function TemplateManager({
       {/* Limit warning */}
       {!canCreate && (
         <div className="mb-4 p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-sm">
-          You have reached your template limit ({limit}). Upgrade to{" "}
-          {tier === "free" ? "Pro" : tier === "pro" ? "Business" : "Enterprise"}{" "}
-          for more templates.
+          You have reached your template limit ({limit}).
         </div>
       )}
 

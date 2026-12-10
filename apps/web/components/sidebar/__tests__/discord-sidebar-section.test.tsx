@@ -101,7 +101,7 @@ const mockBridgeDiscordGuild = vi.fn<(guildId: string) => Promise<string>>();
 
 vi.mock("@/components/providers/matrix", () => ({
   useMatrixBridges: () => ({
-    getDiscordGuilds: mockGetDiscordGuilds,
+    getDiscordGuilds: () => mockGetDiscordGuilds(),
     fetchAvailableDiscordGuilds: mockFetchAvailableDiscordGuilds,
     bridgeDiscordGuild: mockBridgeDiscordGuild,
   }),
@@ -125,24 +125,6 @@ vi.mock("@/hooks/use-voice-connection", () => ({
     toggleMute: vi.fn(),
     toggleDeafen: vi.fn(),
   }),
-}));
-
-// Mock subscription hook
-const mockUseSubscription = vi.fn(() => ({
-  tier: "free" as const,
-  isPro: false,
-  isBusiness: false,
-  isEnterprise: false,
-  desktop: null,
-  discordGuildsAllowed: 3,
-  subscription: null,
-  isLoading: false,
-  error: null,
-  refetch: vi.fn(),
-}));
-
-vi.mock("@/hooks/use-subscription", () => ({
-  useSubscription: () => mockUseSubscription(),
 }));
 
 // Mock TooltipProvider wrapper - only render trigger, hide content to avoid duplicate text
@@ -226,18 +208,6 @@ describe("DiscordSidebarSection", () => {
     mockGetDiscordGuilds.mockReturnValue([]);
     mockFetchAvailableDiscordGuilds.mockResolvedValue([]);
     mockBridgeDiscordGuild.mockResolvedValue("bridged");
-    mockUseSubscription.mockReturnValue({
-      tier: "free",
-      isPro: false,
-      isBusiness: false,
-      isEnterprise: false,
-      desktop: null,
-      discordGuildsAllowed: 3,
-      subscription: null,
-      isLoading: false,
-      error: null,
-      refetch: vi.fn(),
-    });
     // Mock localStorage
     const localStorageMock = {
       getItem: vi.fn(() => null),
@@ -1066,21 +1036,8 @@ describe("DiscordSidebarSection", () => {
     });
   });
 
-  describe("subscription limits", () => {
-    it("shows servers when connected with subscription", async () => {
-      mockUseSubscription.mockReturnValue({
-        tier: "free",
-        isPro: false,
-        isBusiness: false,
-        isEnterprise: false,
-        desktop: null,
-        discordGuildsAllowed: 3,
-        subscription: null,
-        isLoading: false,
-        error: null,
-        refetch: vi.fn(),
-      });
-
+  describe("server limits", () => {
+    it("shows servers when connected", async () => {
       const mockGuilds: DiscordGuildInfo[] = [
         createMockGuild({ guildId: "guild-1", guildName: "Server 1" }),
         createMockGuild({ guildId: "guild-2", guildName: "Server 2" }),
@@ -1104,56 +1061,39 @@ describe("DiscordSidebarSection", () => {
       });
     });
 
-    it("displays servers with subscription at limit", async () => {
-      mockUseSubscription.mockReturnValue({
-        tier: "free",
-        isPro: false,
-        isBusiness: false,
-        isEnterprise: false,
-        desktop: null,
-        discordGuildsAllowed: 2,
-        subscription: null,
-        isLoading: false,
-        error: null,
-        refetch: vi.fn(),
-      });
-
-      const mockGuilds: DiscordGuildInfo[] = [
+    it("bridges a fourth server with no limit or upgrade prompt", async () => {
+      mockGetDiscordGuilds.mockReturnValue([
         createMockGuild({ guildId: "guild-1", guildName: "Server 1" }),
         createMockGuild({ guildId: "guild-2", guildName: "Server 2" }),
-      ];
-      mockGetDiscordGuilds.mockReturnValue(mockGuilds);
-      mockFetchAvailableDiscordGuilds.mockResolvedValue([]);
+        createMockGuild({ guildId: "guild-3", guildName: "Server 3" }),
+      ]);
+      mockFetchAvailableDiscordGuilds.mockResolvedValue([
+        { id: "guild-4", name: "Server 4", bridged: false },
+      ]);
 
       const props = createDefaultProps({ isConnected: true });
       render(<DiscordSidebarSection {...props} />);
 
-      // Click to expand
       const discordButton = screen.getByText("Discord").closest("button");
       await act(async () => {
         fireEvent.click(discordButton!);
       });
 
-      await waitFor(() => {
-        expect(screen.getByText("Server 1")).toBeInTheDocument();
-        expect(screen.getByText("Server 2")).toBeInTheDocument();
+      const fourthServer = await screen.findByText("Server 4");
+      const fourthButton = fourthServer.closest("button");
+      expect(fourthButton).toBeEnabled();
+      expect(screen.queryByText(/\d+\/\d+ servers/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Upgrade/)).not.toBeInTheDocument();
+      expect(screen.queryByTestId("lock-icon")).not.toBeInTheDocument();
+
+      await act(async () => {
+        fireEvent.click(fourthButton!);
       });
+
+      expect(mockBridgeDiscordGuild).toHaveBeenCalledWith("guild-4");
     });
 
     it("shows bridged servers from Matrix state", async () => {
-      mockUseSubscription.mockReturnValue({
-        tier: "free",
-        isPro: false,
-        isBusiness: false,
-        isEnterprise: false,
-        desktop: null,
-        discordGuildsAllowed: 3,
-        subscription: null,
-        isLoading: false,
-        error: null,
-        refetch: vi.fn(),
-      });
-
       const mockGuilds: DiscordGuildInfo[] = [
         createMockGuild({ guildId: "guild-1", guildName: "Bridged Server" }),
       ];

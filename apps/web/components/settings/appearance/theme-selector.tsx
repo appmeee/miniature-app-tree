@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { SettingsRow } from "../settings-row";
 import { usePremiumTheme } from "@/contexts/premium-theme-context";
-import { CuteLockIcon, CuteCheckIcon } from "@/components/icons/cute-icons";
+import { CuteCheckIcon } from "@/components/icons/cute-icons";
 import type { PremiumTheme } from "@/lib/themes/premium-themes";
 
 interface ThemeCategory {
@@ -90,12 +90,10 @@ const THEME_CATEGORIES: ThemeCategory[] = [
 function ThemeRow({
   themes,
   currentThemeId,
-  isPremium,
   onSelect,
 }: {
   themes: PremiumTheme[];
   currentThemeId: string;
-  isPremium: boolean;
   onSelect: (id: string) => void;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -104,21 +102,18 @@ function ThemeRow({
     <div ref={scrollRef} className="flex flex-wrap gap-2">
       {themes.map((theme) => {
         const isSelected = currentThemeId === theme.id;
-        const isLocked = !isPremium && theme.id !== "default";
 
         return (
           <motion.button
             key={theme.id}
-            onClick={() => !isLocked && onSelect(theme.id)}
-            disabled={isLocked}
+            onClick={() => onSelect(theme.id)}
             className={cn(
               "relative group flex flex-col items-center gap-1.5 p-1.5 rounded-xl transition-all duration-200 shrink-0",
               "hover:bg-black/5 dark:hover:bg-white/5",
               isSelected && "bg-black/5 dark:bg-white/5",
-              isLocked && "opacity-50 cursor-not-allowed",
             )}
-            whileHover={{ scale: isLocked ? 1 : 1.04 }}
-            whileTap={{ scale: isLocked ? 1 : 0.96 }}
+            whileHover={{ scale: 1.04 }}
+            whileTap={{ scale: 0.96 }}
           >
             <div
               className={cn(
@@ -162,12 +157,6 @@ function ThemeRow({
                   </motion.div>
                 )}
               </AnimatePresence>
-
-              {isLocked && (
-                <div className="absolute inset-0 flex items-center justify-center bg-background/50 backdrop-blur-[1px]">
-                  <CuteLockIcon className="w-3 h-3 text-muted-foreground" />
-                </div>
-              )}
             </div>
 
             <span
@@ -188,7 +177,7 @@ function ThemeRow({
 }
 
 export function ThemeSelector() {
-  const { currentTheme, setTheme, themes, isPremium } = usePremiumTheme();
+  const { currentTheme, setTheme, themes } = usePremiumTheme();
 
   const themeMap = new Map(themes.map((t) => [t.id, t]));
 
@@ -206,16 +195,7 @@ export function ThemeSelector() {
   return (
     <SettingsRow
       stacked
-      label={
-        <span className="flex items-center gap-2">
-          Color Theme
-          {!isPremium && (
-            <span className="text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400 font-medium px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/30">
-              Pro
-            </span>
-          )}
-        </span>
-      }
+      label="Color Theme"
       description={`${currentTheme.name}${activeCategory ? ` \u00B7 ${activeCategory.label}` : ""}`}
     >
       <div className="w-full space-y-3">
@@ -227,7 +207,6 @@ export function ThemeSelector() {
             <ThemeRow
               themes={category.themes}
               currentThemeId={currentTheme.id}
-              isPremium={isPremium}
               onSelect={setTheme}
             />
           </div>

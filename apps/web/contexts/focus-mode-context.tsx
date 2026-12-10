@@ -232,7 +232,7 @@ export function useFocusMode(): FocusModeContextValue {
 /**
  * Focus Mode
  *
- * A distraction-free reading/composing mode for Pro+ users.
+ * A distraction-free reading/composing mode.
  *
  * Features:
  * - Hides sidebar and secondary panels

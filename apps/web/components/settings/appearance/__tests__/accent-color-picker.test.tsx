@@ -45,7 +45,6 @@ const mockSetAccentColor = vi.fn();
 const mockPremiumThemeContext = {
   accentColor: null as string | null,
   setAccentColor: mockSetAccentColor,
-  isPremium: true,
 };
 
 vi.mock("@/contexts/premium-theme-context", () => ({
@@ -78,7 +77,6 @@ vi.mock("@/components/icons/cute-icons", () => ({
 
 function resetMockContext() {
   mockPremiumThemeContext.accentColor = null;
-  mockPremiumThemeContext.isPremium = true;
   mockSetAccentColor.mockClear();
 }
 
@@ -128,19 +126,18 @@ describe("AccentColorPicker", () => {
       expect(colorButtons).toHaveLength(accentColorPresets.length);
     });
 
-    it("renders custom color picker button when premium", () => {
+    it("renders custom color picker button", () => {
       render(<AccentColorPicker />);
 
       const customColorButton = screen.getByTitle("Custom color");
       expect(customColorButton).toBeInTheDocument();
     });
 
-    it("does not render custom color picker button when not premium", () => {
-      mockPremiumThemeContext.isPremium = false;
-
+    it("renders custom color picker button with no plan badge", () => {
       render(<AccentColorPicker />);
 
-      expect(screen.queryByTitle("Custom color")).not.toBeInTheDocument();
+      expect(screen.getByTitle("Custom color")).toBeInTheDocument();
+      expect(screen.queryByText("Pro")).not.toBeInTheDocument();
     });
 
     it("renders without reset button when no accent color is set", () => {
@@ -215,15 +212,14 @@ describe("AccentColorPicker", () => {
       expect(mockSetAccentColor).toHaveBeenCalledWith("217 91% 60%");
     });
 
-    it("does not call setAccentColor when not premium", async () => {
-      mockPremiumThemeContext.isPremium = false;
+    it("calls setAccentColor for every account", async () => {
       const user = userEvent.setup();
       render(<AccentColorPicker />);
 
       const tealButton = screen.getByTitle("Jade");
       await user.click(tealButton);
 
-      expect(mockSetAccentColor).not.toHaveBeenCalled();
+      expect(mockSetAccentColor).toHaveBeenCalledWith("150 30% 41%");
     });
 
     it("handles multiple color selections correctly", async () => {
@@ -507,84 +503,67 @@ describe("AccentColorPicker", () => {
   // PREMIUM FEATURE GATE
   // ==========================================================================
 
-  describe("premium feature gate", () => {
-    it("shows Pro badge when user is not premium", () => {
-      mockPremiumThemeContext.isPremium = false;
-
-      render(<AccentColorPicker />);
-
-      expect(screen.getByText("Pro")).toBeInTheDocument();
-    });
-
-    it("does not show Pro badge when user is premium", () => {
-      mockPremiumThemeContext.isPremium = true;
-
+  describe("no plan gate", () => {
+    it("shows no Pro badge", () => {
       render(<AccentColorPicker />);
 
       expect(screen.queryByText("Pro")).not.toBeInTheDocument();
     });
 
-    it("disables preset color buttons when not premium", () => {
-      mockPremiumThemeContext.isPremium = false;
-
+    it("shows no plan label of any kind", () => {
       render(<AccentColorPicker />);
 
-      const tealButton = screen.getByTitle("Jade");
-      expect(tealButton).toBeDisabled();
+      expect(
+        screen.queryByText(/^(Pro|Business|Enterprise)$/),
+      ).not.toBeInTheDocument();
     });
 
-    it("enables preset color buttons when premium", () => {
-      mockPremiumThemeContext.isPremium = true;
+    it("enables every preset color button", () => {
+      render(<AccentColorPicker />);
 
+      accentColorPresets.forEach((preset) => {
+        expect(screen.getByTitle(preset.name)).toBeEnabled();
+      });
+    });
+
+    it("enables preset color buttons", () => {
       render(<AccentColorPicker />);
 
       const tealButton = screen.getByTitle("Jade");
       expect(tealButton).not.toBeDisabled();
     });
 
-    it("shows lock icon on preset colors when not premium", () => {
-      mockPremiumThemeContext.isPremium = false;
-
+    it("shows no lock icon on any preset color", () => {
       render(<AccentColorPicker />);
 
-      // Lock icons should be present in non-premium mode
-      const lockIcons = screen.getAllByTestId("lock-icon");
-      expect(lockIcons.length).toBe(accentColorPresets.length);
+      expect(screen.queryAllByTestId("lock-icon")).toHaveLength(0);
     });
 
-    it("does not show lock icon on preset colors when premium", () => {
-      mockPremiumThemeContext.isPremium = true;
-
+    it("does not show lock icon on preset colors", () => {
       render(<AccentColorPicker />);
 
       expect(screen.queryByTestId("lock-icon")).not.toBeInTheDocument();
     });
 
-    it("applies opacity and cursor-not-allowed styles when not premium", () => {
-      mockPremiumThemeContext.isPremium = false;
-
+    it("applies no locked styles to preset colors", () => {
       render(<AccentColorPicker />);
 
       const tealButton = screen.getByTitle("Jade");
-      expect(tealButton).toHaveClass("opacity-60");
-      expect(tealButton).toHaveClass("cursor-not-allowed");
+      expect(tealButton).not.toHaveClass("opacity-60");
+      expect(tealButton).not.toHaveClass("cursor-not-allowed");
     });
 
-    it("does not apply disabled styles when premium", () => {
-      mockPremiumThemeContext.isPremium = true;
-
+    it("does not apply disabled styles", () => {
       render(<AccentColorPicker />);
 
       const tealButton = screen.getByTitle("Jade");
       expect(tealButton).not.toHaveClass("cursor-not-allowed");
     });
 
-    it("hides custom color picker when not premium", () => {
-      mockPremiumThemeContext.isPremium = false;
-
+    it("always shows the custom color picker", () => {
       render(<AccentColorPicker />);
 
-      expect(screen.queryByTitle("Custom color")).not.toBeInTheDocument();
+      expect(screen.getByTitle("Custom color")).toBeInTheDocument();
     });
   });
 
@@ -644,13 +623,12 @@ describe("AccentColorPicker", () => {
       expect(mockSetAccentColor).toHaveBeenCalledWith("217 91% 60%");
     });
 
-    it("disabled buttons are not focusable", () => {
-      mockPremiumThemeContext.isPremium = false;
+    it("preset buttons are focusable", () => {
       render(<AccentColorPicker />);
 
-      // When buttons are disabled, they should not receive focus via tab
       const tealButton = screen.getByTitle("Jade");
-      expect(tealButton).toBeDisabled();
+      tealButton.focus();
+      expect(tealButton).toHaveFocus();
     });
 
     it("displays descriptive text for the feature", () => {
@@ -724,14 +702,10 @@ describe("AccentColorPicker", () => {
       expect(checkIcon).toHaveClass("text-black/80");
     });
 
-    it("Pro badge has appropriate contrast colors", () => {
-      mockPremiumThemeContext.isPremium = false;
-
+    it("shows no amber plan badge", () => {
       render(<AccentColorPicker />);
 
-      const proBadge = screen.getByText("Pro");
-      expect(proBadge).toHaveClass("text-amber-600");
-      expect(proBadge).toHaveClass("bg-amber-100");
+      expect(document.querySelector(".bg-amber-100")).toBeNull();
     });
   });
 
@@ -766,19 +740,17 @@ describe("AccentColorPicker", () => {
       expect(mockSetAccentColor).toHaveBeenCalledWith("150 30% 41%");
     });
 
-    it("handles toggling premium status", async () => {
+    it("keeps every control on a re-render", async () => {
       const { rerender } = render(<AccentColorPicker />);
 
-      // Initially premium
       expect(screen.queryByText("Pro")).not.toBeInTheDocument();
       expect(screen.getByTitle("Custom color")).toBeInTheDocument();
 
-      // Change to non-premium
-      mockPremiumThemeContext.isPremium = false;
       rerender(<AccentColorPicker />);
 
-      expect(screen.getByText("Pro")).toBeInTheDocument();
-      expect(screen.queryByTitle("Custom color")).not.toBeInTheDocument();
+      expect(screen.queryByText("Pro")).not.toBeInTheDocument();
+      expect(screen.getByTitle("Custom color")).toBeInTheDocument();
+      expect(screen.getByTitle("Jade")).toBeEnabled();
     });
 
     it("updates UI when accent color changes externally", () => {
