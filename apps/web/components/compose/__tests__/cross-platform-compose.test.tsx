@@ -1349,7 +1349,8 @@ describe("CrossPlatformCompose", () => {
       await user.clear(bodyTextarea);
 
       const longMessage = "A".repeat(1000);
-      await user.type(bodyTextarea, longMessage);
+      await user.click(bodyTextarea);
+      await user.paste(longMessage);
 
       expect(bodyTextarea).toHaveValue(longMessage);
     });
@@ -1377,8 +1378,8 @@ describe("CrossPlatformCompose", () => {
 
       const toInput = screen.getByDisplayValue("john@example.com");
       await user.clear(toInput);
-      await user.type(
-        toInput,
+      await user.click(toInput);
+      await user.paste(
         "user1@example.com, user2@example.com, user3@example.com",
       );
 

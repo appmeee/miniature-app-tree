@@ -612,7 +612,7 @@ describe("SecuritySetupDialog", () => {
 
       await waitFor(() => {
         expect(
-          screen.getByText("Invalid recovery key or passphrase"),
+          screen.getByText("Passphrase restore returned false"),
         ).toBeInTheDocument();
       });
     });

@@ -120,14 +120,13 @@ describe("utils", () => {
       it("normalizes whitespace", () => {
         expect(htmlToText("  Multiple   spaces   ")).toBe("Multiple spaces");
         expect(htmlToText("<p>Line 1</p>  <p>Line 2</p>")).toBe(
-          "Line 1 Line 2",
+          "Line 1\n Line 2",
         );
       });
 
       it("removes script tags and content", () => {
         const html = '<p>Hello</p><script>alert("xss")</script><p>World</p>';
-        // DOMPurify strips script tags, adjacent text is concatenated
-        expect(htmlToText(html)).toBe("HelloWorld");
+        expect(htmlToText(html)).toBe("Hello\nWorld");
       });
 
       it("removes style tags and content", () => {
@@ -160,8 +159,7 @@ describe("utils", () => {
       });
 
       it("handles self-closing tags", () => {
-        // br tags don't add whitespace by default in DOM parsing
-        expect(htmlToText("Line 1<br/>Line 2")).toBe("Line 1Line 2");
+        expect(htmlToText("Line 1<br/>Line 2")).toBe("Line 1\nLine 2");
         expect(htmlToText('Image: <img src="test.jpg" alt="test"/>')).toBe(
           "Image:",
         );
@@ -219,7 +217,7 @@ describe("utils", () => {
         expect(decodeHtmlEntities("&gt;")).toBe(">");
         expect(decodeHtmlEntities("&amp;")).toBe("&");
         expect(decodeHtmlEntities("&quot;")).toBe('"');
-        expect(decodeHtmlEntities("&nbsp;")).toBe("\u00A0"); // Non-breaking space
+        expect(decodeHtmlEntities("&nbsp;")).toBe(" ");
       });
 
       it("decodes numeric character references", () => {

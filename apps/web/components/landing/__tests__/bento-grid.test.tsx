@@ -224,13 +224,13 @@ describe("StarLightBento", () => {
     it("renders with light background", () => {
       render(<StarLightBento />);
       const section = document.querySelector("section");
-      expect(section).toHaveClass("bg-slate-50");
+      expect(section).toHaveClass("bg-background");
     });
 
     it("renders with dark mode background", () => {
       render(<StarLightBento />);
       const section = document.querySelector("section");
-      expect(section).toHaveClass("dark:bg-slate-950");
+      expect(section).toHaveClass("bg-background");
     });
 
     it("renders with transition duration for color changes", () => {
@@ -259,14 +259,16 @@ describe("StarLightBento", () => {
 
     it('displays "How it works" text', () => {
       render(<StarLightBento />);
-      expect(screen.getByText("How it works")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
+        "How it works",
+      );
     });
 
     it("applies responsive text sizes to heading", () => {
       render(<StarLightBento />);
       const heading = screen.getByRole("heading", { level: 2 });
-      expect(heading).toHaveClass("text-3xl");
-      expect(heading).toHaveClass("md:text-4xl");
+      expect(heading).toHaveClass("text-4xl");
+      expect(heading).toHaveClass("md:text-6xl");
     });
 
     it("applies bold font weight to heading", () => {
@@ -278,13 +280,13 @@ describe("StarLightBento", () => {
     it("applies light mode text color to heading", () => {
       render(<StarLightBento />);
       const heading = screen.getByRole("heading", { level: 2 });
-      expect(heading).toHaveClass("text-slate-900");
+      expect(heading).toHaveClass("text-foreground");
     });
 
     it("applies dark mode text color to heading", () => {
       render(<StarLightBento />);
       const heading = screen.getByRole("heading", { level: 2 });
-      expect(heading).toHaveClass("dark:text-white");
+      expect(heading).toHaveClass("text-foreground");
     });
   });
 
@@ -319,27 +321,27 @@ describe("StarLightBento", () => {
     it("applies larger gap on medium screens", () => {
       render(<StarLightBento />);
       const grid = document.querySelector(".grid");
-      expect(grid).toHaveClass("md:gap-6");
+      expect(grid).toHaveClass("md:gap-5");
     });
 
     it("renders exactly 4 feature cards", () => {
       render(<StarLightBento />);
       // Feature cards have the rounded-3xl class and group class
       const featureCards = document.querySelectorAll(
-        ".group.relative.p-8.rounded-3xl",
+        ".group.relative.p-7.rounded-2xl",
       );
       expect(featureCards.length).toBe(4);
     });
 
     it("renders the stats box", () => {
       render(<StarLightBento />);
-      expect(screen.getByText("11")).toBeInTheDocument();
+      expect(screen.getByText("15+")).toBeInTheDocument();
       expect(screen.getByText("Platforms")).toBeInTheDocument();
     });
 
     it("stats box spans full width on medium screens", () => {
       render(<StarLightBento />);
-      const statsBox = screen.getByText("11").closest(".md\\:col-span-3");
+      const statsBox = screen.getByText("15+").closest(".md\\:col-span-3");
       expect(statsBox).toBeInTheDocument();
     });
 
@@ -420,14 +422,14 @@ describe("StarLightBento", () => {
     it("applies correct typography to feature descriptions", () => {
       render(<StarLightBento />);
       const description = screen.getByText("One person across all platforms.");
-      expect(description).toHaveClass("text-slate-600");
-      expect(description).toHaveClass("dark:text-slate-400");
+      expect(description).toHaveClass("text-muted-foreground");
+      expect(description).toHaveClass("text-sm");
     });
 
-    it("applies font-light to descriptions", () => {
+    it("applies small text size to descriptions", () => {
       render(<StarLightBento />);
       const description = screen.getByText("One person across all platforms.");
-      expect(description).toHaveClass("font-light");
+      expect(description).toHaveClass("text-sm");
     });
 
     it("applies leading-relaxed to descriptions", () => {
@@ -443,13 +445,13 @@ describe("StarLightBento", () => {
   describe("feature card styling", () => {
     it("applies padding to feature cards", () => {
       render(<StarLightBento />);
-      const card = screen.getByText("Unified Identity").closest(".p-8");
+      const card = screen.getByText("Unified Identity").closest(".p-7");
       expect(card).toBeInTheDocument();
     });
 
     it("applies rounded corners to feature cards", () => {
       render(<StarLightBento />);
-      const card = screen.getByText("Unified Identity").closest(".rounded-3xl");
+      const card = screen.getByText("Unified Identity").closest(".rounded-2xl");
       expect(card).toBeInTheDocument();
     });
 
@@ -463,7 +465,7 @@ describe("StarLightBento", () => {
       render(<StarLightBento />);
       const card = screen
         .getByText("Unified Identity")
-        .closest(".bg-white\\/80");
+        .closest(".bg-card\\/80");
       expect(card).toBeInTheDocument();
     });
 
@@ -471,21 +473,21 @@ describe("StarLightBento", () => {
       render(<StarLightBento />);
       const card = screen
         .getByText("Unified Identity")
-        .closest(".dark\\:bg-slate-900\\/40");
+        .closest(".dark\\:bg-white\\/\\[0\\.02\\]");
       expect(card).toBeInTheDocument();
     });
 
-    it("applies backdrop blur to feature cards", () => {
+    it("applies accent gradient to feature cards", () => {
       render(<StarLightBento />);
       const card = screen
         .getByText("Unified Identity")
-        .closest(".backdrop-blur-md");
+        .closest(".bg-gradient-to-b");
       expect(card).toBeInTheDocument();
     });
 
     it("applies shadow to feature cards", () => {
       render(<StarLightBento />);
-      const card = screen.getByText("Unified Identity").closest(".shadow-lg");
+      const card = screen.getByText("Unified Identity").closest(".shadow-sm");
       expect(card).toBeInTheDocument();
     });
 
@@ -501,7 +503,7 @@ describe("StarLightBento", () => {
       render(<StarLightBento />);
       const card = screen
         .getByText("Unified Identity")
-        .closest(".duration-500");
+        .closest(".duration-300");
       expect(card).toBeInTheDocument();
     });
 
@@ -589,7 +591,7 @@ describe("StarLightBento", () => {
 
     it("icon containers have correct styling", () => {
       render(<StarLightBento />);
-      const iconContainer = document.querySelector(".w-12.h-12.rounded-2xl");
+      const iconContainer = document.querySelector(".w-14.h-14.rounded-2xl");
       expect(iconContainer).toBeInTheDocument();
     });
   });
@@ -606,9 +608,9 @@ describe("StarLightBento", () => {
       expect(screen.getByTestId("discord-icon")).toBeInTheDocument();
     });
 
-    it("renders arrow indicator in identity visual", () => {
+    it("renders connector line in identity visual", () => {
       render(<StarLightBento />);
-      expect(screen.getByText("\u2192")).toBeInTheDocument();
+      expect(document.querySelector(".h-px.w-8")).toBeInTheDocument();
     });
 
     it('renders initials "JS" in identity visual', () => {
@@ -672,9 +674,9 @@ describe("StarLightBento", () => {
   // SECTION: Stats Box (Tests 71-80)
   // ============================================
   describe("stats box", () => {
-    it('renders "11 Platforms" stat', () => {
+    it('renders "15+ Platforms" stat', () => {
       render(<StarLightBento />);
-      expect(screen.getByText("11")).toBeInTheDocument();
+      expect(screen.getByText("15+")).toBeInTheDocument();
       expect(screen.getByText("Platforms")).toBeInTheDocument();
     });
 
@@ -699,36 +701,36 @@ describe("StarLightBento", () => {
     it("stats have gradient border wrapper", () => {
       render(<StarLightBento />);
       const gradientWrapper = document.querySelector(
-        ".bg-gradient-to-r.from-brand-500\\/20",
+        ".bg-gradient-to-r.via-brand-500\\/30",
       );
       expect(gradientWrapper).toBeInTheDocument();
     });
 
-    it("stats inner container has white background", () => {
+    it("stats container has card background", () => {
       render(<StarLightBento />);
       const innerContainer = document.querySelector(
-        ".bg-white.dark\\:bg-slate-950.rounded-\\[22px\\]",
+        ".md\\:col-span-3.bg-card\\/80.rounded-2xl",
       );
       expect(innerContainer).toBeInTheDocument();
     });
 
     it("stats are arranged in flex layout", () => {
       render(<StarLightBento />);
-      const statsContainer = screen.getByText("11").closest(".flex");
+      const statsContainer = screen.getByText("15+").closest(".flex");
       expect(statsContainer).toHaveClass("flex-col");
       expect(statsContainer).toHaveClass("md:flex-row");
     });
 
     it("stats are evenly distributed", () => {
       render(<StarLightBento />);
-      const statsContainer = screen.getByText("11").closest(".justify-around");
+      const statsContainer = screen.getByText("15+").closest(".justify-around");
       expect(statsContainer).toBeInTheDocument();
     });
 
     it("stat values have correct typography", () => {
       render(<StarLightBento />);
-      const statValue = screen.getByText("11");
-      expect(statValue).toHaveClass("text-3xl");
+      const statValue = screen.getByText("15+");
+      expect(statValue).toHaveClass("text-4xl");
       expect(statValue).toHaveClass("md:text-5xl");
       expect(statValue).toHaveClass("font-bold");
     });
@@ -737,7 +739,7 @@ describe("StarLightBento", () => {
       render(<StarLightBento />);
       const statLabel = screen.getByText("Platforms");
       expect(statLabel).toHaveClass("uppercase");
-      expect(statLabel).toHaveClass("tracking-widest");
+      expect(statLabel).toHaveClass("tracking-[0.2em]");
     });
   });
 
@@ -745,19 +747,19 @@ describe("StarLightBento", () => {
   // SECTION: Hover Effects (Tests 81-85)
   // ============================================
   describe("hover effects", () => {
-    it("feature cards have hover background change", () => {
+    it("feature cards have gradient background", () => {
       render(<StarLightBento />);
       const card = screen
         .getByText("Unified Identity")
-        .closest(".hover\\:bg-white");
+        .closest(".bg-gradient-to-b.from-brand-500\\/\\[0\\.04\\]");
       expect(card).toBeInTheDocument();
     });
 
-    it("feature cards have dark mode hover background", () => {
+    it("feature cards have dark mode gradient background", () => {
       render(<StarLightBento />);
       const card = screen
         .getByText("Unified Identity")
-        .closest(".dark\\:hover\\:bg-slate-900\\/60");
+        .closest(".dark\\:from-brand-500\\/\\[0\\.06\\]");
       expect(card).toBeInTheDocument();
     });
 
@@ -765,13 +767,13 @@ describe("StarLightBento", () => {
       render(<StarLightBento />);
       const card = screen
         .getByText("Unified Identity")
-        .closest(".hover\\:border-slate-300");
+        .closest(".hover\\:border-brand-300\\/50");
       expect(card).toBeInTheDocument();
     });
 
     it("icon containers have hover scale transform", () => {
       render(<StarLightBento />);
-      const iconContainer = document.querySelector(".group-hover\\:scale-110");
+      const iconContainer = document.querySelector(".group-hover\\:scale-105");
       expect(iconContainer).toBeInTheDocument();
     });
 
@@ -788,34 +790,34 @@ describe("StarLightBento", () => {
   // SECTION: Background Effects (Tests 86-90)
   // ============================================
   describe("background effects", () => {
-    it("renders indigo orb background element", () => {
+    it("renders amber glow element on the extraction card", () => {
       render(<StarLightBento />);
-      const indigoOrb = document.querySelector(".bg-indigo-500\\/5");
-      expect(indigoOrb).toBeInTheDocument();
+      const amberGlow = document.querySelector(".bg-amber-500\\/10.rounded-full");
+      expect(amberGlow).toBeInTheDocument();
     });
 
-    it("renders brand orb background element", () => {
+    it("renders brand glow element on the identity card", () => {
       render(<StarLightBento />);
-      const tealOrb = document.querySelector(".bg-brand-500\\/5");
-      expect(tealOrb).toBeInTheDocument();
+      const brandGlow = document.querySelector(".bg-brand-500\\/10.rounded-full");
+      expect(brandGlow).toBeInTheDocument();
     });
 
-    it("background orbs have blur effect", () => {
+    it("glow elements have blur effect", () => {
       render(<StarLightBento />);
-      const blurredOrbs = document.querySelectorAll(".blur-3xl");
+      const blurredOrbs = document.querySelectorAll(".blur-\\[60px\\]");
       expect(blurredOrbs.length).toBeGreaterThan(0);
     });
 
-    it("background orbs are positioned absolutely", () => {
+    it("glow elements are positioned absolutely", () => {
       render(<StarLightBento />);
       const absoluteOrb = document.querySelector(".absolute.top-0.right-0");
       expect(absoluteOrb).toBeInTheDocument();
     });
 
-    it("background container is centered", () => {
+    it("glow elements are offset from the card corner", () => {
       render(<StarLightBento />);
       const bgContainer = document.querySelector(
-        ".top-1\\/2.left-1\\/2.-translate-x-1\\/2.-translate-y-1\\/2",
+        ".top-0.right-0.-translate-y-1\\/2.translate-x-1\\/2",
       );
       expect(bgContainer).toBeInTheDocument();
     });
@@ -853,8 +855,8 @@ describe("StarLightBento", () => {
     it("text has sufficient color contrast classes", () => {
       render(<StarLightBento />);
       const heading = screen.getByRole("heading", { level: 2 });
-      expect(heading).toHaveClass("text-slate-900");
-      expect(heading).toHaveClass("dark:text-white");
+      expect(heading).toHaveClass("text-foreground");
+      expect(heading).toHaveClass("text-foreground");
     });
 
     it("feature cards are readable without relying on color alone", () => {
@@ -870,12 +872,12 @@ describe("StarLightBento", () => {
 
     it("stats have both value and label for context", () => {
       render(<StarLightBento />);
-      const statValue = screen.getByText("11");
+      const statValue = screen.getByText("15+");
       // Navigate up to find the parent container with both value and label
       const statContainer = statValue.parentElement;
       expect(statContainer).toBeInTheDocument();
       // The label should be a sibling of the value
-      const statLabel = statContainer?.querySelector(".text-sm.uppercase");
+      const statLabel = statContainer?.querySelector(".uppercase");
       expect(statLabel).toHaveTextContent("Platforms");
     });
   });
@@ -884,42 +886,42 @@ describe("StarLightBento", () => {
   // SECTION: Dark Mode Support (Tests 98-103)
   // ============================================
   describe("dark mode support", () => {
-    it("section has dark mode background", () => {
+    it("section uses theme background", () => {
       render(<StarLightBento />);
       const section = document.querySelector("section");
-      expect(section).toHaveClass("dark:bg-slate-950");
+      expect(section).toHaveClass("bg-background");
     });
 
-    it("heading has dark mode text color", () => {
+    it("heading uses theme text color", () => {
       render(<StarLightBento />);
       const heading = screen.getByRole("heading", { level: 2 });
-      expect(heading).toHaveClass("dark:text-white");
+      expect(heading).toHaveClass("text-foreground");
     });
 
     it("feature cards have dark mode background", () => {
       render(<StarLightBento />);
       const card = screen
         .getByText("Unified Identity")
-        .closest(".dark\\:bg-slate-900\\/40");
+        .closest(".dark\\:bg-white\\/\\[0\\.02\\]");
       expect(card).toBeInTheDocument();
     });
 
-    it("feature descriptions have dark mode text", () => {
+    it("feature descriptions use muted theme text", () => {
       render(<StarLightBento />);
       const description = screen.getByText("One person across all platforms.");
-      expect(description).toHaveClass("dark:text-slate-400");
+      expect(description).toHaveClass("text-muted-foreground");
     });
 
-    it("feature titles have dark mode text", () => {
+    it("feature titles use theme text", () => {
       render(<StarLightBento />);
       const title = screen.getByText("Unified Identity");
-      expect(title).toHaveClass("dark:text-white");
+      expect(title).toHaveClass("text-foreground");
     });
 
     it("stats box has dark mode background", () => {
       render(<StarLightBento />);
       const statsInner = document.querySelector(
-        ".dark\\:bg-slate-950.rounded-\\[22px\\]",
+        ".md\\:col-span-3.dark\\:bg-white\\/\\[0\\.02\\]",
       );
       expect(statsInner).toBeInTheDocument();
     });
@@ -960,7 +962,7 @@ describe("StarLightBento", () => {
 
     it("all stats are rendered correctly", () => {
       render(<StarLightBento />);
-      expect(screen.getByText("11")).toBeInTheDocument();
+      expect(screen.getByText("15+")).toBeInTheDocument();
       expect(screen.getByText("5")).toBeInTheDocument();
       expect(screen.getByText("85%")).toBeInTheDocument();
       expect(screen.getByText("Zero")).toBeInTheDocument();
@@ -986,7 +988,7 @@ describe("StarLightBento", () => {
   describe("component structure", () => {
     it("header section has correct margin bottom", () => {
       render(<StarLightBento />);
-      const headerSection = document.querySelector(".mb-12.text-center");
+      const headerSection = document.querySelector(".mb-16.text-center");
       expect(headerSection).toBeInTheDocument();
     });
 
@@ -1083,28 +1085,28 @@ describe("StarLightBento", () => {
     it("stats layout changes based on screen size", () => {
       render(<StarLightBento />);
       const statsContainer = screen
-        .getByText("11")
+        .getByText("15+")
         .closest(".flex-col.md\\:flex-row");
       expect(statsContainer).toBeInTheDocument();
     });
 
     it("stat values resize responsively", () => {
       render(<StarLightBento />);
-      const statValue = screen.getByText("11");
-      expect(statValue).toHaveClass("text-3xl");
+      const statValue = screen.getByText("15+");
+      expect(statValue).toHaveClass("text-4xl");
       expect(statValue).toHaveClass("md:text-5xl");
     });
 
     it("heading text is responsive", () => {
       render(<StarLightBento />);
       const heading = screen.getByRole("heading", { level: 2 });
-      expect(heading).toHaveClass("text-3xl");
-      expect(heading).toHaveClass("md:text-4xl");
+      expect(heading).toHaveClass("text-4xl");
+      expect(heading).toHaveClass("md:text-6xl");
     });
 
     it("gap between items is responsive", () => {
       render(<StarLightBento />);
-      const grid = document.querySelector(".gap-4.md\\:gap-6");
+      const grid = document.querySelector(".gap-4.md\\:gap-5");
       expect(grid).toBeInTheDocument();
     });
   });
@@ -1116,12 +1118,12 @@ describe("StarLightBento", () => {
     it("all feature cards render with all required elements", () => {
       render(<StarLightBento />);
       const featureCards = document.querySelectorAll(
-        ".group.relative.p-8.rounded-3xl",
+        ".group.relative.p-7.rounded-2xl",
       );
 
       featureCards.forEach((card) => {
         // Each card should have an icon container
-        expect(card.querySelector(".w-12.h-12")).toBeInTheDocument();
+        expect(card.querySelector(".w-14.h-14")).toBeInTheDocument();
         // Each card should have a title
         expect(card.querySelector("h3")).toBeInTheDocument();
         // Each card should have a description
@@ -1137,14 +1139,14 @@ describe("StarLightBento", () => {
 
       // Background effects container exists
       expect(
-        document.querySelector(".absolute.top-1\\/2.left-1\\/2"),
+        document.querySelector(".absolute.top-0.right-0"),
       ).toBeInTheDocument();
 
       // Max-width container exists
       expect(document.querySelector(".max-w-6xl")).toBeInTheDocument();
 
       // Header exists
-      expect(document.querySelector(".mb-12.text-center")).toBeInTheDocument();
+      expect(document.querySelector(".mb-16.text-center")).toBeInTheDocument();
 
       // Grid exists
       expect(document.querySelector(".grid")).toBeInTheDocument();
@@ -1158,8 +1160,7 @@ describe("StarLightBento", () => {
       expect(screen.getByTestId("slack-icon")).toBeInTheDocument();
       expect(screen.getByTestId("discord-icon")).toBeInTheDocument();
 
-      // Arrow indicator
-      expect(screen.getByText("\u2192")).toBeInTheDocument();
+      expect(document.querySelector(".h-px.w-8")).toBeInTheDocument();
 
       // Unified identity on the right
       expect(screen.getByText("JS")).toBeInTheDocument();

@@ -123,7 +123,7 @@ describe("AccentColorPicker", () => {
       render(<AccentColorPicker />);
 
       const colorButtons = screen.getAllByTitle(
-        /^(Jade|Blue|Purple|Pink|Red|Orange|Yellow|Green|Cyan|Indigo)$/,
+        /^(Jade|Blue|Purple|Pink|Red|Orange|Yellow|Green|Teal|Cyan|Indigo)$/,
       );
       expect(colorButtons).toHaveLength(accentColorPresets.length);
     });

@@ -61,7 +61,8 @@ const mockT = vi.fn((key: string, params?: Record<string, string | number>) => {
 });
 
 // Mock icons
-vi.mock("@/components/icons/channel-icons", () => ({
+vi.mock("@/components/icons/channel-icons", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/icons/channel-icons")>()),
   GmailIcon: ({ className }: { className?: string }) => (
     <svg data-testid="gmail-icon" className={className} />
   ),
@@ -94,7 +95,8 @@ vi.mock("@/components/icons/channel-icons", () => ({
   ),
 }));
 
-vi.mock("@/components/icons/cute-icons", () => ({
+vi.mock("@/components/icons/cute-icons", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/icons/cute-icons")>()),
   CuteStarIcon: ({ className }: { className?: string }) => (
     <svg data-testid="star-icon" className={className} />
   ),
