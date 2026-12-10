@@ -35,7 +35,7 @@ describe("EmailList priority chip", () => {
 
   it("keeps the critical and high chips on their status tints", () => {
     renderList([thread("a", "critical"), thread("b", "high")]);
-    expect(screen.getByText("critical")).toHaveClass("bg-red-500/20");
-    expect(screen.getByText("high")).toHaveClass("bg-amber-500/20");
+    expect(screen.getByText("critical")).toHaveClass("bg-red-500/20", "text-red-600", "dark:text-red-400");
+    expect(screen.getByText("high")).toHaveClass("bg-amber-500/20", "text-amber-600", "dark:text-amber-400");
   });
 });
