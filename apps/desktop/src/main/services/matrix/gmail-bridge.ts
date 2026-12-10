@@ -1,7 +1,7 @@
 import { EventEmitter } from "events";
 import Store from "electron-store";
 import { getMatrixService, MatrixMessage } from "./matrix-service";
-import { htmlToText } from "./html-to-text";
+import { extractGmailBody, gmailBodyToPlainText } from "./gmail-body";
 
 export interface GmailBridgeConfig {
   matrixHomeserver: string;
@@ -466,7 +466,7 @@ export class GmailBridge extends EventEmitter {
     const from = this.getHeader(message, "From") || "Unknown";
     const subject = this.getHeader(message, "Subject") || "";
     const date = this.getHeader(message, "Date") || "";
-    const body = this.extractBody(message);
+    const body = extractGmailBody(message);
 
     // Format as Matrix message with email styling
     const formattedBody = `
@@ -474,10 +474,10 @@ export class GmailBridge extends EventEmitter {
 <strong>Date:</strong> ${this.escapeHtml(date)}<br/>
 <strong>Subject:</strong> ${this.escapeHtml(subject)}<br/>
 <hr/>
-${body}
+${body.content}
     `.trim();
 
-    const plainBody = `From: ${from}\nDate: ${date}\nSubject: ${subject}\n\n${this.stripHtml(body)}`;
+    const plainBody = `From: ${from}\nDate: ${date}\nSubject: ${subject}\n\n${gmailBodyToPlainText(body)}`;
 
     await this.matrixService.sendMessage(roomId, plainBody, {
       formatted: formattedBody,
@@ -629,67 +629,6 @@ ${body}
   }
 
   /**
-   * Extract body from Gmail message
-   */
-  private extractBody(message: Record<string, unknown>): string {
-    const payload = message.payload as
-      | {
-          body?: { data?: string };
-          parts?: Array<{
-            mimeType?: string;
-            body?: { data?: string };
-            parts?: Array<unknown>;
-          }>;
-        }
-      | undefined;
-
-    if (!payload) return "";
-
-    // Check for simple body
-    if (payload.body?.data) {
-      return this.decodeBase64(payload.body.data);
-    }
-
-    // Check parts for text/plain or text/html
-    const parts = payload.parts || [];
-
-    // Prefer text/plain
-    const textPart = parts.find((p) => p.mimeType === "text/plain");
-    if (textPart?.body?.data) {
-      return this.decodeBase64(textPart.body.data);
-    }
-
-    // Fall back to text/html
-    const htmlPart = parts.find((p) => p.mimeType === "text/html");
-    if (htmlPart?.body?.data) {
-      return this.decodeBase64(htmlPart.body.data);
-    }
-
-    // Check nested parts (for multipart/alternative)
-    for (const part of parts) {
-      const nestedParts = part.parts as
-        | Array<{ mimeType?: string; body?: { data?: string } }>
-        | undefined;
-      if (nestedParts) {
-        const nestedText = nestedParts.find((p) => p.mimeType === "text/plain");
-        if (nestedText?.body?.data) {
-          return this.decodeBase64(nestedText.body.data);
-        }
-      }
-    }
-
-    return "";
-  }
-
-  /**
-   * Decode base64 Gmail body
-   */
-  private decodeBase64(data: string): string {
-    const base64 = data.replace(/-/g, "+").replace(/_/g, "/");
-    return Buffer.from(base64, "base64").toString("utf-8");
-  }
-
-  /**
    * Escape HTML
    */
   private escapeHtml(str: string): string {
@@ -699,13 +638,6 @@ ${body}
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#039;");
-  }
-
-  /**
-   * Strip HTML tags
-   */
-  private stripHtml(html: string): string {
-    return htmlToText(html);
   }
 
   /**
