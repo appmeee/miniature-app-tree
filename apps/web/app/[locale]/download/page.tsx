@@ -15,6 +15,8 @@ import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 import { useTranslation } from "@/lib/i18n";
 import { AtmosphericBackground } from "@/components/ui/atmospheric-background";
+import { PublicNav } from "@/components/public/public-nav";
+import { PublicFooter } from "@/components/public/public-footer";
 
 type FeatureKey =
   | "aiHandles"
@@ -76,20 +78,16 @@ export default function DownloadPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-brand-100 via-cyan-50 to-white dark:bg-none dark:bg-background text-foreground">
       <AtmosphericBackground />
-      {/* Header */}
-      <header className="border-b border-black/5 dark:border-white/5">
-        <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-          <Link
-            href="/"
-            className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <CuteArrowLeftIcon className="h-4 w-4" />
-            <span className="text-sm">{t("download.page.backToApp")}</span>
-          </Link>
-        </div>
-      </header>
+      <PublicNav />
 
-      <main className="max-w-4xl mx-auto px-4 py-16">
+      <main className="max-w-4xl mx-auto px-4 pt-32 pb-16">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-2 mb-8 text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <CuteArrowLeftIcon className="h-4 w-4" />
+          <span className="text-sm">{t("download.page.backToApp")}</span>
+        </Link>
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -265,12 +263,9 @@ export default function DownloadPage() {
         </motion.div>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-black/5 dark:border-white/5 py-8 mt-12">
-        <div className="max-w-4xl mx-auto px-4 text-center text-sm text-muted-foreground">
-          <p>{t("footer.copyright", { year: new Date().getFullYear() })}</p>
-        </div>
-      </footer>
+      <PublicFooter
+        copyright={t("footer.copyright", { year: new Date().getFullYear() })}
+      />
     </div>
   );
 }
