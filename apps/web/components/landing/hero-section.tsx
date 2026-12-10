@@ -96,7 +96,7 @@ export function StarLightHero() {
   return (
     <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden bg-background text-foreground selection:bg-brand-500/30 transition-colors duration-300">
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20">
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28">
         <div className="flex flex-col items-center text-center">
           {/* Badge */}
           <motion.div
