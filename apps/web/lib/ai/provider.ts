@@ -27,9 +27,17 @@
  */
 
 import OpenAI from "openai";
+import { generateWithAnthropic } from "./anthropic-provider";
+import { AIConnectionError } from "./connection-errors";
+import {
+  readInstanceAISettings,
+  type PersonAIConnection,
+} from "./connection-resolver";
+import { geminiFailure, openAIFailure } from "./provider-failures";
+import { requireReplyText } from "./reply-text";
 
 // Provider types
-export type AIProviderType = "ollama" | "gemini" | "openai";
+export type AIProviderType = "ollama" | "gemini" | "openai" | "anthropic";
 
 export interface AICompletionOptions {
   temperature?: number;
@@ -54,6 +62,9 @@ let ollamaAvailabilityCache: { available: boolean; timestamp: number } | null =
   null;
 const OLLAMA_CACHE_TTL_MS = 30000;
 
+const OPENAI_DEFAULT_MODEL = "gpt-4o-mini";
+const GEMINI_DEFAULT_MODEL = "gemini-2.5-flash";
+
 // Retry configuration
 const MAX_RETRIES = 2;
 const INITIAL_RETRY_DELAY_MS = 1000;
@@ -62,6 +73,7 @@ const INITIAL_RETRY_DELAY_MS = 1000;
  * Check if an error is retryable (transient network/rate limit issues)
  */
 function isRetryableError(error: unknown): boolean {
+  if (error instanceof AIConnectionError) return error.retryable;
   if (!(error instanceof Error)) return false;
 
   const message = error.message.toLowerCase();
@@ -158,12 +170,12 @@ async function isOllamaAvailable(): Promise<boolean> {
 /**
  * Get OpenAI client
  */
-function getOpenAIClient(): OpenAI | null {
-  if (!process.env.OPENAI_API_KEY) return null;
+function getOpenAIClient(apiKey: string | undefined): OpenAI | null {
+  if (!apiKey) return null;
   if (openaiClient) return openaiClient;
 
   openaiClient = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
+    apiKey,
   });
 
   return openaiClient;
@@ -172,11 +184,9 @@ function getOpenAIClient(): OpenAI | null {
 /**
  * Get Gemini client (lazy-loaded singleton)
  */
-async function getGeminiClient(): Promise<
-  import("@google/generative-ai").GoogleGenerativeAI | null
-> {
-  const apiKey =
-    process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_AI_API_KEY;
+async function getGeminiClient(
+  apiKey: string | undefined,
+): Promise<import("@google/generative-ai").GoogleGenerativeAI | null> {
   if (!apiKey) return null;
   if (geminiClient) return geminiClient;
 
@@ -190,17 +200,25 @@ async function getGeminiClient(): Promise<
  * Get Gemini model (lazy-loaded singleton)
  * Uses cached client and model instances to avoid re-creation on each request
  */
-async function getGeminiModel(): Promise<
-  import("@google/generative-ai").GenerativeModel | null
-> {
+async function getGeminiModel(
+  apiKey: string | undefined,
+): Promise<import("@google/generative-ai").GenerativeModel | null> {
   if (geminiModel) return geminiModel;
 
-  const client = await getGeminiClient();
+  const client = await getGeminiClient(apiKey);
   if (!client) return null;
 
-  geminiModel = client.getGenerativeModel({ model: "gemini-2.5-flash" });
+  geminiModel = client.getGenerativeModel({ model: GEMINI_DEFAULT_MODEL });
 
   return geminiModel;
+}
+
+async function createGeminiModel(
+  apiKey: string,
+  model: string,
+): Promise<import("@google/generative-ai").GenerativeModel> {
+  const { GoogleGenerativeAI } = await import("@google/generative-ai");
+  return new GoogleGenerativeAI(apiKey).getGenerativeModel({ model });
 }
 
 // Ollama generation timeout (120 seconds)
@@ -278,10 +296,10 @@ async function generateWithOllama(
  * Generate completion using Gemini
  */
 async function generateWithGemini(
+  model: import("@google/generative-ai").GenerativeModel | null,
   prompt: string,
   options: AICompletionOptions = {},
 ): Promise<string> {
-  const model = await getGeminiModel();
   if (!model) throw new Error("Gemini not configured");
 
   const result = await model.generateContent({
@@ -300,14 +318,15 @@ async function generateWithGemini(
  * Generate completion using OpenAI
  */
 async function generateWithOpenAI(
+  client: OpenAI | null,
+  model: string,
   prompt: string,
   options: AICompletionOptions = {},
 ): Promise<string> {
-  const client = getOpenAIClient();
   if (!client) throw new Error("OpenAI not configured");
 
   const response = await client.chat.completions.create({
-    model: "gpt-4o-mini",
+    model,
     messages: [{ role: "user", content: prompt }],
     temperature: options.temperature ?? 0.7,
     max_tokens: options.maxTokens ?? 2048,
@@ -370,6 +389,7 @@ export async function generateCompletion(
     providers.push("ollama", "gemini", "openai");
   }
 
+  const settings = readInstanceAISettings(process.env);
   let lastError: Error | null = null;
 
   for (const provider of providers) {
@@ -389,14 +409,25 @@ export async function generateCompletion(
 
         case "gemini":
           text = await withRetry(
-            () => generateWithGemini(prompt, options),
+            async () =>
+              generateWithGemini(
+                await getGeminiModel(settings.geminiApiKey),
+                prompt,
+                options,
+              ),
             "gemini",
           );
           break;
 
         case "openai":
           text = await withRetry(
-            () => generateWithOpenAI(prompt, options),
+            () =>
+              generateWithOpenAI(
+                getOpenAIClient(settings.openaiApiKey),
+                OPENAI_DEFAULT_MODEL,
+                prompt,
+                options,
+              ),
             "openai",
           );
           break;
@@ -421,6 +452,72 @@ export async function generateCompletion(
   }
 
   throw lastError || new Error("No AI provider available");
+}
+
+async function withPlainFailures(
+  call: () => Promise<string>,
+  classify: (
+    error: unknown,
+  ) =>
+    | ReturnType<typeof openAIFailure>
+    | Promise<ReturnType<typeof openAIFailure>>,
+): Promise<string> {
+  try {
+    return await call();
+  } catch (error) {
+    const failure = await classify(error);
+    if (failure) throw new AIConnectionError(failure);
+    throw error;
+  }
+}
+
+async function generateWithConnection(
+  connection: PersonAIConnection,
+  prompt: string,
+  options: AICompletionOptions,
+): Promise<string> {
+  switch (connection.provider) {
+    case "anthropic":
+      return generateWithAnthropic(connection, prompt, options);
+    case "openai":
+      return withRetry(
+        () =>
+          withPlainFailures(
+            () =>
+              generateWithOpenAI(
+                new OpenAI({ apiKey: connection.apiKey }),
+                connection.model,
+                prompt,
+                options,
+              ),
+            openAIFailure,
+          ),
+        "openai",
+      );
+    case "gemini":
+      return withRetry(
+        () =>
+          withPlainFailures(
+            async () =>
+              generateWithGemini(
+                await createGeminiModel(connection.apiKey, connection.model),
+                prompt,
+                options,
+              ),
+            geminiFailure,
+          ),
+        "gemini",
+      );
+  }
+}
+
+export async function completeWithConnection(
+  connection: PersonAIConnection,
+  prompt: string,
+  options: AICompletionOptions = {},
+): Promise<AICompletionResult> {
+  const text = await generateWithConnection(connection, prompt, options);
+  return { text: requireReplyText(text), provider: connection.provider };
 }
 
 /**

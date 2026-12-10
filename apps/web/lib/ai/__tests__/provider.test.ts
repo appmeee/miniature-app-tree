@@ -1,12 +1,29 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { Mock } from "vitest";
 
-const { createMock } = vi.hoisted(() => ({ createMock: vi.fn() }));
+const { createMock, openAIClientOptions, loadAIConnectionMock } = vi.hoisted(
+  () => {
+    const openAIClientOptions: Array<{ apiKey?: string }> = [];
+    return {
+      createMock: vi.fn(),
+      openAIClientOptions,
+      loadAIConnectionMock: vi.fn(),
+    };
+  },
+);
 
-vi.mock("openai", () => ({
+vi.mock("openai", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("openai")>()),
   default: class {
     chat = { completions: { create: createMock } };
+    constructor(options: { apiKey?: string }) {
+      openAIClientOptions.push(options);
+    }
   },
+}));
+
+vi.mock("../connection-store", () => ({
+  loadAIConnection: loadAIConnectionMock,
 }));
 
 const AI_ENV_NAMES = [
@@ -214,5 +231,209 @@ describe("AI provider layer routing", () => {
         ]);
       },
     );
+  });
+});
+
+describe("a person's own connection", () => {
+  const PERSON_OPENAI_KEY = "fake-person-openai-key-0001";
+  const PERSON_GEMINI_KEY = "fake-person-gemini-key-0002";
+  const SERVER_OPENAI_KEY = "fake-server-openai-key-9999";
+  const SERVER_GEMINI_KEY = "fake-server-gemini-key-8888";
+  let fetchMock: Mock<typeof fetch>;
+
+  function requestedApiKeys(): Array<string | null> {
+    return fetchMock.mock.calls.map(([input, init]) => {
+      const headers = new Headers(
+        input instanceof Request ? input.headers : init?.headers,
+      );
+      return headers.get("x-goog-api-key");
+    });
+  }
+
+  beforeEach(() => {
+    createMock.mockReset();
+    openAIClientOptions.length = 0;
+    for (const name of AI_ENV_NAMES) {
+      vi.stubEnv(name, undefined);
+    }
+    fetchMock = vi.fn<typeof fetch>(() =>
+      Promise.reject(new Error("Network access is disabled in tests")),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "log").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("sends to OpenAI with the person's key and model, not the server's key", async () => {
+    vi.stubEnv("AI_PROVIDER", "openai");
+    vi.stubEnv("OPENAI_API_KEY", SERVER_OPENAI_KEY);
+    createMock.mockResolvedValue({
+      choices: [{ message: { content: "Reply text" } }],
+    });
+    const { completeWithConnection } = await loadProvider();
+
+    const result = await completeWithConnection(
+      { provider: "openai", model: "gpt-4o-mini", apiKey: PERSON_OPENAI_KEY },
+      "Message text",
+      { jsonMode: true },
+    );
+
+    expect(result).toEqual({ text: "Reply text", provider: "openai" });
+    expect(openAIClientOptions).toEqual([
+      expect.objectContaining({ apiKey: PERSON_OPENAI_KEY }),
+    ]);
+    expect(JSON.stringify(openAIClientOptions)).not.toContain(
+      SERVER_OPENAI_KEY,
+    );
+    expect(createMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        model: "gpt-4o-mini",
+        temperature: 0.7,
+        max_tokens: 2048,
+        response_format: { type: "json_object" },
+      }),
+    );
+  });
+
+  it("sends to Gemini with the person's key and model, not the server's key", async () => {
+    vi.stubEnv("AI_PROVIDER", "gemini");
+    vi.stubEnv("GOOGLE_GENERATIVE_AI_API_KEY", SERVER_GEMINI_KEY);
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            candidates: [
+              {
+                content: { role: "model", parts: [{ text: "Reply text" }] },
+                finishReason: "STOP",
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      ),
+    );
+    const { completeWithConnection } = await loadProvider();
+
+    const result = await completeWithConnection(
+      {
+        provider: "gemini",
+        model: "gemini-2.5-flash",
+        apiKey: PERSON_GEMINI_KEY,
+      },
+      "Message text",
+    );
+
+    expect(result).toEqual({ text: "Reply text", provider: "gemini" });
+    expect(requestedUrls(fetchMock)).toEqual([
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+    ]);
+    expect(requestedApiKeys()).toEqual([PERSON_GEMINI_KEY]);
+  });
+
+  it("turns an OpenAI rejection of the person's key into a plain message", async () => {
+    const { completeWithConnection } = await loadProvider();
+    const { AuthenticationError } = await import("openai");
+    createMock.mockRejectedValue(
+      new AuthenticationError(
+        401,
+        { message: `Incorrect API key provided: ${PERSON_OPENAI_KEY}` },
+        `401 Incorrect API key provided: ${PERSON_OPENAI_KEY}`,
+        {},
+      ),
+    );
+
+    const failure = completeWithConnection(
+      { provider: "openai", model: "gpt-4o-mini", apiKey: PERSON_OPENAI_KEY },
+      "Message text",
+    );
+
+    await expect(failure).rejects.toMatchObject({ reason: "invalid_key" });
+    await failure.catch((error: unknown) => {
+      expect(String(error)).not.toContain(PERSON_OPENAI_KEY);
+    });
+    expect(createMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("turns a Gemini rejection of the person's key into a plain message", async () => {
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 400,
+              message: `API key not valid: ${PERSON_GEMINI_KEY}`,
+              status: "INVALID_ARGUMENT",
+              details: [
+                {
+                  "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+                  reason: "API_KEY_INVALID",
+                },
+              ],
+            },
+          }),
+          { status: 400, headers: { "Content-Type": "application/json" } },
+        ),
+      ),
+    );
+    const { completeWithConnection } = await loadProvider();
+
+    const failure = completeWithConnection(
+      {
+        provider: "gemini",
+        model: "gemini-2.5-flash",
+        apiKey: PERSON_GEMINI_KEY,
+      },
+      "Message text",
+    );
+
+    await expect(failure).rejects.toMatchObject({ reason: "invalid_key" });
+    await failure.catch((error: unknown) => {
+      expect(String(error)).not.toContain(PERSON_GEMINI_KEY);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries an OpenAI rate limit on the person's key before giving a plain message", async () => {
+    vi.useFakeTimers();
+    try {
+      const { completeWithConnection } = await loadProvider();
+      const { RateLimitError } = await import("openai");
+      createMock.mockRejectedValue(
+        new RateLimitError(429, { message: "slow down" }, "429 slow down", {}),
+      );
+
+      const failure = completeWithConnection(
+        { provider: "openai", model: "gpt-4o-mini", apiKey: PERSON_OPENAI_KEY },
+        "Message text",
+      );
+      const settled = expect(failure).rejects.toMatchObject({
+        reason: "rate_limited",
+      });
+      await vi.runAllTimersAsync();
+      await settled;
+
+      expect(createMock).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("rejects an empty reply from the person's provider", async () => {
+    createMock.mockResolvedValue({ choices: [{ message: { content: " " } }] });
+    const { completeWithConnection } = await loadProvider();
+
+    await expect(
+      completeWithConnection(
+        { provider: "openai", model: "gpt-4o-mini", apiKey: PERSON_OPENAI_KEY },
+        "Message text",
+      ),
+    ).rejects.toThrow("AI provider returned no text");
   });
 });
