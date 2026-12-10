@@ -42,6 +42,25 @@ describe("useDatabaseConfigured", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/auth/session");
   });
 
+  it("reads the whole answer so the request can finish", async () => {
+    const answer = sessionAnswer(200);
+    fetchMock.mockResolvedValue(answer);
+    const useDatabaseConfigured = await loadHook();
+    const { result } = renderHook(() => useDatabaseConfigured());
+    await waitFor(() => expect(result.current).toBe(true));
+    expect(answer.bodyUsed).toBe(true);
+  });
+
+  it("reads the whole answer from a site with no database too", async () => {
+    const answer = sessionAnswer(200, {
+      [siteDatabaseHeader]: siteWithoutDatabase,
+    });
+    fetchMock.mockResolvedValue(answer);
+    const useDatabaseConfigured = await loadHook();
+    renderHook(() => useDatabaseConfigured());
+    await waitFor(() => expect(answer.bodyUsed).toBe(true));
+  });
+
   it("is configured when the session answer is unmarked", async () => {
     fetchMock.mockResolvedValue(sessionAnswer(200));
     const useDatabaseConfigured = await loadHook();

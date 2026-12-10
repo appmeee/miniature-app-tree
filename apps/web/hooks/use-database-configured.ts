@@ -9,6 +9,7 @@ let databaseAnswer: Promise<boolean> | null = null;
 async function askWhetherDatabaseIsConfigured(): Promise<boolean> {
   try {
     const response = await fetch("/api/auth/session");
+    await response.text();
     return (
       response.ok &&
       response.headers.get(siteDatabaseHeader) !== siteWithoutDatabase
