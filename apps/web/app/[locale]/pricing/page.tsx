@@ -23,6 +23,7 @@ import {
 } from "@/components/icons/pricing-icons";
 import { PLANS, Plan, calculateYearlySavings } from "@/lib/billing/plans";
 import { useTranslation } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import { AtmosphericBackground } from "@/components/ui/atmospheric-background";
 import { PublicNav } from "@/components/public/public-nav";
 import { PublicFooter } from "@/components/public/public-footer";
@@ -487,32 +488,20 @@ const planIcons = {
 
 const planColors = {
   free: {
-    gradient: "from-black/40 to-black/50",
     bg: "bg-black/[0.06] dark:bg-white/10",
-    border: "border-black/10 dark:border-white/10",
     text: "text-muted-foreground",
-    glow: "shadow-black/10",
   },
   pro: {
-    gradient: "from-brand-500 to-cyan-500",
     bg: "bg-brand-500/10",
-    border: "border-brand-500/30",
     text: "text-brand-600 dark:text-brand-400",
-    glow: "shadow-brand-500/30",
   },
   business: {
-    gradient: "from-violet-500 to-purple-500",
     bg: "bg-violet-500/10",
-    border: "border-violet-500/20",
     text: "text-violet-600 dark:text-violet-400",
-    glow: "shadow-violet-500/20",
   },
   enterprise: {
-    gradient: "from-amber-500 to-orange-500",
     bg: "bg-amber-500/10",
-    border: "border-amber-500/20",
     text: "text-amber-600 dark:text-amber-400",
-    glow: "shadow-amber-500/20",
   },
 };
 
@@ -528,7 +517,6 @@ function PricingCard({
   t: (key: string, params?: Record<string, string | number>) => string;
 }) {
   const Icon = planIcons[plan.id];
-  const colors = planColors[plan.id];
   const savings = calculateYearlySavings(plan);
   const displayPrice = isYearly
     ? Math.round(plan.priceYearly / 12)
@@ -541,16 +529,13 @@ function PricingCard({
       initial={{ opacity: 0, y: 30 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.1, duration: 0.5 }}
-      className={`
-        relative rounded-3xl p-1 transition-all duration-500
-        ${
-          isHighlighted
-            ? `bg-gradient-to-b ${colors.gradient} shadow-2xl ${colors.glow} scale-[1.02]`
-            : "bg-black/[0.06] dark:bg-white/5 hover:bg-black/[0.08] dark:hover:bg-white/10"
-        }
-      `}
+      className={cn(
+        "relative h-full rounded-2xl border bg-card p-8 flex flex-col transition-colors",
+        isHighlighted
+          ? "border-brand-500 ring-1 ring-brand-500"
+          : "border-border",
+      )}
     >
-      {/* Badge */}
       {plan.badge && (
         <div className="absolute -top-4 left-1/2 -translate-x-1/2 z-10">
           <div
@@ -561,104 +546,92 @@ function PricingCard({
         </div>
       )}
 
-      <div
-        className={`
-        relative h-full rounded-[22px] p-8 flex flex-col
-        ${
-          isHighlighted
-            ? "bg-background"
-            : "bg-background/80 dark:bg-white/[0.03]"
-        }
-      `}
-      >
-        {/* Plan Icon & Name */}
-        <div className="flex items-center gap-3 mb-4">
-          <div className={`p-2 rounded-xl ${colors.bg}`}>
-            <Icon size={28} className={colors.text} animated />
-          </div>
-          <div>
-            <h3 className="text-xl font-bold text-foreground">
-              {plan.name}
-            </h3>
-          </div>
+      <div className="flex items-center gap-3 mb-4">
+        <div className="p-2 rounded-xl bg-muted">
+          <Icon size={28} className="text-foreground" animated />
         </div>
-
-        <p className="text-sm text-muted-foreground mb-6">
-          {plan.description}
-        </p>
-
-        {/* Pricing */}
-        <div className="mb-6">
-          {isEnterprise ? (
-            <div className="text-3xl font-bold text-foreground">
-              {t("pricing.plans.custom")}
-            </div>
-          ) : plan.priceMonthly === 0 ? (
-            <div className="text-4xl font-bold text-foreground">
-              {t("pricing.plans.free")}
-            </div>
-          ) : (
-            <div className="flex items-baseline gap-1">
-              <span className="text-4xl font-bold text-foreground">
-                ${displayPrice}
-              </span>
-              <span className="text-muted-foreground">
-                {t("pricing.billing.perMonth")}
-              </span>
-            </div>
-          )}
-          {isYearly && plan.priceYearly > 0 && !isEnterprise && (
-            <div className="mt-1 text-sm text-brand-600 dark:text-brand-400 font-medium">
-              {t("pricing.billing.saveYearly", {
-                percentage: savings.percentage,
-              })}
-            </div>
-          )}
-          {isYearly && plan.priceYearly > 0 && !isEnterprise && (
-            <div className="text-xs text-muted-foreground mt-0.5">
-              {t("pricing.billing.billedYearly", { amount: plan.priceYearly })}
-            </div>
-          )}
+        <div>
+          <h3 className="text-xl font-bold text-foreground">
+            {plan.name}
+          </h3>
         </div>
+      </div>
 
-        {/* CTA Button */}
+      <p className="text-sm text-muted-foreground mb-6">
+        {plan.description}
+      </p>
+
+      {/* Pricing */}
+      <div className="mb-6">
         {isEnterprise ? (
-          <Link href="/contact" className="block mb-8">
-            <Button size="lg" className="w-full">
-              {t("pricing.plans.contactSales")}
-              <CuteArrowRightIcon className="w-4 h-4 ml-2" />
-            </Button>
-          </Link>
+          <div className="text-4xl font-bold text-foreground">
+            {t("pricing.plans.custom")}
+          </div>
         ) : plan.priceMonthly === 0 ? (
-          <Link href="/auth/signup" className="block mb-8">
-            <Button size="lg" className="w-full">
-              {t("pricing.plans.getStartedFree")}
-            </Button>
-          </Link>
+          <div className="text-4xl font-bold text-foreground">
+            {t("pricing.plans.free")}
+          </div>
         ) : (
-          <div className="mb-8">
-            <Button disabled size="lg" className="w-full">
-              {t("pricing.plans.comingSoon")}
-            </Button>
-            <p className="text-xs text-muted-foreground text-center mt-2">
-              {t("pricing.plans.releaseDate")}
-            </p>
+          <div className="flex items-baseline gap-1">
+            <span className="text-4xl font-bold text-foreground">
+              ${displayPrice}
+            </span>
+            <span className="text-muted-foreground">
+              {t("pricing.billing.perMonth")}
+            </span>
           </div>
         )}
+        {isYearly && plan.priceYearly > 0 && !isEnterprise && (
+          <div className="mt-1 text-sm text-brand-600 dark:text-brand-400 font-medium">
+            {t("pricing.billing.saveYearly", {
+              percentage: savings.percentage,
+            })}
+          </div>
+        )}
+        {isYearly && plan.priceYearly > 0 && !isEnterprise && (
+          <div className="text-xs text-muted-foreground mt-0.5">
+            {t("pricing.billing.billedYearly", { amount: plan.priceYearly })}
+          </div>
+        )}
+      </div>
 
-        {/* Features List */}
-        <div className="space-y-3 flex-1">
-          {plan.features.map((feature, i) => (
-            <div key={i} className="flex items-start gap-3">
-              <div className={`mt-0.5 p-0.5 rounded-full ${colors.bg}`}>
-                <CuteCheckIcon className={`w-3.5 h-3.5 ${colors.text}`} />
-              </div>
-              <span className="text-sm text-muted-foreground">
-                {feature}
-              </span>
-            </div>
-          ))}
+      {/* CTA Button */}
+      {isEnterprise ? (
+        <Link href="/contact" className="block mb-8">
+          <Button size="lg" className="w-full">
+            {t("pricing.plans.contactSales")}
+            <CuteArrowRightIcon className="w-4 h-4 ml-2" />
+          </Button>
+        </Link>
+      ) : plan.priceMonthly === 0 ? (
+        <Link href="/auth/signup" className="block mb-8">
+          <Button size="lg" className="w-full">
+            {t("pricing.plans.getStartedFree")}
+          </Button>
+        </Link>
+      ) : (
+        <div className="mb-8">
+          <Button disabled size="lg" className="w-full">
+            {t("pricing.plans.comingSoon")}
+          </Button>
+          <p className="text-xs text-muted-foreground text-center mt-2">
+            {t("pricing.plans.releaseDate")}
+          </p>
         </div>
+      )}
+
+      {/* Features List */}
+      <div className="space-y-3 flex-1">
+        {plan.features.map((feature, i) => (
+          <div key={i} className="flex items-start gap-3">
+            <div className="mt-0.5 p-0.5 rounded-full bg-brand-500/10">
+              <CuteCheckIcon className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
+            </div>
+            <span className="text-sm text-muted-foreground">
+              {feature}
+            </span>
+          </div>
+        ))}
       </div>
     </motion.div>
   );
