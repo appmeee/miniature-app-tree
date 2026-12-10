@@ -137,6 +137,7 @@ export const authConfig: NextAuthConfig = {
         "/terms",
         "/pricing",
         "/contact",
+        "/setup",
       ];
       const isPublicPath = publicPaths.some((path) =>
         path === "/"
