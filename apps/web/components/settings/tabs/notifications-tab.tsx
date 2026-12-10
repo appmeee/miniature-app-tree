@@ -214,9 +214,18 @@ export function NotificationsTab() {
 
       <SettingsSection title="Notification channels">
         {availableChannels.map((channel) => {
+          const Icon = channel.icon;
           const isEnabled = notificationPrefs.channels[channel.id] ?? true;
           return (
-            <SettingsRow key={channel.id} label={channel.name}>
+            <SettingsRow
+              key={channel.id}
+              label={
+                <span className="flex items-center gap-2">
+                  <Icon className="h-4 w-4 shrink-0" />
+                  {channel.name}
+                </span>
+              }
+            >
               <Switch
                 checked={isEnabled}
                 onCheckedChange={(checked) =>

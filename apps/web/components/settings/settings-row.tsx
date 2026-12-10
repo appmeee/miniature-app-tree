@@ -34,7 +34,7 @@ export function SettingsRow({
       {children ? (
         <div
           className={cn(
-            "flex min-w-0 items-center gap-2",
+            "flex min-w-0 flex-wrap items-center gap-2",
             stacked ? "w-full" : "shrink-0",
           )}
         >
