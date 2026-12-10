@@ -141,10 +141,11 @@ describe("Select", () => {
     it("renders with focus styles", () => {
       renderSelect();
       const trigger = screen.getByRole("combobox");
-      expect(trigger).toHaveClass("focus:outline-none");
-      expect(trigger).toHaveClass("focus:ring-2");
-      expect(trigger).toHaveClass("focus:ring-ring");
-      expect(trigger).toHaveClass("focus:ring-offset-2");
+      expect(trigger).toHaveClass("focus-visible:outline-none");
+      expect(trigger).toHaveClass("focus-visible:ring-2");
+      expect(trigger).toHaveClass("focus-visible:ring-ring");
+      expect(trigger).toHaveClass("focus-visible:ring-offset-2");
+      expect(trigger).toHaveClass("focus-visible:ring-offset-background");
     });
 
     it("renders with disabled styles", () => {

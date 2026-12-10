@@ -131,7 +131,7 @@ describe("Tabs", () => {
       expect(trigger).toHaveClass("py-1.5");
       expect(trigger).toHaveClass("text-sm");
       expect(trigger).toHaveClass("font-medium");
-      expect(trigger).toHaveClass("ring-offset-background");
+      expect(trigger).toHaveClass("focus-visible:ring-offset-background");
       expect(trigger).toHaveClass("transition-all");
     });
 
@@ -236,7 +236,7 @@ describe("Tabs", () => {
       renderTabs();
       const content = screen.getByRole("tabpanel");
       expect(content).toHaveClass("mt-2");
-      expect(content).toHaveClass("ring-offset-background");
+      expect(content).toHaveClass("focus-visible:ring-offset-background");
       expect(content).toHaveClass("focus-visible:outline-none");
       expect(content).toHaveClass("focus-visible:ring-2");
       expect(content).toHaveClass("focus-visible:ring-ring");

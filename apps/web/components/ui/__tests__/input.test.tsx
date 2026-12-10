@@ -395,6 +395,7 @@ describe("Input", () => {
       expect(input).toHaveClass("focus-visible:ring-2");
       expect(input).toHaveClass("focus-visible:ring-ring");
       expect(input).toHaveClass("focus-visible:ring-offset-2");
+      expect(input).toHaveClass("focus-visible:ring-offset-background");
     });
   });
 

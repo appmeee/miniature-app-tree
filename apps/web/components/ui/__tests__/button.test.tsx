@@ -258,7 +258,25 @@ describe("Button", () => {
       const button = screen.getByRole("button");
       expect(button).toHaveClass("focus-visible:outline-none");
       expect(button).toHaveClass("focus-visible:ring-2");
+      expect(button).toHaveClass("focus-visible:ring-ring");
+      expect(button).toHaveClass("focus-visible:ring-offset-2");
       expect(button).toHaveClass("focus-visible:ring-offset-background");
+    });
+
+    it("uses the same focus style for every variant", () => {
+      render(
+        <>
+          <Button variant="default">Default</Button>
+          <Button variant="outline">Outline</Button>
+        </>,
+      );
+      for (const button of screen.getAllByRole("button")) {
+        expect(button).toHaveClass("focus-visible:ring-ring");
+        expect(button).not.toHaveClass("focus-visible:ring-offset-4");
+        expect(button).not.toHaveClass("focus-visible:scale-[1.02]");
+        expect(button).not.toHaveClass("focus-visible:ring-primary/50");
+        expect(button).not.toHaveClass("focus-visible:ring-foreground/30");
+      }
     });
 
     it("is focusable when enabled", async () => {
