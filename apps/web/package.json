@@ -55,7 +55,7 @@
     "@simplewebauthn/browser": "^13.2.2",
     "@simplewebauthn/server": "^13.3.3",
     "@slack/events-api": "^3.0.1",
-    "@slack/web-api": "^7.0.1",
+    "@slack/web-api": "^7.19.0",
     "@supabase/supabase-js": "^2.39.0",
     "@tanstack/react-query": "^5.17.1",
     "@tiptap/extension-color": "^3.35.2",
