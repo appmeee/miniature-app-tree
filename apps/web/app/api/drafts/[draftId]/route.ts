@@ -16,7 +16,7 @@ const commaSeparatedEmails = z.string().refine(
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     return emails.length > 0 && emails.every((email) => emailRegex.test(email));
   },
-  { message: "Invalid email address(es)" },
+  { error: "Invalid email address(es)" },
 );
 
 // Optional comma-separated emails (empty string or valid emails)
@@ -32,7 +32,7 @@ const optionalCommaSeparatedEmails = z
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       return emails.every((email) => emailRegex.test(email));
     },
-    { message: "Invalid email address(es)" },
+    { error: "Invalid email address(es)" },
   )
   .optional();
 
