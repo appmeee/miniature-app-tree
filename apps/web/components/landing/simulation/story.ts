@@ -1,0 +1,198 @@
+import type {
+  CheckId,
+  Commitment,
+  ConversationState,
+  Identity,
+  InboxRow,
+  PlatformId,
+  PriorityItem,
+  RowId,
+  RuleState,
+} from "./types";
+
+export const CHANNEL_ORDER: readonly PlatformId[] = [
+  "whatsapp",
+  "gmail",
+  "slack",
+  "imessage",
+  "teams",
+  "telegram",
+  "discord",
+  "signal",
+  "linkedin",
+  "outlook",
+  "instagram",
+  "messenger",
+];
+
+const row = (
+  id: RowId,
+  platform: PlatformId,
+  sender: string,
+  preview: string,
+  groupCount: number | null = null,
+): InboxRow => ({
+  id,
+  platform,
+  sender,
+  preview,
+  identity: "own",
+  flagged: false,
+  muted: false,
+  outcome: "none",
+  note: null,
+  groupCount,
+});
+
+export const ROWS: Readonly<Record<RowId, InboxRow>> = {
+  crew: row("crew", "discord", "Climbing crew", "Sam: who's in for Saturday?", 9),
+  theo: row("theo", "telegram", "Theo Park", "Photos from Sunday are up"),
+  "priya-gmail": row(
+    "priya-gmail",
+    "gmail",
+    "priya@example.com",
+    "Could you share the deck before the review?",
+  ),
+  dana: row(
+    "dana",
+    "teams",
+    "Dana Reyes",
+    "Urgent: the venue moved to 4 PM. Can you confirm?",
+  ),
+  "priya-slack": row(
+    "priya-slack",
+    "slack",
+    "@priya.s",
+    "Sent you an email about the deck",
+  ),
+  lena: row(
+    "lena",
+    "imessage",
+    "Lena Ortiz",
+    "Can you send the bank account details for the deposit?",
+  ),
+  "priya-whatsapp": row(
+    "priya-whatsapp",
+    "whatsapp",
+    "+1 555 0134",
+    "No rush, Friday works.",
+  ),
+};
+
+export const CREW_FOLLOW_UP: {
+  readonly preview: string;
+  readonly groupCount: number;
+} = {
+  preview: "Ana: ok but who has the rope?",
+  groupCount: 14,
+};
+
+export const CONTACT_NAME = "Priya Shah";
+
+export const IDENTITIES: Readonly<Partial<Record<RowId, Identity>>> = {
+  "priya-gmail": { platform: "gmail", handle: "priya@example.com" },
+  "priya-slack": { platform: "slack", handle: "@priya.s" },
+  "priya-whatsapp": { platform: "whatsapp", handle: "+1 555 0134" },
+};
+
+export const RULES: readonly RuleState[] = [
+  {
+    id: "mute",
+    kind: "Mute",
+    subject: "Climbing crew",
+    effect: "Until 8:00 AM",
+    fired: false,
+  },
+  {
+    id: "vip",
+    kind: "VIP",
+    subject: "Dana Reyes",
+    effect: "Always notify, never auto-reply",
+    fired: false,
+  },
+];
+
+export const MUTE_NOTE = "Muted until 8:00 AM";
+
+export const PRIORITY_ITEMS: Readonly<Partial<Record<RowId, PriorityItem>>> = {
+  dana: {
+    rowId: "dana",
+    sender: "Dana Reyes",
+    preview: "Urgent: the venue moved to 4 PM. Can you confirm?",
+    reason: "VIP · Urgent",
+  },
+};
+
+export const CONVERSATIONS: Readonly<Partial<Record<RowId, ConversationState>>> = {
+  "priya-whatsapp": {
+    contact: CONTACT_NAME,
+    platform: "whatsapp",
+    alsoOn: ["gmail", "slack"],
+    incoming: "No rush, Friday works.",
+    context: {
+      platform: "gmail",
+      text: "Could you share the deck before the review?",
+    },
+  },
+  lena: {
+    contact: "Lena Ortiz",
+    platform: "imessage",
+    alsoOn: [],
+    incoming: "Can you send the bank account details for the deposit?",
+    context: null,
+  },
+};
+
+export const REPLY_TEXT = "Happy to. I'll send the deck by Friday.";
+export const REPLY_PROMISE = "I'll send the deck by Friday";
+export const REPLY_CONFIDENCE = 92;
+export const SENT_PREVIEW = `You: ${REPLY_TEXT}`;
+
+export const GUARD_TEXT = "Sure! The bank account details are below.";
+
+export const CHECKS: readonly {
+  readonly id: CheckId;
+  readonly label: string;
+  readonly passed: string;
+  readonly stopped: string;
+}[] = [
+  {
+    id: "contact-rules",
+    label: "Contact rules",
+    passed: "No block or manual-only rule",
+    stopped: "Contact requires manual handling",
+  },
+  {
+    id: "confidence",
+    label: "Confidence",
+    passed: "88%, above your 85%",
+    stopped: "Below your threshold",
+  },
+  {
+    id: "operating-hours",
+    label: "Operating hours",
+    passed: "Inside your agent's hours",
+    stopped: "Outside configured operating hours",
+  },
+  {
+    id: "rate-limit",
+    label: "Rate limit",
+    passed: "Under your hourly and daily limits",
+    stopped: "Hourly action limit reached",
+  },
+  {
+    id: "content-safety",
+    label: "Content safety",
+    passed: "Nothing sensitive",
+    stopped: "Bank account details",
+  },
+];
+
+export const STOP_REASON = "Content contains potentially sensitive information";
+
+export const COMMITMENT: Commitment = {
+  kind: "Promise",
+  who: "You",
+  text: "Send Priya the deck",
+  due: "by Friday",
+};
