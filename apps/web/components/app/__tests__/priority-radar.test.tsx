@@ -723,18 +723,21 @@ describe("PriorityRadar", () => {
       render(<PriorityRadar {...props} />);
 
       const dialog = screen.getByRole("dialog");
-      expect(dialog).toHaveClass("border-gray-200");
-      expect(dialog).toHaveClass("bg-white/95");
+      expect(dialog).toHaveClass("border-border");
+      expect(dialog).toHaveClass("bg-background/95");
     });
   });
 
   describe("button variant styling", () => {
     it("applies secondary variant to active mode button", () => {
-      const props = createDefaultProps({ mode: "priority" });
+      const props = createDefaultProps({
+        mode: "pending",
+        pendingActionsCount: 2,
+      });
       render(<PriorityRadar {...props} />);
 
-      const prioritizeButton = screen.getByText("Prioritize").closest("button");
-      expect(prioritizeButton).toHaveAttribute("data-variant", "secondary");
+      const pendingButton = screen.getByText(/View Pending/).closest("button");
+      expect(pendingButton).toHaveAttribute("data-variant", "secondary");
     });
 
     it("applies ghost variant to inactive mode buttons", () => {

@@ -55,7 +55,8 @@ vi.mock("@/lib/i18n", () => ({
 }));
 
 // Mock icons - return simple components with data-testid
-vi.mock("@/components/icons/cute-icons", () => ({
+vi.mock("@/components/icons/cute-icons", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/icons/cute-icons")>()),
   CuteSettingsIcon: ({ className }: { className?: string }) => (
     <span data-testid="settings-icon" className={className} />
   ),
@@ -67,7 +68,8 @@ vi.mock("@/components/icons/cute-icons", () => ({
   ),
 }));
 
-vi.mock("@/components/icons/channel-icons", () => ({
+vi.mock("@/components/icons/channel-icons", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/icons/channel-icons")>()),
   GmailIcon: ({ className }: { className?: string }) => (
     <span data-testid="gmail-icon" className={className} />
   ),
@@ -145,7 +147,7 @@ describe("NavRail", () => {
       expect(nav).toHaveClass("hidden");
       expect(nav).toHaveClass("lg:flex");
       expect(nav).toHaveClass("flex-col");
-      expect(nav).toHaveClass("w-16");
+      expect(nav).toHaveClass("w-14");
       expect(nav).toHaveClass("h-full");
       expect(nav).toHaveClass("border-r");
     });
@@ -566,7 +568,7 @@ describe("NavRail", () => {
     it("settings button has ghost variant styling", () => {
       render(<NavRail />);
       const settingsButton = screen.getByRole("button", { name: "Settings" });
-      expect(settingsButton).toHaveClass("w-10", "h-10");
+      expect(settingsButton).toHaveClass("w-8", "h-8");
     });
   });
 
@@ -669,10 +671,13 @@ describe("NavRail", () => {
         expect(screen.getByRole("tooltip")).toBeInTheDocument();
       });
 
-      // Tab through all nav items and then outside
-      for (let i = 0; i < 17; i++) {
+      const outsideButton = screen.getByRole("button", {
+        name: "Outside button",
+      });
+      for (let i = 0; i < 100 && document.activeElement !== outsideButton; i++) {
         await user.tab();
       }
+      expect(outsideButton).toHaveFocus();
 
       await waitFor(() => {
         expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
@@ -816,7 +821,7 @@ describe("NavRail", () => {
     it("has light mode background classes", () => {
       render(<NavRail />);
       const nav = screen.getByRole("navigation");
-      expect(nav).toHaveClass("bg-white");
+      expect(nav).toHaveClass("bg-background");
     });
   });
 

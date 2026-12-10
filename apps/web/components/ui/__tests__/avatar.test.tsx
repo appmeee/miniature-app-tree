@@ -340,13 +340,13 @@ describe("AvatarFallback", () => {
       expect(screen.getByTestId("fallback")).toHaveClass("rounded-full");
     });
 
-    it("has bg-muted background", () => {
+    it("has brand tinted background", () => {
       render(
         <Avatar>
           <AvatarFallback data-testid="fallback">JD</AvatarFallback>
         </Avatar>,
       );
-      expect(screen.getByTestId("fallback")).toHaveClass("bg-muted");
+      expect(screen.getByTestId("fallback")).toHaveClass("bg-brand-500/10");
     });
   });
 
@@ -623,7 +623,7 @@ describe("Avatar className merging", () => {
     expect(fallback).toHaveClass("flex");
     expect(fallback).toHaveClass("items-center");
     expect(fallback).toHaveClass("justify-center");
-    expect(fallback).toHaveClass("bg-muted");
+    expect(fallback).toHaveClass("bg-brand-500/10");
   });
 
   it("custom classes do not override structural defaults", () => {

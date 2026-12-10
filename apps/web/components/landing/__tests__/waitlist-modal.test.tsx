@@ -686,7 +686,7 @@ describe("WaitlistModal", () => {
 
       const modalContent = screen
         .getByText("Desktop App Waitlist")
-        .closest(".bg-white");
+        .closest(".bg-background");
       expect(modalContent).toBeInTheDocument();
 
       await user.click(modalContent!);
@@ -830,7 +830,7 @@ describe("WaitlistModal", () => {
         // The success state should render the check circle icon
         expect(screen.getByText("You're on the list!")).toBeInTheDocument();
         // The icon container should be present
-        const iconContainer = document.querySelector(".bg-emerald-100");
+        const iconContainer = document.querySelector(".bg-emerald-500\\/20");
         expect(iconContainer).toBeInTheDocument();
       });
     });

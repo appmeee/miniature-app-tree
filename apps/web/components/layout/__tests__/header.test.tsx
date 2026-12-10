@@ -354,7 +354,7 @@ describe("Header", () => {
     it("shows active state when agent is active", () => {
       render(<Header agentActive />);
       const agentButton = screen.getByLabelText("Agent Active");
-      expect(agentButton).toHaveClass("text-brand-500");
+      expect(agentButton).toHaveClass("text-brand-600");
     });
 
     it("shows pending actions count badge", () => {
@@ -444,7 +444,7 @@ describe("Header", () => {
     it("renders command button with text", () => {
       render(<Header showMobileMenu={false} />);
       // Use exact match for "Command" text, not a regex that might match other elements
-      const commandButton = screen.getByRole("button", { name: /^Command$/i });
+      const commandButton = screen.getByRole("button", { name: /^Open command palette$/i });
       expect(commandButton).toBeInTheDocument();
       expect(screen.getByText("Command")).toBeInTheDocument();
     });
@@ -459,16 +459,17 @@ describe("Header", () => {
         />,
       );
 
-      const commandButton = screen.getByRole("button", { name: /^Command$/i });
+      const commandButton = screen.getByRole("button", { name: /^Open command palette$/i });
       await user.click(commandButton);
 
       expect(handleCommandClick).toHaveBeenCalledTimes(1);
     });
 
-    it("has brand styling", () => {
+    it("has inverted contrast styling", () => {
       render(<Header showMobileMenu={false} />);
-      const commandButton = screen.getByRole("button", { name: /^Command$/i });
-      expect(commandButton).toHaveClass("bg-brand-500");
+      const commandButton = screen.getByRole("button", { name: /^Open command palette$/i });
+      expect(commandButton).toHaveClass("bg-black");
+      expect(commandButton).toHaveClass("dark:bg-white");
     });
   });
 
@@ -851,7 +852,7 @@ describe("Header", () => {
       // Use showMobileMenu={false} to avoid multiple matches
       render(<Header showMobileMenu={false} />);
       // Use exact match for "Command" to avoid matching search button's "commands" text
-      const commandButton = screen.getByRole("button", { name: /^Command$/i });
+      const commandButton = screen.getByRole("button", { name: /^Open command palette$/i });
       expect(commandButton).toHaveClass("hidden");
       expect(commandButton).toHaveClass("sm:flex");
     });

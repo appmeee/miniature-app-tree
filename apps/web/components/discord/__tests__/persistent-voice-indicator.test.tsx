@@ -638,12 +638,12 @@ describe("PersistentVoiceIndicator", () => {
       expect(container).toHaveClass("fixed");
     });
 
-    it("is positioned at bottom of screen", () => {
+    it("is positioned at top of screen", () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
       const container = screen.getByTestId("motion-div");
-      expect(container).toHaveClass("bottom-2");
+      expect(container).toHaveClass("top-2");
     });
 
     it("is horizontally centered", () => {
@@ -1147,7 +1147,7 @@ describe("PersistentVoiceIndicator", () => {
 
       const container = screen.getByTestId("motion-div");
       expect(container).toHaveClass("fixed");
-      expect(container).toHaveClass("bottom-2");
+      expect(container).toHaveClass("top-2");
       expect(container).toHaveClass("my-custom-class");
     });
 

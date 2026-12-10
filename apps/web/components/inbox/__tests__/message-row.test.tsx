@@ -53,7 +53,8 @@ vi.mock("@/lib/i18n", () => ({
 }));
 
 // Mock platform icons
-vi.mock("@/components/icons/channel-icons", () => ({
+vi.mock("@/components/icons/channel-icons", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/icons/channel-icons")>()),
   GmailIcon: ({ className }: { className?: string }) => (
     <svg data-testid="gmail-icon" className={className} />
   ),
@@ -84,7 +85,8 @@ vi.mock("@/components/icons/channel-icons", () => ({
 }));
 
 // Mock cute icons
-vi.mock("@/components/icons/cute-icons", () => ({
+vi.mock("@/components/icons/cute-icons", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/icons/cute-icons")>()),
   CuteStarIcon: ({ className }: { className?: string }) => (
     <svg data-testid="star-icon" className={className} />
   ),

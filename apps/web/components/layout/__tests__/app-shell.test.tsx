@@ -208,8 +208,8 @@ vi.mock("../header", () => ({
 }));
 
 // Mock NavRail component
-vi.mock("../nav-rail", () => ({
-  NavRail: ({
+vi.mock("../channel-sidebar", () => ({
+  Sidebar: ({
     className,
     selectedChannel,
     channelCounts,
@@ -443,7 +443,7 @@ describe("AppShell", () => {
       const shellContainer = container.firstChild as HTMLElement;
       expect(shellContainer).toHaveClass("flex");
       expect(shellContainer).toHaveClass("flex-col");
-      expect(shellContainer).toHaveClass("h-screen");
+      expect(shellContainer).toHaveClass("h-dvh");
       expect(shellContainer).toHaveClass("w-full");
       expect(shellContainer).toHaveClass("overflow-hidden");
     });
@@ -963,7 +963,7 @@ describe("AppShell", () => {
     it("applies bottom padding for mobile nav", () => {
       render(<AppShell>Content</AppShell>);
       const main = screen.getByRole("main");
-      expect(main).toHaveClass("pb-16");
+      expect(main).toHaveClass("pb-[calc(3.5rem+env(safe-area-inset-bottom))]");
       expect(main).toHaveClass("lg:pb-0");
     });
 
@@ -992,7 +992,7 @@ describe("AppShell", () => {
     it("main content has mobile-specific bottom padding", () => {
       render(<AppShell>Content</AppShell>);
       const main = screen.getByRole("main");
-      expect(main).toHaveClass("pb-16");
+      expect(main).toHaveClass("pb-[calc(3.5rem+env(safe-area-inset-bottom))]");
     });
 
     it("main content removes bottom padding on large screens", () => {
@@ -1364,7 +1364,7 @@ describe("AppShell", () => {
     it("has light mode background classes", () => {
       const { container } = render(<AppShell>Content</AppShell>);
       const shellContainer = container.firstChild as HTMLElement;
-      expect(shellContainer).toHaveClass("bg-white");
+      expect(shellContainer).toHaveClass("bg-background");
     });
 
     it("has dark mode background classes", () => {

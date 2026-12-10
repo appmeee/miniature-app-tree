@@ -69,7 +69,8 @@ const mockFetch = vi.fn();
 global.fetch = mockFetch;
 
 // Mock channel icons - use empty content to avoid duplicating channel names
-vi.mock("@/components/icons/channel-icons", () => ({
+vi.mock("@/components/icons/channel-icons", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/icons/channel-icons")>()),
   SlackIcon: ({ className }: { className?: string }) => (
     <span data-testid="slack-icon" className={className} />
   ),

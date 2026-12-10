@@ -386,7 +386,7 @@ describe("PreferencesTab", () => {
       renderPreferencesTab();
       // ThemeSelector renders "Color Theme" heading
       expect(screen.getByText("Color Theme")).toBeInTheDocument();
-      expect(screen.getByText("Choose your visual style")).toBeInTheDocument();
+      expect(screen.getByText(/\u00B7 Classic$/)).toBeInTheDocument();
     });
 
     it("renders AccentColorPicker component (Accent Color section)", () => {
