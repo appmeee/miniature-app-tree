@@ -160,7 +160,7 @@ describe("MobileNav", () => {
 
       const nav = screen.getByRole("navigation");
       expect(nav).toHaveClass("backdrop-blur-sm");
-      expect(nav).toHaveClass("bg-white/90");
+      expect(nav).toHaveClass("bg-background/90");
     });
 
     it("renders border styling", () => {
@@ -830,7 +830,7 @@ describe("MobileNav", () => {
       render(<MobileNav />);
 
       const nav = screen.getByRole("navigation");
-      expect(nav).toHaveClass("bg-background/95");
+      expect(nav).toHaveClass("bg-background/90");
     });
 
     it("has dark mode border class", () => {
