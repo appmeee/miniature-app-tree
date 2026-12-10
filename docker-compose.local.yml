@@ -1,0 +1,72 @@
+name: appmeee-selfhost
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: appmeee
+      POSTGRES_PASSWORD: ${APPMEEE_DB_PASSWORD:?Set APPMEEE_DB_PASSWORD in apps/web/.env and pass --env-file apps/web/.env}
+      POSTGRES_DB: appmeee
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${APPMEEE_DB_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U appmeee -d appmeee"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  synapse-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: synapse
+      POSTGRES_PASSWORD: ${SYNAPSE_DB_PASSWORD:?Set SYNAPSE_DB_PASSWORD in apps/web/.env and pass --env-file apps/web/.env}
+      POSTGRES_DB: synapse
+      POSTGRES_INITDB_ARGS: --encoding=UTF-8 --lc-collate=C --lc-ctype=C
+    volumes:
+      - synapse-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U synapse -d synapse"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  synapse-init:
+    image: matrixdotorg/synapse:latest
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - "{ test -f /data/homeserver.yaml || /start.py generate; } && python /appmeee/synapse-configure.py /data/homeserver.yaml"
+    environment:
+      SYNAPSE_SERVER_NAME: ${NEXT_PUBLIC_MATRIX_SERVER_NAME:?Set NEXT_PUBLIC_MATRIX_SERVER_NAME in apps/web/.env and pass --env-file apps/web/.env}
+      SYNAPSE_REPORT_STATS: "no"
+      SYNAPSE_DB_PASSWORD: ${SYNAPSE_DB_PASSWORD:?Set SYNAPSE_DB_PASSWORD in apps/web/.env and pass --env-file apps/web/.env}
+    volumes:
+      - synapse-data:/data
+      - ./scripts/synapse-configure.py:/appmeee/synapse-configure.py:ro
+    restart: "no"
+
+  synapse:
+    image: matrixdotorg/synapse:latest
+    volumes:
+      - synapse-data:/data
+    ports:
+      - "127.0.0.1:${MATRIX_PORT:-8008}:8008"
+    depends_on:
+      synapse-init:
+        condition: service_completed_successfully
+      synapse-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8008/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  synapse-db-data:
+  synapse-data:
