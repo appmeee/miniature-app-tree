@@ -7,7 +7,7 @@ settings:
 overrides:
   jws: ^4.0.1
   cookie@<0.7.0: ^0.7.2
-  tar: ^7.5.9
+  tar@<7.5.24: ^7.5.24
   '@isaacs/brace-expansion': ^5.0.1
   schema-utils>ajv: 8.18.0
   '@giphy/react-components>react-use': ^17.6.1
@@ -7501,8 +7501,8 @@ packages:
   tar-stream@3.1.7:
     resolution: {integrity: sha512-qJj60CXt7IU1Ffyc3NJMjh6EkuCFej46zUqJ4J7pqYlThyd9bO0XBTmcOIhSzZJVWfsLks0+nle/j538YAW9RQ==}
 
-  tar@7.5.9:
-    resolution: {integrity: sha512-BTLcK0xsDh2+PUe9F6c2TlRp4zOOBMTkoQHQIWSIzI0R7KG46uEwq4OPk2W7bZcprBMsuaeFsqwYr7pjh6CuHg==}
+  tar@7.5.24:
+    resolution: {integrity: sha512-to/OxuCk5DeVONcjjODT7aeoRq5NIPPlfPc0tNML+wLlnf6u5BcJz97Uukv3pT3jzorkFhUevylkAiBr+ZmV2w==}
     engines: {node: '>=18'}
 
   temp-file@3.4.0:
@@ -8632,7 +8632,7 @@ snapshots:
       ora: 5.4.1
       read-binary-file-arch: 1.0.6
       semver: 7.7.3
-      tar: 7.5.9
+      tar: 7.5.24
       yargs: 17.7.2
     transitivePeerDependencies:
       - bluebird
@@ -11580,7 +11580,7 @@ snapshots:
       resedit: 1.7.2
       sanitize-filename: 1.6.3
       semver: 7.7.3
-      tar: 7.5.9
+      tar: 7.5.24
       temp-file: 3.4.0
     transitivePeerDependencies:
       - bluebird
@@ -11983,7 +11983,7 @@ snapshots:
       promise-inflight: 1.0.1
       rimraf: 3.0.2
       ssri: 9.0.1
-      tar: 7.5.9
+      tar: 7.5.24
       unique-filename: 2.0.1
     transitivePeerDependencies:
       - bluebird
@@ -12000,7 +12000,7 @@ snapshots:
       minipass-pipeline: 1.2.4
       p-map: 4.0.0
       ssri: 10.0.6
-      tar: 7.5.9
+      tar: 7.5.24
       unique-filename: 3.0.0
 
   cacheable-lookup@5.0.4: {}
@@ -14515,7 +14515,7 @@ snapshots:
       nopt: 7.2.1
       proc-log: 4.2.0
       semver: 7.7.3
-      tar: 7.5.9
+      tar: 7.5.24
       which: 4.0.0
     transitivePeerDependencies:
       - supports-color
@@ -14531,7 +14531,7 @@ snapshots:
       npmlog: 6.0.2
       rimraf: 3.0.2
       semver: 7.8.6
-      tar: 7.5.9
+      tar: 7.5.24
       which: 2.0.2
     transitivePeerDependencies:
       - bluebird
@@ -16094,7 +16094,7 @@ snapshots:
       - bare-abort-controller
       - react-native-b4a
 
-  tar@7.5.9:
+  tar@7.5.24:
     dependencies:
       '@isaacs/fs-minipass': 4.0.1
       chownr: 3.0.0
