@@ -521,6 +521,54 @@ describe("SettingsModal", () => {
     });
   });
 
+  describe("tab layout", () => {
+    it("lists the tabs down the left side from 768px wide", () => {
+      render(<SettingsModal {...defaultProps} />);
+      expect(screen.getByRole("tablist")).toHaveClass(
+        "md:flex-col",
+        "md:w-full",
+      );
+    });
+
+    it("scrolls the tab row sideways below 768px", () => {
+      render(<SettingsModal {...defaultProps} />);
+      expect(screen.getByRole("tablist").parentElement).toHaveClass(
+        "overflow-x-auto",
+        "md:overflow-x-visible",
+      );
+    });
+
+    it("shows no fade while every tab fits", () => {
+      render(<SettingsModal {...defaultProps} />);
+      expect(screen.queryByTestId("tabs-fade")).not.toBeInTheDocument();
+    });
+
+    it("fades the end of the tab row while tabs are hidden", async () => {
+      const original = Object.getOwnPropertyDescriptor(
+        HTMLElement.prototype,
+        "scrollWidth",
+      );
+      Object.defineProperty(HTMLElement.prototype, "scrollWidth", {
+        configurable: true,
+        get: () => 900,
+      });
+      render(<SettingsModal {...defaultProps} />);
+      expect(await screen.findByTestId("tabs-fade")).toHaveClass("md:hidden");
+      if (original) {
+        Object.defineProperty(HTMLElement.prototype, "scrollWidth", original);
+      } else {
+        Reflect.deleteProperty(HTMLElement.prototype, "scrollWidth");
+      }
+    });
+
+    it("aligns the footer buttons to the right in one row", () => {
+      render(<SettingsModal {...defaultProps} />);
+      const footer = screen.getByRole("button", { name: "Save Preferences" })
+        .parentElement;
+      expect(footer).toHaveClass("flex-row", "justify-end");
+    });
+  });
+
   describe("accessibility", () => {
     it('has role="dialog" on the modal', () => {
       render(<SettingsModal {...defaultProps} />);

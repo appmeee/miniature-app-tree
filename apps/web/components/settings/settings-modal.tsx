@@ -23,8 +23,6 @@ import {
   CuteKeyIcon,
 } from "@/components/icons";
 import { useTranslation } from "@/lib/i18n";
-
-// Import tab components
 import {
   ProfileTab,
   ChannelsTab,
@@ -35,8 +33,6 @@ import {
   AutomationTab,
   AgentTab,
 } from "./tabs";
-
-// Import types
 import type { SettingsModalProps, SettingsTab } from "./types";
 
 export function SettingsModal({
@@ -47,8 +43,7 @@ export function SettingsModal({
   const [activeTab, setActiveTab] = React.useState<SettingsTab>(initialTab);
   const { t } = useTranslation();
   const tabsContainerRef = React.useRef<HTMLDivElement>(null);
-
-  // Local preferences state for save functionality
+  const [hasMoreTabs, setHasMoreTabs] = React.useState(false);
   const [preferences] = React.useState({
     notifications: true,
     soundEnabled: true,
@@ -57,20 +52,16 @@ export function SettingsModal({
     ambientMode: "focus",
     highContrast: false,
   });
-
-  // Reset to initialTab when modal opens
   React.useEffect(() => {
     if (open) {
       setActiveTab(initialTab);
     }
   }, [open, initialTab]);
-
-  // Auto-scroll tabs container when active tab changes
   React.useEffect(() => {
     if (tabsContainerRef.current) {
       const activeTabElement = tabsContainerRef.current.querySelector(
         `[data-state="active"]`,
-      ) as HTMLElement;
+      );
       if (activeTabElement) {
         activeTabElement.scrollIntoView({
           behavior: "smooth",
@@ -81,11 +72,50 @@ export function SettingsModal({
     }
   }, [activeTab]);
 
+  const settingsTabs: {
+    value: SettingsTab;
+    Icon: React.ComponentType<{ className?: string }>;
+    label: string;
+  }[] = [
+    { value: "profile", Icon: CuteUserIcon, label: t("common.profile") },
+    { value: "channels", Icon: CuteLinkIcon, label: "Channels" },
+    { value: "preferences", Icon: CutePaletteIcon, label: "Preferences" },
+    {
+      value: "notifications",
+      Icon: CuteBellIcon,
+      label: t("settings.notifications"),
+    },
+    { value: "security", Icon: CuteShieldIcon, label: "Security" },
+    { value: "passkeys", Icon: CuteKeyIcon, label: "Passkeys" },
+    { value: "automation", Icon: CuteZapIcon, label: "Automation" },
+    { value: "agent", Icon: CuteBotIcon, label: "Agent" },
+  ];
+
+  const updateTabsFade = React.useCallback(() => {
+    const container = tabsContainerRef.current;
+    if (!container) return;
+    setHasMoreTabs(
+      container.scrollLeft + container.clientWidth < container.scrollWidth - 1,
+    );
+  }, []);
+
+  React.useEffect(() => {
+    if (!open) return;
+    const frame = requestAnimationFrame(updateTabsFade);
+    window.addEventListener("resize", updateTabsFade);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", updateTabsFade);
+    };
+  }, [open, updateTabsFade]);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl h-[90vh] p-0 flex flex-col overflow-hidden">
-        <DialogHeader className="p-6 pb-0 shrink-0">
-          <DialogTitle>{t("settings.title")}</DialogTitle>
+      <DialogContent className="max-w-4xl h-[90vh] p-0 gap-0 flex flex-col overflow-hidden">
+        <DialogHeader className="px-6 pt-6 pb-4 shrink-0">
+          <DialogTitle className="text-lg font-semibold">
+            {t("settings.title")}
+          </DialogTitle>
           <DialogDescription>
             Manage your account settings, connected channels, and preferences.
           </DialogDescription>
@@ -94,59 +124,37 @@ export function SettingsModal({
         <Tabs
           value={activeTab}
           onValueChange={(v) => setActiveTab(v as SettingsTab)}
-          className="flex-1 flex flex-col min-h-0"
+          className="flex-1 flex flex-col md:flex-row min-h-0 min-w-0 border-t border-border"
         >
-          {/* Scrollable tabs container for dynamic tab count */}
-          <div
-            ref={tabsContainerRef}
-            className="px-6 shrink-0 overflow-x-auto scrollbar-none"
-          >
-            <TabsList className="inline-flex w-max min-w-full justify-start gap-1">
-              <TabsTrigger value="profile" className="gap-2 whitespace-nowrap">
-                <CuteUserIcon className="h-4 w-4" />
-                {t("common.profile")}
-              </TabsTrigger>
-              <TabsTrigger value="channels" className="gap-2 whitespace-nowrap">
-                <CuteLinkIcon className="h-4 w-4" />
-                Channels
-              </TabsTrigger>
-              <TabsTrigger
-                value="preferences"
-                className="gap-2 whitespace-nowrap"
-              >
-                <CutePaletteIcon className="h-4 w-4" />
-                Preferences
-              </TabsTrigger>
-              <TabsTrigger
-                value="notifications"
-                className="gap-2 whitespace-nowrap"
-              >
-                <CuteBellIcon className="h-4 w-4" />
-                {t("settings.notifications")}
-              </TabsTrigger>
-              <TabsTrigger value="security" className="gap-2 whitespace-nowrap">
-                <CuteShieldIcon className="h-4 w-4" />
-                Security
-              </TabsTrigger>
-              <TabsTrigger value="passkeys" className="gap-2 whitespace-nowrap">
-                <CuteKeyIcon className="h-4 w-4" />
-                Passkeys
-              </TabsTrigger>
-              <TabsTrigger
-                value="automation"
-                className="gap-2 whitespace-nowrap"
-              >
-                <CuteZapIcon className="h-4 w-4" />
-                Automation
-              </TabsTrigger>
-              <TabsTrigger value="agent" className="gap-2 whitespace-nowrap">
-                <CuteBotIcon className="h-4 w-4" />
-                Agent
-              </TabsTrigger>
-            </TabsList>
+          <div className="relative shrink-0 md:w-56 md:border-r md:border-border md:overflow-y-auto">
+            <div
+              ref={tabsContainerRef}
+              onScroll={updateTabsFade}
+              className="px-6 py-2 overflow-x-auto scrollbar-none md:px-3 md:py-4 md:overflow-x-visible"
+            >
+              <TabsList className="inline-flex h-auto w-max min-w-full justify-start gap-1 md:flex md:w-full md:min-w-0 md:flex-col md:items-stretch md:bg-transparent md:p-0">
+                {settingsTabs.map(({ value, Icon, label }) => (
+                  <TabsTrigger
+                    key={value}
+                    value={value}
+                    className="gap-2 whitespace-nowrap md:justify-start md:px-3 md:py-2 md:data-[state=active]:bg-accent md:data-[state=active]:shadow-none"
+                  >
+                    <Icon className="h-4 w-4" />
+                    {label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </div>
+            {hasMoreTabs && (
+              <div
+                aria-hidden="true"
+                data-testid="tabs-fade"
+                className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-background to-transparent md:hidden"
+              />
+            )}
           </div>
 
-          <ScrollArea className="flex-1 min-h-0 mt-4">
+          <ScrollArea className="flex-1 min-h-0 min-w-0 [&>[data-radix-scroll-area-viewport]>div]:!block">
             <div className="p-6">
               <ProfileTab />
               <ChannelsTab />
@@ -160,7 +168,7 @@ export function SettingsModal({
           </ScrollArea>
         </Tabs>
 
-        <DialogFooter className="p-6 border-t shrink-0 flex-row gap-2">
+        <DialogFooter className="px-6 py-4 border-t border-border shrink-0 flex-row justify-end gap-2 space-x-0">
           <Button
             variant="outline"
             onClick={() => onOpenChange(false)}
@@ -171,7 +179,6 @@ export function SettingsModal({
           <Button
             tabIndex={0}
             onClick={() => {
-              // Save preferences to localStorage
               localStorage.setItem(
                 "userPreferences",
                 JSON.stringify(preferences),
@@ -187,5 +194,4 @@ export function SettingsModal({
   );
 }
 
-// Re-export types for consumers
 export type { SettingsModalProps, SettingsTab } from "./types";
