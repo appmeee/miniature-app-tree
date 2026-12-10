@@ -179,20 +179,20 @@ export function StarLightHero() {
                 {/* Left Side: Chaos */}
                 <div className="flex-1 h-32 md:h-64 relative">
                   {[
-                    { Icon: GmailIcon, top: "0%", left: "3%", delay: 0 },
-                    { Icon: SlackIcon, top: "55%", left: "0%", delay: 1 },
-                    { Icon: WhatsAppIcon, top: "8%", left: "42%", delay: 1.5 },
-                    { Icon: IMessageIcon, top: "38%", left: "78%", delay: 0.5 },
-                    { Icon: DiscordIcon, top: "22%", left: "18%", delay: 2 },
-                    { Icon: OutlookIcon, top: "68%", left: "28%", delay: 0.8 },
-                    { Icon: SignalIcon, top: "48%", left: "22%", delay: 1.2 },
-                    { Icon: TeamsIcon, top: "12%", left: "68%", delay: 0.3 },
-                    { Icon: LinkedInIcon, top: "72%", left: "55%", delay: 1.8 },
-                    { Icon: GoogleMessagesIcon, top: "32%", left: "42%", delay: 0.6 },
-                    { Icon: GoogleVoiceIcon, top: "62%", left: "68%", delay: 1.4 },
-                    { Icon: TelegramIcon, top: "5%", left: "82%", delay: 0.9 },
-                    { Icon: FacebookMessengerIcon, top: "75%", left: "78%", delay: 1.6 },
-                    { Icon: InstagramIcon, top: "45%", left: "58%", delay: 2.2 },
+                    { Icon: GmailIcon, position: "top-[0%] left-[3%]", delay: 0 },
+                    { Icon: SlackIcon, position: "top-[55%] left-[0%]", delay: 1 },
+                    { Icon: WhatsAppIcon, position: "top-[8%] left-[42%]", delay: 1.5 },
+                    { Icon: IMessageIcon, position: "top-[38%] left-[78%]", delay: 0.5 },
+                    { Icon: DiscordIcon, position: "top-[22%] left-[18%]", delay: 2 },
+                    { Icon: OutlookIcon, position: "top-[68%] left-[28%]", delay: 0.8 },
+                    { Icon: SignalIcon, position: "top-[48%] left-[22%]", delay: 1.2 },
+                    { Icon: TeamsIcon, position: "top-[12%] left-[68%]", delay: 0.3 },
+                    { Icon: LinkedInIcon, position: "top-[72%] left-[55%]", delay: 1.8 },
+                    { Icon: GoogleMessagesIcon, position: "top-[32%] left-[42%]", delay: 0.6 },
+                    { Icon: GoogleVoiceIcon, position: "top-[62%] left-[68%]", delay: 1.4 },
+                    { Icon: TelegramIcon, position: "top-[5%] left-[82%]", delay: 0.9 },
+                    { Icon: FacebookMessengerIcon, position: "top-[75%] left-[78%]", delay: 1.6 },
+                    { Icon: InstagramIcon, position: "top-[45%] left-[58%]", delay: 2.2 },
                   ].map((item, i) => (
                     <motion.div
                       key={i}
@@ -206,8 +206,7 @@ export function StarLightHero() {
                         delay: item.delay,
                         ease: "easeInOut",
                       }}
-                      className="absolute p-1.5 md:p-2.5 rounded-xl bg-muted/80 dark:bg-white/[0.06] border border-border shadow-lg shadow-black/5 dark:shadow-black/20"
-                      style={{ top: item.top, left: item.left }}
+                      className={`absolute ${item.position} p-1.5 md:p-2.5 rounded-xl bg-muted/80 dark:bg-white/[0.06] border border-border shadow-lg shadow-black/5 dark:shadow-black/20`}
                     >
                       <item.Icon size={20} className="md:w-6 md:h-6" />
                     </motion.div>

@@ -692,15 +692,13 @@ export function AnimatedInboxDemo() {
           {/* Control Mode Indicator */}
           <div className="hidden sm:flex items-center gap-2">
             <span
-              className={`flex items-center gap-1 text-xs px-2 py-1 rounded-full ${controlModeConfig[controlMode].color} bg-opacity-10`}
-              style={{
-                backgroundColor:
-                  controlMode === "manual"
-                    ? "rgba(59, 130, 246, 0.1)"
-                    : controlMode === "semi_auto"
-                      ? "rgba(74, 137, 104, 0.1)"
-                      : "rgba(245, 158, 11, 0.1)",
-              }}
+              className={`flex items-center gap-1 text-xs px-2 py-1 rounded-full ${
+                controlMode === "manual"
+                  ? "bg-blue-500/10"
+                  : controlMode === "semi_auto"
+                    ? "bg-brand-500/10"
+                    : "bg-amber-500/10"
+              }`}
             >
               <span
                 className={`w-1.5 h-1.5 rounded-full ${controlModeConfig[controlMode].color}`}

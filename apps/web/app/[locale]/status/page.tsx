@@ -87,7 +87,7 @@ const statusColors = {
   operational: "bg-emerald-500",
   degraded: "bg-amber-500",
   outage: "bg-red-500",
-  checking: "bg-gray-400",
+  checking: "bg-muted-foreground",
 };
 
 // Define service configurations
