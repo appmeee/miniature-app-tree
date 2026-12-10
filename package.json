@@ -41,7 +41,8 @@
       "@giphy/react-components>react-use": "^17.6.1",
       "engine.io-client>ws": "^8.23.2",
       "@prisma/config>effect": "^3.22.6",
-      "@electron/rebuild>node-gyp": "^13.2.0"
+      "@electron/rebuild>node-gyp": "^13.2.0",
+      "app-builder-lib>tar": "^8.0.2"
     }
   },
   "workspaces": [
