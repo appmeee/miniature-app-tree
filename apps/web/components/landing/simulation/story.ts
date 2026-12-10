@@ -47,6 +47,11 @@ const row = (
 export const ROWS: Readonly<Record<RowId, InboxRow>> = {
   crew: row("crew", "discord", "Climbing crew", "Sam: who's in for Saturday?", 9),
   theo: row("theo", "telegram", "Theo Park", "Photos from Sunday are up"),
+  marcus: row("marcus", "outlook", "Marcus Bell", "Can we move our call to Thursday morning?"),
+  noor: row("noor", "signal", "Noor Haddad", "Landed safe. Call you tomorrow."),
+  jonas: row("jonas", "linkedin", "Jonas Weber", "Good to meet you at the meetup last week"),
+  mia: row("mia", "instagram", "mia.trails", "haha that ridge looks unreal"),
+  rosa: row("rosa", "messenger", "Rosa Alvarez", "Lunch on Sunday is at noon, bring the kids"),
   "priya-gmail": row(
     "priya-gmail",
     "gmail",

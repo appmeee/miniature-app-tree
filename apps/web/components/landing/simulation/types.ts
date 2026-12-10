@@ -23,10 +23,15 @@ export type ChapterId =
 export type RowId =
   | "crew"
   | "theo"
-  | "priya-gmail"
+  | "marcus"
   | "dana"
-  | "priya-slack"
+  | "noor"
   | "lena"
+  | "jonas"
+  | "mia"
+  | "rosa"
+  | "priya-gmail"
+  | "priya-slack"
   | "priya-whatsapp";
 
 export type Focus = "all" | "list" | "panel";

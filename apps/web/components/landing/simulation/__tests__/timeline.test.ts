@@ -7,6 +7,7 @@ import {
   stillMsFor,
   totalDurationMs,
 } from "../timeline";
+import { CHANNEL_ORDER, ROWS } from "../story";
 
 const endOf = (index: number) => chapters[index].endMs;
 const rowById = (elapsedMs: number, id: string) =>
@@ -80,22 +81,42 @@ describe("stateAt", () => {
     expect(state.controlMode).toBe("Semi-Auto");
   });
 
-  it("lands seven messages from seven platforms in one list during chapter 1", () => {
+  it("lands one message from every listed platform in one list during chapter 1", () => {
     const state = stateAt(chapters[1].startMs);
     expect(state.chapterIndex).toBe(1);
-    expect(state.rows).toHaveLength(7);
-    expect(new Set(state.rows.map((row) => row.platform))).toEqual(
-      new Set(["discord", "telegram", "gmail", "teams", "slack", "imessage", "whatsapp"]),
-    );
+    expect(state.rows).toHaveLength(CHANNEL_ORDER.length);
+    expect(new Set(state.rows.map((row) => row.platform))).toEqual(new Set(CHANNEL_ORDER));
     expect(state.rows[0].id).toBe("priya-whatsapp");
-    expect(state.unreadCount).toBe(7);
+    expect(state.unreadCount).toBe(CHANNEL_ORDER.length);
+  });
+
+  it("lights every platform in the grid and the list by the end of chapter 1", () => {
+    const state = stateAt(endOf(0) - 1);
+    expect(state.channels.map((channel) => channel.platform)).toEqual(CHANNEL_ORDER);
+    state.channels.forEach((channel) => {
+      expect(channel.count).toBeGreaterThan(0);
+    });
+  });
+
+  it("lights each platform exactly when its first message lands", () => {
+    CHANNEL_ORDER.forEach((platform) => {
+      const first = events.find(
+        (event) => event.type === "arrive" && ROWS[event.rowId].platform === platform,
+      );
+      if (!first) throw new Error(`no message for ${platform}`);
+      const countAt = (elapsedMs: number) =>
+        stateAt(elapsedMs).channels.find((channel) => channel.platform === platform)?.count;
+      expect(countAt(first.at - 1)).toBe(0);
+      expect(countAt(first.at)).toBe(1);
+      expect(stateAt(first.at).latestPlatform).toBe(platform);
+    });
   });
 
   it("ticks the unread count up one arrival at a time", () => {
     const counts: number[] = [];
     for (let at = 0; at < endOf(0); at += 50) counts.push(stateAt(at).unreadCount);
     const changes = counts.filter((count, index) => index > 0 && count !== counts[index - 1]);
-    expect(changes).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(changes).toEqual(CHANNEL_ORDER.map((_, index) => index + 1));
   });
 
   it("counts each arrival against its platform in the channel list", () => {
@@ -104,7 +125,7 @@ describe("stateAt", () => {
       channels.find((channel) => channel.platform === platform)?.count;
     expect(count("whatsapp")).toBe(1);
     expect(count("gmail")).toBe(1);
-    expect(count("signal")).toBe(0);
+    expect(count("signal")).toBe(1);
   });
 
   it("after chapter 2 the three rows from Priya resolve to one contact", () => {
