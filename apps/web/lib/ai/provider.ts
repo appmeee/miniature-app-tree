@@ -405,6 +405,10 @@ export async function generateCompletion(
           continue;
       }
 
+      if (!text.trim()) {
+        throw new Error("AI provider returned no text");
+      }
+
       return { text, provider };
     } catch (error) {
       lastError = error instanceof Error ? error : new Error(String(error));

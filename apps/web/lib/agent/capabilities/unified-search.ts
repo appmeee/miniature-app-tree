@@ -11,24 +11,7 @@
 import type { AgentAction, ChannelType } from "@prisma/client";
 import type { AgentContext, AgentEvent, AgentCapability } from "../core/types";
 import { prisma } from "@/lib/db/prisma";
-
-// Lazy-loaded Google AI SDK
-let modelInstance: import("@google/generative-ai").GenerativeModel | null =
-  null;
-
-async function getModel(): Promise<
-  import("@google/generative-ai").GenerativeModel
-> {
-  if (modelInstance) return modelInstance;
-  const { GoogleGenerativeAI } = await import("@google/generative-ai");
-  const apiKey =
-    process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
-    process.env.GOOGLE_AI_API_KEY ||
-    "";
-  const genAI = new GoogleGenerativeAI(apiKey);
-  modelInstance = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
-  return modelInstance;
-}
+import { complete } from "@/lib/ai/provider";
 
 /**
  * Supported platforms for search
@@ -248,8 +231,6 @@ export class UnifiedSearchCapability implements AgentCapability<
    * Parse natural language query into structured intent
    */
   async parseSearchIntent(query: string): Promise<SearchIntent> {
-    const model = await getModel();
-
     const prompt = `Parse this search query into structured intent for a unified messaging search.
 
 Query: "${query}"
@@ -284,16 +265,13 @@ Examples:
 Be thorough in extracting ALL relevant entities. Include synonyms and related terms.`;
 
     try {
-      const result = await model.generateContent({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.1,
-          maxOutputTokens: 512,
-          responseMimeType: "application/json",
-        },
+      const responseText = await complete(prompt, {
+        temperature: 0.1,
+        maxTokens: 512,
+        jsonMode: true,
       });
 
-      const parsed = JSON.parse(result.response.text());
+      const parsed = JSON.parse(responseText);
 
       // Parse timeframe into dates if provided
       let timeframe = parsed.timeframe;
@@ -595,8 +573,6 @@ Be thorough in extracting ALL relevant entities. Include synonyms and related te
       return this.heuristicRank(results, intent);
     }
 
-    const model = await getModel();
-
     // Format results for ranking (limit to top 30 for API efficiency)
     const resultsForRanking = results.slice(0, 30).map((r, i) => ({
       index: i,
@@ -635,16 +611,13 @@ Ranking criteria:
 Include up to 15 most relevant results.`;
 
     try {
-      const result = await model.generateContent({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.1,
-          maxOutputTokens: 1024,
-          responseMimeType: "application/json",
-        },
+      const responseText = await complete(prompt, {
+        temperature: 0.1,
+        maxTokens: 1024,
+        jsonMode: true,
       });
 
-      const parsed = JSON.parse(result.response.text());
+      const parsed = JSON.parse(responseText);
       const rankedIndices: Array<{ index: number; score: number }> =
         parsed.ranked || [];
 
@@ -747,8 +720,6 @@ Include up to 15 most relevant results.`;
       };
     }
 
-    const model = await getModel();
-
     // Format results for synthesis with citations
     const resultsContext = results
       .slice(0, 12)
@@ -780,15 +751,10 @@ Instructions:
 Answer:`;
 
     try {
-      const result = await model.generateContent({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.3,
-          maxOutputTokens: 1024,
-        },
+      const answerText = await complete(prompt, {
+        temperature: 0.3,
+        maxTokens: 1024,
       });
-
-      const answerText = result.response.text();
 
       // Calculate confidence based on citation coverage and result quality
       const citationsUsed = (answerText.match(/\[\d+\]/g) || []).length;
