@@ -27,7 +27,7 @@ function WideStage({ state }: { state: SimulationState }) {
         animate={{ opacity: dim(state.focus, "sidebar") }}
         transition={fade}
         data-sim-column="sidebar"
-        className="w-[216px] shrink-0 border-r border-border bg-neutral-50/80 dark:bg-neutral-950/30"
+        className="w-[200px] shrink-0 border-r border-border bg-neutral-50/80 dark:bg-neutral-950/30"
       >
         <ChannelList
           channels={state.channels}
@@ -41,7 +41,7 @@ function WideStage({ state }: { state: SimulationState }) {
         animate={{ opacity: dim(state.focus, "list") }}
         transition={fade}
         data-sim-column="list"
-        className="w-[424px] shrink-0 border-r border-border"
+        className="w-[392px] shrink-0 border-r border-border"
       >
         <InboxList
           rows={state.rows}
@@ -57,7 +57,7 @@ function WideStage({ state }: { state: SimulationState }) {
         className="flex min-w-0 flex-1 flex-col bg-neutral-50/60 dark:bg-neutral-950/25"
       >
         <AgentStrip status={state.agentStatus} controlMode={state.controlMode} compact={false} />
-        <div className="px-5 pt-4">
+        <div className="px-5 pt-3.5">
           <SimPanel state={state} compact={false} />
         </div>
       </motion.div>

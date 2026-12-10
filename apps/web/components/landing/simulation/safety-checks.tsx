@@ -70,10 +70,10 @@ export function SafetyChecks({ guard }: { guard: GuardState }) {
           )}
         >
           <CheckMark check={check} running={index === runningIndex} />
-          <span className={cn("text-[13px] font-semibold", check.status === "waiting" && "text-muted-foreground")}>
+          <span className={cn("whitespace-nowrap text-[13px] font-semibold", check.status === "waiting" && "text-muted-foreground")}>
             {check.label}
           </span>
-          <span className="ml-auto truncate text-[11.5px] text-muted-foreground">{check.detail}</span>
+          <span className="ml-auto min-w-0 truncate pl-1 text-[11.5px] text-muted-foreground">{check.detail}</span>
         </motion.div>
       ))}
     </div>

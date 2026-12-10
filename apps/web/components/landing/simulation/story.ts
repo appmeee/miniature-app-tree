@@ -159,7 +159,7 @@ export const CHECKS: readonly {
   {
     id: "contact-rules",
     label: "Contact rules",
-    passed: "No block or manual-only rule",
+    passed: "No block on this contact",
     stopped: "Contact requires manual handling",
   },
   {
@@ -171,13 +171,13 @@ export const CHECKS: readonly {
   {
     id: "operating-hours",
     label: "Operating hours",
-    passed: "Inside your agent's hours",
+    passed: "Inside your hours",
     stopped: "Outside configured operating hours",
   },
   {
     id: "rate-limit",
     label: "Rate limit",
-    passed: "Under your hourly and daily limits",
+    passed: "Under your limits",
     stopped: "Hourly action limit reached",
   },
   {

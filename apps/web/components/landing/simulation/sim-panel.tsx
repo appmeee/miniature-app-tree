@@ -46,7 +46,7 @@ function ChecksView({ state, compact }: { state: SimulationState; compact: boole
     <div className="flex flex-col gap-3">
       <ConversationHeader conversation={conversation} />
       <IncomingBubble text={conversation.incoming} />
-      <div className={cn("grid gap-4", compact ? "grid-cols-1" : "grid-cols-[1fr_1.08fr]")}>
+      <div className={cn("grid gap-4", compact ? "grid-cols-1" : "grid-cols-[1fr_1.2fr]")}>
         <GuardDraft guard={guard} />
         <SafetyChecks guard={guard} />
       </div>
