@@ -638,6 +638,28 @@ function PricingCard({
   );
 }
 
+type ComparisonFeature = (typeof featureCategories)[number]["features"][number];
+
+function FeatureLabel({
+  feature,
+  t,
+}: {
+  feature: ComparisonFeature;
+  t: (key: string, params?: Record<string, string | number>) => string;
+}) {
+  return (
+    <span className="flex items-center gap-2">
+      {feature.name}
+      {"comingSoon" in feature && feature.comingSoon && (
+        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400">
+          <CuteClockIcon className="w-2.5 h-2.5" />
+          {t("pricing.comparison.soon")}
+        </span>
+      )}
+    </span>
+  );
+}
+
 function FeatureComparisonTable({
   t,
 }: {
@@ -650,16 +672,16 @@ function FeatureComparisonTable({
 
   return (
     <div className="w-full overflow-x-auto">
-      <table className="w-full min-w-[800px]">
+      <table className="w-full table-fixed">
         <thead>
           <tr>
-            <th className="text-left py-4 px-4 text-sm font-semibold text-muted-foreground w-1/3">
+            <th className="hidden sm:table-cell text-left py-4 px-4 text-sm font-semibold text-muted-foreground w-1/3">
               {t("pricing.comparison.features")}
             </th>
             {plans.map((plan) => {
               const colors = planColors[plan.id];
               return (
-                <th key={plan.id} className="text-center py-4 px-4">
+                <th key={plan.id} className="text-center py-4 px-2 sm:px-4">
                   <div className={`text-sm font-bold ${colors.text}`}>
                     {plan.name}
                   </div>
@@ -694,32 +716,36 @@ function FeatureComparisonTable({
               </tr>
               <AnimatePresence>
                 {expandedCategory === category.name &&
-                  category.features.map((feature, idx) => (
+                  category.features.flatMap((feature, idx) => [
+                    <motion.tr
+                      key={`${feature.name}-label`}
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ delay: idx * 0.02 }}
+                      className="sm:hidden border-t border-border"
+                    >
+                      <td colSpan={5} className="pt-3 px-4 text-sm text-muted-foreground">
+                        <FeatureLabel feature={feature} t={t} />
+                      </td>
+                    </motion.tr>,
                     <motion.tr
                       key={feature.name}
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: "auto" }}
                       exit={{ opacity: 0, height: 0 }}
                       transition={{ delay: idx * 0.02 }}
-                      className="border-t border-black/5 dark:border-white/5"
+                      className="sm:border-t border-border"
                     >
-                      <td className="py-3 px-4 pl-10 text-sm text-muted-foreground">
-                        <span className="flex items-center gap-2">
-                          {feature.name}
-                          {"comingSoon" in feature && feature.comingSoon && (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400">
-                              <CuteClockIcon className="w-2.5 h-2.5" />
-                              {t("pricing.comparison.soon")}
-                            </span>
-                          )}
-                        </span>
+                      <td className="hidden sm:table-cell py-3 px-4 pl-10 text-sm text-muted-foreground">
+                        <FeatureLabel feature={feature} t={t} />
                       </td>
                       {(["free", "pro", "business", "enterprise"] as const).map(
                         (planId) => {
                           const value = feature[planId];
                           const colors = planColors[planId];
                           return (
-                            <td key={planId} className="py-3 px-4 text-center">
+                            <td key={planId} className="py-3 px-2 sm:px-4 text-center">
                               {typeof value === "boolean" ? (
                                 value ? (
                                   <div className="flex justify-center">
@@ -751,8 +777,8 @@ function FeatureComparisonTable({
                           );
                         },
                       )}
-                    </motion.tr>
-                  ))}
+                    </motion.tr>,
+                  ])}
               </AnimatePresence>
             </React.Fragment>
           ))}
