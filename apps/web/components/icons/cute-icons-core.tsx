@@ -3,16 +3,16 @@
  * ~40 essential icons for UI navigation and basic interactions
  */
 
-import { cn } from "@/lib/utils";
+import { cuteIconProps } from "./icon-props";
 import type { IconProps } from "./types";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // NAVIGATION ICONS
 // ═══════════════════════════════════════════════════════════════════════════
 
-export function CuteHomeIcon({ className }: IconProps) {
+export function CuteHomeIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9z"
         stroke="currentColor"
@@ -34,9 +34,9 @@ export function CuteHomeIcon({ className }: IconProps) {
   );
 }
 
-export function CuteMenuIcon({ className }: IconProps) {
+export function CuteMenuIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M4 6h16M4 12h16M4 18h16"
         stroke="currentColor"
@@ -50,9 +50,9 @@ export function CuteMenuIcon({ className }: IconProps) {
   );
 }
 
-export function CuteXIcon({ className }: IconProps) {
+export function CuteXIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       {/* Soft X with rounded ends */}
       <path
         d="M17 7L7 17M7 7l10 10"
@@ -66,9 +66,9 @@ export function CuteXIcon({ className }: IconProps) {
   );
 }
 
-export function CuteSettingsIcon({ className }: IconProps) {
+export function CuteSettingsIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <circle
         cx="12"
         cy="12"
@@ -90,9 +90,9 @@ export function CuteSettingsIcon({ className }: IconProps) {
   );
 }
 
-export function CuteSearchIcon({ className }: IconProps) {
+export function CuteSearchIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <circle
         cx="11"
         cy="11"
@@ -113,9 +113,9 @@ export function CuteSearchIcon({ className }: IconProps) {
   );
 }
 
-export function CuteUserIcon({ className }: IconProps) {
+export function CuteUserIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <circle
         cx="12"
         cy="8"
@@ -138,9 +138,9 @@ export function CuteUserIcon({ className }: IconProps) {
   );
 }
 
-export function CuteLogOutIcon({ className }: IconProps) {
+export function CuteLogOutIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"
         stroke="currentColor"
@@ -160,9 +160,9 @@ export function CuteLogOutIcon({ className }: IconProps) {
   );
 }
 
-export function CuteLayoutDashboardIcon({ className }: IconProps) {
+export function CuteLayoutDashboardIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <rect
         x="3"
         y="3"
@@ -215,9 +215,9 @@ export function CuteLayoutDashboardIcon({ className }: IconProps) {
 // ACTION ICONS
 // ═══════════════════════════════════════════════════════════════════════════
 
-export function CutePlusIcon({ className }: IconProps) {
+export function CutePlusIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       {/* Soft rounded plus */}
       <path
         d="M12 6v12M6 12h12"
@@ -241,9 +241,9 @@ export function CutePlusIcon({ className }: IconProps) {
   );
 }
 
-export function CuteMinusIcon({ className }: IconProps) {
+export function CuteMinusIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M5 12h14"
         stroke="currentColor"
@@ -264,9 +264,9 @@ export function CuteMinusIcon({ className }: IconProps) {
   );
 }
 
-export function CuteTrashIcon({ className }: IconProps) {
+export function CuteTrashIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
         stroke="currentColor"
@@ -290,9 +290,9 @@ export function CuteTrashIcon({ className }: IconProps) {
   );
 }
 
-export function CuteCopyIcon({ className }: IconProps) {
+export function CuteCopyIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <rect
         x="9"
         y="9"
@@ -314,9 +314,9 @@ export function CuteCopyIcon({ className }: IconProps) {
   );
 }
 
-export function CuteRefreshCwIcon({ className }: IconProps) {
+export function CuteRefreshCwIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M21 2v6h-6"
         stroke="currentColor"
@@ -348,9 +348,9 @@ export function CuteRefreshCwIcon({ className }: IconProps) {
   );
 }
 
-export function CuteExternalLinkIcon({ className }: IconProps) {
+export function CuteExternalLinkIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"
         stroke="currentColor"
@@ -369,9 +369,9 @@ export function CuteExternalLinkIcon({ className }: IconProps) {
   );
 }
 
-export function CuteDownloadIcon({ className }: IconProps) {
+export function CuteDownloadIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"
         stroke="currentColor"
@@ -390,9 +390,9 @@ export function CuteDownloadIcon({ className }: IconProps) {
   );
 }
 
-export function CuteUploadIcon({ className }: IconProps) {
+export function CuteUploadIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"
         stroke="currentColor"
@@ -411,9 +411,9 @@ export function CuteUploadIcon({ className }: IconProps) {
   );
 }
 
-export function CuteMoreVerticalIcon({ className }: IconProps) {
+export function CuteMoreVerticalIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <circle cx="12" cy="5" r="1.5" fill="currentColor" />
       <circle cx="12" cy="12" r="1.5" fill="currentColor" />
       <circle cx="12" cy="19" r="1.5" fill="currentColor" />
@@ -421,9 +421,9 @@ export function CuteMoreVerticalIcon({ className }: IconProps) {
   );
 }
 
-export function CuteMoreHorizontalIcon({ className }: IconProps) {
+export function CuteMoreHorizontalIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <circle cx="5" cy="12" r="1.5" fill="currentColor" />
       <circle cx="12" cy="12" r="1.5" fill="currentColor" />
       <circle cx="19" cy="12" r="1.5" fill="currentColor" />
@@ -431,9 +431,9 @@ export function CuteMoreHorizontalIcon({ className }: IconProps) {
   );
 }
 
-export function CuteEditIcon({ className }: IconProps) {
+export function CuteEditIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"
         stroke="currentColor"
@@ -454,9 +454,9 @@ export function CuteEditIcon({ className }: IconProps) {
   );
 }
 
-export function CutePencilIcon({ className }: IconProps) {
+export function CutePencilIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M17 3C17.2626 2.73735 17.5744 2.52901 17.9176 2.38687C18.2608 2.24473 18.6286 2.17157 19 2.17157C19.3714 2.17157 19.7392 2.24473 20.0824 2.38687C20.4256 2.52901 20.7374 2.73735 21 3C21.2626 3.26264 21.471 3.57444 21.6131 3.9176C21.7553 4.26077 21.8284 4.62856 21.8284 5C21.8284 5.37143 21.7553 5.73923 21.6131 6.08239C21.471 6.42555 21.2626 6.73735 21 7L7.5 20.5L2 22L3.5 16.5L17 3Z"
         stroke="currentColor"
@@ -471,9 +471,9 @@ export function CutePencilIcon({ className }: IconProps) {
   );
 }
 
-export function CuteSlidersIcon({ className }: IconProps) {
+export function CuteSlidersIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"
         stroke="currentColor"
@@ -511,9 +511,9 @@ export function CuteSlidersIcon({ className }: IconProps) {
   );
 }
 
-export function CuteSlidersHorizontalIcon({ className }: IconProps) {
+export function CuteSlidersHorizontalIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M4 6H20M4 12H20M4 18H20"
         stroke="currentColor"
@@ -551,9 +551,9 @@ export function CuteSlidersHorizontalIcon({ className }: IconProps) {
   );
 }
 
-export function CuteFilterIcon({ className }: IconProps) {
+export function CuteFilterIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M4 4H20L14 12V18L10 20V12L4 4Z"
         stroke="currentColor"
@@ -572,9 +572,9 @@ export function CuteFilterIcon({ className }: IconProps) {
 // ARROW & CHEVRON ICONS
 // ═══════════════════════════════════════════════════════════════════════════
 
-export function CuteChevronDownIcon({ className }: IconProps) {
+export function CuteChevronDownIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M6 9l6 6 6-6"
         stroke="currentColor"
@@ -586,9 +586,9 @@ export function CuteChevronDownIcon({ className }: IconProps) {
   );
 }
 
-export function CuteChevronUpIcon({ className }: IconProps) {
+export function CuteChevronUpIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M18 15l-6-6-6 6"
         stroke="currentColor"
@@ -600,9 +600,9 @@ export function CuteChevronUpIcon({ className }: IconProps) {
   );
 }
 
-export function CuteChevronLeftIcon({ className }: IconProps) {
+export function CuteChevronLeftIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M15 18l-6-6 6-6"
         stroke="currentColor"
@@ -614,9 +614,9 @@ export function CuteChevronLeftIcon({ className }: IconProps) {
   );
 }
 
-export function CuteChevronRightIcon({ className }: IconProps) {
+export function CuteChevronRightIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M9 18l6-6-6-6"
         stroke="currentColor"
@@ -628,9 +628,9 @@ export function CuteChevronRightIcon({ className }: IconProps) {
   );
 }
 
-export function CuteArrowLeftIcon({ className }: IconProps) {
+export function CuteArrowLeftIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M19 12H5M12 19l-7-7 7-7"
         stroke="currentColor"
@@ -642,9 +642,9 @@ export function CuteArrowLeftIcon({ className }: IconProps) {
   );
 }
 
-export function CuteArrowRightIcon({ className }: IconProps) {
+export function CuteArrowRightIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M5 12h14M12 5l7 7-7 7"
         stroke="currentColor"
@@ -657,9 +657,9 @@ export function CuteArrowRightIcon({ className }: IconProps) {
   );
 }
 
-export function CuteArrowUpIcon({ className }: IconProps) {
+export function CuteArrowUpIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M12 19V5M5 12l7-7 7 7"
         stroke="currentColor"
@@ -672,9 +672,9 @@ export function CuteArrowUpIcon({ className }: IconProps) {
   );
 }
 
-export function CuteArrowDownIcon({ className }: IconProps) {
+export function CuteArrowDownIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M12 5v14M5 12l7 7 7-7"
         stroke="currentColor"
@@ -686,9 +686,9 @@ export function CuteArrowDownIcon({ className }: IconProps) {
   );
 }
 
-export function CuteArrowUpRightIcon({ className }: IconProps) {
+export function CuteArrowUpRightIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M7 17L17 7"
         stroke="currentColor"
@@ -707,9 +707,9 @@ export function CuteArrowUpRightIcon({ className }: IconProps) {
   );
 }
 
-export function CuteCornerDownRightIcon({ className }: IconProps) {
+export function CuteCornerDownRightIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M4 4V9C4 11.2091 5.79086 13 8 13H20M20 13L15 8M20 13L15 18"
         stroke="currentColor"
@@ -721,9 +721,9 @@ export function CuteCornerDownRightIcon({ className }: IconProps) {
   );
 }
 
-export function CuteTrendingUpIcon({ className }: IconProps) {
+export function CuteTrendingUpIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M23 6l-9.5 9.5-5-5L1 18"
         stroke="currentColor"
@@ -743,9 +743,9 @@ export function CuteTrendingUpIcon({ className }: IconProps) {
   );
 }
 
-export function CuteTrendingDownIcon({ className }: IconProps) {
+export function CuteTrendingDownIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M23 18L13.5 8.5L8.5 13.5L1 6"
         stroke="currentColor"
@@ -768,9 +768,9 @@ export function CuteTrendingDownIcon({ className }: IconProps) {
 // UI INTERACTION ICONS
 // ═══════════════════════════════════════════════════════════════════════════
 
-export function CuteMaximize2Icon({ className }: IconProps) {
+export function CuteMaximize2Icon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M15 3H21V9"
         stroke="currentColor"
@@ -803,9 +803,9 @@ export function CuteMaximize2Icon({ className }: IconProps) {
   );
 }
 
-export function CuteMinimize2Icon({ className }: IconProps) {
+export function CuteMinimize2Icon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M4 14H10V20"
         stroke="currentColor"
@@ -838,9 +838,9 @@ export function CuteMinimize2Icon({ className }: IconProps) {
   );
 }
 
-export function CuteGripVerticalIcon({ className }: IconProps) {
+export function CuteGripVerticalIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <circle cx="9" cy="5" r="1.5" fill="currentColor" />
       <circle cx="9" cy="12" r="1.5" fill="currentColor" />
       <circle cx="9" cy="19" r="1.5" fill="currentColor" />
@@ -851,9 +851,9 @@ export function CuteGripVerticalIcon({ className }: IconProps) {
   );
 }
 
-export function CuteLoaderIcon({ className }: IconProps) {
+export function CuteLoaderIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <circle
         cx="12"
         cy="12"
@@ -872,9 +872,9 @@ export function CuteLoaderIcon({ className }: IconProps) {
   );
 }
 
-export function CuteCircleIcon({ className }: IconProps) {
+export function CuteCircleIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <circle
         cx="12"
         cy="12"
@@ -888,9 +888,9 @@ export function CuteCircleIcon({ className }: IconProps) {
   );
 }
 
-export function CuteHashIcon({ className }: IconProps) {
+export function CuteHashIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M4 9H20M4 15H20M10 3L8 21M16 3L14 21"
         stroke="currentColor"
@@ -902,9 +902,9 @@ export function CuteHashIcon({ className }: IconProps) {
   );
 }
 
-export function CuteTargetIcon({ className }: IconProps) {
+export function CuteTargetIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <circle
         cx="12"
         cy="12"
@@ -928,9 +928,9 @@ export function CuteTargetIcon({ className }: IconProps) {
   );
 }
 
-export function CuteTerminalIcon({ className }: IconProps) {
+export function CuteTerminalIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <rect
         x="3"
         y="4"
@@ -959,9 +959,9 @@ export function CuteTerminalIcon({ className }: IconProps) {
   );
 }
 
-export function CuteSortAscIcon({ className }: IconProps) {
+export function CuteSortAscIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M4 6H13M4 12H10M4 18H7"
         stroke="currentColor"
@@ -980,9 +980,9 @@ export function CuteSortAscIcon({ className }: IconProps) {
   );
 }
 
-export function CuteCommandIcon({ className }: IconProps) {
+export function CuteCommandIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" {...cuteIconProps(props)}>
       <path
         d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"
         stroke="currentColor"
