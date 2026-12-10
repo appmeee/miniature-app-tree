@@ -294,6 +294,10 @@ async function syncRoom(userId: string, data: unknown) {
     include: { conversation: true },
   });
 
+  if (existingMapping && existingMapping.conversation.userId !== userId) {
+    return NextResponse.json({ error: "Room not found" }, { status: 404 });
+  }
+
   if (existingMapping) {
     // Update conversation title if provided
     if (room.name && room.name !== existingMapping.conversation.title) {

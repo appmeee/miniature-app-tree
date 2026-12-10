@@ -271,3 +271,122 @@ describe("POST /api/matrix/sync syncMessage", () => {
     });
   });
 });
+
+describe("POST /api/matrix/sync syncRoom", () => {
+  it("renames the signed-in account's own mapped conversation", async () => {
+    mockMappingFindUnique.mockResolvedValue(mappingOwnedBy(OWNER));
+
+    const response = await post({
+      action: "syncRoom",
+      data: { matrixRoomId: ROOM_ID, name: "New title" },
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      synced: false,
+      reason: "already_mapped",
+      conversationId: `conv-${OWNER}`,
+    });
+    expect(mockConversationUpdate).toHaveBeenCalledWith({
+      where: { id: `conv-${OWNER}` },
+      data: { title: "New title" },
+    });
+  });
+
+  it("does not rename or remap a room whose conversation belongs to another account", async () => {
+    mockMappingFindUnique.mockResolvedValue(mappingOwnedBy(OTHER));
+
+    const response = await post({
+      action: "syncRoom",
+      data: { matrixRoomId: ROOM_ID, name: "New title" },
+    });
+
+    expect(mockConversationUpdate).not.toHaveBeenCalled();
+    expect(mockConversationUpsert).not.toHaveBeenCalled();
+    expect(mockMappingUpsert).not.toHaveBeenCalled();
+    expect(mockProcess).not.toHaveBeenCalled();
+    expect(response.status).toBe(404);
+    expect(JSON.stringify(await response.json())).not.toContain(
+      `conv-${OTHER}`,
+    );
+  });
+
+  it("maps a new room to the signed-in account's conversation", async () => {
+    mockMappingFindUnique.mockResolvedValue(null);
+
+    const response = await post({
+      action: "syncRoom",
+      data: { matrixRoomId: ROOM_ID, name: "Room", bridgeType: "WHATSAPP" },
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      synced: true,
+      conversationId: `conv-${OWNER}`,
+    });
+    expect(mockMappingUpsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { matrixRoomId: ROOM_ID },
+        create: {
+          conversationId: `conv-${OWNER}`,
+          matrixRoomId: ROOM_ID,
+          bridgeType: "WHATSAPP",
+        },
+      }),
+    );
+  });
+});
+
+describe("POST /api/matrix/sync syncBatch", () => {
+  it("stores a batch in the signed-in account's own conversation", async () => {
+    mockMappingFindUnique.mockResolvedValue(mappingOwnedBy(OWNER));
+
+    const response = await post({
+      action: "syncBatch",
+      room: { matrixRoomId: ROOM_ID },
+      messages: [
+        syncedMessage({ matrixEventId: "$a" }),
+        syncedMessage({ matrixEventId: "$b" }),
+      ],
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      synced: 2,
+      skipped: 0,
+      conversationId: `conv-${OWNER}`,
+    });
+    expect(mockMessageCreate).toHaveBeenCalledTimes(2);
+    expect(mockMessageCreate.mock.calls[0][0].data).toMatchObject({
+      userId: OWNER,
+      conversationId: `conv-${OWNER}`,
+      channelId: `chan-${OWNER}`,
+    });
+    expect(mockEventSyncCreate).toHaveBeenCalledTimes(2);
+    expect(mockConversationUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: `conv-${OWNER}` } }),
+    );
+  });
+
+  it("writes nothing when the room's conversation belongs to another account", async () => {
+    mockMappingFindUnique.mockResolvedValue(mappingOwnedBy(OTHER));
+    mockConversationFindUnique.mockResolvedValue({ channelId: `chan-${OTHER}` });
+
+    const response = await post({
+      action: "syncBatch",
+      room: { matrixRoomId: ROOM_ID },
+      messages: [syncedMessage({ matrixEventId: "$a" })],
+    });
+    await flushBackgroundWork();
+
+    expect(mockMessageCreate).not.toHaveBeenCalled();
+    expect(mockEventSyncCreate).not.toHaveBeenCalled();
+    expect(mockTransaction).not.toHaveBeenCalled();
+    expect(mockConversationUpdate).not.toHaveBeenCalled();
+    expect(mockProcess).not.toHaveBeenCalled();
+    expect(response.status).toBe(400);
+    expect(JSON.stringify(await response.json())).not.toContain(
+      `conv-${OTHER}`,
+    );
+  });
+});
