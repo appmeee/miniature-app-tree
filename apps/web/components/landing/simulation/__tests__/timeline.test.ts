@@ -136,12 +136,60 @@ describe("stateAt", () => {
     const state = stateAt(endOf(2));
     const crew = state.rows.find((row) => row.id === "crew");
     const dana = state.rows.find((row) => row.id === "dana");
-    expect(state.rows[0].id).toBe("crew");
+    expect(state.rows.slice(0, 2).map((row) => row.id)).toEqual(["dana", "crew"]);
+    expect(dana?.preview).toMatch(/^Urgent: /);
     expect(crew?.muted).toBe(true);
     expect(crew?.note).toBe("Muted until 8:00 AM");
     expect(dana?.flagged).toBe(true);
     expect(state.priority.map((item) => item.rowId)).toEqual(["dana"]);
     expect(state.rules.every((rule) => rule.fired)).toBe(true);
+  });
+
+  it("puts the three rows from Priya on top before chapter 2 links them", () => {
+    expect(
+      new Set(stateAt(endOf(0)).rows.slice(0, 3).map((row) => row.id)),
+    ).toEqual(new Set(["priya-gmail", "priya-slack", "priya-whatsapp"]));
+  });
+
+  it("flags Dana's urgent message where it lands, at the top of the list", () => {
+    const vip = events.find((event) => event.type === "fire-rule" && event.rule === "vip");
+    if (!vip) throw new Error("vip rule missing");
+    expect(rowById(chapters[2].startMs, "dana")?.preview).not.toMatch(/Urgent/);
+    const before = stateAt(vip.at - 1);
+    expect(before.rows[0].id).toBe("dana");
+    expect(before.rows[0].flagged).toBe(false);
+    expect(stateAt(vip.at).rows[0].flagged).toBe(true);
+  });
+
+  it("brings Lena's request in on top at the start of chapter 5", () => {
+    expect(rowById(endOf(3), "lena")?.preview).not.toMatch(/bank account/);
+    const state = stateAt(chapters[4].startMs + 500);
+    expect(state.rows[0].id).toBe("lena");
+    expect(state.rows[0].preview).toBe("Can you send the bank account details for the deposit?");
+  });
+
+  it("only ever points at a row within the first four of the list", () => {
+    const pointed = events.filter(
+      (event) => event.type === "pointer" && event.target.startsWith("row:"),
+    );
+    expect(pointed.length).toBeGreaterThan(0);
+    pointed.forEach((event) => {
+      if (event.type !== "pointer") return;
+      const id = event.target.slice("row:".length);
+      const position = stateAt(event.at).rows.findIndex((row) => row.id === id);
+      expect(position).toBeGreaterThanOrEqual(0);
+      expect(position).toBeLessThan(4);
+    });
+  });
+
+  it("starts the pointer moving only after the arrival it points at has landed", () => {
+    const arrivals = events.filter((event) => event.type === "arrive");
+    events.forEach((event) => {
+      if (event.type !== "pointer") return;
+      arrivals.forEach((arrival) => {
+        expect(Math.abs(arrival.at - event.at) >= 400).toBe(true);
+      });
+    });
   });
 
   it("mutes the group before it flags the VIP, one rule at a time", () => {

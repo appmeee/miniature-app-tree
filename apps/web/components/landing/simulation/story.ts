@@ -57,7 +57,7 @@ export const ROWS: Readonly<Record<RowId, InboxRow>> = {
     "dana",
     "teams",
     "Dana Reyes",
-    "Urgent: the venue moved to 4 PM. Can you confirm?",
+    "Notes from the planning call are in the channel",
   ),
   "priya-slack": row(
     "priya-slack",
@@ -69,7 +69,7 @@ export const ROWS: Readonly<Record<RowId, InboxRow>> = {
     "lena",
     "imessage",
     "Lena Ortiz",
-    "Can you send the bank account details for the deposit?",
+    "The cabin is booked for June!",
   ),
   "priya-whatsapp": row(
     "priya-whatsapp",
@@ -79,12 +79,12 @@ export const ROWS: Readonly<Record<RowId, InboxRow>> = {
   ),
 };
 
-export const CREW_FOLLOW_UP: {
-  readonly preview: string;
-  readonly groupCount: number;
-} = {
-  preview: "Ana: ok but who has the rope?",
-  groupCount: 14,
+export const FOLLOW_UPS: Readonly<
+  Partial<Record<RowId, Pick<InboxRow, "preview"> & Partial<Pick<InboxRow, "groupCount">>>>
+> = {
+  crew: { preview: "Ana: ok but who has the rope?", groupCount: 14 },
+  dana: { preview: "Urgent: the venue moved to 4 PM. Can you confirm?" },
+  lena: { preview: "Can you send the bank account details for the deposit?" },
 };
 
 export const CONTACT_NAME = "Priya Shah";

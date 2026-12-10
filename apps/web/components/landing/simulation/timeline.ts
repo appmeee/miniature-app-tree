@@ -4,7 +4,7 @@ import {
   COMMITMENT,
   CONTACT_NAME,
   CONVERSATIONS,
-  CREW_FOLLOW_UP,
+  FOLLOW_UPS,
   GUARD_TEXT,
   IDENTITIES,
   MUTE_NOTE,
@@ -127,10 +127,10 @@ export const events: readonly SimEvent[] = [
   { at: 0, type: "status", text: "Bringing in new messages" },
   { at: 600, type: "arrive", rowId: "crew" },
   { at: 1250, type: "arrive", rowId: "theo" },
-  { at: 1900, type: "arrive", rowId: "priya-gmail" },
-  { at: 2550, type: "arrive", rowId: "dana" },
-  { at: 3200, type: "arrive", rowId: "priya-slack" },
-  { at: 3850, type: "arrive", rowId: "lena" },
+  { at: 1900, type: "arrive", rowId: "dana" },
+  { at: 2550, type: "arrive", rowId: "lena" },
+  { at: 3200, type: "arrive", rowId: "priya-gmail" },
+  { at: 3850, type: "arrive", rowId: "priya-slack" },
   { at: 4500, type: "arrive", rowId: "priya-whatsapp" },
   { at: 5100, type: "status", text: "Everything in one inbox" },
 
@@ -146,9 +146,10 @@ export const events: readonly SimEvent[] = [
   { at: 12000, type: "panel", panel: "rules" },
   { at: 12000, type: "status", text: "Applying your rules" },
   { at: 12600, type: "arrive", rowId: "crew" },
-  { at: 13700, type: "fire-rule", rule: "mute" },
-  { at: 15000, type: "fire-rule", rule: "vip" },
-  { at: 15700, type: "prioritize", rowId: "dana" },
+  { at: 13600, type: "fire-rule", rule: "mute" },
+  { at: 14500, type: "arrive", rowId: "dana" },
+  { at: 15300, type: "fire-rule", rule: "vip" },
+  { at: 16100, type: "prioritize", rowId: "dana" },
 
   { at: 18000, type: "focus", focus: "list" },
   { at: 18000, type: "status", text: "Waiting for you" },
@@ -169,21 +170,23 @@ export const events: readonly SimEvent[] = [
   { at: 23900, type: "status", text: "Sent on WhatsApp" },
 
   { at: 25000, type: "focus", focus: "list" },
-  { at: 25000, type: "pointer", target: "row:lena" },
-  { at: 25700, type: "press" },
-  { at: 25800, type: "select", rowId: "lena" },
-  { at: 25800, type: "panel", panel: "checks" },
-  { at: 25800, type: "focus", focus: "panel" },
-  { at: 25800, type: "status", text: "Drafting a reply" },
-  { at: 26200, type: "type-guard", durationMs: 1500 },
-  { at: 27900, type: "status", text: "Running five safety checks" },
-  { at: 28200, type: "check", check: "contact-rules", result: "passed" },
-  { at: 28650, type: "check", check: "confidence", result: "passed" },
-  { at: 29100, type: "check", check: "operating-hours", result: "passed" },
-  { at: 29550, type: "check", check: "rate-limit", result: "passed" },
+  { at: 25000, type: "status", text: "Waiting for you" },
+  { at: 25300, type: "arrive", rowId: "lena" },
+  { at: 25800, type: "pointer", target: "row:lena" },
+  { at: 26400, type: "press" },
+  { at: 26500, type: "select", rowId: "lena" },
+  { at: 26500, type: "panel", panel: "checks" },
+  { at: 26500, type: "focus", focus: "panel" },
+  { at: 26500, type: "status", text: "Drafting a reply" },
+  { at: 26800, type: "type-guard", durationMs: 1300 },
+  { at: 28200, type: "status", text: "Running five safety checks" },
+  { at: 28400, type: "check", check: "contact-rules", result: "passed" },
+  { at: 28800, type: "check", check: "confidence", result: "passed" },
+  { at: 29200, type: "check", check: "operating-hours", result: "passed" },
+  { at: 29600, type: "check", check: "rate-limit", result: "passed" },
   { at: 30100, type: "check", check: "content-safety", result: "stopped" },
   { at: 30100, type: "status", text: "Stopped before sending" },
-  { at: 30500, type: "hide-pointer" },
+  { at: 30600, type: "hide-pointer" },
 
   { at: 31500, type: "focus", focus: "list" },
   { at: 31500, type: "pointer", target: "row:priya-whatsapp" },
@@ -269,7 +272,7 @@ const updateRows = (
 const arrive = (state: Snapshot, rowId: RowId): Snapshot => {
   const existing = state.rows.find((row) => row.id === rowId);
   const arriving: InboxRow = existing
-    ? { ...existing, ...CREW_FOLLOW_UP }
+    ? { ...existing, ...FOLLOW_UPS[rowId] }
     : ROWS[rowId];
   return {
     ...state,
