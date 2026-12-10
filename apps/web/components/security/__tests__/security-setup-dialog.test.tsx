@@ -32,6 +32,12 @@ vi.mock("@/components/icons/cute-icons", () => ({
   CuteXIcon: ({ className }: { className?: string }) => (
     <span data-testid="x-icon" className={className} />
   ),
+  CuteEyeIcon: ({ className }: { className?: string }) => (
+    <span data-testid="eye-icon" className={className} />
+  ),
+  CuteEyeOffIcon: ({ className }: { className?: string }) => (
+    <span data-testid="eye-off-icon" className={className} />
+  ),
 }));
 
 // Mock clipboard API
@@ -1472,12 +1478,22 @@ describe("SecuritySetupDialog", () => {
       );
     });
 
-    it("recovery key input has text type", () => {
+    it("recovery key input hides what is typed until shown", async () => {
+      const user = userEvent.setup();
       render(<SecuritySetupDialog {...defaultProps} phase="enter_recovery" />);
+      const input = screen.getByLabelText("Recovery Key or Passphrase");
 
-      expect(
-        screen.getByLabelText("Recovery Key or Passphrase"),
-      ).toHaveAttribute("type", "text");
+      expect(input).toHaveAttribute("type", "password");
+
+      await user.click(
+        screen.getByRole("button", { name: "Show recovery key or passphrase" }),
+      );
+      expect(input).toHaveAttribute("type", "text");
+
+      await user.click(
+        screen.getByRole("button", { name: "Hide recovery key or passphrase" }),
+      );
+      expect(input).toHaveAttribute("type", "password");
     });
 
     it("recovery key input has monospace font class", () => {

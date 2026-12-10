@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordToggle } from "@/components/auth/auth-field";
 import {
   CuteShieldIcon,
   CuteKeyIcon,
@@ -74,6 +75,7 @@ export function SecuritySetupDialog({
   const [copyFailed, setCopyFailed] = useState(false);
   const [keySaved, setKeySaved] = useState(false);
   const [confirmingClose, setConfirmingClose] = useState(false);
+  const [recoveryInputVisible, setRecoveryInputVisible] = useState(false);
   const [loading, setLoading] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -89,6 +91,7 @@ export function SecuritySetupDialog({
       setCopyFailed(false);
       setKeySaved(false);
       setConfirmingClose(false);
+      setRecoveryInputVisible(false);
       setLoading(false);
       setLocalError(null);
     }
@@ -476,18 +479,27 @@ export function SecuritySetupDialog({
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="recovery-key">Recovery Key or Passphrase</Label>
-                <Input
-                  id="recovery-key"
-                  type="text"
-                  placeholder="Enter your recovery key or passphrase"
-                  value={recoveryKeyInput}
-                  onChange={(e) => setRecoveryKeyInput(e.target.value)}
-                  autoFocus
-                  autoCapitalize="off"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  className="font-mono h-12 text-base"
-                />
+                <div className="relative">
+                  <Input
+                    id="recovery-key"
+                    type={recoveryInputVisible ? "text" : "password"}
+                    placeholder="Enter your recovery key or passphrase"
+                    value={recoveryKeyInput}
+                    onChange={(e) => setRecoveryKeyInput(e.target.value)}
+                    autoFocus
+                    autoComplete="off"
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    className="font-mono h-12 pr-11 text-base"
+                  />
+                  <PasswordToggle
+                    visible={recoveryInputVisible}
+                    onToggle={() => setRecoveryInputVisible((v) => !v)}
+                    showLabel="Show recovery key or passphrase"
+                    hideLabel="Hide recovery key or passphrase"
+                  />
+                </div>
               </div>
             </div>
 
