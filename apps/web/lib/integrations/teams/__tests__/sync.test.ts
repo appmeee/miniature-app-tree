@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { TeamsMessage } from "../client";
 
-const graph = vi.hoisted(() => ({ messages: [] as TeamsMessage[] }));
-const saved = vi.hoisted(() => ({
-  rows: [] as Array<{ externalId: string; content: string }>,
+type SavedRow = { externalId: string; content: string };
+
+const graph = vi.hoisted((): { messages: TeamsMessage[] } => ({
+  messages: [],
 }));
+const saved = vi.hoisted((): { rows: SavedRow[] } => ({ rows: [] }));
 
 vi.mock("../client", () => ({
   TeamsClient: class {
@@ -40,16 +42,10 @@ vi.mock("@/lib/db/prisma", () => ({
     },
     message: {
       findMany: vi.fn(async () => []),
-      createMany: vi.fn(
-        async ({
-          data,
-        }: {
-          data: Array<{ externalId: string; content: string }>;
-        }) => {
-          saved.rows.push(...data);
-          return { count: data.length };
-        },
-      ),
+      createMany: vi.fn(async ({ data }: { data: SavedRow[] }) => {
+        saved.rows.push(...data);
+        return { count: data.length };
+      }),
     },
   },
 }));
@@ -103,8 +99,9 @@ describe("TeamsSyncService.syncMessages", () => {
     it(`stores a text message with ${name} as received`, async () => {
       graph.messages = [teamsMessage(`text-${index}`, text, "text")];
 
-      await new TeamsSyncService("user-1").syncMessages();
+      const result = await new TeamsSyncService("user-1").syncMessages();
 
+      expect(result).toMatchObject({ synced: 1, errors: 0 });
       expect(savedContent(`text-${index}`)).toBe(text);
     });
   }
@@ -118,8 +115,9 @@ describe("TeamsSyncService.syncMessages", () => {
       ),
     ];
 
-    await new TeamsSyncService("user-1").syncMessages();
+    const result = await new TeamsSyncService("user-1").syncMessages();
 
+    expect(result).toMatchObject({ synced: 1, errors: 0 });
     expect(savedContent("html-1")).toBe("Hello team & friends\nSee you");
   });
 });
