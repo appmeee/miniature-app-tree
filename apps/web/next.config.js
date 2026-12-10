@@ -35,6 +35,8 @@ const nextConfig = {
 
   agentRules: false,
 
+  allowedDevOrigins: ['local.appmeee.com'],
+
   // Production: compress responses
   compress: true,
 
