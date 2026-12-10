@@ -27,7 +27,7 @@ export async function PUT(
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid input", details: result.error.flatten() },
+        { error: "Invalid input", details: z.flattenError(result.error) },
         { status: 400 },
       );
     }

@@ -19,7 +19,7 @@ function toJsonValue(
 // ═══════════════════════════════════════════════════════════════════════════
 
 const updateFeatureSchema = z.object({
-  action: z.nativeEnum(AgentAction),
+  action: z.enum(AgentAction),
   enabled: z.boolean().optional(),
   requiresApproval: z.boolean().optional(),
   config: z.record(z.string(), z.unknown()).nullable().optional(),
@@ -73,7 +73,7 @@ export async function PUT(request: Request) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid input", details: result.error.flatten() },
+        { error: "Invalid input", details: z.flattenError(result.error) },
         { status: 400 },
       );
     }
@@ -140,7 +140,7 @@ export async function PATCH(request: Request) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid input", details: result.error.flatten() },
+        { error: "Invalid input", details: z.flattenError(result.error) },
         { status: 400 },
       );
     }

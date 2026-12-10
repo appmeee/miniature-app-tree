@@ -6,9 +6,9 @@ import { z } from "zod";
 import { ChannelType, ControlMode } from "@prisma/client";
 
 const upsertSchema = z.object({
-  platform: z.nativeEnum(ChannelType),
+  platform: z.enum(ChannelType),
   enabled: z.boolean().default(true),
-  controlModeOverride: z.nativeEnum(ControlMode).nullable().default(null),
+  controlModeOverride: z.enum(ControlMode).nullable().default(null),
   config: z.record(z.string(), z.any()).nullable().default(null),
 });
 
@@ -46,7 +46,7 @@ export async function PUT(request: NextRequest) {
 
   if (!result.success) {
     return NextResponse.json(
-      { error: "Invalid input", details: result.error.flatten() },
+      { error: "Invalid input", details: z.flattenError(result.error) },
       { status: 400 },
     );
   }
