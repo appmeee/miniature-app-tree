@@ -161,13 +161,20 @@ function respondSignedOut(request: NextRequest): NextResponse {
   return applySecurityHeaders(request, NextResponse.json(null));
 }
 
-async function needsAnAccount(
+const publicPagesThatNeedADatabase = ["auth", "status"];
+
+async function needsADatabase(
   request: NextRequest,
   locale: Locale,
 ): Promise<boolean> {
   const { pathname } = request.nextUrl;
-  const accountPages = `/${locale}/auth`;
-  if (pathname === accountPages || pathname.startsWith(`${accountPages}/`)) {
+  const isPublicPageThatNeedsADatabase = publicPagesThatNeedADatabase.some(
+    (page) => {
+      const pagePath = `/${locale}/${page}`;
+      return pathname === pagePath || pathname.startsWith(`${pagePath}/`);
+    },
+  );
+  if (isPublicPageThatNeedsADatabase) {
     return true;
   }
   const signedOutVisitorAllowed = await authConfig.callbacks?.authorized?.({
@@ -201,7 +208,7 @@ async function handleRequestWithoutDatabase(
   }
 
   const locale = getLocaleFromPathname(pathname);
-  if (locale && (await needsAnAccount(request, locale))) {
+  if (locale && (await needsADatabase(request, locale))) {
     return redirectToSetup(request, locale);
   }
 

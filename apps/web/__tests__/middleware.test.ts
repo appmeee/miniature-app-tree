@@ -72,6 +72,8 @@ describe("middleware", () => {
       ["/en/auth/error", "/en/setup"],
       ["/en/demo", "/en/setup"],
       ["/en/monitoring", "/en/setup"],
+      ["/en/status", "/en/setup"],
+      ["/de/status", "/de/setup"],
     ])("sends %s to %s", async (path, setupPath) => {
       const response = await respond(path);
       expect(response.status).toBe(307);
@@ -95,7 +97,6 @@ describe("middleware", () => {
       "/en/privacy",
       "/en/terms",
       "/en/contact",
-      "/en/status",
       "/en/download",
     ])("serves the public page %s", async (path) => {
       const response = await respond(path);
@@ -196,6 +197,12 @@ describe("middleware", () => {
       expect(sessionChecks).toEqual(["/en/pricing"]);
       expectPassedThrough(response);
       expectSecurityHeaders(response);
+    });
+
+    it("serves the status page through the session check", async () => {
+      const response = await respond("/en/status");
+      expect(sessionChecks).toEqual(["/en/status"]);
+      expectPassedThrough(response);
     });
 
     it("still redirects / to a locale through the session check", async () => {
