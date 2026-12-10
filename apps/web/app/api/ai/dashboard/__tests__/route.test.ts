@@ -19,7 +19,7 @@ const AI_ENV_NAMES = [
   "GOOGLE_AI_API_KEY",
   "OPENAI_API_KEY",
   "OLLAMA_BASE_URL",
-] as const;
+];
 
 const messages = [
   { id: "m1", content: "Quarterly budget review is due Friday", priority: 1 },

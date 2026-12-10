@@ -7,7 +7,7 @@ const AI_ENV_NAMES = [
   "GOOGLE_AI_API_KEY",
   "OPENAI_API_KEY",
   "OLLAMA_BASE_URL",
-] as const;
+];
 
 export function stubNoAIProvider(): void {
   for (const name of AI_ENV_NAMES) {

@@ -15,7 +15,7 @@ const AI_ENV_NAMES = [
   "GOOGLE_AI_API_KEY",
   "OPENAI_API_KEY",
   "OLLAMA_BASE_URL",
-] as const;
+];
 
 function requestedUrls(fetchMock: Mock<typeof fetch>): string[] {
   return fetchMock.mock.calls.map(([input]) =>
