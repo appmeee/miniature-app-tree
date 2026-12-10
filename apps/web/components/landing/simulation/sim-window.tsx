@@ -53,7 +53,7 @@ export function SimWindow({
           <span className="h-3 w-3 rounded-full bg-neutral-300 dark:bg-neutral-700" />
           <span className="h-3 w-3 rounded-full bg-neutral-300 dark:bg-neutral-700" />
         </div>
-        <div className="absolute inset-x-24 flex justify-center">
+        <div className={cn("absolute flex justify-center", compact ? "inset-x-[76px]" : "inset-x-24")}>
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={caption}
@@ -63,7 +63,7 @@ export function SimWindow({
               transition={{ duration: 0.3, ease: "easeOut" }}
               className={cn(
                 "flex items-center gap-2 truncate font-semibold tracking-tight text-foreground",
-                compact ? "text-[13px]" : "text-[14px]",
+                compact ? "text-[12px]" : "text-[14px]",
               )}
             >
               <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500" />

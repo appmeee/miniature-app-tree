@@ -76,7 +76,7 @@ function CompactStage({ state }: { state: SimulationState }) {
         <div className="flex h-full flex-col">
           <motion.div
             initial={false}
-            animate={{ height: state.panel === "platforms" ? 136 : 0, opacity: state.panel === "platforms" ? 1 : 0 }}
+            animate={{ height: state.panel === "platforms" ? 152 : 0, opacity: state.panel === "platforms" ? 1 : 0 }}
             transition={{ type: "spring", stiffness: 220, damping: 30 }}
             className="shrink-0 overflow-hidden"
           >
