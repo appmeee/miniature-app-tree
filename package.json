@@ -41,7 +41,8 @@
       "tar": "^7.5.9",
       "@isaacs/brace-expansion": "^5.0.1",
       "schema-utils>ajv": "8.18.0",
-      "@giphy/react-components>react-use": "^17.6.1"
+      "@giphy/react-components>react-use": "^17.6.1",
+      "engine.io-client>ws": "^8.23.2"
     }
   },
   "workspaces": [
