@@ -735,11 +735,12 @@ describe("StarLightBento", () => {
       expect(statValue).toHaveClass("font-bold");
     });
 
-    it("stat labels have uppercase styling", () => {
+    it("stat labels are small muted captions in the page font", () => {
       render(<StarLightBento />);
       const statLabel = screen.getByText("Platforms");
-      expect(statLabel).toHaveClass("uppercase");
-      expect(statLabel).toHaveClass("tracking-[0.2em]");
+      expect(statLabel).toHaveClass("text-xs");
+      expect(statLabel).toHaveClass("text-muted-foreground");
+      expect(statLabel.className).not.toMatch(/font-mono|uppercase|tracking-/);
     });
   });
 
@@ -877,7 +878,7 @@ describe("StarLightBento", () => {
       const statContainer = statValue.parentElement;
       expect(statContainer).toBeInTheDocument();
       // The label should be a sibling of the value
-      const statLabel = statContainer?.querySelector(".uppercase");
+      const statLabel = statContainer?.querySelector(".text-xs");
       expect(statLabel).toHaveTextContent("Platforms");
     });
   });

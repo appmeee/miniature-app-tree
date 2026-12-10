@@ -289,10 +289,10 @@ describe("StarLightHero", () => {
       expect(headline).toHaveClass("font-bold");
     });
 
-    it("applies tight letter tracking to headline", () => {
+    it("keeps the base heading tracking, nothing tighter", () => {
       render(<StarLightHero />);
       const headline = screen.getByRole("heading", { level: 1 });
-      expect(headline).toHaveClass("tracking-tight");
+      expect(headline.className).not.toMatch(/tracking-/);
     });
   });
 
@@ -402,12 +402,14 @@ describe("StarLightHero", () => {
       expect(howItWorksButton).toHaveAttribute("data-variant", "outline");
     });
 
-    it("applies correct height to buttons", () => {
+    it("takes button height from the lg size, not an override", () => {
       render(<StarLightHero />);
       const getStartedButton = screen.getByRole("button", {
         name: /Get Started/i,
       });
-      expect(getStartedButton).toHaveClass("h-14");
+      expect(getStartedButton).toHaveAttribute("data-size", "lg");
+      expect(getStartedButton.className).not.toMatch(/(^|\s)h-\d/);
+      expect(getStartedButton.className).not.toMatch(/rounded-full|bg-foreground|shadow-/);
     });
 
     it("buttons are responsive - stack on mobile, row on desktop", () => {
@@ -529,8 +531,12 @@ describe("StarLightHero", () => {
 
     it("demo container has responsive aspect ratio", () => {
       render(<StarLightHero />);
-      const demoContainer = document.querySelector(".aspect-\\[16\\/9\\]");
+      const demoContainer = document.querySelector(".md\\:aspect-\\[21\\/9\\]");
       expect(demoContainer).toBeInTheDocument();
+      expect(demoContainer?.firstElementChild?.nextElementSibling).toHaveClass(
+        "flex-col",
+        "md:flex-row",
+      );
     });
   });
 
@@ -711,7 +717,7 @@ describe("StarLightHero", () => {
 
     it("applies semi-transparent background", () => {
       render(<StarLightHero />);
-      const glassContainer = document.querySelector(".bg-white\\/50");
+      const glassContainer = document.querySelector(".backdrop-blur-xl.bg-card\\/70");
       expect(glassContainer).toBeInTheDocument();
     });
 
