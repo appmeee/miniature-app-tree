@@ -1,600 +1,374 @@
 "use client";
 
-import Link from "next/link";
-import { CuteArrowLeftIcon } from "@/components/icons/cute-icons";
 import { useTranslation } from "@/lib/i18n";
-import { AtmosphericBackground } from "@/components/ui/atmospheric-background";
-import { PublicNav } from "@/components/public/public-nav";
-import { PublicFooter } from "@/components/public/public-footer";
-import { displayHeadingClass } from "@/components/public/display-heading";
+import { LegalPage, type LegalSectionDefinition } from "@/components/legal/legal-page";
+import { LegalList } from "@/components/legal/legal-list";
+import { LegalNote } from "@/components/legal/legal-note";
+
+const userAccountItemKeys = ["credentials", "activities", "notify", "accuracy"];
+
+const connectedServiceItemKeys = [
+  "authorize",
+  "boundByTerms",
+  "disconnect",
+  "notResponsible",
+  "notLiable",
+  "googleApi",
+];
+
+const connectedServiceBoldItemKeys = ["notResponsible", "notLiable"];
+
+const connectedServiceDisclaimers = [
+  { label: "Apple/iMessage:", key: "appleDisclaimer" },
+  { label: "Meta (WhatsApp, Instagram, Messenger):", key: "metaDisclaimer" },
+  { label: "Google (Gmail, Google Messages, Google Voice):", key: "googleDisclaimer" },
+  { label: "Microsoft (LinkedIn, Outlook, Teams):", key: "microsoftDisclaimer" },
+  { label: "Discord:", key: "discordDisclaimer" },
+  { label: "Slack:", key: "slackDisclaimer" },
+  { label: "Signal:", key: "signalDisclaimer" },
+  { label: "Telegram:", key: "telegramDisclaimer" },
+];
+
+const acceptableUseKeys = [
+  "violateLaws",
+  "spam",
+  "unauthorized",
+  "interfere",
+  "reverseEngineer",
+  "bots",
+  "harass",
+  "malware",
+  "circumvent",
+  "fraudulent",
+];
+
+const aiFeatureItemKeys = [
+  "errors",
+  "responsible",
+  "modified",
+  "thirdParty",
+  "noGuarantee",
+  "notLiable",
+];
+
+const aiFeatureBoldItemKeys = ["responsible", "notLiable"];
+
+const thirdPartyAgentItemKeys = [
+  "userResponsibility",
+  "noEndorsement",
+  "securityGuidance",
+  "agentActions",
+  "dataAccess",
+  "noLiability",
+  "terminationRight",
+  "noGuarantee",
+];
+
+const thirdPartyAgentBoldItemKeys = ["noEndorsement", "noLiability"];
+
+const intellectualPropertyKeys = ["ourProperty", "yourContent", "feedback"];
+
+const terminationReasonKeys = [
+  "violation",
+  "fraudulent",
+  "inactivity",
+  "discontinuation",
+];
+
+const liabilityItemKeys = [
+  "access",
+  "conduct",
+  "content",
+  "unauthorized",
+  "errors",
+  "injury",
+  "interruption",
+  "bugs",
+  "thirdParty",
+];
+
+const generalProvisionKeys = [
+  "entireAgreement",
+  "severability",
+  "waiver",
+  "assignment",
+  "notices",
+  "noThirdParty",
+];
 
 export default function TermsPage() {
   const { t } = useTranslation();
+  const p = "legal.terms.sections";
 
-  return (
-    <div className="min-h-screen bg-background text-foreground">
-      <AtmosphericBackground />
-      <PublicNav />
-
-      <main className="max-w-4xl mx-auto px-4 pt-32 pb-16">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 mb-8 text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <CuteArrowLeftIcon className="h-4 w-4" />
-          <span className="text-sm">{t("legal.backToApp")}</span>
-        </Link>
-        <h1 className={`${displayHeadingClass} mb-2`}>
-          {t("legal.terms.title")}
-        </h1>
-        <p className="text-muted-foreground mb-12">
-          {t("legal.terms.lastUpdated", { date: "December 2026" })}
-        </p>
-
-        <div className="prose prose dark:prose-invert max-w-none space-y-8">
-          {/* Important Notice Banner */}
-          <div className="bg-red-50 dark:bg-red-950/30 p-6 rounded-xl border border-red-200 dark:border-red-800">
-            <p className="text-red-800 dark:text-red-300 font-medium text-sm">
-              {t("legal.terms.importantNotice")}
+  const sections: LegalSectionDefinition[] = [
+    {
+      id: "acceptance-of-terms",
+      title: t(`${p}.acceptance.title`),
+      body: <p>{t(`${p}.acceptance.content`)}</p>,
+    },
+    {
+      id: "description-of-service",
+      title: t(`${p}.descriptionOfService.title`),
+      body: <p>{t(`${p}.descriptionOfService.content`)}</p>,
+    },
+    {
+      id: "eligibility",
+      title: t(`${p}.eligibility.title`),
+      body: <p>{t(`${p}.eligibility.content`)}</p>,
+    },
+    {
+      id: "user-accounts",
+      title: t(`${p}.userAccounts.title`),
+      body: (
+        <>
+          <p>{t(`${p}.userAccounts.intro`)}</p>
+          <LegalList>
+            {userAccountItemKeys.map((key) => (
+              <li key={key}>{t(`${p}.userAccounts.items.${key}`)}</li>
+            ))}
+          </LegalList>
+          <p>{t(`${p}.userAccounts.termination`)}</p>
+        </>
+      ),
+    },
+    {
+      id: "connected-third-party-services",
+      title: t(`${p}.connectedServices.title`),
+      body: (
+        <>
+          <p>{t(`${p}.connectedServices.intro`)}</p>
+          <LegalList>
+            {connectedServiceItemKeys.map((key) => (
+              <li key={key}>
+                {connectedServiceBoldItemKeys.includes(key) ? (
+                  <strong>{t(`${p}.connectedServices.items.${key}`)}</strong>
+                ) : (
+                  t(`${p}.connectedServices.items.${key}`)
+                )}
+              </li>
+            ))}
+          </LegalList>
+          {connectedServiceDisclaimers.map(({ label, key }) => (
+            <p key={key}>
+              <strong>{label}</strong> {t(`${p}.connectedServices.${key}`)}
+            </p>
+          ))}
+        </>
+      ),
+    },
+    {
+      id: "acceptable-use",
+      title: t(`${p}.acceptableUse.title`),
+      body: (
+        <>
+          <p>{t(`${p}.acceptableUse.intro`)}</p>
+          <LegalList>
+            {acceptableUseKeys.map((key) => (
+              <li key={key}>{t(`${p}.acceptableUse.items.${key}`)}</li>
+            ))}
+          </LegalList>
+          <p>{t(`${p}.acceptableUse.violation`)}</p>
+        </>
+      ),
+    },
+    {
+      id: "ai-features",
+      title: t(`${p}.aiFeatures.title`),
+      body: (
+        <>
+          <p>{t(`${p}.aiFeatures.intro`)}</p>
+          <LegalList>
+            {aiFeatureItemKeys.map((key) => (
+              <li key={key}>
+                {aiFeatureBoldItemKeys.includes(key) ? (
+                  <strong>{t(`${p}.aiFeatures.items.${key}`)}</strong>
+                ) : (
+                  t(`${p}.aiFeatures.items.${key}`)
+                )}
+              </li>
+            ))}
+          </LegalList>
+        </>
+      ),
+    },
+    {
+      id: "third-party-agents",
+      title: t(`${p}.thirdPartyAgents.title`),
+      body: (
+        <>
+          <p>{t(`${p}.thirdPartyAgents.intro`)}</p>
+          <LegalList>
+            {thirdPartyAgentItemKeys.map((key) => (
+              <li key={key}>
+                {thirdPartyAgentBoldItemKeys.includes(key) ? (
+                  <strong>{t(`${p}.thirdPartyAgents.items.${key}`)}</strong>
+                ) : (
+                  t(`${p}.thirdPartyAgents.items.${key}`)
+                )}
+              </li>
+            ))}
+          </LegalList>
+          <LegalNote>{t(`${p}.thirdPartyAgents.warning`)}</LegalNote>
+        </>
+      ),
+    },
+    {
+      id: "intellectual-property",
+      title: t(`${p}.intellectualProperty.title`),
+      body: (
+        <>
+          {intellectualPropertyKeys.map((key) => (
+            <p key={key}>
+              <strong>{t(`${p}.intellectualProperty.${key}.label`)}</strong>{" "}
+              {t(`${p}.intellectualProperty.${key}.content`)}
+            </p>
+          ))}
+        </>
+      ),
+    },
+    {
+      id: "beta-software",
+      title: t(`${p}.betaSoftware.title`),
+      body: <LegalNote>{t(`${p}.betaSoftware.content`)}</LegalNote>,
+    },
+    {
+      id: "account-termination",
+      title: t(`${p}.accountTermination.title`),
+      body: (
+        <>
+          <p>
+            <strong>{t(`${p}.accountTermination.byYou.label`)}</strong>{" "}
+            {t(`${p}.accountTermination.byYou.content`)}
+          </p>
+          <p>
+            <strong>{t(`${p}.accountTermination.byUs.label`)}</strong>{" "}
+            {t(`${p}.accountTermination.byUs.content`)}
+          </p>
+          <LegalList>
+            {terminationReasonKeys.map((key) => (
+              <li key={key}>{t(`${p}.accountTermination.reasons.${key}`)}</li>
+            ))}
+          </LegalList>
+          <p>{t(`${p}.accountTermination.effect`)}</p>
+        </>
+      ),
+    },
+    {
+      id: "disclaimer-of-warranties",
+      title: t(`${p}.disclaimerOfWarranties.title`),
+      body: <p className="uppercase">{t(`${p}.disclaimerOfWarranties.content`)}</p>,
+    },
+    {
+      id: "limitation-of-liability",
+      title: t(`${p}.limitationOfLiability.title`),
+      body: (
+        <>
+          <p className="uppercase">{t(`${p}.limitationOfLiability.intro`)}</p>
+          <LegalList className="uppercase">
+            {liabilityItemKeys.map((key) => (
+              <li key={key}>{t(`${p}.limitationOfLiability.items.${key}`)}</li>
+            ))}
+          </LegalList>
+          <p className="uppercase">{t(`${p}.limitationOfLiability.cap`)}</p>
+          <p>{t(`${p}.limitationOfLiability.jurisdictionNote`)}</p>
+        </>
+      ),
+    },
+    {
+      id: "indemnification",
+      title: t(`${p}.indemnification.title`),
+      body: <p>{t(`${p}.indemnification.content`)}</p>,
+    },
+    {
+      id: "force-majeure",
+      title: t(`${p}.forceMajeure.title`),
+      body: <p>{t(`${p}.forceMajeure.content`)}</p>,
+    },
+    {
+      id: "dispute-resolution",
+      title: t(`${p}.disputeResolution.title`),
+      body: (
+        <>
+          <p>
+            <strong>{t(`${p}.disputeResolution.informal.label`)}</strong>{" "}
+            {t(`${p}.disputeResolution.informal.content`, { email: "legal@appmeee.com" })}
+          </p>
+          <p>
+            <strong>{t(`${p}.disputeResolution.arbitration.label`)}</strong>{" "}
+            {t(`${p}.disputeResolution.arbitration.content`)}
+          </p>
+          <p className="font-bold text-foreground">
+            {t(`${p}.disputeResolution.classActionWaiver`)}
+          </p>
+          <p>
+            <strong>{t(`${p}.disputeResolution.exceptions.label`)}</strong>{" "}
+            {t(`${p}.disputeResolution.exceptions.content`)}
+          </p>
+          <p>
+            <strong>{t(`${p}.disputeResolution.optOut.label`)}</strong>{" "}
+            {t(`${p}.disputeResolution.optOut.content`, { email: "legal@appmeee.com" })}
+          </p>
+        </>
+      ),
+    },
+    {
+      id: "governing-law",
+      title: t(`${p}.governingLaw.title`),
+      body: <p>{t(`${p}.governingLaw.content`)}</p>,
+    },
+    {
+      id: "export-compliance",
+      title: t(`${p}.exportCompliance.title`),
+      body: <p>{t(`${p}.exportCompliance.content`)}</p>,
+    },
+    {
+      id: "general-provisions",
+      title: t(`${p}.generalProvisions.title`),
+      body: (
+        <>
+          {generalProvisionKeys.map((key) => (
+            <p key={key}>
+              <strong>{t(`${p}.generalProvisions.${key}.label`)}</strong>{" "}
+              {t(`${p}.generalProvisions.${key}.content`)}
+            </p>
+          ))}
+        </>
+      ),
+    },
+    {
+      id: "changes-to-terms",
+      title: t(`${p}.changesToTerms.title`),
+      body: <p>{t(`${p}.changesToTerms.content`)}</p>,
+    },
+    {
+      id: "contact-information",
+      title: t(`${p}.contactInformation.title`),
+      body: (
+        <>
+          <p>{t(`${p}.contactInformation.intro`)}</p>
+          <div className="space-y-1">
+            <p>
+              <strong>{t(`${p}.contactInformation.companyName`)}</strong>
+            </p>
+            <p>{t(`${p}.contactInformation.department`)}</p>
+            <p>
+              {t(`${p}.contactInformation.emailLabel`)}{" "}
+              <a href={`mailto:${t(`${p}.contactInformation.email`)}`}>
+                {t(`${p}.contactInformation.email`)}
+              </a>
             </p>
           </div>
+        </>
+      ),
+    },
+  ];
 
-          {/* Section 1: Acceptance of Terms */}
-          <section>
-            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
-              {t("legal.terms.sections.acceptance.title")}
-            </h2>
-            <p className="text-muted-foreground leading-relaxed">
-              {t("legal.terms.sections.acceptance.content")}
-            </p>
-          </section>
-
-          {/* Section 2: Description of Service */}
-          <section>
-            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
-              {t("legal.terms.sections.descriptionOfService.title")}
-            </h2>
-            <p className="text-muted-foreground leading-relaxed">
-              {t("legal.terms.sections.descriptionOfService.content")}
-            </p>
-          </section>
-
-          {/* Section 3: Eligibility */}
-          <section>
-            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
-              {t("legal.terms.sections.eligibility.title")}
-            </h2>
-            <p className="text-muted-foreground leading-relaxed">
-              {t("legal.terms.sections.eligibility.content")}
-            </p>
-          </section>
-
-          {/* Section 4: User Accounts */}
-          <section>
-            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
-              {t("legal.terms.sections.userAccounts.title")}
-            </h2>
-            <div className="space-y-4 text-muted-foreground">
-              <p className="leading-relaxed">
-                {t("legal.terms.sections.userAccounts.intro")}
-              </p>
-              <ul className="list-disc list-inside space-y-2">
-                <li>
-                  {t("legal.terms.sections.userAccounts.items.credentials")}
-                </li>
-                <li>
-                  {t("legal.terms.sections.userAccounts.items.activities")}
-                </li>
-                <li>{t("legal.terms.sections.userAccounts.items.notify")}</li>
-                <li>{t("legal.terms.sections.userAccounts.items.accuracy")}</li>
-              </ul>
-              <p className="leading-relaxed mt-4">
-                {t("legal.terms.sections.userAccounts.termination")}
-              </p>
-            </div>
-          </section>
-
-          {/* Section 5: Connected Third-Party Services */}
-          <section>
-            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
-              {t("legal.terms.sections.connectedServices.title")}
-            </h2>
-            <p className="text-muted-foreground leading-relaxed mb-4">
-              {t("legal.terms.sections.connectedServices.intro")}
-            </p>
-            <ul className="list-disc list-inside space-y-2 text-muted-foreground">
-              <li>
-                {t("legal.terms.sections.connectedServices.items.authorize")}
-              </li>
-              <li>
-                {t("legal.terms.sections.connectedServices.items.boundByTerms")}
-              </li>
-              <li>
-                {t("legal.terms.sections.connectedServices.items.disconnect")}
-              </li>
-              <li>
-                <strong>
-                  {t(
-                    "legal.terms.sections.connectedServices.items.notResponsible",
-                  )}
-                </strong>
-              </li>
-              <li>
-                <strong>
-                  {t("legal.terms.sections.connectedServices.items.notLiable")}
-                </strong>
-              </li>
-              <li>
-                {t("legal.terms.sections.connectedServices.items.googleApi")}
-              </li>
-            </ul>
-            <div className="bg-black/[0.02] dark:bg-white/5 p-4 rounded-lg mt-4 text-sm space-y-3">
-              <p>
-                <strong>Apple/iMessage:</strong>{" "}
-                {t("legal.terms.sections.connectedServices.appleDisclaimer")}
-              </p>
-              <p>
-                <strong>Meta (WhatsApp, Instagram, Messenger):</strong>{" "}
-                {t("legal.terms.sections.connectedServices.metaDisclaimer")}
-              </p>
-              <p>
-                <strong>Google (Gmail, Google Messages, Google Voice):</strong>{" "}
-                {t("legal.terms.sections.connectedServices.googleDisclaimer")}
-              </p>
-              <p>
-                <strong>Microsoft (LinkedIn, Outlook, Teams):</strong>{" "}
-                {t("legal.terms.sections.connectedServices.microsoftDisclaimer")}
-              </p>
-              <p>
-                <strong>Discord:</strong>{" "}
-                {t("legal.terms.sections.connectedServices.discordDisclaimer")}
-              </p>
-              <p>
-                <strong>Slack:</strong>{" "}
-                {t("legal.terms.sections.connectedServices.slackDisclaimer")}
-              </p>
-              <p>
-                <strong>Signal:</strong>{" "}
-                {t("legal.terms.sections.connectedServices.signalDisclaimer")}
-              </p>
-              <p>
-                <strong>Telegram:</strong>{" "}
-                {t("legal.terms.sections.connectedServices.telegramDisclaimer")}
-              </p>
-            </div>
-          </section>
-
-          {/* Section 6: Acceptable Use Policy */}
-          <section>
-            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
-              {t("legal.terms.sections.acceptableUse.title")}
-            </h2>
-            <p className="text-muted-foreground leading-relaxed mb-4">
-              {t("legal.terms.sections.acceptableUse.intro")}
-            </p>
-            <ul className="list-disc list-inside space-y-2 text-muted-foreground">
-              <li>
-                {t("legal.terms.sections.acceptableUse.items.violateLaws")}
-              </li>
-              <li>{t("legal.terms.sections.acceptableUse.items.spam")}</li>
-              <li>
-                {t("legal.terms.sections.acceptableUse.items.unauthorized")}
-              </li>
-              <li>{t("legal.terms.sections.acceptableUse.items.interfere")}</li>
-              <li>
-                {t("legal.terms.sections.acceptableUse.items.reverseEngineer")}
-              </li>
-              <li>{t("legal.terms.sections.acceptableUse.items.bots")}</li>
-              <li>{t("legal.terms.sections.acceptableUse.items.harass")}</li>
-              <li>{t("legal.terms.sections.acceptableUse.items.malware")}</li>
-              <li>
-                {t("legal.terms.sections.acceptableUse.items.circumvent")}
-              </li>
-              <li>
-                {t("legal.terms.sections.acceptableUse.items.fraudulent")}
-              </li>
-            </ul>
-            <p className="text-muted-foreground mt-4">
-              {t("legal.terms.sections.acceptableUse.violation")}
-            </p>
-          </section>
-
-          {/* Section 7: AI Features and Generated Content */}
-          <section>
-            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
-              {t("legal.terms.sections.aiFeatures.title")}
-            </h2>
-            <p className="text-muted-foreground leading-relaxed mb-4">
-              {t("legal.terms.sections.aiFeatures.intro")}
-            </p>
-            <ul className="list-disc list-inside space-y-2 text-muted-foreground">
-              <li>{t("legal.terms.sections.aiFeatures.items.errors")}</li>
-              <li>
-                <strong>
-                  {t("legal.terms.sections.aiFeatures.items.responsible")}
-                </strong>
-              </li>
-              <li>{t("legal.terms.sections.aiFeatures.items.modified")}</li>
-              <li>{t("legal.terms.sections.aiFeatures.items.thirdParty")}</li>
-              <li>{t("legal.terms.sections.aiFeatures.items.noGuarantee")}</li>
-              <li>
-                <strong>
-                  {t("legal.terms.sections.aiFeatures.items.notLiable")}
-                </strong>
-              </li>
-            </ul>
-          </section>
-
-          {/* Section 8: Third-Party Agents (OpenClaw) */}
-          <section className="bg-amber-50 dark:bg-amber-950/30 p-6 rounded-xl border border-amber-200 dark:border-amber-800">
-            <h2 className="text-2xl font-semibold mb-4 text-amber-700 dark:text-amber-400">
-              {t("legal.terms.sections.thirdPartyAgents.title")}
-            </h2>
-            <p className="text-foreground/80 dark:text-foreground/80 leading-relaxed mb-4">
-              {t("legal.terms.sections.thirdPartyAgents.intro")}
-            </p>
-            <ul className="list-disc list-inside space-y-2 text-foreground/80 dark:text-foreground/80">
-              <li>{t("legal.terms.sections.thirdPartyAgents.items.userResponsibility")}</li>
-              <li>
-                <strong>{t("legal.terms.sections.thirdPartyAgents.items.noEndorsement")}</strong>
-              </li>
-              <li>{t("legal.terms.sections.thirdPartyAgents.items.securityGuidance")}</li>
-              <li>{t("legal.terms.sections.thirdPartyAgents.items.agentActions")}</li>
-              <li>{t("legal.terms.sections.thirdPartyAgents.items.dataAccess")}</li>
-              <li>
-                <strong>{t("legal.terms.sections.thirdPartyAgents.items.noLiability")}</strong>
-              </li>
-              <li>{t("legal.terms.sections.thirdPartyAgents.items.terminationRight")}</li>
-              <li>{t("legal.terms.sections.thirdPartyAgents.items.noGuarantee")}</li>
-            </ul>
-            <div className="mt-4 p-4 bg-red-100 dark:bg-red-950/50 rounded-lg border border-red-300 dark:border-red-800">
-              <p className="text-red-800 dark:text-red-300 text-sm font-medium">
-                {t("legal.terms.sections.thirdPartyAgents.warning")}
-              </p>
-            </div>
-          </section>
-
-          {/* Section 9: Intellectual Property */}
-          <section>
-            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
-              {t("legal.terms.sections.intellectualProperty.title")}
-            </h2>
-            <div className="space-y-4 text-muted-foreground">
-              <p className="leading-relaxed">
-                <strong>
-                  {t(
-                    "legal.terms.sections.intellectualProperty.ourProperty.label",
-                  )}
-                </strong>{" "}
-                {t(
-                  "legal.terms.sections.intellectualProperty.ourProperty.content",
-                )}
-              </p>
-              <p className="leading-relaxed">
-                <strong>
-                  {t(
-                    "legal.terms.sections.intellectualProperty.yourContent.label",
-                  )}
-                </strong>{" "}
-                {t(
-                  "legal.terms.sections.intellectualProperty.yourContent.content",
-                )}
-              </p>
-              <p className="leading-relaxed">
-                <strong>
-                  {t(
-                    "legal.terms.sections.intellectualProperty.feedback.label",
-                  )}
-                </strong>{" "}
-                {t(
-                  "legal.terms.sections.intellectualProperty.feedback.content",
-                )}
-              </p>
-            </div>
-          </section>
-
-          {/* Section 9: Beta/Pre-Release Software */}
-          <section>
-            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
-              {t("legal.terms.sections.betaSoftware.title")}
-            </h2>
-            <div className="bg-amber-50 dark:bg-amber-950/30 p-4 rounded-lg border border-amber-200 dark:border-amber-800">
-              <p className="text-foreground/80 dark:text-foreground/80 leading-relaxed">
-                {t("legal.terms.sections.betaSoftware.content")}
-              </p>
-            </div>
-          </section>
-
-          {/* Section 10: Account Termination */}
-          <section>
-            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
-              {t("legal.terms.sections.accountTermination.title")}
-            </h2>
-            <div className="space-y-4 text-muted-foreground">
-              <p className="leading-relaxed">
-                <strong>
-                  {t("legal.terms.sections.accountTermination.byYou.label")}
-                </strong>{" "}
-                {t("legal.terms.sections.accountTermination.byYou.content")}
-              </p>
-              <p className="leading-relaxed">
-                <strong>
-                  {t("legal.terms.sections.accountTermination.byUs.label")}
-                </strong>{" "}
-                {t("legal.terms.sections.accountTermination.byUs.content")}
-              </p>
-              <ul className="list-disc list-inside space-y-1 ml-4">
-                <li>
-                  {t(
-                    "legal.terms.sections.accountTermination.reasons.violation",
-                  )}
-                </li>
-                <li>
-                  {t(
-                    "legal.terms.sections.accountTermination.reasons.fraudulent",
-                  )}
-                </li>
-                <li>
-                  {t(
-                    "legal.terms.sections.accountTermination.reasons.inactivity",
-                  )}
-                </li>
-                <li>
-                  {t(
-                    "legal.terms.sections.accountTermination.reasons.discontinuation",
-                  )}
-                </li>
-              </ul>
-              <p className="leading-relaxed mt-4">
-                {t("legal.terms.sections.accountTermination.effect")}
-              </p>
-            </div>
-          </section>
-
-          {/* Section 11: DISCLAIMER OF WARRANTIES */}
-          <section className="bg-black/[0.03] dark:bg-white/[0.03] p-6 rounded-xl border border-black/10 dark:border-white/10">
-            <h2 className="text-2xl font-semibold mb-4 text-foreground">
-              {t("legal.terms.sections.disclaimerOfWarranties.title")}
-            </h2>
-            <p className="text-foreground/80 dark:text-foreground/80 leading-relaxed uppercase text-sm">
-              {t("legal.terms.sections.disclaimerOfWarranties.content")}
-            </p>
-          </section>
-
-          {/* Section 12: LIMITATION OF LIABILITY */}
-          <section className="bg-black/[0.03] dark:bg-white/[0.03] p-6 rounded-xl border border-black/10 dark:border-white/10">
-            <h2 className="text-2xl font-semibold mb-4 text-foreground">
-              {t("legal.terms.sections.limitationOfLiability.title")}
-            </h2>
-            <p className="text-foreground/80 dark:text-foreground/80 leading-relaxed uppercase text-sm mb-4">
-              {t("legal.terms.sections.limitationOfLiability.intro")}
-            </p>
-            <ul className="list-disc list-inside space-y-2 text-foreground/80 dark:text-foreground/80 text-sm uppercase">
-              <li>
-                {t("legal.terms.sections.limitationOfLiability.items.access")}
-              </li>
-              <li>
-                {t("legal.terms.sections.limitationOfLiability.items.conduct")}
-              </li>
-              <li>
-                {t("legal.terms.sections.limitationOfLiability.items.content")}
-              </li>
-              <li>
-                {t(
-                  "legal.terms.sections.limitationOfLiability.items.unauthorized",
-                )}
-              </li>
-              <li>
-                {t("legal.terms.sections.limitationOfLiability.items.errors")}
-              </li>
-              <li>
-                {t("legal.terms.sections.limitationOfLiability.items.injury")}
-              </li>
-              <li>
-                {t(
-                  "legal.terms.sections.limitationOfLiability.items.interruption",
-                )}
-              </li>
-              <li>
-                {t("legal.terms.sections.limitationOfLiability.items.bugs")}
-              </li>
-              <li>
-                {t(
-                  "legal.terms.sections.limitationOfLiability.items.thirdParty",
-                )}
-              </li>
-            </ul>
-            <p className="text-foreground/80 dark:text-foreground/80 leading-relaxed uppercase text-sm mt-4">
-              {t("legal.terms.sections.limitationOfLiability.cap")}
-            </p>
-            <p className="text-foreground/80 dark:text-foreground/80 leading-relaxed text-sm mt-4 normal-case">
-              {t("legal.terms.sections.limitationOfLiability.jurisdictionNote")}
-            </p>
-          </section>
-
-          {/* Section 13: Indemnification */}
-          <section>
-            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
-              {t("legal.terms.sections.indemnification.title")}
-            </h2>
-            <p className="text-muted-foreground leading-relaxed">
-              {t("legal.terms.sections.indemnification.content")}
-            </p>
-          </section>
-
-          {/* Section 14: Force Majeure */}
-          <section>
-            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
-              {t("legal.terms.sections.forceMajeure.title")}
-            </h2>
-            <p className="text-muted-foreground leading-relaxed">
-              {t("legal.terms.sections.forceMajeure.content")}
-            </p>
-          </section>
-
-          {/* Section 15: Dispute Resolution and Arbitration */}
-          <section className="bg-red-50 dark:bg-red-950/30 p-6 rounded-xl border border-red-200 dark:border-red-800">
-            <h2 className="text-2xl font-semibold mb-4 text-red-700 dark:text-red-400">
-              {t("legal.terms.sections.disputeResolution.title")}
-            </h2>
-            <div className="space-y-4 text-foreground/80 dark:text-foreground/80">
-              <p className="leading-relaxed">
-                <strong>
-                  {t("legal.terms.sections.disputeResolution.informal.label")}
-                </strong>{" "}
-                {t("legal.terms.sections.disputeResolution.informal.content", {
-                  email: "legal@appmeee.com",
-                })}
-              </p>
-              <p className="leading-relaxed">
-                <strong>
-                  {t(
-                    "legal.terms.sections.disputeResolution.arbitration.label",
-                  )}
-                </strong>{" "}
-                {t(
-                  "legal.terms.sections.disputeResolution.arbitration.content",
-                )}
-              </p>
-              <p className="leading-relaxed font-bold text-red-800 dark:text-red-300">
-                {t("legal.terms.sections.disputeResolution.classActionWaiver")}
-              </p>
-              <p className="leading-relaxed text-sm">
-                <strong>
-                  {t("legal.terms.sections.disputeResolution.exceptions.label")}
-                </strong>{" "}
-                {t("legal.terms.sections.disputeResolution.exceptions.content")}
-              </p>
-              <p className="leading-relaxed text-sm">
-                <strong>
-                  {t("legal.terms.sections.disputeResolution.optOut.label")}
-                </strong>{" "}
-                {t("legal.terms.sections.disputeResolution.optOut.content", {
-                  email: "legal@appmeee.com",
-                })}
-              </p>
-            </div>
-          </section>
-
-          {/* Section 16: Governing Law and Jurisdiction */}
-          <section>
-            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
-              {t("legal.terms.sections.governingLaw.title")}
-            </h2>
-            <p className="text-muted-foreground leading-relaxed">
-              {t("legal.terms.sections.governingLaw.content")}
-            </p>
-          </section>
-
-          {/* Section 17: Export Compliance */}
-          <section>
-            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
-              {t("legal.terms.sections.exportCompliance.title")}
-            </h2>
-            <p className="text-muted-foreground leading-relaxed">
-              {t("legal.terms.sections.exportCompliance.content")}
-            </p>
-          </section>
-
-          {/* Section 18: General Provisions */}
-          <section>
-            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
-              {t("legal.terms.sections.generalProvisions.title")}
-            </h2>
-            <div className="space-y-4 text-muted-foreground">
-              <p className="leading-relaxed">
-                <strong>
-                  {t(
-                    "legal.terms.sections.generalProvisions.entireAgreement.label",
-                  )}
-                </strong>{" "}
-                {t(
-                  "legal.terms.sections.generalProvisions.entireAgreement.content",
-                )}
-              </p>
-              <p className="leading-relaxed">
-                <strong>
-                  {t(
-                    "legal.terms.sections.generalProvisions.severability.label",
-                  )}
-                </strong>{" "}
-                {t(
-                  "legal.terms.sections.generalProvisions.severability.content",
-                )}
-              </p>
-              <p className="leading-relaxed">
-                <strong>
-                  {t("legal.terms.sections.generalProvisions.waiver.label")}
-                </strong>{" "}
-                {t("legal.terms.sections.generalProvisions.waiver.content")}
-              </p>
-              <p className="leading-relaxed">
-                <strong>
-                  {t("legal.terms.sections.generalProvisions.assignment.label")}
-                </strong>{" "}
-                {t("legal.terms.sections.generalProvisions.assignment.content")}
-              </p>
-              <p className="leading-relaxed">
-                <strong>
-                  {t("legal.terms.sections.generalProvisions.notices.label")}
-                </strong>{" "}
-                {t("legal.terms.sections.generalProvisions.notices.content")}
-              </p>
-              <p className="leading-relaxed">
-                <strong>
-                  {t(
-                    "legal.terms.sections.generalProvisions.noThirdParty.label",
-                  )}
-                </strong>{" "}
-                {t(
-                  "legal.terms.sections.generalProvisions.noThirdParty.content",
-                )}
-              </p>
-            </div>
-          </section>
-
-          {/* Section 19: Changes to Terms */}
-          <section>
-            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
-              {t("legal.terms.sections.changesToTerms.title")}
-            </h2>
-            <p className="text-muted-foreground leading-relaxed">
-              {t("legal.terms.sections.changesToTerms.content")}
-            </p>
-          </section>
-
-          {/* Section 20: Contact Information */}
-          <section>
-            <h2 className="text-2xl font-semibold mb-4 text-brand-600 dark:text-brand-400">
-              {t("legal.terms.sections.contactInformation.title")}
-            </h2>
-            <div className="text-muted-foreground space-y-2">
-              <p className="leading-relaxed">
-                {t("legal.terms.sections.contactInformation.intro")}
-              </p>
-              <div className="bg-black/[0.02] dark:bg-white/5 p-4 rounded-lg mt-4">
-                <p>
-                  <strong>
-                    {t("legal.terms.sections.contactInformation.companyName")}
-                  </strong>
-                </p>
-                <p>{t("legal.terms.sections.contactInformation.department")}</p>
-                <p>
-                  {t("legal.terms.sections.contactInformation.emailLabel")}{" "}
-                  <a
-                    href={`mailto:${t("legal.terms.sections.contactInformation.email")}`}
-                    className="text-brand-600 dark:text-brand-400 hover:underline"
-                  >
-                    {t("legal.terms.sections.contactInformation.email")}
-                  </a>
-                </p>
-              </div>
-            </div>
-          </section>
-        </div>
-      </main>
-
-      <PublicFooter />
-    </div>
+  return (
+    <LegalPage
+      title={t("legal.terms.title")}
+      lastUpdated={t("legal.terms.lastUpdated", { date: "December 2026" })}
+      sections={sections}
+      intro={<LegalNote>{t("legal.terms.importantNotice")}</LegalNote>}
+    />
   );
 }
