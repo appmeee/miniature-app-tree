@@ -206,7 +206,7 @@ async function syncMessage(userId: string, data: unknown) {
   // Upsert the event sync record (avoid duplicate constraint errors)
   await prisma.matrixEventSync.upsert({
     where: { matrixEventId: message.matrixEventId },
-    update: { messageId: newMessage.id },
+    update: {},
     create: {
       matrixEventId: message.matrixEventId,
       messageId: newMessage.id,

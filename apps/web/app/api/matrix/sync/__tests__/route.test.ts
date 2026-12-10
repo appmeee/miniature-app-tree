@@ -189,6 +189,18 @@ describe("POST /api/matrix/sync syncMessage", () => {
     expect(JSON.stringify(body)).not.toContain(`conv-${OTHER}`);
   });
 
+  it("keeps an event record another account stored at the same moment", async () => {
+    mockMappingFindUnique.mockResolvedValue(mappingOwnedBy(OWNER));
+
+    const response = await post({
+      action: "syncMessage",
+      data: syncedMessage(),
+    });
+
+    expect(mockEventSyncUpsert.mock.calls[0][0].update).toEqual({});
+    expect(response.status).toBe(200);
+  });
+
   it("still asks the client to sync an unknown room first", async () => {
     mockMappingFindUnique.mockResolvedValue(null);
 
