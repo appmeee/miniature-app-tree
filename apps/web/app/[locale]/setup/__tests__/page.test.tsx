@@ -38,9 +38,12 @@ describe("SetupPage", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Set up AppMeee with your AI assistant" }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/AppMeee is open source\./)).toBeInTheDocument();
-    expect(screen.getByText(/runs on your own devices/)).toBeInTheDocument();
-    expect(screen.getByText(/your AI assistant can set it up with this prompt/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "AppMeee is open source and runs on your own devices. Your AI assistant can set it up with this prompt.",
+      ),
+    ).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/stays? with you|never leaves|entirely on/i);
   });
 
   it("shows exactly the text of docs/setup-prompt.md in the prompt block", () => {

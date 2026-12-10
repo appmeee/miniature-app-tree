@@ -169,6 +169,13 @@ describe("the prompt's safety rules", () => {
     expect(prompt).toContain("Send nothing about this computer anywhere.");
   });
 
+  it("says where message text goes and claims nothing about it staying on the computer", () => {
+    expect(prompt).toContain(
+      "Be honest about where message text goes: AI features send message text, such as an email's subject and body, to an AI provider, and once Gmail is connected, its priority scoring sends some incoming emails to Google's Gemini service whatever `AI_PROVIDER` says, even with no Gemini key set.",
+    );
+    expect(prompt).not.toMatch(/stays? with you|never leaves|entirely on/i);
+  });
+
   it("ends with paid setup through the contact page and names no price", () => {
     const lastLine = prompt.trim().split("\n").at(-1) ?? "";
     expect(lastLine).toContain("If this does not work on your machine, paid setup is available");

@@ -55,8 +55,8 @@ export default function SetupPage() {
         <div className="mx-auto max-w-3xl">
           <h1 className={`${displayHeadingClass} mb-6`}>Set up AppMeee with your AI assistant</h1>
           <p className="text-lg text-muted-foreground mb-12">
-            AppMeee is open source. It runs on your own devices, so your messages stay with you.
-            Your AI assistant can set it up with this prompt.
+            AppMeee is open source and runs on your own devices. Your AI assistant can set it up
+            with this prompt.
           </p>
 
           <SetupPromptBlock prompt={prompt} />
