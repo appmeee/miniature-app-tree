@@ -138,14 +138,13 @@ export const PAGE_SEO = {
   },
 
   pricing: {
-    title: "Pricing - Free Secure Unified Inbox | AppMeee",
+    title: "Pricing - Free and Open Source | AppMeee",
     description:
-      "Free tier: 3 accounts, AI prioritization, cross-platform context. Pro: unlimited accounts, autonomous actions, full calendar integration. Launching Q1 2026.",
+      "AppMeee is free and open source: run it yourself on your own devices, or have someone from the team set it up for you.",
     keywords: [
-      "secure unified inbox free",
+      "open source unified inbox",
+      "self-hosted unified inbox",
       "ai inbox pricing",
-      "cross platform messaging free plan",
-      "ai assistant pricing",
     ],
   },
 
