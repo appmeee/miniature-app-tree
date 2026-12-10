@@ -1420,7 +1420,7 @@
       "price": "Free",
       "description": "Everything in the repository, on your own devices.",
       "licence": "Open source under AGPL v3",
-      "data": "Your data stays on the machine you run it on",
+      "data": "You host the app, its database and its message server",
       "assistant": "Set it up with your own AI assistant using the copy-and-paste prompt",
       "setupAction": "Set it up",
       "codeAction": "View the code"

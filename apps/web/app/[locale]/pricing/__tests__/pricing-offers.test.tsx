@@ -45,6 +45,13 @@ describe("PricingOffers", () => {
     expect(offer.getByText(/AGPL v3/)).toBeInTheDocument();
   });
 
+  it("says who hosts what and no longer claims the data stays on the machine", () => {
+    renderOffers(null);
+    const offer = within(getOffer("Run it yourself"));
+    expect(offer.getByText("You host the app, its database and its message server")).toBeInTheDocument();
+    expect(offer.queryByText("Your data stays on the machine you run it on")).not.toBeInTheDocument();
+  });
+
   it("links Set it up to the setup page", () => {
     renderOffers(null);
     expect(screen.getByRole("link", { name: "Set it up" })).toHaveAttribute("href", "/setup");
