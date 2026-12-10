@@ -4,7 +4,7 @@ import { useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { CuteArrowRightIcon, CutePlayIcon } from "@/components/icons/cute-icons";
-import { heroHeadingClass } from "@/components/public/display-heading";
+import { messageHeadingClass } from "@/components/public/display-heading";
 import { ProductSimulation } from "@/components/landing/simulation/product-simulation";
 import { SimulationDialog } from "@/components/landing/simulation/simulation-dialog";
 import { chapters } from "@/components/landing/simulation/timeline";
@@ -42,7 +42,7 @@ export function HeroSection() {
           <span aria-hidden="true" className="h-px w-8 bg-brand-500" />
           Power. Governed.
         </p>
-        <h1 id={HEADING_ID} className={`${heroHeadingClass} mt-3 text-foreground`}>
+        <h1 id={HEADING_ID} className={`${messageHeadingClass} mt-3 text-foreground`}>
           <span className="block">All your messages.</span>{" "}
           <span className="block text-brand-600 dark:text-brand-400">Under your rules.</span>
         </h1>
