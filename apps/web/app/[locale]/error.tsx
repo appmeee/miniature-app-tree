@@ -48,7 +48,7 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
 
         {/* Only show error details in development */}
         {isDevelopment && error.stack && (
-          <div className="bg-gray-900 text-gray-100 p-4 rounded-lg text-left text-xs font-mono overflow-auto max-h-48">
+          <div className="bg-muted text-foreground p-4 rounded-lg text-left text-xs font-mono overflow-auto max-h-48">
             <pre className="whitespace-pre-wrap">{error.stack}</pre>
           </div>
         )}
