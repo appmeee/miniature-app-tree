@@ -106,7 +106,7 @@ export function AccentColorPicker() {
                           className={cn(
                             "w-3.5 h-3.5",
                             isLightColor(preset.hex)
-                              ? "text-gray-800"
+                              ? "text-black/80"
                               : "text-white",
                           )}
                         />
