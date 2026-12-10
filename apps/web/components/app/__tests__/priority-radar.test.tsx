@@ -737,15 +737,19 @@ describe("PriorityRadar", () => {
       expect(dialog).toHaveClass(
         "lg:absolute",
         "lg:inset-y-0",
-        "lg:right-0",
-        "lg:left-auto",
+        "lg:left-0",
+        "lg:right-auto",
+        "lg:z-10",
         "lg:w-[360px]",
-        "lg:border-l",
+        "lg:border-r",
+        "lg:border-l-0",
         "lg:shadow-xl",
         "lg:shadow-black/20",
         "border-border",
         "bg-background",
       );
+      expect(dialog).not.toHaveClass("lg:right-0");
+      expect(dialog).not.toHaveClass("lg:left-auto");
       expect(dialog).not.toHaveClass("lg:top-14");
       expect(dialog).not.toHaveClass("lg:static");
     });
