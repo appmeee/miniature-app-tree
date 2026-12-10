@@ -7,7 +7,8 @@ import {
   getCfAccessHeaders,
   getMatrixAccessTokenFromCredentials,
 } from "@/lib/matrix/client";
-import { getUserLimits, getUserPlanId } from "@/lib/billing/subscription";
+import { getUserLimits } from "@/lib/billing/subscription";
+import { isUnlimited } from "@/lib/billing/plans";
 
 interface BridgeGuild {
   id: string;
@@ -357,10 +358,10 @@ export async function PATCH(request: NextRequest) {
 
     // Check plan limits before enabling sync
     if (syncEnabled) {
-      const limits = await getUserLimits(session.user.id);
+      const limits = await getUserLimits();
       const guildLimit = limits.discordGuildsAllowed;
 
-      if (guildLimit !== -1) {
+      if (!isUnlimited(guildLimit)) {
         // Count currently enabled guilds (excluding this one if it exists)
         const enabledCount = await prisma.discordGuild.count({
           where: {
@@ -371,13 +372,11 @@ export async function PATCH(request: NextRequest) {
         });
 
         if (enabledCount >= guildLimit) {
-          const planId = await getUserPlanId(session.user.id);
           return NextResponse.json(
             {
               error: "Guild limit reached",
               limit: guildLimit,
               current: enabledCount,
-              planName: planId,
             },
             { status: 403 },
           );

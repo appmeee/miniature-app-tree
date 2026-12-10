@@ -68,7 +68,6 @@ export async function GET(request: NextRequest) {
 
       // Check per-integration limit
       const integrationCheck = await canAddIntegrationAccount(
-        session.user.id,
         "teams",
         teamsChannelCount,
       );
@@ -85,10 +84,7 @@ export async function GET(request: NextRequest) {
       }
 
       // Check total integrations limit
-      const totalCheck = await canAddAnyIntegration(
-        session.user.id,
-        totalChannelCount,
-      );
+      const totalCheck = await canAddAnyIntegration(totalChannelCount);
       if (!totalCheck.allowed) {
         console.warn(
           `[Teams OAuth] User ${session.user.id} blocked (total): ${totalCheck.reason}`,
@@ -156,7 +152,6 @@ export async function GET(request: NextRequest) {
         ]);
 
         const integrationCheck = await canAddIntegrationAccount(
-          session.user.id,
           "teams",
           teamsChannelCount,
         );
@@ -172,10 +167,7 @@ export async function GET(request: NextRequest) {
           );
         }
 
-        const totalCheck = await canAddAnyIntegration(
-          session.user.id,
-          totalChannelCount,
-        );
+        const totalCheck = await canAddAnyIntegration(totalChannelCount);
         if (!totalCheck.allowed) {
           console.warn(
             `[Teams OAuth] Callback blocked - user ${session.user.id} hit total limit during OAuth: ${totalCheck.reason}`,

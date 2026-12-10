@@ -2,20 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db/prisma";
 import { z } from "zod";
-import { getUserPlanId } from "@/lib/billing/subscription";
-import type { PlanId } from "@/lib/billing/plans";
 import { rateLimiters, rateLimitResponse } from "@/lib/security/rate-limit";
-
-/**
- * Check if user has Pro+ tier access (message scheduling feature)
- */
-async function hasSchedulingAccess(userId: string): Promise<boolean> {
-  const planId = await getUserPlanId(userId);
-  const tierOrder: PlanId[] = ["free", "pro", "business", "enterprise"];
-  const userTierIndex = tierOrder.indexOf(planId);
-  const proTierIndex = tierOrder.indexOf("pro");
-  return userTierIndex >= proTierIndex;
-}
 
 const createScheduledMessageSchema = z.object({
   channelId: z.string(),
@@ -88,18 +75,6 @@ export async function POST(request: NextRequest) {
     const rateLimit = await rateLimiters.apiWrite.check(session.user.id);
     if (!rateLimit.allowed) {
       return rateLimitResponse(rateLimit.resetAt);
-    }
-
-    // Check Pro+ subscription for message scheduling
-    const hasAccess = await hasSchedulingAccess(session.user.id);
-    if (!hasAccess) {
-      return NextResponse.json(
-        {
-          error: "Message scheduling requires Pro or higher subscription",
-          code: "UPGRADE_REQUIRED",
-        },
-        { status: 403 },
-      );
     }
 
     const body = await request.json();
@@ -210,18 +185,6 @@ export async function GET(request: NextRequest) {
     const session = await auth();
     if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    // Check Pro+ subscription for message scheduling
-    const hasAccess = await hasSchedulingAccess(session.user.id);
-    if (!hasAccess) {
-      return NextResponse.json(
-        {
-          error: "Message scheduling requires Pro or higher subscription",
-          code: "UPGRADE_REQUIRED",
-        },
-        { status: 403 },
-      );
     }
 
     const { searchParams } = new URL(request.url);

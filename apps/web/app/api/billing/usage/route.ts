@@ -37,7 +37,7 @@ export async function GET(request: Request) {
 
     // Get current limits and usage in parallel
     const [limits, todaySummary, usageStats] = await Promise.all([
-      getUserLimits(userId),
+      getUserLimits(),
       getTodayUsageSummary(userId),
       getUsageStats(userId, days),
     ]);
