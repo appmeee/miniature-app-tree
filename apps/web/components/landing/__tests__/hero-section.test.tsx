@@ -1,27 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { StarLightHero } from "../hero-section";
+import { HeroSection } from "../hero-section";
 
-// Mock framer-motion to avoid animation issues in tests
-vi.mock("framer-motion", () => ({
-  motion: {
-    div: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-      <div {...props}>{children}</div>
-    ),
-    h1: ({ children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => (
-      <h1 {...props}>{children}</h1>
-    ),
-    p: ({ children, ...props }: React.HTMLAttributes<HTMLParagraphElement>) => (
-      <p {...props}>{children}</p>
-    ),
-  },
-  AnimatePresence: ({ children }: { children: React.ReactNode }) => (
-    <>{children}</>
-  ),
-}));
-
-// Mock Next.js Link component
 vi.mock("next/link", () => ({
   default: ({
     children,
@@ -38,738 +19,175 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-// Mock cute icons
-vi.mock("@/components/icons/cute-icons", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/components/icons/cute-icons")>()),
-  CuteBrainIcon: ({ className }: { className?: string }) => (
-    <svg data-testid="brain-icon" className={className} aria-hidden="true" />
-  ),
-  CuteSparklesIcon: ({ className }: { className?: string }) => (
-    <svg data-testid="sparkles-icon" className={className} aria-hidden="true" />
-  ),
-  CuteArrowRightIcon: ({ className }: { className?: string }) => (
-    <svg
-      data-testid="arrow-right-icon"
-      className={className}
-      aria-hidden="true"
-    />
-  ),
-}));
+class StubObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+  takeRecords() {
+    return [];
+  }
+}
 
-// Mock channel icons
-vi.mock("@/components/icons/channel-icons", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/components/icons/channel-icons")>()),
-  GmailIcon: ({ className, size }: { className?: string; size?: number }) => (
-    <svg
-      data-testid="gmail-icon"
-      className={className}
-      width={size}
-      height={size}
-    />
-  ),
-  SlackIcon: ({ className, size }: { className?: string; size?: number }) => (
-    <svg
-      data-testid="slack-icon"
-      className={className}
-      width={size}
-      height={size}
-    />
-  ),
-  DiscordIcon: ({ className, size }: { className?: string; size?: number }) => (
-    <svg
-      data-testid="discord-icon"
-      className={className}
-      width={size}
-      height={size}
-    />
-  ),
-  WhatsAppIcon: ({
-    className,
-    size,
-  }: {
-    className?: string;
-    size?: number;
-  }) => (
-    <svg
-      data-testid="whatsapp-icon"
-      className={className}
-      width={size}
-      height={size}
-    />
-  ),
-  IMessageIcon: ({
-    className,
-    size,
-  }: {
-    className?: string;
-    size?: number;
-  }) => (
-    <svg
-      data-testid="imessage-icon"
-      className={className}
-      width={size}
-      height={size}
-    />
-  ),
-  OutlookIcon: ({ className, size }: { className?: string; size?: number }) => (
-    <svg
-      data-testid="outlook-icon"
-      className={className}
-      width={size}
-      height={size}
-    />
-  ),
-  SignalIcon: ({ className, size }: { className?: string; size?: number }) => (
-    <svg
-      data-testid="signal-icon"
-      className={className}
-      width={size}
-      height={size}
-    />
-  ),
-  TeamsIcon: ({ className, size }: { className?: string; size?: number }) => (
-    <svg
-      data-testid="teams-icon"
-      className={className}
-      width={size}
-      height={size}
-    />
-  ),
-  LinkedInIcon: ({
-    className,
-    size,
-  }: {
-    className?: string;
-    size?: number;
-  }) => (
-    <svg
-      data-testid="linkedin-icon"
-      className={className}
-      width={size}
-      height={size}
-    />
-  ),
-  GoogleMessagesIcon: ({
-    className,
-    size,
-  }: {
-    className?: string;
-    size?: number;
-  }) => (
-    <svg
-      data-testid="google-messages-icon"
-      className={className}
-      width={size}
-      height={size}
-    />
-  ),
-  GoogleVoiceIcon: ({
-    className,
-    size,
-  }: {
-    className?: string;
-    size?: number;
-  }) => (
-    <svg
-      data-testid="google-voice-icon"
-      className={className}
-      width={size}
-      height={size}
-    />
-  ),
-}));
+const stubMatchMedia = (reduceMotion: boolean) => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: reduceMotion && query.includes("prefers-reduced-motion"),
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  }));
+};
 
-// Mock Button component
-vi.mock("@/components/ui/button", () => ({
-  Button: ({
-    children,
-    className,
-    variant,
-    size,
-    onClick,
-    ...props
-  }: {
-    children: React.ReactNode;
-    className?: string;
-    variant?: string;
-    size?: string;
-    onClick?: () => void;
-    [key: string]: unknown;
-  }) => (
-    <button
-      className={className}
-      data-variant={variant}
-      data-size={size}
-      onClick={onClick}
-      {...props}
-    >
-      {children}
-    </button>
-  ),
-}));
+const getSection = () => screen.getByRole("region", { name: "All your messages. Under your rules." });
+const getWindow = (container: HTMLElement) => {
+  const element = container.querySelector("[data-simulation-window]");
+  if (!(element instanceof HTMLElement)) throw new Error("simulation window missing");
+  return element;
+};
 
-describe("StarLightHero", () => {
+describe("HeroSection", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.stubGlobal("IntersectionObserver", StubObserver);
+    vi.stubGlobal("ResizeObserver", StubObserver);
+    stubMatchMedia(false);
   });
 
   afterEach(() => {
-    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
-  describe("rendering", () => {
-    it("renders without crashing", () => {
-      render(<StarLightHero />);
-      const section = document.querySelector("section");
-      expect(section).toBeInTheDocument();
-    });
-
-    it("renders as a section element", () => {
-      render(<StarLightHero />);
-      const section = document.querySelector("section");
-      expect(section).toBeInTheDocument();
-    });
-
-    it("renders with minimum height style", () => {
-      render(<StarLightHero />);
-      const section = document.querySelector("section");
-      expect(section).toHaveClass("min-h-[90vh]");
-    });
-
-    it("renders with flex layout centering content", () => {
-      render(<StarLightHero />);
-      const section = document.querySelector("section");
-      expect(section).toHaveClass("flex");
-      expect(section).toHaveClass("items-center");
-      expect(section).toHaveClass("justify-center");
-    });
-
-    it("renders with overflow hidden for background effects", () => {
-      render(<StarLightHero />);
-      const section = document.querySelector("section");
-      expect(section).toHaveClass("overflow-hidden");
-    });
-  });
-
-  describe("headline text", () => {
-    it("renders the main headline", () => {
-      render(<StarLightHero />);
-      const headline = screen.getByRole("heading", { level: 1 });
-      expect(headline).toBeInTheDocument();
-    });
-
-    it('displays "All your messages." text', () => {
-      render(<StarLightHero />);
-      expect(screen.getByText(/All your messages\./)).toBeInTheDocument();
-    });
-
-    it('displays "Under your rules." text', () => {
-      render(<StarLightHero />);
-      expect(screen.getByText(/Under your rules\./)).toBeInTheDocument();
-    });
-
-    it("applies gradient styling to highlight text", () => {
-      render(<StarLightHero />);
-      const gradientText = screen.getByText(/Under your rules\./);
-      expect(gradientText).toHaveClass("text-transparent");
-      expect(gradientText).toHaveClass("bg-clip-text");
-      expect(gradientText).toHaveClass("bg-gradient-to-r");
-    });
-
-    it("applies correct font size classes for responsive design", () => {
-      render(<StarLightHero />);
-      const headline = screen.getByRole("heading", { level: 1 });
-      expect(headline).toHaveClass("text-5xl");
-      expect(headline).toHaveClass("md:text-8xl");
-    });
-
-    it("applies bold font weight to headline", () => {
-      render(<StarLightHero />);
-      const headline = screen.getByRole("heading", { level: 1 });
-      expect(headline).toHaveClass("font-bold");
-    });
-
-    it("keeps the base heading tracking, nothing tighter", () => {
-      render(<StarLightHero />);
-      const headline = screen.getByRole("heading", { level: 1 });
-      expect(headline.className).not.toMatch(/tracking-/);
-    });
-  });
-
-  describe("subheadline/description", () => {
-    it("renders the subheadline text", () => {
-      render(<StarLightHero />);
-      expect(
-        screen.getByText(/15\+ platforms\. One inbox\. AI with safety rails\./),
-      ).toBeInTheDocument();
-    });
-
-    it("applies correct text size for responsive design", () => {
-      render(<StarLightHero />);
-      const subheadline = screen.getByText(
-        /15\+ platforms\. One inbox\. AI with safety rails\./,
-      );
-      expect(subheadline).toHaveClass("text-lg");
-      expect(subheadline).toHaveClass("md:text-xl");
-    });
-
-    it("applies muted text color", () => {
-      render(<StarLightHero />);
-      const subheadline = screen.getByText(
-        /15\+ platforms\. One inbox\. AI with safety rails\./,
-      );
-      expect(subheadline).toHaveClass("text-muted-foreground");
-    });
-
-    it("constrains max width for readability", () => {
-      render(<StarLightHero />);
-      const subheadline = screen.getByText(
-        /15\+ platforms\. One inbox\. AI with safety rails\./,
-      );
-      expect(subheadline).toHaveClass("max-w-xl");
-    });
-  });
-
-  describe("badge", () => {
-    it('renders the badge with "Power. Governed." text', () => {
-      render(<StarLightHero />);
+  describe("the message", () => {
+    it("says the four lines word for word", () => {
+      render(<HeroSection />);
       expect(screen.getByText("Power. Governed.")).toBeInTheDocument();
-    });
-
-    it("renders sparkles icon in badge", () => {
-      render(<StarLightHero />);
-      expect(screen.getByTestId("sparkles-icon")).toBeInTheDocument();
-    });
-
-    it("applies rounded-full for pill shape", () => {
-      render(<StarLightHero />);
-      const badgeText = screen.getByText("Power. Governed.");
-      const badge = badgeText.closest("div");
-      expect(badge).toHaveClass("rounded-full");
-    });
-
-    it("applies border and background styling", () => {
-      render(<StarLightHero />);
-      const badgeText = screen.getByText("Power. Governed.");
-      const badge = badgeText.closest("div");
-      expect(badge).toHaveClass("border");
-      expect(badge).toHaveClass("backdrop-blur-sm");
-    });
-
-    it("applies uppercase tracking for badge text", () => {
-      render(<StarLightHero />);
-      const badgeText = screen.getByText("Power. Governed.");
-      const badge = badgeText.closest("span");
-      expect(badge).toHaveClass("tracking-widest");
-    });
-  });
-
-  describe("call-to-action buttons", () => {
-    it('renders "Get Started" button', () => {
-      render(<StarLightHero />);
-      const getStartedButton = screen.getByRole("button", {
-        name: /Get Started/i,
-      });
-      expect(getStartedButton).toBeInTheDocument();
-    });
-
-    it('renders "See How It Works" button', () => {
-      render(<StarLightHero />);
-      const howItWorksButton = screen.getByRole("button", {
-        name: /See How It Works/i,
-      });
-      expect(howItWorksButton).toBeInTheDocument();
-    });
-
-    it("renders arrow icon in Get Started button", () => {
-      render(<StarLightHero />);
-      expect(screen.getByTestId("arrow-right-icon")).toBeInTheDocument();
-    });
-
-    it("applies lg size to buttons", () => {
-      render(<StarLightHero />);
-      const getStartedButton = screen.getByRole("button", {
-        name: /Get Started/i,
-      });
-      expect(getStartedButton).toHaveAttribute("data-size", "lg");
-    });
-
-    it("applies outline variant to secondary button", () => {
-      render(<StarLightHero />);
-      const howItWorksButton = screen.getByRole("button", {
-        name: /See How It Works/i,
-      });
-      expect(howItWorksButton).toHaveAttribute("data-variant", "outline");
-    });
-
-    it("takes button height from the lg size, not an override", () => {
-      render(<StarLightHero />);
-      const getStartedButton = screen.getByRole("button", {
-        name: /Get Started/i,
-      });
-      expect(getStartedButton).toHaveAttribute("data-size", "lg");
-      expect(getStartedButton.className).not.toMatch(/(^|\s)h-\d/);
-      expect(getStartedButton.className).not.toMatch(/rounded-full|bg-foreground|shadow-/);
-    });
-
-    it("buttons are responsive - stack on mobile, row on desktop", () => {
-      render(<StarLightHero />);
-      const getStartedButton = screen.getByRole("button", {
-        name: /Get Started/i,
-      });
-      const buttonContainer = getStartedButton.closest("div");
-      expect(buttonContainer).toHaveClass("flex-col");
-      expect(buttonContainer).toHaveClass("sm:flex-row");
-    });
-  });
-
-  describe("link navigation", () => {
-    it("wraps Get Started button in link to /auth/signup", () => {
-      render(<StarLightHero />);
-      const link = screen.getByRole("link");
-      expect(link).toHaveAttribute("href", "/auth/signup");
-    });
-
-    it("Get Started link contains the button", () => {
-      render(<StarLightHero />);
-      const link = screen.getByRole("link");
-      expect(link).toContainElement(
-        screen.getByRole("button", { name: /Get Started/i }),
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+        "All your messages. Under your rules.",
       );
+      expect(screen.getByText("15+ platforms. One inbox. AI with safety rails.")).toBeInTheDocument();
+    });
+
+    it("has exactly one h1, on two lines with the second in brand green", () => {
+      render(<HeroSection />);
+      const headings = screen.getAllByRole("heading", { level: 1 });
+      expect(headings).toHaveLength(1);
+      const second = within(headings[0]).getByText("Under your rules.");
+      expect(second).toHaveClass("block");
+      expect(second.className).toMatch(/text-brand-600/);
+      expect(within(headings[0]).getByText("All your messages.")).toHaveClass("block");
+    });
+
+    it("sizes the headline with a viewport clamp", () => {
+      render(<HeroSection />);
+      expect(screen.getByRole("heading", { level: 1 }).className).toMatch(/text-\[clamp\(3rem,/);
+    });
+
+    it("carries no copy beyond the message, the button labels and the simulation", () => {
+      const { container } = render(<HeroSection />);
+      const copy = getSection().cloneNode(true);
+      if (!(copy instanceof HTMLElement)) throw new Error("section missing");
+      copy.querySelectorAll("[data-simulation-window], .sr-only").forEach((node) => node.remove());
+      expect(copy.textContent?.replace(/\s+/g, " ").trim()).toBe(
+        "Power. Governed.All your messages. Under your rules.15+ platforms. One inbox. AI with safety rails.Get StartedWatch it work",
+      );
+      expect(container.querySelectorAll("section")).toHaveLength(1);
     });
   });
 
-  describe("See How It Works scroll behavior", () => {
-    it('calls scrollIntoView when "See How It Works" is clicked', async () => {
-      const mockScrollIntoView = vi.fn();
-      const mockElement = { scrollIntoView: mockScrollIntoView };
-      vi.spyOn(document, "getElementById").mockReturnValue(
-        mockElement as unknown as HTMLElement,
-      );
-
-      const user = userEvent.setup();
-      render(<StarLightHero />);
-
-      const howItWorksButton = screen.getByRole("button", {
-        name: /See How It Works/i,
-      });
-      await user.click(howItWorksButton);
-
-      expect(document.getElementById).toHaveBeenCalledWith("how-it-works");
-      expect(mockScrollIntoView).toHaveBeenCalledWith({ behavior: "smooth" });
+  describe("the actions", () => {
+    it("links Get Started to sign up", () => {
+      render(<HeroSection />);
+      expect(screen.getByRole("link", { name: "Get Started" })).toHaveAttribute("href", "/auth/signup");
     });
 
-    it("handles missing how-it-works element gracefully", async () => {
-      vi.spyOn(document, "getElementById").mockReturnValue(null);
+    it("offers Watch it work as a button", () => {
+      render(<HeroSection />);
+      expect(screen.getByRole("button", { name: "Watch it work" })).toBeInTheDocument();
+    });
 
-      const user = userEvent.setup();
-      render(<StarLightHero />);
-
-      const howItWorksButton = screen.getByRole("button", {
-        name: /See How It Works/i,
-      });
-
-      // Should not throw
-      await expect(user.click(howItWorksButton)).resolves.not.toThrow();
+    it("never links to the removed how-it-works section", () => {
+      const { container } = render(<HeroSection />);
+      expect(container.querySelector('[href*="how-it-works"], #how-it-works')).toBeNull();
     });
   });
 
-  describe("visual demo section", () => {
-    it("renders the visual demo container", () => {
-      render(<StarLightHero />);
-      // The glass container has specific styling
-      const demoContainer = document.querySelector(".rounded-2xl.border");
-      expect(demoContainer).toBeInTheDocument();
+  describe("the simulation", () => {
+    it("lists the six chapters with one sentence each for assistive technology", () => {
+      render(<HeroSection />);
+      const list = screen.getByRole("list", { name: "What the simulation shows" });
+      expect(list.tagName).toBe("OL");
+      expect(list).toHaveClass("sr-only");
+      const items = within(list).getAllByRole("listitem");
+      expect(items).toHaveLength(6);
+      expect(items[0]).toHaveTextContent(/^Every platform lands in one inbox\. .+\.$/);
+      expect(items[4]).toHaveTextContent(/^Five checks before anything sends\. /);
     });
 
-    it("renders all 11 platform icons", () => {
-      render(<StarLightHero />);
-      expect(screen.getByTestId("gmail-icon")).toBeInTheDocument();
-      expect(screen.getByTestId("slack-icon")).toBeInTheDocument();
-      expect(screen.getByTestId("discord-icon")).toBeInTheDocument();
-      expect(screen.getByTestId("whatsapp-icon")).toBeInTheDocument();
-      expect(screen.getByTestId("imessage-icon")).toBeInTheDocument();
-      expect(screen.getByTestId("outlook-icon")).toBeInTheDocument();
-      expect(screen.getByTestId("signal-icon")).toBeInTheDocument();
-      expect(screen.getByTestId("teams-icon")).toBeInTheDocument();
-      expect(screen.getByTestId("linkedin-icon")).toBeInTheDocument();
-      expect(screen.getByTestId("google-messages-icon")).toBeInTheDocument();
-      expect(screen.getByTestId("google-voice-icon")).toBeInTheDocument();
-    });
-
-    it('renders "15+ Platforms" label', () => {
-      render(<StarLightHero />);
-      expect(screen.getByText("15+ Platforms")).toBeInTheDocument();
-    });
-
-    it('renders "Your Rules" label', () => {
-      render(<StarLightHero />);
-      expect(screen.getByText("Your Rules")).toBeInTheDocument();
-    });
-
-    it("renders processor graphic in center", () => {
-      render(<StarLightHero />);
-      expect(document.querySelector('svg[viewBox="0 0 48 48"]')).toBeInTheDocument();
-    });
-
-    it("processor graphic sits in a gradient circle", () => {
-      render(<StarLightHero />);
-      const circle = document
-        .querySelector('svg[viewBox="0 0 48 48"]')
-        ?.closest(".rounded-full");
-      expect(circle).toHaveClass("bg-gradient-to-br");
-    });
-
-    it("renders three order items on right side", () => {
-      render(<StarLightHero />);
-      // Each order item has a teal indicator dot
-      const indicatorDots = document.querySelectorAll(
-        ".p-3.rounded-xl.bg-muted\\/50",
-      );
-      expect(indicatorDots.length).toBe(3);
-    });
-
-    it("demo container has responsive aspect ratio", () => {
-      render(<StarLightHero />);
-      const demoContainer = document.querySelector(".md\\:aspect-\\[21\\/9\\]");
-      expect(demoContainer).toBeInTheDocument();
-      expect(demoContainer?.firstElementChild?.nextElementSibling).toHaveClass(
-        "flex-col",
-        "md:flex-row",
-      );
-    });
-  });
-
-  describe("background effects", () => {
-    it("renders background with radial gradient", () => {
-      render(<StarLightHero />);
-      // The radial gradient class is complex, search by class pattern
-      const bgElement = document.querySelector('[class*="radial-gradient"]');
-      expect(bgElement).toBeInTheDocument();
-    });
-
-    it("renders glow effects", () => {
-      render(<StarLightHero />);
-      const orb1 = document.querySelector(".blur-xl.rounded-3xl");
-      const orb2 = document.querySelector(".blur-xl.rounded-full");
-      expect(orb1).toBeInTheDocument();
-      expect(orb2).toBeInTheDocument();
-    });
-
-    it("renders grid pattern overlay", () => {
-      render(<StarLightHero />);
-      const gridOverlay = document.querySelector('[class*="bg-\\[linear-gradient"]');
-      expect(gridOverlay).toBeInTheDocument();
-    });
-  });
-
-  describe("responsive layout", () => {
-    it("applies padding for different screen sizes", () => {
-      render(<StarLightHero />);
-      const contentContainer = document.querySelector(
-        ".px-4.sm\\:px-6.lg\\:px-8",
-      );
-      expect(contentContainer).toBeInTheDocument();
-    });
-
-    it("has max-width container for content", () => {
-      render(<StarLightHero />);
-      const maxWidthContainer = document.querySelector(".max-w-7xl");
-      expect(maxWidthContainer).toBeInTheDocument();
-    });
-
-    it("centers content with mx-auto", () => {
-      render(<StarLightHero />);
-      const centeredContainer = document.querySelector(".mx-auto");
-      expect(centeredContainer).toBeInTheDocument();
-    });
-
-    it("applies flex-col for vertical stacking of main content", () => {
-      render(<StarLightHero />);
-      const flexColContainer = document.querySelector(
-        ".flex-col.items-center.text-center",
-      );
-      expect(flexColContainer).toBeInTheDocument();
-    });
-
-    it("buttons have full width on mobile", () => {
-      render(<StarLightHero />);
-      const getStartedButton = screen.getByRole("button", {
-        name: /Get Started/i,
-      });
-      expect(getStartedButton).toHaveClass("w-full");
-      expect(getStartedButton).toHaveClass("sm:w-auto");
-    });
-  });
-
-  describe("accessibility", () => {
-    it("has proper heading hierarchy with h1", () => {
-      render(<StarLightHero />);
-      const headings = screen.getAllByRole("heading");
-      const h1Count = headings.filter((h) => h.tagName === "H1").length;
-      expect(h1Count).toBe(1);
-    });
-
-    it("buttons are focusable", async () => {
-      const user = userEvent.setup();
-      render(<StarLightHero />);
-
-      // Verify buttons exist
+    it("hides the moving window from assistive technology and holds nothing focusable", () => {
+      const { container } = render(<HeroSection />);
+      const simulationWindow = getWindow(container);
+      expect(simulationWindow).toHaveAttribute("aria-hidden", "true");
+      expect(simulationWindow).toHaveAttribute("inert");
       expect(
-        screen.getByRole("button", { name: /Get Started/i }),
-      ).toBeInTheDocument();
-
-      await user.tab();
-      await user.tab(); // Tab through the link to the button
-
-      // Check that buttons can receive focus
-      expect(document.activeElement?.tagName).toBe("BUTTON");
+        simulationWindow.querySelectorAll("a, button, input, select, textarea, [tabindex], [contenteditable]"),
+      ).toHaveLength(0);
+      expect(simulationWindow).toHaveTextContent("Every platform lands in one inbox");
     });
 
-    it("link has accessible name from button content", () => {
-      render(<StarLightHero />);
-      const link = screen.getByRole("link");
-      expect(link).toHaveAccessibleName(/Get Started/i);
+    it("keeps its controls outside the hidden window", () => {
+      const { container } = render(<HeroSection />);
+      const pause = screen.getByRole("button", { name: "Pause the simulation" });
+      const expand = screen.getByRole("button", { name: "Watch it work full screen" });
+      expect(getWindow(container).contains(pause)).toBe(false);
+      expect(getWindow(container).contains(expand)).toBe(false);
     });
 
-    it("decorative icons have aria-hidden", () => {
-      render(<StarLightHero />);
-      const sparklesIcon = screen.getByTestId("sparkles-icon");
-      expect(sparklesIcon).toHaveAttribute("aria-hidden", "true");
-
+    it("pauses and plays from the small control", async () => {
+      const user = userEvent.setup();
+      render(<HeroSection />);
+      await user.click(screen.getByRole("button", { name: "Pause the simulation" }));
+      expect(screen.getByRole("button", { name: "Play the simulation" })).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Play the simulation" }));
+      expect(screen.getByRole("button", { name: "Pause the simulation" })).toBeInTheDocument();
     });
 
-    it("section has implicit region role", () => {
-      render(<StarLightHero />);
-      const section = document.querySelector("section");
-      expect(section).toBeInTheDocument();
-    });
-
-    it("maintains readable color contrast with dark mode support", () => {
-      render(<StarLightHero />);
-      const headline = screen.getByRole("heading", { level: 1 });
-      expect(headline.closest("section")).toHaveClass("text-foreground");
-      expect(headline.closest("section")).toHaveClass("bg-background");
+    it("offers no chapter stepping while it plays", () => {
+      render(<HeroSection />);
+      expect(screen.queryByRole("button", { name: "Next chapter" })).toBeNull();
     });
   });
 
-  describe("dark mode support", () => {
-    it("has dark mode background classes", () => {
-      render(<StarLightHero />);
-      const section = document.querySelector("section");
-      expect(section).toHaveClass("bg-background");
+  describe("with reduced motion", () => {
+    beforeEach(() => stubMatchMedia(true));
+
+    it("does not autoplay and shows the end of the first chapter as a still", () => {
+      const { container } = render(<HeroSection />);
+      expect(screen.getByRole("button", { name: "Play the simulation" })).toBeInTheDocument();
+      expect(getWindow(container)).toHaveTextContent("Every platform lands in one inbox");
+      expect(getWindow(container)).toHaveTextContent("No rush, Friday works.");
     });
 
-    it("has dark mode text classes", () => {
-      render(<StarLightHero />);
-      const section = document.querySelector("section");
-      expect(section).toHaveClass("text-foreground");
-    });
-
-    it("badge has dark mode styling", () => {
-      render(<StarLightHero />);
-      const badgeText = screen.getByText("Power. Governed.");
-      expect(badgeText).toHaveClass("text-brand-600");
-      expect(badgeText).toHaveClass("dark:text-brand-300/90");
-    });
-
-    it("subheadline has dark mode styling", () => {
-      render(<StarLightHero />);
-      const subheadline = screen.getByText(
-        /15\+ platforms\. One inbox\. AI with safety rails\./,
+    it("steps through chapter stills with previous and next", async () => {
+      const user = userEvent.setup();
+      const { container } = render(<HeroSection />);
+      await user.click(screen.getByRole("button", { name: "Next chapter" }));
+      await waitFor(() => {
+        expect(getWindow(container)).toHaveTextContent("One person, every platform");
+        expect(getWindow(container)).toHaveTextContent(
+          "The agent reads all three conversations before it drafts.",
+        );
+      });
+      await user.click(screen.getByRole("button", { name: "Previous chapter" }));
+      await waitFor(() =>
+        expect(getWindow(container)).toHaveTextContent("Every platform lands in one inbox"),
       );
-      expect(subheadline).toHaveClass("text-muted-foreground");
-    });
-  });
-
-  describe("animation effects", () => {
-    it("applies shimmer animation to gradient text", () => {
-      render(<StarLightHero />);
-      const gradientText = screen.getByText(/Under your rules\./);
-      expect(gradientText).toHaveClass("animate-shimmer");
     });
 
-    it("has glow behind the demo container", () => {
-      render(<StarLightHero />);
-      const pulseOrb = document.querySelector(".blur-xl.bg-gradient-to-b");
-      expect(pulseOrb).toBeInTheDocument();
-    });
-
-    it("has glow behind the processor graphic", () => {
-      render(<StarLightHero />);
-      const floatOrb = document.querySelector(".blur-xl.bg-brand-500\\/10");
-      expect(floatOrb).toBeInTheDocument();
-    });
-
-    it("floating platform icons are absolutely positioned", () => {
-      render(<StarLightHero />);
-      const floating = document.querySelector(".absolute.p-1\\.5");
-      expect(floating).toBeInTheDocument();
-    });
-  });
-
-  describe("glass morphism effects", () => {
-    it("applies backdrop-blur to demo container", () => {
-      render(<StarLightHero />);
-      const glassContainer = document.querySelector(".backdrop-blur-xl");
-      expect(glassContainer).toBeInTheDocument();
-    });
-
-    it("applies semi-transparent background", () => {
-      render(<StarLightHero />);
-      const glassContainer = document.querySelector(".backdrop-blur-xl.bg-card\\/70");
-      expect(glassContainer).toBeInTheDocument();
-    });
-
-    it("applies shadow to demo container", () => {
-      render(<StarLightHero />);
-      const shadowContainer = document.querySelector(".shadow-2xl");
-      expect(shadowContainer).toBeInTheDocument();
-    });
-  });
-
-  describe("platform icon positioning", () => {
-    it("positions platform icons absolutely within container", () => {
-      render(<StarLightHero />);
-      const iconContainers = document.querySelectorAll(".absolute.p-1\\.5");
-      expect(iconContainers.length).toBeGreaterThan(0);
-    });
-
-    it("icon containers have border and shadow styling", () => {
-      render(<StarLightHero />);
-      const iconContainer = document.querySelector(
-        ".absolute.p-1\\.5.rounded-xl.bg-muted\\/80",
-      );
-      expect(iconContainer).toBeInTheDocument();
-      expect(iconContainer).toHaveClass("shadow-lg");
-      expect(iconContainer).toHaveClass("border");
-    });
-  });
-
-  describe("text selection", () => {
-    it("applies custom selection color", () => {
-      render(<StarLightHero />);
-      const section = document.querySelector("section");
-      expect(section).toHaveClass("selection:bg-brand-500/30");
-    });
-  });
-
-  describe("edge cases", () => {
-    it("handles multiple renders without issues", () => {
-      const { rerender } = render(<StarLightHero />);
-      rerender(<StarLightHero />);
-      rerender(<StarLightHero />);
-
-      expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
-    });
-
-    it("cleanup happens correctly on unmount", () => {
-      const { unmount } = render(<StarLightHero />);
-      unmount();
-
-      expect(
-        screen.queryByRole("heading", { level: 1 }),
-      ).not.toBeInTheDocument();
+    it("never shows the moving pointer", () => {
+      const { container } = render(<HeroSection />);
+      expect(container.querySelector("[data-sim-pointer]")).toBeNull();
     });
   });
 });

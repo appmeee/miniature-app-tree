@@ -1,4 +1,5 @@
-export const heroHeadingClass = "text-5xl md:text-8xl font-bold";
+export const heroHeadingClass =
+  "text-[clamp(3rem,min(8.4vw,12vh),7.5rem)] font-bold leading-[0.9] tracking-[-0.045em]";
 
 export const displayHeadingClass = "text-4xl md:text-6xl font-bold";
 
