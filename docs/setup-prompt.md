@@ -160,7 +160,7 @@ docker compose -f docker-compose.local.yml --env-file apps/web/.env up -d
 
 The first run downloads the images (about 0.7 GB). The `synapse-init` service then writes the Matrix server's configuration once: it lets Synapse generate `/data/homeserver.yaml` in the `synapse-data` volume, points it at its own database (the `synapse-db` service) and turns on account registration, which the app needs to create the person's Matrix account. The ports are published on 127.0.0.1 only, so nothing is reachable from other computers.
 
-Success, after up to a minute:
+Success, after up to a minute (if you chose other ports in Stage 5, use them here and in Stage 9):
 
 ```sh
 docker compose -f docker-compose.local.yml --env-file apps/web/.env ps -a
@@ -224,7 +224,7 @@ If it fails:
 
 ## Stage 9: Verify (changes nothing)
 
-Run these yourself and show the person only the results:
+Run these yourself, with the ports from Stage 5, and show the person only the results:
 
 ```sh
 curl -s http://localhost:3000/api/monitoring/health
