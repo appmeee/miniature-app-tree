@@ -76,6 +76,43 @@ const defaultProps: React.ComponentProps<typeof InboxPanel> = {
 // =============================================================================
 
 describe("InboxPanel", () => {
+  describe("tokens", () => {
+    const rawPalette = /\b(?:gray|slate|zinc)-\d/;
+    const rawClasses = (root: HTMLElement) =>
+      [root, ...Array.from(root.querySelectorAll("*"))]
+        .map((element) => element.getAttribute("class") ?? "")
+        .filter((name) => rawPalette.test(name));
+
+    it.each([true, false])(
+      "uses the border token and no raw palette classes when isDark is %s",
+      (isDark) => {
+        const { container } = render(
+          <InboxPanel {...defaultProps} isDark={isDark} />,
+        );
+        const panel = screen.getByTestId("inbox-motion");
+        expect(panel).toHaveClass("border-r", "border-border");
+        expect(rawClasses(container)).toEqual([]);
+      },
+    );
+
+    it("uses a class instead of an inline style for will-change", () => {
+      render(<InboxPanel {...defaultProps} />);
+      const panel = screen.getByTestId("inbox-motion");
+      expect(panel).toHaveClass("will-change-[width,opacity]");
+      expect(panel).not.toHaveAttribute("style");
+    });
+
+    it("uses tokens on the collapsed inbox rail", () => {
+      const { container } = render(
+        <InboxPanel {...defaultProps} inboxCollapsed={true} />,
+      );
+      const expand = screen.getByText("→").closest("button");
+      expect(expand).toHaveClass("text-muted-foreground", "hover:text-foreground");
+      expect(expand?.parentElement).toHaveClass("border-border");
+      expect(rawClasses(container)).toEqual([]);
+    });
+  });
+
   describe("fullscreen inbox visibility fix", () => {
     it("should show inbox when conversationMaximized but no conversation selected", () => {
       render(

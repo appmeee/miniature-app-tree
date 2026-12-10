@@ -33,7 +33,6 @@ interface InboxPanelProps {
 }
 
 export function InboxPanel({
-  isDark,
   isMobile,
   inboxCollapsed,
   conversationMaximized,
@@ -75,12 +74,10 @@ export function InboxPanel({
               exit={{ width: 0, opacity: 0 }}
               transition={{ type: "spring", damping: 25, stiffness: 300 }}
               className={cn(
-                "h-full overflow-hidden relative",
-                !isMobile && !isExpandableMode && "border-r border-gray-800 flex-shrink-0",
-                !isMobile && !isExpandableMode && !isDark && "border-gray-200",
+                "h-full overflow-hidden relative will-change-[width,opacity]",
+                !isMobile && !isExpandableMode && "border-r border-border flex-shrink-0",
                 (isMobile || isExpandableMode) && "flex-1", // Take full width on mobile or expandable "All" mode
               )}
-              style={{ willChange: "width, opacity" }}
             >
               {/* Collapse button - desktop only, hidden in expandable "All" mode */}
               {!isMobile && !isExpandableMode && (
@@ -88,12 +85,7 @@ export function InboxPanel({
                   variant="ghost"
                   size="icon"
                   onClick={() => onSetInboxCollapsed(true)}
-                  className={cn(
-                    "absolute top-1/2 -translate-y-1/2 -right-3 z-10 h-6 w-6 rounded-full border",
-                    isDark
-                      ? "bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-gray-100 border-gray-700"
-                      : "bg-white hover:bg-gray-100 text-gray-500 hover:text-gray-700 border-gray-300 shadow-sm",
-                  )}
+                  className="absolute top-1/2 -translate-y-1/2 -right-3 z-10 h-6 w-6 rounded-full border border-border bg-background text-muted-foreground shadow-sm hover:bg-accent hover:text-foreground"
                 >
                   <CuteChevronLeftIcon className="h-3 w-3" />
                 </Button>
@@ -117,10 +109,7 @@ export function InboxPanel({
       {/* Inbox expand button when collapsed - desktop only */}
       {!isMobile && inboxCollapsed && !conversationMaximized && (
         <div
-          className={cn(
-            "flex-shrink-0 border-r border-gray-800 flex items-start pt-3 px-1",
-            !isDark && "border-gray-200",
-          )}
+          className="flex-shrink-0 border-r border-border flex items-start pt-3 px-1"
         >
           <Tooltip>
             <TooltipTrigger asChild>
@@ -128,7 +117,7 @@ export function InboxPanel({
                 variant="ghost"
                 size="icon"
                 onClick={() => onSetInboxCollapsed(false)}
-                className="h-8 w-8 text-gray-400 hover:text-gray-100"
+                className="h-8 w-8 text-muted-foreground hover:text-foreground"
               >
                 <CuteChevronRightIcon className="h-4 w-4" />
               </Button>
