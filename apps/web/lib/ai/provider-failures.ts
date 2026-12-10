@@ -1,4 +1,13 @@
 import {
+  AnthropicError,
+  APIConnectionError as AnthropicConnectionError,
+  AuthenticationError as AnthropicAuthenticationError,
+  InternalServerError as AnthropicInternalServerError,
+  NotFoundError as AnthropicNotFoundError,
+  PermissionDeniedError as AnthropicPermissionDeniedError,
+  RateLimitError as AnthropicRateLimitError,
+} from "@anthropic-ai/sdk";
+import {
   APIConnectionError,
   AuthenticationError,
   InternalServerError,
@@ -8,6 +17,19 @@ import {
   RateLimitError,
 } from "openai";
 import type { AIConnectionFailure } from "./connection-errors";
+
+export function anthropicFailure(error: unknown): AIConnectionFailure | null {
+  if (error instanceof AnthropicAuthenticationError) return "invalid_key";
+  if (error instanceof AnthropicPermissionDeniedError) return "no_model_access";
+  if (error instanceof AnthropicNotFoundError) return "no_model_access";
+  if (error instanceof AnthropicRateLimitError) return "rate_limited";
+  if (error instanceof AnthropicConnectionError) return "unreachable";
+  if (error instanceof AnthropicInternalServerError) {
+    return "provider_unavailable";
+  }
+  if (error instanceof AnthropicError) return "rejected";
+  return null;
+}
 
 export function openAIFailure(error: unknown): AIConnectionFailure | null {
   if (error instanceof AuthenticationError) return "invalid_key";

@@ -1,22 +1,12 @@
-import Anthropic, {
-  AnthropicError,
-  APIConnectionError,
-  AuthenticationError,
-  InternalServerError,
-  NotFoundError,
-  PermissionDeniedError,
-  RateLimitError,
-} from "@anthropic-ai/sdk";
+import Anthropic from "@anthropic-ai/sdk";
 import type { AnthropicBeta } from "@anthropic-ai/sdk/resources/beta/beta";
 import type {
   BetaFallbacksParam,
   BetaMessage,
 } from "@anthropic-ai/sdk/resources/beta/messages/messages";
-import {
-  AIConnectionError,
-  type AIConnectionFailure,
-} from "./connection-errors";
+import { AIConnectionError } from "./connection-errors";
 import type { AICompletionOptions } from "./provider";
+import { anthropicFailure } from "./provider-failures";
 import { requireReplyText } from "./reply-text";
 
 export interface AnthropicCredentials {
@@ -33,20 +23,9 @@ const MODELS_WITH_SERVER_FALLBACK: ReadonlySet<string> = new Set([
 const JSON_ONLY_INSTRUCTION =
   "Respond with valid JSON only, with no other text before or after it.";
 
-function failureFor(error: AnthropicError): AIConnectionFailure {
-  if (error instanceof AuthenticationError) return "invalid_key";
-  if (error instanceof PermissionDeniedError) return "no_model_access";
-  if (error instanceof NotFoundError) return "no_model_access";
-  if (error instanceof RateLimitError) return "rate_limited";
-  if (error instanceof APIConnectionError) return "unreachable";
-  if (error instanceof InternalServerError) return "provider_unavailable";
-  return "rejected";
-}
-
 function toConnectionError(error: unknown): unknown {
-  if (error instanceof AnthropicError) {
-    return new AIConnectionError(failureFor(error));
-  }
+  const failure = anthropicFailure(error);
+  if (failure) return new AIConnectionError(failure);
   return error;
 }
 
