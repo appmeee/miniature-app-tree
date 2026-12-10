@@ -2416,5 +2416,9 @@
       "formalDesc": "संरचित और सम्मानजनक"
     },
     "templates": "टेम्पलेट"
+  },
+  "contact": {
+    "sendFailed": "Your message could not be sent.",
+    "sendFailedWriteTo": "Your message could not be sent. Please write to {{email}} instead."
   }
 }

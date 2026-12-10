@@ -47,4 +47,13 @@ describe("dictionaries", () => {
       expect(keys.some((key) => key.startsWith(`${removed}.`))).toBe(false);
     }
   });
+
+  it.each(dictionaryFiles)("%s has the contact form failure lines", (file) => {
+    const dictionary = loadDictionary(file);
+    const contact = isRecord(dictionary) ? dictionary.contact : undefined;
+    expect(collectKeys(contact).sort()).toEqual(["sendFailed", "sendFailedWriteTo"]);
+    if (!isRecord(contact)) return;
+    expect(contact.sendFailed).toEqual(expect.any(String));
+    expect(contact.sendFailedWriteTo).toEqual(expect.stringContaining("{{email}}"));
+  });
 });
