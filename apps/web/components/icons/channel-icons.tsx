@@ -43,6 +43,7 @@ export const GmailIcon = React.memo(function GmailIcon(props: IconProps) {
 });
 
 export function SlackIcon(props: IconProps) {
+  const clipId = `slack-clip-${useId().replace(/:/g, "")}`;
   return (
     <svg
       viewBox="0 0 24 24"
@@ -50,7 +51,7 @@ export function SlackIcon(props: IconProps) {
       xmlns="http://www.w3.org/2000/svg"
       {...iconSvgProps(props, { size: 24, label: "Slack" })}
     >
-      <g clipPath="url(#slack-clip)">
+      <g clipPath={`url(#${clipId})`}>
         <path
           d="M5.042 15.165a2.528 2.528 0 01-2.52 2.523A2.528 2.528 0 010 15.165a2.527 2.527 0 012.522-2.52h2.52v2.52zm1.271 0a2.527 2.527 0 012.521-2.52 2.527 2.527 0 012.521 2.52v6.313A2.528 2.528 0 018.834 24a2.528 2.528 0 01-2.521-2.522v-6.313z"
           fill="#E01E5A"
@@ -69,7 +70,7 @@ export function SlackIcon(props: IconProps) {
         />
       </g>
       <defs>
-        <clipPath id="slack-clip">
+        <clipPath id={clipId}>
           <rect width="24" height="24" fill="#fff" />
         </clipPath>
       </defs>
@@ -462,23 +463,21 @@ export function CalComIcon(props: IconProps) {
       xmlns="http://www.w3.org/2000/svg"
       {...iconSvgProps(props, { size: 24, label: "Cal.com" })}
     >
-      {/* Cal.com brand - black/dark calendar icon */}
-      <rect x="3" y="4" width="18" height="17" rx="2" fill="#292929" />
-      <rect x="3" y="4" width="18" height="5" rx="2" fill="#111111" />
-      {/* Calendar hangers */}
-      <rect x="7" y="2" width="2" height="4" rx="1" fill="#292929" />
-      <rect x="15" y="2" width="2" height="4" rx="1" fill="#292929" />
-      {/* Calendar dots for dates */}
-      <circle cx="8" cy="13" r="1.5" fill="white" />
-      <circle cx="12" cy="13" r="1.5" fill="white" />
-      <circle cx="16" cy="13" r="1.5" fill="white" />
-      <circle cx="8" cy="17" r="1.5" fill="white" />
-      <circle cx="12" cy="17" r="1.5" fill="white" />
+      <path
+        fill="currentColor"
+        fillOpacity="0.8"
+        fillRule="evenodd"
+        d="M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM6.5 13a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0zM10.5 13a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0zM14.5 13a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0zM6.5 17a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0zM10.5 17a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0z"
+      />
+      <rect x="3" y="4" width="18" height="5" rx="2" fill="currentColor" />
+      <rect x="7" y="2" width="2" height="4" rx="1" fill="currentColor" />
+      <rect x="15" y="2" width="2" height="4" rx="1" fill="currentColor" />
     </svg>
   );
 }
 
 export function OpenClawIcon(props: IconProps) {
+  const gradientId = `openclaw-grad-${useId().replace(/:/g, "")}`;
   return (
     <svg
       viewBox="0 0 120 120"
@@ -488,7 +487,7 @@ export function OpenClawIcon(props: IconProps) {
     >
       <defs>
         <linearGradient
-          id="openclaw-grad"
+          id={gradientId}
           x1="0%"
           y1="0%"
           x2="100%"
@@ -500,15 +499,15 @@ export function OpenClawIcon(props: IconProps) {
       </defs>
       <path
         d="M60 10 C30 10 15 35 15 55 C15 75 30 95 45 100 L45 110 L55 110 L55 100 C55 100 60 102 65 100 L65 110 L75 110 L75 100 C90 95 105 75 105 55 C105 35 90 10 60 10Z"
-        fill="url(#openclaw-grad)"
+        fill={`url(#${gradientId})`}
       />
       <path
         d="M20 45 C5 40 0 50 5 60 C10 70 20 65 25 55 C28 48 25 45 20 45Z"
-        fill="url(#openclaw-grad)"
+        fill={`url(#${gradientId})`}
       />
       <path
         d="M100 45 C115 40 120 50 115 60 C110 70 100 65 95 55 C92 48 95 45 100 45Z"
-        fill="url(#openclaw-grad)"
+        fill={`url(#${gradientId})`}
       />
       <path
         d="M45 15 Q35 5 30 8"
