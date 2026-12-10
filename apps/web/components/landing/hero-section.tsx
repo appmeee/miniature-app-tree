@@ -141,12 +141,9 @@ export function StarLightHero() {
             className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto"
           >
             <Link href="/auth/signup">
-              <Button
-                size="lg"
-                className="w-full sm:w-auto text-lg h-14 px-8 bg-foreground text-background rounded-full font-semibold hover:bg-foreground/90 transition-all duration-300 shadow-[0_0_30px_rgba(74,137,104,0.25)] hover:shadow-[0_0_50px_rgba(74,137,104,0.4)]"
-              >
+              <Button size="lg" className="w-full sm:w-auto">
                 Get Started
-                <CuteArrowRightIcon className="ml-2 w-5 h-5" />
+                <CuteArrowRightIcon className="ml-2 w-4 h-4" />
               </Button>
             </Link>
             <Button
@@ -157,7 +154,7 @@ export function StarLightHero() {
                   .getElementById("how-it-works")
                   ?.scrollIntoView({ behavior: "smooth" });
               }}
-              className="w-full sm:w-auto text-lg h-14 px-8 rounded-full border-border bg-white/50 dark:bg-white/5 backdrop-blur-sm hover:bg-slate-100 dark:hover:bg-white/10 text-muted-foreground hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+              className="w-full sm:w-auto"
             >
               See How It Works
             </Button>

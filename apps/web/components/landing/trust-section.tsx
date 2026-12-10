@@ -183,13 +183,9 @@ export function StarLightTrust() {
         </div>
 
         <div className="mb-10">
-          <Button
-            onClick={() => setIsWaitlistOpen(true)}
-            size="lg"
-            className="text-lg h-14 px-8 bg-foreground text-background rounded-full font-semibold hover:bg-slate-800 dark:hover:bg-white/90 transition-all duration-300 shadow-[0_0_30px_rgba(74,137,104,0.25)] hover:shadow-[0_0_50px_rgba(74,137,104,0.4)]"
-          >
+          <Button onClick={() => setIsWaitlistOpen(true)} size="lg">
             Join Desktop Waitlist
-            <CuteArrowRightIcon className="ml-2 w-5 h-5" />
+            <CuteArrowRightIcon className="ml-2 w-4 h-4" />
           </Button>
         </div>
 

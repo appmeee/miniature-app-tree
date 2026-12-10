@@ -402,12 +402,14 @@ describe("StarLightHero", () => {
       expect(howItWorksButton).toHaveAttribute("data-variant", "outline");
     });
 
-    it("applies correct height to buttons", () => {
+    it("takes button height from the lg size, not an override", () => {
       render(<StarLightHero />);
       const getStartedButton = screen.getByRole("button", {
         name: /Get Started/i,
       });
-      expect(getStartedButton).toHaveClass("h-14");
+      expect(getStartedButton).toHaveAttribute("data-size", "lg");
+      expect(getStartedButton.className).not.toMatch(/(^|\s)h-\d/);
+      expect(getStartedButton.className).not.toMatch(/rounded-full|bg-foreground|shadow-/);
     });
 
     it("buttons are responsive - stack on mobile, row on desktop", () => {
@@ -711,7 +713,7 @@ describe("StarLightHero", () => {
 
     it("applies semi-transparent background", () => {
       render(<StarLightHero />);
-      const glassContainer = document.querySelector(".bg-white\\/50");
+      const glassContainer = document.querySelector(".backdrop-blur-xl.bg-card\\/70");
       expect(glassContainer).toBeInTheDocument();
     });
 

@@ -837,12 +837,13 @@ describe("StarLightTrust", () => {
       expect(footer).toBeInTheDocument();
     });
 
-    it("CTA button has shadow glow effect", () => {
+    it("CTA button uses the primitive's lg main action look", () => {
       render(<StarLightTrust />);
       const ctaButton = screen.getByRole("button", {
         name: /Join Desktop Waitlist/i,
       });
-      expect(ctaButton.className).toMatch(/shadow-\[0_0_30px/);
+      expect(ctaButton).toHaveAttribute("data-size", "lg");
+      expect(ctaButton.className).not.toMatch(/shadow-\[|rounded-full|bg-foreground|h-14/);
     });
   });
 
