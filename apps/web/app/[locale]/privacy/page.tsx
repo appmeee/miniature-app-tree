@@ -5,6 +5,7 @@ import { LegalPage, type LegalSectionDefinition } from "@/components/legal/legal
 import { LegalSubsection } from "@/components/legal/legal-subsection";
 import { LegalList } from "@/components/legal/legal-list";
 import { LegalNote } from "@/components/legal/legal-note";
+import { dataProtectionEmail, privacyEmail } from "@/lib/site/legal-contacts";
 
 const dataSecurityKeys = [
   "encryptionAtRest",
@@ -251,7 +252,7 @@ export default function PrivacyPage() {
           </LegalList>
           <p>
             {t(`${p}.privacyRights.contact`)}{" "}
-            <a href="mailto:privacy@appmeee.com">privacy@appmeee.com</a>.
+            <a href={`mailto:${privacyEmail}`}>{privacyEmail}</a>.
           </p>
         </>
       ),
@@ -271,7 +272,7 @@ export default function PrivacyPage() {
           </LegalList>
           <p>
             {t(`${p}.ccpa.submitRequest`, { email: "" })}
-            <a href="mailto:privacy@appmeee.com">privacy@appmeee.com</a>
+            <a href={`mailto:${privacyEmail}`}>{privacyEmail}</a>
           </p>
         </>
       ),
@@ -282,7 +283,7 @@ export default function PrivacyPage() {
       body: (
         <p>
           {t(`${p}.childrensPrivacy.content`, { email: "" })}
-          <a href="mailto:privacy@appmeee.com">privacy@appmeee.com</a>
+          <a href={`mailto:${privacyEmail}`}>{privacyEmail}</a>
         </p>
       ),
     },
@@ -308,14 +309,14 @@ export default function PrivacyPage() {
             </p>
             <p>
               {t(`${p}.contactUs.privacyLabel`)}{" "}
-              <a href={`mailto:${t(`${p}.contactUs.privacyEmail`)}`}>
-                {t(`${p}.contactUs.privacyEmail`)}
+              <a href={`mailto:${privacyEmail}`}>
+                {t(`${p}.contactUs.privacyEmail`, { email: privacyEmail })}
               </a>
             </p>
             <p>
               {t(`${p}.contactUs.dpoLabel`)}{" "}
-              <a href={`mailto:${t(`${p}.contactUs.dpoEmail`)}`}>
-                {t(`${p}.contactUs.dpoEmail`)}
+              <a href={`mailto:${dataProtectionEmail}`}>
+                {t(`${p}.contactUs.dpoEmail`, { email: dataProtectionEmail })}
               </a>
             </p>
           </div>

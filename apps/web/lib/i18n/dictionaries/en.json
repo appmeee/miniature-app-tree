@@ -1755,8 +1755,8 @@
           "title": "15. Contact Us",
           "intro": "If you have questions, concerns, or requests regarding this Privacy Policy or our data practices, please contact us:",
           "companyName": "Judge Human, Inc. (DBA AppMeee)",
-          "privacyEmail": "privacy@appmeee.com",
-          "dpoEmail": "dpo@appmeee.com",
+          "privacyEmail": "{{email}}",
+          "dpoEmail": "{{email}}",
           "privacyLabel": "Email:",
           "dpoLabel": "Data Protection Inquiries:"
         }
@@ -1996,7 +1996,7 @@
           "intro": "For questions, concerns, or notices regarding these Terms, please contact us:",
           "companyName": "Judge Human, Inc. (DBA AppMeee)",
           "department": "Legal Department",
-          "email": "legal@appmeee.com",
+          "email": "{{email}}",
           "emailLabel": "Email:"
         }
       }
