@@ -77,7 +77,6 @@ export function AccentColorPicker() {
                 whileTap={{ scale: isPremium ? 0.95 : 1 }}
                 title={preset.name}
               >
-                {/* Color swatch */}
                 <div
                   className={cn(
                     "w-7 h-7 rounded-full transition-all duration-200",
@@ -88,7 +87,6 @@ export function AccentColorPicker() {
                   )}
                   style={{ backgroundColor: preset.hex }}
                 >
-                  {/* Selected checkmark */}
                   <AnimatePresence>
                     {selected && (
                       <motion.div
@@ -114,7 +112,6 @@ export function AccentColorPicker() {
                     )}
                   </AnimatePresence>
 
-                  {/* Lock for non-premium */}
                   {!isPremium && (
                     <div className="absolute inset-0 flex items-center justify-center bg-background/40 rounded-full">
                       <CuteLockIcon className="w-2.5 h-2.5 text-muted-foreground" />
@@ -125,7 +122,6 @@ export function AccentColorPicker() {
             );
           })}
 
-          {/* Custom color picker button */}
           {isPremium && (
             <motion.button
               onClick={() => colorInputRef.current?.click()}
@@ -152,7 +148,6 @@ export function AccentColorPicker() {
           )}
         </div>
 
-        {/* Active color indicator */}
         <AnimatePresence>
           {accentColor && (
             <motion.div
