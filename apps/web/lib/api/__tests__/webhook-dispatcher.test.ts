@@ -24,7 +24,7 @@ vi.mock("@/lib/security/safe-fetch", async (importOriginal) => {
 
 import { dispatchWebhook, sendTestWebhook } from "../webhook-dispatcher";
 
-const RESPONSE_TEXT = "stack trace: db password hunter2";
+const RESPONSE_TEXT = "upstream detail line";
 
 const dnsTable: Record<string, string> = {
   "hooks.example.com": "93.184.215.14",
@@ -87,7 +87,7 @@ describe("webhook delivery failures", () => {
         data: expect.objectContaining({ lastError: "HTTP 500" }),
       }),
     );
-    expect(JSON.stringify(update.mock.calls)).not.toContain("hunter2");
+    expect(JSON.stringify(update.mock.calls)).not.toContain(RESPONSE_TEXT);
   });
 
   it("stores a fixed message when the request itself fails", async () => {
