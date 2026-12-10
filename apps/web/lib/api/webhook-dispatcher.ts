@@ -9,6 +9,7 @@
 
 import { createHmac } from "crypto";
 import { prisma } from "@/lib/db/prisma";
+import { SafeFetchError, safeFetch } from "@/lib/security/safe-fetch";
 
 /**
  * Supported webhook events
@@ -118,7 +119,7 @@ async function sendWebhook(
 
   for (let attempt = 0; attempt < maxRetries; attempt++) {
     try {
-      const response = await fetch(url, {
+      const response = await safeFetch(url, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -128,7 +129,9 @@ async function sendWebhook(
           "User-Agent": "AppMeee-Webhooks/1.0",
         },
         body,
-        signal: AbortSignal.timeout(10000), // 10s timeout
+        timeoutMs: 10000,
+        redirect: "manual",
+        allowConfiguredHosts: true,
       });
 
       if (response.ok) {
@@ -162,7 +165,8 @@ async function sendWebhook(
         data: {
           failCount: { increment: 1 },
           lastError:
-            error instanceof DeliveryStatusError
+            error instanceof DeliveryStatusError ||
+            error instanceof SafeFetchError
               ? error.message
               : "Request failed",
           lastTriggeredAt: new Date(),
@@ -208,7 +212,7 @@ export async function sendTestWebhook(
   const signature = signPayload(body, secret);
 
   try {
-    const response = await fetch(url, {
+    const response = await safeFetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -218,7 +222,9 @@ export async function sendTestWebhook(
         "User-Agent": "AppMeee-Webhooks/1.0",
       },
       body,
-      signal: AbortSignal.timeout(10000),
+      timeoutMs: 10000,
+      redirect: "manual",
+      allowConfiguredHosts: true,
     });
 
     if (response.ok) {
@@ -230,10 +236,10 @@ export async function sendTestWebhook(
       statusCode: response.status,
       error: `HTTP ${response.status}`,
     };
-  } catch {
+  } catch (error) {
     return {
       success: false,
-      error: "Request failed",
+      error: error instanceof SafeFetchError ? error.message : "Request failed",
     };
   }
 }
