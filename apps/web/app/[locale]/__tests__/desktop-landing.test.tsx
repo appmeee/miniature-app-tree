@@ -20,12 +20,7 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-vi.mock("@/components/landing/hero-section", () => ({ StarLightHero: () => null }));
-vi.mock("@/components/landing/problem-section", () => ({ ProblemSection: () => null }));
-vi.mock("@/components/landing/bento-grid", () => ({ StarLightBento: () => null }));
-vi.mock("@/components/landing/animated-inbox-demo", () => ({ AnimatedInboxDemo: () => null }));
-vi.mock("@/components/landing/trust-section", () => ({ StarLightTrust: () => null }));
-vi.mock("@/components/ui/atmospheric-background", () => ({ AtmosphericBackground: () => null }));
+vi.mock("@/components/landing/hero-section", () => ({ HeroSection: () => null }));
 vi.mock("@/components/public/public-nav", () => ({ PublicNav: () => null }));
 vi.mock("@/components/public/public-footer", () => ({ PublicFooter: () => null }));
 
