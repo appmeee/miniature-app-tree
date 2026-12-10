@@ -562,7 +562,6 @@ function PricingCard({
         {plan.description}
       </p>
 
-      {/* Pricing */}
       <div className="mb-6">
         {isEnterprise ? (
           <div className="text-4xl font-bold text-foreground">
@@ -596,7 +595,6 @@ function PricingCard({
         )}
       </div>
 
-      {/* CTA Button */}
       {isEnterprise ? (
         <Link href="/contact" className="block mb-8">
           <Button size="lg" className="w-full">
@@ -621,7 +619,6 @@ function PricingCard({
         </div>
       )}
 
-      {/* Features List */}
       <div className="space-y-3 flex-1">
         {plan.features.map((feature, i) => (
           <div key={i} className="flex items-start gap-3">
