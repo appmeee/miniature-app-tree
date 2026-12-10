@@ -11,7 +11,6 @@ import {
   CuteArrowRightIcon,
   CuteChevronDownIcon,
 } from "@/components/icons/cute-icons";
-import { AppLogo } from "@/components/icons/app-logo";
 import {
   FreePlanIcon,
   ProPlanIcon,
@@ -25,6 +24,8 @@ import {
 import { PLANS, Plan, calculateYearlySavings } from "@/lib/billing/plans";
 import { useTranslation } from "@/lib/i18n";
 import { AtmosphericBackground } from "@/components/ui/atmospheric-background";
+import { PublicNav } from "@/components/public/public-nav";
+import { PublicFooter } from "@/components/public/public-footer";
 
 // Feature comparison data
 // comingSoon: true marks features that are planned but not yet implemented
@@ -829,34 +830,7 @@ export default function PricingPage() {
   return (
     <div className="min-h-screen bg-background text-foreground transition-colors duration-300">
       <AtmosphericBackground />
-      {/* Navigation — floating glass pill (synced with landing page) */}
-      <nav className="fixed top-4 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-5xl z-50 bg-white/70 dark:bg-white/[0.03] backdrop-blur-xl border border-black/[0.08] dark:border-white/[0.05] rounded-full shadow-lg shadow-black/[0.04] dark:shadow-black/20 transition-colors duration-300">
-        <div className="px-5 md:px-6">
-          <div className="flex justify-between h-14 items-center">
-            <Link href="/" className="flex items-center gap-3 group">
-              <AppLogo size="md" />
-              <span className="font-bold text-xl tracking-tight text-foreground">
-                {t("common.appName")}
-              </span>
-            </Link>
-            <div className="flex items-center gap-4">
-              <Link href="/auth/signin">
-                <Button
-                  variant="ghost"
-                  className="text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.06] hover:text-foreground"
-                >
-                  {t("pricing.nav.signIn")}
-                </Button>
-              </Link>
-              <Link href="/auth/signup">
-                <Button className="bg-black dark:bg-white text-white dark:text-black hover:bg-black/80 dark:hover:bg-white/90 font-semibold border-0 rounded-full">
-                  {t("pricing.nav.getStarted")}
-                </Button>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </nav>
+      <PublicNav />
 
       {/* Hero Section */}
       <section className="pt-32 pb-16 px-4 relative overflow-hidden">
@@ -1033,37 +1007,7 @@ export default function PricingPage() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-black/5 dark:border-white/5 py-12 px-4">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
-          <div className="flex items-center gap-2">
-            <AppLogo size="sm" />
-            <span className="text-sm text-muted-foreground">
-              &copy; {new Date().getFullYear()} {t("common.appName")} Inc.
-            </span>
-          </div>
-          <div className="flex gap-4 text-sm text-muted-foreground">
-            <Link
-              href="/privacy"
-              className="min-h-[44px] px-2 flex items-center hover:text-foreground transition-colors"
-            >
-              {t("pricing.footer.privacy")}
-            </Link>
-            <Link
-              href="/terms"
-              className="min-h-[44px] px-2 flex items-center hover:text-foreground transition-colors"
-            >
-              {t("pricing.footer.terms")}
-            </Link>
-            <Link
-              href="/"
-              className="min-h-[44px] px-2 flex items-center hover:text-foreground transition-colors"
-            >
-              {t("pricing.footer.home")}
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }
