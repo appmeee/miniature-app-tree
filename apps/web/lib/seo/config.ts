@@ -6,6 +6,8 @@
  * Core message: AI works alongside you, not instead of you. You decide. Always.
  */
 
+import { repositoryUrl } from "@/lib/site/links";
+
 // Base URL from environment
 const baseUrl = process.env.NEXTAUTH_URL || "https://local.appmeee.com:3000";
 
@@ -186,7 +188,7 @@ export function generateOrganizationSchema() {
       "AppMeee builds secure, user-controlled AI that works alongside you—not instead of you. One inbox for iMessage, WhatsApp, Gmail, Slack, Discord with cross-platform context and five validation layers.",
     sameAs: [
       "https://twitter.com/appmeee",
-      "https://github.com/appmeee",
+      repositoryUrl,
       "https://linkedin.com/company/appmeee",
     ],
     contactPoint: {

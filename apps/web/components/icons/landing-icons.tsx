@@ -1,12 +1,11 @@
 // Custom SVG icons for landing page feature grid
 // Distinctive, premium designs for AI communication assistant
 
-import { SVGProps } from "react";
-
-type IconProps = SVGProps<SVGSVGElement>;
+import { iconSvgProps } from "./icon-props";
+import type { IconProps } from "./types";
 
 // Intelligent Prioritization - Neural brain with pulsing nodes
-export function PrioritizationIcon({ className, ...props }: IconProps) {
+export function PrioritizationIcon(props: IconProps) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -15,8 +14,7 @@ export function PrioritizationIcon({ className, ...props }: IconProps) {
       strokeWidth="1.5"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={className}
-      {...props}
+      {...iconSvgProps(props)}
     >
       {/* Brain outline with AI neural pattern */}
       <path d="M12 4c-2.5 0-4.5 1.5-5.5 3.5C5.5 8 5 9.5 5 11c0 2 .8 3.5 2 4.5" />
@@ -43,7 +41,7 @@ export function PrioritizationIcon({ className, ...props }: IconProps) {
 }
 
 // Style-Matched Replies - Speech bubble with voice waveform fingerprint
-export function StyleMatchIcon({ className, ...props }: IconProps) {
+export function StyleMatchIcon(props: IconProps) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -52,8 +50,7 @@ export function StyleMatchIcon({ className, ...props }: IconProps) {
       strokeWidth="1.5"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={className}
-      {...props}
+      {...iconSvgProps(props)}
     >
       {/* Message bubble outline */}
       <path d="M21 12c0 4-3.5 7-8.5 7-1.5 0-3-.3-4.2-.8L4 20l1.3-3.5C4.5 15.2 4 13.7 4 12c0-4 3.5-7 8.5-7S21 8 21 12z" />
@@ -73,7 +70,7 @@ export function StyleMatchIcon({ className, ...props }: IconProps) {
 }
 
 // Time Reclaimed - Clock with upward flowing time particles
-export function TimeReclaimedIcon({ className, ...props }: IconProps) {
+export function TimeReclaimedIcon(props: IconProps) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -82,8 +79,7 @@ export function TimeReclaimedIcon({ className, ...props }: IconProps) {
       strokeWidth="1.5"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={className}
-      {...props}
+      {...iconSvgProps(props)}
     >
       {/* Clock face - slightly offset to make room for rising effect */}
       <circle cx="12" cy="13" r="8" />
@@ -102,7 +98,7 @@ export function TimeReclaimedIcon({ className, ...props }: IconProps) {
 }
 
 // Privacy First - Shield with integrated lock and circuit pattern
-export function PrivacyShieldIcon({ className, ...props }: IconProps) {
+export function PrivacyShieldIcon(props: IconProps) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -111,8 +107,7 @@ export function PrivacyShieldIcon({ className, ...props }: IconProps) {
       strokeWidth="1.5"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={className}
-      {...props}
+      {...iconSvgProps(props)}
     >
       {/* Shield outline */}
       <path d="M12 2L4 6v5c0 5.5 3.5 10 8 11.5 4.5-1.5 8-6 8-11.5V6l-8-4z" />
@@ -132,7 +127,7 @@ export function PrivacyShieldIcon({ className, ...props }: IconProps) {
 }
 
 // Instant Summaries - Lightning merged with abstract text lines
-export function SummaryIcon({ className, ...props }: IconProps) {
+export function SummaryIcon(props: IconProps) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -141,8 +136,7 @@ export function SummaryIcon({ className, ...props }: IconProps) {
       strokeWidth="1.5"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={className}
-      {...props}
+      {...iconSvgProps(props)}
     >
       {/* Document shape with lightning cutting through */}
       <path d="M6 3h8l4 4v14H6V3z" />
@@ -159,7 +153,7 @@ export function SummaryIcon({ className, ...props }: IconProps) {
 }
 
 // Every Platform - Central hub with 6 radiating connections
-export function PlatformHubIcon({ className, ...props }: IconProps) {
+export function PlatformHubIcon(props: IconProps) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -168,8 +162,7 @@ export function PlatformHubIcon({ className, ...props }: IconProps) {
       strokeWidth="1.5"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={className}
-      {...props}
+      {...iconSvgProps(props)}
     >
       {/* Central hub - the unified inbox */}
       <circle cx="12" cy="12" r="3" strokeWidth="2" />

@@ -10,6 +10,7 @@ import {
   CuteDownloadIcon,
 } from "@/components/icons/cute-icons";
 import { AppLogo } from "@/components/icons/app-logo";
+import { repositoryUrl } from "@/lib/site/links";
 import { useTranslation } from "@/lib/i18n";
 
 const desktopLinkClass =
@@ -43,7 +44,7 @@ export function PublicNav() {
             <Link href="/status" className={desktopLinkClass}>
               {t("landing.nav.status")}
             </Link>
-            <Link href="https://github.com/appmeee" className={desktopLinkClass}>
+            <Link href={repositoryUrl} className={desktopLinkClass}>
               {t("landing.nav.github")}
             </Link>
             <div className="h-4 w-px bg-border" />

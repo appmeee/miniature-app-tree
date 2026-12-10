@@ -139,7 +139,7 @@
       "tryWeb": "试用网页版"
     },
     "footer": {
-      "copyright": "{{year}} AppMeee Inc.",
+      "copyright": "{{year}} Judge Human, Inc.",
       "copyrightDesktop": "{{year}} AppMeee 桌面版",
       "privacy": "隐私",
       "terms": "条款"
@@ -1407,7 +1407,7 @@
     "noActions": "没有待处理的操作"
   },
   "footer": {
-    "copyright": "© {{year}} AppMeee. 保留所有权利。"
+    "copyright": "© {{year}} Judge Human, Inc. 保留所有权利。"
   },
   "pricing": {
     "hero": {
@@ -1555,7 +1555,7 @@
       "sections": {
         "introduction": {
           "title": "1. 引言",
-          "content": "AppMeee 由 Vox Match, Corp（以下简称「我们」或「本公司」）运营，致力于保护您的隐私。本隐私政策说明我们在您使用我们的统一消息平台时如何收集、使用、披露和保护您的信息。使用 AppMeee 即表示您同意本政策所述的数据处理方式。"
+          "content": "AppMeee 由 Judge Human, Inc.（以下简称「我们」或「本公司」）运营，致力于保护您的隐私。本隐私政策说明我们在您使用我们的统一消息平台时如何收集、使用、披露和保护您的信息。使用 AppMeee 即表示您同意本政策所述的数据处理方式。"
         },
         "informationWeCollect": {
           "title": "2. 我们收集的信息",
@@ -1684,7 +1684,7 @@
             "consent": "当您明确授权共享时",
             "serviceProviders": "与在严格数据保护协议下协助运营我们平台的处理者共享",
             "legal": "当法律、法院命令或政府要求时",
-            "safety": "为保护 Vox Match, Corp、我们的用户或公众的权利、安全和财产",
+            "safety": "为保护 Judge Human, Inc.、我们的用户或公众的权利、安全和财产",
             "businessTransfers": "与合并、收购或资产出售相关（会提前通知您）"
           },
           "labels": {
@@ -1754,15 +1754,15 @@
         "contactUs": {
           "title": "15. 联系我们",
           "intro": "如果您对本隐私政策或我们的数据处理方式有任何疑问、顾虑或请求，请联系我们：",
-          "companyName": "Vox Match, Corp（商号 AppMeee）",
-          "privacyEmail": "privacy@appmeee.com",
-          "dpoEmail": "dpo@appmeee.com",
+          "companyName": "Judge Human, Inc.（商号 AppMeee）",
+          "privacyEmail": "{{email}}",
+          "dpoEmail": "{{email}}",
           "privacyLabel": "电子邮件：",
           "dpoLabel": "数据保护咨询："
         }
       },
       "footer": {
-        "copyright": "© {{year}} Vox Match, Corp（商号 AppMeee）。保留所有权利。"
+        "copyright": "© {{year}} Judge Human, Inc.（商号 AppMeee）。保留所有权利。"
       }
     },
     "terms": {
@@ -1772,7 +1772,7 @@
       "sections": {
         "acceptance": {
           "title": "1. 条款接受",
-          "content": "访问或使用 AppMeee（Vox Match, Corp 公司的一项服务，以下简称「公司」、「我们」）即表示您（「用户」、「您」）同意受这些服务条款（「条款」）、我们的隐私政策以及所有适用法律法规的约束。如果您不同意这些条款，您不得使用我们的服务。我们保留随时修改这些条款的权利，您的继续使用即构成对任何修改的接受。"
+          "content": "访问或使用 AppMeee（Judge Human, Inc. 公司的一项服务，以下简称「公司」、「我们」）即表示您（「用户」、「您」）同意受这些服务条款（「条款」）、我们的隐私政策以及所有适用法律法规的约束。如果您不同意这些条款，您不得使用我们的服务。我们保留随时修改这些条款的权利，您的继续使用即构成对任何修改的接受。"
         },
         "descriptionOfService": {
           "title": "2. 服务描述",
@@ -1856,7 +1856,7 @@
           "intro": "AppMeee allows you to connect third-party AI agents through the OpenClaw integration. By connecting an OpenClaw agent to your account, you acknowledge and agree to the following:",
           "items": {
             "userResponsibility": "You are solely responsible for any OpenClaw agent you connect to your account, including its configuration, behavior, and any actions it takes on your behalf",
-            "noEndorsement": "Vox Match, Corp does not sponsor, endorse, certify, or guarantee the safety, reliability, or accuracy of any third-party OpenClaw agent. The availability of the OpenClaw integration does not constitute an endorsement of any particular agent or agent provider",
+            "noEndorsement": "Judge Human, Inc. does not sponsor, endorse, certify, or guarantee the safety, reliability, or accuracy of any third-party OpenClaw agent. The availability of the OpenClaw integration does not constitute an endorsement of any particular agent or agent provider",
             "securityGuidance": "You must not connect an OpenClaw agent without implementing appropriate security infrastructure, including but not limited to: access controls, action logging, rate limiting, and human-in-the-loop oversight for high-risk actions",
             "agentActions": "Any actions performed by a connected OpenClaw agent—including sending messages, modifying data, or interacting with your connected platforms—are treated as actions performed by you. You bear full responsibility for these actions",
             "dataAccess": "Connected OpenClaw agents may access your account data, message content, and connected platform credentials within the scope you authorize. You are responsible for limiting agent permissions to the minimum necessary",
@@ -1870,7 +1870,7 @@
           "title": "8. 知识产权",
           "ourProperty": {
             "label": "我们的财产：",
-            "content": "AppMeee 服务，包括其设计、代码、功能、徽标、商标和文档，均为 Vox Match, Corp 所有，并受知识产权法保护。未经我们书面许可，您不得复制、修改、分发或创作衍生作品。"
+            "content": "AppMeee 服务，包括其设计、代码、功能、徽标、商标和文档，均为 Judge Human, Inc. 所有，并受知识产权法保护。未经我们书面许可，您不得复制、修改、分发或创作衍生作品。"
           },
           "yourContent": {
             "label": "您的内容：",
@@ -1909,7 +1909,7 @@
         },
         "limitationOfLiability": {
           "title": "12. 责任限制",
-          "intro": "在适用法律允许的最大范围内，VOX MATCH, CORP 及其董事、员工、合作伙伴、代理人、供应商或关联公司在任何情况下均不对以下原因造成的任何间接、附带、特殊、后果性、惩罚性或惩戒性损害承担责任，包括但不限于利润、商誉、使用、数据或其他无形损失（即使我们已被告知可能发生此类损害）：",
+          "intro": "在适用法律允许的最大范围内，JUDGE HUMAN, INC. 及其董事、员工、合作伙伴、代理人、供应商或关联公司在任何情况下均不对以下原因造成的任何间接、附带、特殊、后果性、惩罚性或惩戒性损害承担责任，包括但不限于利润、商誉、使用、数据或其他无形损失（即使我们已被告知可能发生此类损害）：",
           "items": {
             "access": "您访问或使用或无法访问或使用本服务",
             "conduct": "服务上任何第三方的任何行为或内容",
@@ -1926,7 +1926,7 @@
         },
         "indemnification": {
           "title": "13. 赔偿",
-          "content": "您同意为 Vox Match, Corp 及其高管、董事、员工、代理人、许可方和供应商进行辩护、赔偿并使其免受因以下原因引起的或与之相关的任何索赔、诉讼、要求、责任、损害、损失、成本和费用（包括合理的律师费）：(a) 您对服务的使用；(b) 您违反这些条款；(c) 您侵犯任何第三方权利，包括知识产权或隐私权；(d) 您通过服务传输的内容或数据；或 (e) 您的疏忽或不当行为。"
+          "content": "您同意为 Judge Human, Inc. 及其高管、董事、员工、代理人、许可方和供应商进行辩护、赔偿并使其免受因以下原因引起的或与之相关的任何索赔、诉讼、要求、责任、损害、损失、成本和费用（包括合理的律师费）：(a) 您对服务的使用；(b) 您违反这些条款；(c) 您侵犯任何第三方权利，包括知识产权或隐私权；(d) 您通过服务传输的内容或数据；或 (e) 您的疏忽或不当行为。"
         },
         "forceMajeure": {
           "title": "14. 不可抗力",
@@ -1942,7 +1942,7 @@
             "label": "约束性仲裁：",
             "content": "任何无法非正式解决的、因这些条款或服务引起的或与之相关的争议、争论或索赔，应通过美国仲裁协会（「AAA」）根据其商业仲裁规则管理的约束性仲裁解决。除非双方另有约定，仲裁应在美国特拉华州进行。仲裁员的决定为最终决定并具有约束力。"
           },
-          "classActionWaiver": "集体诉讼弃权：您和 VOX MATCH, CORP 同意，双方只能以个人身份而非作为任何声称的集体、集体或代表性诉讼中的原告或集体成员向对方提出索赔。除非双方同意，否则任何仲裁员或法官不得合并多人的索赔或以其他方式主持任何形式的代表性或集体诉讼。",
+          "classActionWaiver": "集体诉讼弃权：您和 JUDGE HUMAN, INC. 同意，双方只能以个人身份而非作为任何声称的集体、集体或代表性诉讼中的原告或集体成员向对方提出索赔。除非双方同意，否则任何仲裁员或法官不得合并多人的索赔或以其他方式主持任何形式的代表性或集体诉讼。",
           "exceptions": {
             "label": "例外情况：",
             "content": "如果符合条件，任何一方都可以在小额索赔法院提出索赔。任何一方都可以在任何有管辖权的法院寻求禁令或其他衡平法救济，以防止实际或威胁性的知识产权侵权。"
@@ -1964,7 +1964,7 @@
           "title": "18. 一般条款",
           "entireAgreement": {
             "label": "完整协议：",
-            "content": "这些条款连同我们的隐私政策，构成您与 Vox Match, Corp 之间关于服务的完整协议，并取代所有先前的协议和理解。"
+            "content": "这些条款连同我们的隐私政策，构成您与 Judge Human, Inc. 之间关于服务的完整协议，并取代所有先前的协议和理解。"
           },
           "severability": {
             "label": "可分割性：",
@@ -1994,15 +1994,15 @@
         "contactInformation": {
           "title": "20. 联系信息",
           "intro": "如有关于这些条款的问题、顾虑或通知，请联系我们：",
-          "companyName": "Vox Match, Corp（商号 AppMeee）",
+          "companyName": "Judge Human, Inc.（商号 AppMeee）",
           "department": "法务部",
-          "email": "legal@appmeee.com",
+          "email": "{{email}}",
           "emailLabel": "电子邮件："
         }
       }
     },
     "footer": {
-      "copyright": "© {{year}} Vox Match, Corp. 保留所有权利。"
+      "copyright": "© {{year}} Judge Human, Inc. 保留所有权利。"
     }
   },
   "email": {

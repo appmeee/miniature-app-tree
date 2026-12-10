@@ -1486,11 +1486,11 @@ app.whenReady().then(async () => {
       submenu: [
         {
           label: "Documentation",
-          click: () => shell.openExternal("https://github.com/appmeee/docs"),
+          click: () => shell.openExternal("https://github.com/appmeee/miniature-app-tree#readme"),
         },
         {
           label: "Report Issue",
-          click: () => shell.openExternal("https://github.com/appmeee/issues"),
+          click: () => shell.openExternal("https://github.com/appmeee/miniature-app-tree/issues"),
         },
       ],
     },

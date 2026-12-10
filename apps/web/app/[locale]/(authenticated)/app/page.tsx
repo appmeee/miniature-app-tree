@@ -567,7 +567,6 @@ export default function Home() {
             }
           }}
         >
-          {/* Priority Panel - Fixed overlay (outside LayoutGroup) */}
           <PriorityRadar
             isOpen={priorityPanelOpen}
             onClose={() => setPriorityPanelOpen(false)}
@@ -592,7 +591,7 @@ export default function Home() {
             {/* Main Content Grid */}
             <motion.main
               layout="position"
-              className="flex-1 h-full flex relative overflow-hidden"
+              className="flex-1 min-w-0 h-full flex relative overflow-hidden"
             >
               {/* Gmail: Email inbox experience */}
               {selectedChannel === "gmail" ? (
@@ -985,13 +984,6 @@ export default function Home() {
 
             ::-webkit-scrollbar-thumb:hover {
               background: rgb(55 65 81 / 0.8);
-            }
-
-            /* Focus styles */
-            *:focus-visible {
-              outline: 2px solid rgb(20 184 166 / 0.5);
-              outline-offset: 2px;
-              border-radius: 4px;
             }
 
             /* Animations */

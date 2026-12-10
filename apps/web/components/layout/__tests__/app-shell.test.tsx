@@ -503,6 +503,26 @@ describe("AppShell", () => {
       expect(screen.getByTestId("app-shell-agent-bar")).toBeInTheDocument();
     });
 
+    it("renders the agent banner between the header and the panes", () => {
+      const pendingActions: PendingAction[] = [
+        { id: "1", type: "reply", title: "Reply to John" },
+      ];
+      render(<AppShell pendingActions={pendingActions}>Content</AppShell>);
+      const header = screen.getByTestId("app-shell-header");
+      const banner = screen.getByTestId("app-shell-agent-bar");
+      const main = screen.getByRole("main");
+      const following = Node.DOCUMENT_POSITION_FOLLOWING;
+
+      expect(header.compareDocumentPosition(banner) & following).toBeTruthy();
+      expect(banner.compareDocumentPosition(main) & following).toBeTruthy();
+      expect(main).not.toContainElement(banner);
+      expect(banner.parentElement).toBe(main.parentElement);
+      expect(banner.parentElement).toHaveClass("flex", "flex-col", "min-w-0", "flex-1");
+      expect(banner.parentElement).not.toContainElement(
+        screen.getByTestId("app-shell-nav-rail"),
+      );
+    });
+
     it("renders components in correct order (header first, then main content area)", () => {
       const { container } = render(<AppShell>Content</AppShell>);
       const children = Array.from(container.firstChild?.childNodes || []);
@@ -946,6 +966,12 @@ describe("AppShell", () => {
       render(<AppShell>Content</AppShell>);
       const main = screen.getByRole("main");
       expect(main).toHaveClass("flex-1");
+    });
+
+    it("lays its panes out as one row so side panels sit beside the view", () => {
+      render(<AppShell>Content</AppShell>);
+      const main = screen.getByRole("main");
+      expect(main).toHaveClass("flex", "min-w-0");
     });
 
     it("applies overflow-hidden to main", () => {

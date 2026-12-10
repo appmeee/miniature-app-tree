@@ -26,7 +26,8 @@ import {
   DiscordIcon,
   IMessageIcon,
 } from "@/components/icons/channel-icons";
-import { ContactsIcon } from "@/components/icons/feature-icons";
+import { Users } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useTranslation } from "@/lib/i18n/context";
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -135,9 +136,9 @@ function ContactItem({
       transition={{ delay: index * 0.04, duration: 0.2 }}
       onClick={onClick}
       className={cn(
-        "w-full flex items-center gap-3 p-2.5 rounded-xl",
-        "hover:bg-gradient-to-r hover:from-brand-500/10 hover:to-transparent",
-        "transition-all duration-200 text-left group",
+        "w-full flex items-center gap-3 p-2.5 rounded-md",
+        "hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "transition-colors text-left group",
       )}
     >
       {/* Avatar with platform indicator */}
@@ -269,23 +270,17 @@ export function ContactsPeek({
         <Button
           variant="ghost"
           size="icon"
-          className={cn("hidden sm:flex h-9 w-9", className)}
+          className={cn("hidden sm:flex", className)}
           aria-label={t("header.contacts.title")}
         >
-          <ContactsIcon size={20} />
+          <Users className="h-5 w-5" aria-hidden="true" />
         </Button>
       </PopoverTrigger>
 
       <PopoverContent
         align="end"
         sideOffset={8}
-        className={cn(
-          "w-80 p-0 overflow-hidden",
-          "bg-background/95 backdrop-blur-xl",
-          "border border-border/50",
-          "shadow-2xl shadow-black/20",
-          "rounded-2xl",
-        )}
+        className="w-80 p-0 overflow-hidden"
       >
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: -10 }}
@@ -293,14 +288,11 @@ export function ContactsPeek({
           transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
         >
           {/* Header with search */}
-          <div className="relative px-4 pt-4 pb-3 border-b border-border/30">
-            {/* Ambient glow */}
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-16 bg-cyan-500/20 blur-3xl pointer-events-none" />
-
-            <div className="relative">
+          <div className="px-4 pt-4 pb-3 border-b border-border">
+            <div>
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
-                  <ContactsIcon size={16} className="text-cyan-400" />
+                  <Users className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                   <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
                     {t("header.contacts.title")}
                   </span>
@@ -319,12 +311,7 @@ export function ContactsPeek({
                   placeholder={t("search.placeholderPeople")}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className={cn(
-                    "h-8 pl-8 text-sm",
-                    "bg-muted/50 border-border/50",
-                    "focus-visible:ring-1 focus-visible:ring-cyan-500/50",
-                    "rounded-lg",
-                  )}
+                  className="h-8 pl-8 text-sm"
                 />
               </div>
             </div>
@@ -334,36 +321,30 @@ export function ContactsPeek({
           <div className="p-2 max-h-[300px] overflow-y-auto">
             {isLoading ? (
               <div className="flex items-center justify-center py-8">
-                <CuteLoaderIcon className="h-5 w-5 animate-spin text-cyan-400" />
+                <CuteLoaderIcon className="h-5 w-5 animate-spin text-muted-foreground" />
               </div>
             ) : error ? (
               <div className="text-center py-6 px-4">
-                <ContactsIcon
-                  size={32}
-                  className="text-muted-foreground/40 mx-auto mb-2"
+                <Users
+                  className="h-8 w-8 text-muted-foreground/40 mx-auto mb-2"
+                  aria-hidden="true"
                 />
                 <p className="text-sm text-muted-foreground">{error}</p>
               </div>
             ) : contacts.length === 0 ? (
-              <div className="text-center py-6 px-4">
-                <div className="w-12 h-12 rounded-full bg-cyan-500/10 flex items-center justify-center mx-auto mb-3">
-                  {search ? (
-                    <CuteSearchIcon className="h-5 w-5 text-cyan-400" />
-                  ) : (
-                    <CuteUserPlusIcon className="h-5 w-5 text-cyan-400" />
-                  )}
-                </div>
-                <p className="text-sm font-medium">
-                  {search
+              <EmptyState
+                icon={search ? CuteSearchIcon : CuteUserPlusIcon}
+                title={
+                  search
                     ? t("search.noMatches")
-                    : t("header.contacts.noContactsYet")}
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {search
+                    : t("header.contacts.noContactsYet")
+                }
+                description={
+                  search
                     ? t("search.noMatchesTip")
-                    : t("header.contacts.noContactsTip")}
-                </p>
-              </div>
+                    : t("header.contacts.noContactsTip")
+                }
+              />
             ) : (
               <div className="space-y-0.5">
                 {contacts.map((contact, index) => (
@@ -384,12 +365,7 @@ export function ContactsPeek({
               <Button
                 variant="ghost"
                 size="sm"
-                className={cn(
-                  "w-full h-9 justify-between text-xs",
-                  "text-muted-foreground hover:text-foreground",
-                  "bg-muted/30 hover:bg-muted/50",
-                  "rounded-xl",
-                )}
+                className="w-full justify-between text-xs text-muted-foreground hover:text-foreground"
                 onClick={() => {
                   setOpen(false);
                   onOpenFullContacts();

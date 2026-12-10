@@ -82,6 +82,79 @@ describe("AgentBar", () => {
     vi.clearAllMocks();
   });
 
+  describe("banner layout", () => {
+    it("takes its own space instead of floating over the panes", () => {
+      render(<AgentBar pendingActions={mockPendingActions} />);
+      const banner = screen.getByTestId("motion-div");
+      expect(banner).toHaveClass("w-full", "border-b", "border-border", "bg-card");
+      const positioned = [banner, ...Array.from(banner.querySelectorAll("*"))]
+        .map((element) => element.getAttribute("class") ?? "")
+        .filter((name) => /(^|\s)(fixed|absolute|z-\d+|shadow(-\S+)?)(\s|$)/.test(name));
+      expect(positioned).toEqual([]);
+    });
+
+    it("truncates the description on one line", () => {
+      render(<AgentBar pendingActions={mockPendingActions} />);
+      const description = screen.getByText(/Reply to John/);
+      expect(description).toHaveClass("truncate", "min-w-0");
+      expect(screen.getByText("3 actions ready")).toHaveClass("whitespace-nowrap");
+    });
+
+    it("orders the controls Review, Approve, dismiss and keeps their handlers", async () => {
+      const user = userEvent.setup();
+      const onReview = vi.fn();
+      const onApproveAll = vi.fn();
+      const onDismiss = vi.fn();
+      render(
+        <AgentBar
+          pendingActions={mockPendingActions}
+          onReview={onReview}
+          onApproveAll={onApproveAll}
+          onDismiss={onDismiss}
+        />,
+      );
+
+      const buttons = screen.getAllByRole("button");
+      expect(buttons.map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual([
+        "Review",
+        "Approve",
+        "Dismiss all",
+      ]);
+
+      await user.click(screen.getByRole("button", { name: "Review" }));
+      await user.click(screen.getByRole("button", { name: "Approve" }));
+      await user.click(screen.getByRole("button", { name: "Dismiss all" }));
+      expect(onReview).toHaveBeenCalledTimes(1);
+      expect(onApproveAll).toHaveBeenCalledTimes(1);
+      expect(onDismiss).toHaveBeenCalledTimes(1);
+    });
+
+    it("wraps the actions onto a right-aligned second row below sm", () => {
+      render(<AgentBar pendingActions={mockPendingActions} />);
+      const actions = screen.getByRole("button", { name: "Review" }).parentElement;
+      expect(actions).toHaveClass("w-full", "justify-end", "sm:w-auto");
+      expect(actions?.parentElement).toHaveClass("flex-wrap", "sm:flex-nowrap");
+      expect(screen.getByText("3 actions ready").parentElement).toHaveClass(
+        "basis-full",
+        "sm:basis-auto",
+      );
+    });
+
+    it("keeps processing and insight states in the same banner without overlays", () => {
+      const { rerender } = render(<AgentBar isProcessing />);
+      const positionedClasses = () =>
+        Array.from(document.querySelectorAll("*"))
+          .map((element) => element.getAttribute("class") ?? "")
+          .filter((name) => /(^|\s)(fixed|absolute|z-\d+|shadow(-\S+)?)(\s|$)/.test(name));
+      expect(screen.getAllByTestId("motion-div")[0]).toHaveClass("border-b", "bg-card");
+      expect(positionedClasses()).toEqual([]);
+
+      rerender(<AgentBar insight={mockInsight} />);
+      expect(screen.getByTestId("motion-div")).toHaveClass("border-b", "bg-card");
+      expect(positionedClasses()).toEqual([]);
+    });
+  });
+
   describe("visibility", () => {
     it("does not render when there are no pending actions, not processing, and no insight", () => {
       const { container } = render(<AgentBar />);

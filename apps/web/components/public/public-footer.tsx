@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { CuteExternalLinkIcon } from "@/components/icons/cute-icons";
 import { AppLogo } from "@/components/icons/app-logo";
+import { repositoryUrl } from "@/lib/site/links";
 import { useTranslation } from "@/lib/i18n";
 
 const footerLinkClass =
@@ -11,15 +12,11 @@ const footerLinkClass =
 const groupHeadingClass =
   "text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3";
 
-interface PublicFooterProps {
-  copyright?: string;
-}
-
-export function PublicFooter({ copyright }: PublicFooterProps) {
+export function PublicFooter() {
   const { t } = useTranslation();
-  const copyrightLine =
-    copyright ??
-    `© ${t("landing.footer.copyright", { year: new Date().getFullYear() })}`;
+  const copyrightLine = t("footer.copyright", {
+    year: new Date().getFullYear(),
+  });
 
   return (
     <footer className="bg-background border-t border-border py-12 px-4 transition-colors duration-300">
@@ -46,7 +43,7 @@ export function PublicFooter({ copyright }: PublicFooterProps) {
             <Link href="/status" className={footerLinkClass}>
               Status
             </Link>
-            <a href="https://github.com/appmeee" className={footerLinkClass}>
+            <a href={repositoryUrl} className={footerLinkClass}>
               GitHub <CuteExternalLinkIcon className="w-3 h-3 inline" />
             </a>
           </div>
