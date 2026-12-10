@@ -52,12 +52,13 @@ export function AgentBar({
     <AnimatePresence>
       {isVisible && (
         <motion.div
-          initial={{ y: -20, opacity: 0, scale: 0.95 }}
+          initial={{ y: 20, opacity: 0, scale: 0.95 }}
           animate={{ y: 0, opacity: 1, scale: 1 }}
-          exit={{ y: -20, opacity: 0, scale: 0.95 }}
+          exit={{ y: 20, opacity: 0, scale: 0.95 }}
           transition={{ type: "spring", damping: 28, stiffness: 350 }}
           className={cn(
-            "fixed top-16 right-4 z-40",
+            "fixed right-4 z-40",
+            "bottom-[calc(4rem+env(safe-area-inset-bottom))] lg:bottom-16",
             "w-80 max-w-[calc(100%-2rem)]",
             className,
           )}
@@ -92,7 +93,7 @@ export function AgentBar({
 
 function ProcessingBar({ label }: { label?: string }) {
   return (
-    <div className="relative overflow-hidden rounded-full bg-foreground/[0.06] dark:bg-white/[0.08] backdrop-blur-md border border-foreground/[0.06] dark:border-white/[0.08] shadow-lg">
+    <div className="relative overflow-hidden rounded-full border border-border/50 bg-popover/95 text-popover-foreground backdrop-blur-xl shadow-xl shadow-black/20">
       <div className="flex items-center gap-3 px-4 py-3">
         {/* Animated sparkle icon */}
         <div className="relative flex-shrink-0">
@@ -111,17 +112,16 @@ function ProcessingBar({ label }: { label?: string }) {
           />
         </div>
 
-        <p className="text-sm font-medium text-foreground/80 dark:text-white/80 truncate">
+        <p className="text-sm font-medium text-foreground/80 truncate">
           {label || "Thinking..."}
         </p>
       </div>
 
       {/* Subtle progress shimmer */}
       <motion.div
-        className="absolute bottom-0 left-0 h-[2px] bg-gradient-to-r from-transparent via-brand-500/60 to-transparent"
+        className="absolute bottom-0 left-0 h-[2px] w-2/5 bg-gradient-to-r from-transparent via-brand-500/60 to-transparent"
         animate={{ x: ["-100%", "200%"] }}
         transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-        style={{ width: "40%" }}
       />
     </div>
   );
@@ -135,16 +135,16 @@ function InsightBar({
   onDismiss?: () => void;
 }) {
   return (
-    <div className="rounded-2xl bg-foreground/[0.04] dark:bg-white/[0.06] backdrop-blur-md border border-foreground/[0.06] dark:border-white/[0.08] shadow-lg overflow-hidden">
+    <div className="rounded-lg border border-border/50 bg-popover/95 text-popover-foreground backdrop-blur-xl shadow-xl shadow-black/20 overflow-hidden">
       <div className="flex items-start gap-3 p-4">
         {/* AI avatar */}
-        <div className="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center bg-gradient-to-br from-brand-400 to-brand-600 shadow-sm">
-          <CuteSparklesIcon className="h-4 w-4 text-white" />
+        <div className="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center bg-brand-500/15">
+          <CuteSparklesIcon className="h-4 w-4 text-brand-600 dark:text-brand-400" />
         </div>
 
         {/* Content */}
         <div className="flex-1 min-w-0 pt-0.5">
-          <p className="text-sm font-medium text-foreground dark:text-white leading-snug">
+          <p className="text-sm font-medium text-foreground leading-snug">
             {insight.message}
           </p>
           {insight.detail && (
@@ -192,56 +192,47 @@ function PendingBar({
   const count = pendingActions.length;
 
   return (
-    <div className="rounded-2xl bg-foreground/[0.04] dark:bg-white/[0.06] backdrop-blur-md border border-foreground/[0.06] dark:border-white/[0.08] shadow-lg overflow-hidden">
-      <div className="flex items-center justify-between p-3 pl-4">
-        {/* Left: Status */}
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center bg-gradient-to-br from-brand-400 to-brand-600 shadow-sm">
-            <CuteSparklesIcon className="h-4 w-4 text-white" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-foreground dark:text-white">
-              {count} action{count !== 1 ? "s" : ""} ready
+    <div className="rounded-lg border border-border/50 bg-popover/95 text-popover-foreground backdrop-blur-xl shadow-xl shadow-black/20 overflow-hidden">
+      <div className="flex items-start gap-3 p-3 pl-4">
+        <div className="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center bg-brand-500/15">
+          <CuteSparklesIcon className="h-4 w-4 text-brand-600 dark:text-brand-400" />
+        </div>
+        <div className="min-w-0 flex-1 pt-0.5">
+          <p className="text-sm font-medium text-foreground whitespace-nowrap">
+            {count} action{count !== 1 ? "s" : ""} ready
+          </p>
+          {pendingActions[0] && (
+            <p className="text-xs text-muted-foreground truncate">
+              {pendingActions[0].title}
+              {count > 1 && ` +${count - 1} more`}
             </p>
-            {pendingActions[0] && (
-              <p className="text-xs text-muted-foreground truncate">
-                {pendingActions[0].title}
-                {count > 1 && ` +${count - 1} more`}
-              </p>
-            )}
-          </div>
+          )}
         </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8 -mt-1 -mr-1 flex-shrink-0 text-muted-foreground hover:text-destructive"
+          onClick={onDismiss}
+          aria-label="Dismiss all"
+        >
+          <CuteXIcon className="h-4 w-4" />
+        </Button>
+      </div>
 
-        {/* Right: Actions */}
-        <div className="flex items-center gap-1.5 flex-shrink-0">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 text-muted-foreground hover:text-destructive"
-            onClick={onDismiss}
-            aria-label="Dismiss all"
-          >
-            <CuteXIcon className="h-4 w-4" />
-          </Button>
+      <div className="flex items-center justify-end gap-1.5 px-3 pb-3">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-muted-foreground hover:text-foreground"
+          onClick={onReview}
+        >
+          Review
+        </Button>
 
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-muted-foreground hover:text-foreground h-8 text-xs"
-            onClick={onReview}
-          >
-            Review
-          </Button>
-
-          <Button
-            size="sm"
-            className="bg-brand-500 hover:bg-brand-600 text-white h-8 text-xs shadow-sm"
-            onClick={onApproveAll}
-          >
-            <CuteCheckIcon className="h-3.5 w-3.5 mr-1" />
-            Approve
-          </Button>
-        </div>
+        <Button variant="brand" size="sm" onClick={onApproveAll}>
+          <CuteCheckIcon className="h-3.5 w-3.5 mr-1" />
+          Approve
+        </Button>
       </div>
     </div>
   );

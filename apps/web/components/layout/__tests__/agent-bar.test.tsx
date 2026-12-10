@@ -82,6 +82,42 @@ describe("AgentBar", () => {
     vi.clearAllMocks();
   });
 
+  describe("placement and layout", () => {
+    it("sits at the bottom right instead of over the header", () => {
+      render(<AgentBar pendingActions={mockPendingActions} />);
+      const bar = screen.getAllByTestId("motion-div")[0];
+      expect(bar).toHaveClass(
+        "fixed",
+        "right-4",
+        "bottom-[calc(4rem+env(safe-area-inset-bottom))]",
+        "lg:bottom-16",
+      );
+      expect(bar).not.toHaveClass("top-16");
+    });
+
+    it("puts the text on its own row above the actions", () => {
+      render(<AgentBar pendingActions={mockPendingActions} />);
+      const title = screen.getByText("3 actions ready");
+      const approve = screen.getByRole("button", { name: /Approve/ });
+      const actionsRow = approve.parentElement;
+      expect(actionsRow).toHaveClass("justify-end");
+      expect(actionsRow).not.toContainElement(title);
+      expect(title).toHaveClass("whitespace-nowrap");
+    });
+
+    it("uses the popover surface tokens", () => {
+      render(<AgentBar pendingActions={mockPendingActions} />);
+      const card = screen.getByText("3 actions ready").closest(".rounded-lg");
+      expect(card).toHaveClass("bg-popover/95", "border-border/50");
+      expect(card?.className).not.toMatch(/white\//);
+    });
+
+    it("sizes the progress shimmer with a class", () => {
+      render(<AgentBar isProcessing />);
+      expect(document.querySelector(".w-2\\/5")).not.toBeNull();
+    });
+  });
+
   describe("visibility", () => {
     it("does not render when there are no pending actions, not processing, and no insight", () => {
       const { container } = render(<AgentBar />);
