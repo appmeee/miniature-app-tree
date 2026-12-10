@@ -145,6 +145,11 @@ const htmlToTextCases = [
     expected: "– ’ €",
   },
   {
+    name: "decodes named entities for accented letters, symbols and Greek letters",
+    input: "<p>Gr&uuml;&szlig;e &rarr; caf&eacute; &Omega;&alpha; &hearts; &lang;x&rang;</p>",
+    expected: "Gr\u00FC\u00DFe \u2192 caf\u00E9 \u03A9\u03B1 \u2665 \u27E8x\u27E9",
+  },
+  {
     name: "leaves unknown and incomplete entities as they are",
     input: "&constructor; &unknown; &#x; &#;",
     expected: "&constructor; &unknown; &#x; &#;",
