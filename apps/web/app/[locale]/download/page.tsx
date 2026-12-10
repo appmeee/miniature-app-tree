@@ -168,8 +168,9 @@ export default function DownloadPage() {
                   {error && <p className="text-sm text-red-500">{error}</p>}
                   <Button
                     type="submit"
+                    size="lg"
                     disabled={isSubmitting || !email.trim()}
-                    className="w-full h-12 bg-brand-600 hover:bg-brand-500 text-white font-semibold disabled:opacity-50 transition-colors"
+                    className="w-full"
                   >
                     {isSubmitting ? (
                       <>
@@ -255,7 +256,7 @@ export default function DownloadPage() {
               {t("download.page.cantWait")}
             </p>
             <Link href="/auth/signup">
-              <Button className="bg-white dark:bg-white/[0.06] border border-brand-500/50 text-brand-600 dark:text-brand-400 hover:bg-black/[0.04] dark:hover:bg-white/[0.10] hover:text-brand-700 dark:hover:text-brand-300 gap-2">
+              <Button variant="outline">
                 {t("download.page.tryWebVersion")}
               </Button>
             </Link>

@@ -105,7 +105,7 @@ export default function ContactPage() {
                   <Button variant="outline">View Pricing</Button>
                 </Link>
                 <Link href="/auth/signup">
-                  <Button className="bg-brand-600 hover:bg-brand-500 text-white">
+                  <Button>
                     Start Free Trial
                   </Button>
                 </Link>
@@ -271,8 +271,9 @@ export default function ContactPage() {
                 {/* Submit */}
                 <Button
                   type="submit"
+                  size="lg"
                   disabled={isSubmitting || !formState.name || !formState.email}
-                  className="w-full h-12 bg-gradient-to-r from-brand-500 to-cyan-500 text-white hover:from-brand-600 hover:to-cyan-600 font-semibold shadow-lg shadow-brand-500/25 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full"
                 >
                   {isSubmitting ? (
                     <>

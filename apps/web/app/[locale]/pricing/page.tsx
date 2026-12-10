@@ -624,30 +624,20 @@ function PricingCard({
         {/* CTA Button */}
         {isEnterprise ? (
           <Link href="/contact" className="block mb-8">
-            <Button
-              variant="outline"
-              className={`w-full h-12 ${colors.border} ${colors.text} hover:${colors.bg} font-semibold`}
-            >
+            <Button size="lg" className="w-full">
               {t("pricing.plans.contactSales")}
               <CuteArrowRightIcon className="w-4 h-4 ml-2" />
             </Button>
           </Link>
         ) : plan.priceMonthly === 0 ? (
           <Link href="/auth/signup" className="block mb-8">
-            <Button className="w-full h-12 font-semibold bg-black dark:bg-white text-white dark:text-black hover:bg-black/80 dark:hover:bg-white/90">
+            <Button size="lg" className="w-full">
               {t("pricing.plans.getStartedFree")}
             </Button>
           </Link>
         ) : (
           <div className="mb-8">
-            <Button
-              disabled
-              className={`w-full h-12 font-semibold opacity-70 cursor-not-allowed ${
-                isHighlighted
-                  ? `bg-gradient-to-r ${colors.gradient} text-white`
-                  : "bg-black dark:bg-white text-white dark:text-black"
-              }`}
-            >
+            <Button disabled size="lg" className="w-full">
               {t("pricing.plans.comingSoon")}
             </Button>
             <p className="text-xs text-muted-foreground text-center mt-2">
@@ -982,20 +972,13 @@ export default function PricingPage() {
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link href="/auth/signup">
-                <Button
-                  size="lg"
-                  className="w-full sm:w-auto bg-gradient-to-r from-brand-500 to-cyan-500 text-white hover:from-brand-600 hover:to-cyan-600 font-semibold shadow-lg shadow-brand-500/25 h-14 px-8"
-                >
+                <Button size="lg" className="w-full sm:w-auto">
                   {t("pricing.cta.startFreeTrial")}
-                  <CuteArrowRightIcon className="w-5 h-5 ml-2" />
+                  <CuteArrowRightIcon className="w-4 h-4 ml-2" />
                 </Button>
               </Link>
               <Link href="/contact">
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="w-full sm:w-auto border-black/10 dark:border-white/10 h-14 px-8"
-                >
+                <Button size="lg" variant="outline" className="w-full sm:w-auto">
                   {t("pricing.cta.talkToSales")}
                 </Button>
               </Link>
