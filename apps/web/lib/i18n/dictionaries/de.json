@@ -53,6 +53,8 @@
     "processing": "Wird verarbeitet...",
     "notifications": "Benachrichtigungen",
     "toggleTheme": "Thema wechseln",
+    "switchToLightTheme": "Zum hellen Thema wechseln",
+    "switchToDarkTheme": "Zum dunklen Thema wechseln",
     "commandPalette": "Befehlspalette",
     "focusMode": "Fokusmodus",
     "menu": "Menü"
