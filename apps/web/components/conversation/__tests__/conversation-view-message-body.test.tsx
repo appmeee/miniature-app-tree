@@ -1,12 +1,18 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, waitFor, cleanup } from "@testing-library/react";
+import { inspect } from "node:util";
 import { ConversationView } from "../conversation-view";
+
+vi.hoisted(() => {
+  vi.stubEnv("NODE_ENV", "development");
+});
 
 interface TimelineEventContent {
   msgtype: string;
   body: string;
   format?: string;
   formatted_body?: string;
+  "m.relates_to"?: { "m.in_reply_to": { event_id: string } };
 }
 
 interface TimelineEvent {
@@ -262,6 +268,12 @@ const serveTimeline = (events: TimelineEvent[]) => {
   );
 };
 
+const consoleOutput = () =>
+  [console.log, console.warn, console.error, console.info, console.debug]
+    .flatMap((method) => vi.mocked(method).mock.calls)
+    .map((args) => args.map((arg) => inspect(arg, { depth: 10 })).join(" "))
+    .join("\n");
+
 const expectLiteralText = (node: HTMLElement, body: string) => {
   expect(node.textContent).toContain(body);
   expect(node.querySelector(".email-content")).toBeNull();
@@ -274,6 +286,8 @@ describe("ConversationView message bodies", () => {
     vi.spyOn(console, "log").mockImplementation(() => undefined);
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    vi.spyOn(console, "debug").mockImplementation(() => undefined);
   });
 
   afterEach(() => {
@@ -441,6 +455,34 @@ describe("ConversationView message bodies", () => {
 
       expect(node.textContent).toContain("Lunch at noon");
       expect(node.querySelector("b")).toBeNull();
+    });
+  });
+
+  describe("console output", () => {
+    it("logs message ids and counts but never message text", async () => {
+      const firstText = "Quarterly numbers are ready for review";
+      const photoText = "https://cdn.example.test/quarterly-forecast.png";
+      const replyText = "Thanks, I will read them tonight";
+      serveTimeline([
+        timelineEvent("$first", { msgtype: "m.text", body: firstText }),
+        timelineEvent("$photo", { msgtype: "m.text", body: photoText }),
+        timelineEvent("$reply", {
+          msgtype: "m.text",
+          body: replyText,
+          "m.relates_to": { "m.in_reply_to": { event_id: "$first" } },
+        }),
+      ]);
+
+      const { container } = render(
+        <ConversationView conversationId={`matrix:${CHAT_ROOM_ID}`} />,
+      );
+      await renderedMessage(container, "$reply");
+      const output = consoleOutput();
+
+      expect(output).toContain("Final message count to display");
+      expect(output).not.toContain(firstText);
+      expect(output).not.toContain(photoText);
+      expect(output).not.toContain(replyText);
     });
   });
 });
