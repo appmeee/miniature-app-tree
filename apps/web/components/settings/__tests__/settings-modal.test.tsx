@@ -9,6 +9,7 @@ const mockT = vi.fn((key: string) => {
     "settings.title": "Settings",
     "common.profile": "Profile",
     "settings.notifications": "Notifications",
+    "settings.ai.tab": "AI",
   };
   return translations[key] || key;
 });
@@ -41,6 +42,7 @@ vi.mock("../tabs", () => ({
     <div data-testid="automation-tab-content">Automation Tab Content</div>
   ),
   AgentTab: () => <div data-testid="agent-tab-content">Agent Tab Content</div>,
+  AITab: () => <div data-testid="ai-tab-content">AI Tab Content</div>,
 }));
 
 // Mock icons - source imports from @/components/icons (consolidated barrel)
@@ -68,6 +70,9 @@ vi.mock("@/components/icons", () => ({
   ),
   CuteKeyIcon: ({ className }: { className?: string }) => (
     <span data-testid="key-icon" className={className} />
+  ),
+  CuteSparklesIcon: ({ className }: { className?: string }) => (
+    <span data-testid="sparkles-icon" className={className} />
   ),
 }));
 
@@ -158,12 +163,13 @@ describe("SettingsModal", () => {
         screen.getByRole("tab", { name: /Automation/i }),
       ).toBeInTheDocument();
       expect(screen.getByRole("tab", { name: /Agent/i })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "AI" })).toBeInTheDocument();
     });
 
-    it("renders all 8 tabs", () => {
+    it("renders all 9 tabs", () => {
       render(<SettingsModal {...defaultProps} />);
       const tabs = screen.getAllByRole("tab");
-      expect(tabs).toHaveLength(8);
+      expect(tabs).toHaveLength(9);
     });
 
     it("renders icons for each tab", () => {
@@ -176,6 +182,7 @@ describe("SettingsModal", () => {
       expect(screen.getByTestId("shield-icon")).toBeInTheDocument();
       expect(screen.getByTestId("zap-icon")).toBeInTheDocument();
       expect(screen.getByTestId("bot-icon")).toBeInTheDocument();
+      expect(screen.getByTestId("sparkles-icon")).toBeInTheDocument();
     });
   });
 
@@ -236,6 +243,13 @@ describe("SettingsModal", () => {
 
       const agentTab = screen.getByRole("tab", { name: /Agent/i });
       expect(agentTab).toHaveAttribute("data-state", "active");
+    });
+
+    it("selects the AI tab when initialTab is ai", () => {
+      render(<SettingsModal {...defaultProps} initialTab="ai" />);
+
+      const aiTab = screen.getByRole("tab", { name: "AI" });
+      expect(aiTab).toHaveAttribute("data-state", "active");
     });
   });
 
@@ -626,7 +640,7 @@ describe("SettingsModal", () => {
     it('each tab trigger has role="tab"', () => {
       render(<SettingsModal {...defaultProps} />);
       const tabs = screen.getAllByRole("tab");
-      expect(tabs).toHaveLength(8);
+      expect(tabs).toHaveLength(9);
     });
 
     it('active tab has aria-selected="true"', () => {
@@ -746,6 +760,7 @@ describe("SettingsModal", () => {
       expect(screen.getByTestId("passkeys-tab-content")).toBeInTheDocument();
       expect(screen.getByTestId("automation-tab-content")).toBeInTheDocument();
       expect(screen.getByTestId("agent-tab-content")).toBeInTheDocument();
+      expect(screen.getByTestId("ai-tab-content")).toBeInTheDocument();
     });
   });
 

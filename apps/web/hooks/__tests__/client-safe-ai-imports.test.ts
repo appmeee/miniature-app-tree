@@ -7,7 +7,7 @@ vi.mock("@/lib/db/prisma", () => {
   throw new Error("Browser code must not load the database client");
 });
 
-describe("browser code that checks messages for meetings", () => {
+describe("browser code that touches AI features", () => {
   it("loads without the server AI layer or the database client", async () => {
     const hook = await import("../use-meeting-detection");
 
@@ -20,5 +20,11 @@ describe("browser code that checks messages for meetings", () => {
 
     expect(mightContainMeeting("Can we sync tomorrow at 3pm?")).toBe(true);
     expect(mightContainMeeting("Thanks for the update")).toBe(false);
+  });
+
+  it("lets the AI settings screen load without the server AI layer or the database client", async () => {
+    const section = await import("@/components/settings/ai-connection-section");
+
+    expect(section.AIConnectionSection).toBeTypeOf("function");
   });
 });
