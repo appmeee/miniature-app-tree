@@ -35,18 +35,9 @@ export * from "./sad-wave-icon";
 export * from "./landing-icons";
 export * from "./feature-icons";
 
-// Pricing icons - export only unique animated icons (avoid conflicts with cute-icons)
 export {
-  FreePlanIcon,
-  ProPlanIcon,
-  BusinessPlanIcon,
-  EnterprisePlanIcon,
-  CuteAIIcon,
   CuteLightningIcon,
   CuteEncryptionIcon,
   CuteSuggestIcon,
   CuteDelegateIcon,
-  // Note: CuteShieldIcon, CuteClockIcon, CuteMessageIcon, CuteEyeIcon, CuteUsersIcon
-  // are intentionally NOT exported here to avoid conflicts with cute-icons-*.tsx
-  // Import directly from pricing-icons.tsx if you need the animated versions
 } from "./pricing-icons";
