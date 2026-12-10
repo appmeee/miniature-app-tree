@@ -54,11 +54,11 @@ describe("AuthField", () => {
         id="pw"
         label="Password"
         icon={CuteMailIcon}
-        labelAction={<a href="/x">Forgot</a>}
+        labelAction={<button type="button">Forgot</button>}
       />,
     );
 
-    expect(screen.getByRole("link", { name: "Forgot" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Forgot" })).toBeInTheDocument();
   });
 });
 
