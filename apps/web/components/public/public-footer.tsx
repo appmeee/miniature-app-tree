@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { CuteExternalLinkIcon } from "@/components/icons/cute-icons";
 import { AppLogo } from "@/components/icons/app-logo";
+import { repositoryUrl } from "@/lib/site/links";
 import { useTranslation } from "@/lib/i18n";
 
 const footerLinkClass =
@@ -46,7 +47,7 @@ export function PublicFooter({ copyright }: PublicFooterProps) {
             <Link href="/status" className={footerLinkClass}>
               Status
             </Link>
-            <a href="https://github.com/appmeee" className={footerLinkClass}>
+            <a href={repositoryUrl} className={footerLinkClass}>
               GitHub <CuteExternalLinkIcon className="w-3 h-3 inline" />
             </a>
           </div>

@@ -71,7 +71,7 @@ describe("PublicNav", () => {
       renderNav();
       expect(screen.getByRole("link", { name: "GitHub" })).toHaveAttribute(
         "href",
-        "https://github.com/appmeee",
+        "https://github.com/appmeee/miniature-app-tree",
       );
     });
   });

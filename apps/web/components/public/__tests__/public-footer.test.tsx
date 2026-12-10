@@ -60,11 +60,11 @@ describe("PublicFooter", () => {
       expect(within(getFooter()).getByRole("link", { name })).toHaveAttribute("href", href);
     });
 
-    it("links GitHub to the organisation page", () => {
+    it("links GitHub to the repository", () => {
       renderFooter();
       expect(within(getFooter()).getByRole("link", { name: /GitHub/ })).toHaveAttribute(
         "href",
-        "https://github.com/appmeee",
+        "https://github.com/appmeee/miniature-app-tree",
       );
     });
   });
