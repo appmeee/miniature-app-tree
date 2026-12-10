@@ -11,6 +11,7 @@
 
 import { prisma } from "@/lib/db/prisma";
 import { getUserLimits } from "./subscription";
+import { isUnlimited } from "./plans";
 import type { ChannelType } from "@prisma/client";
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -192,7 +193,7 @@ export async function checkQuota(
   const usedToday = await getUsageToday(userId, category);
 
   // Check if daily limit exceeded
-  if (usedToday >= dailyLimit) {
+  if (!isUnlimited(dailyLimit) && usedToday >= dailyLimit) {
     return {
       allowed: false,
       used: usedToday,
@@ -206,7 +207,7 @@ export async function checkQuota(
   // Check hourly usage
   const usedLastHour = await getUsageLastHour(userId, category);
 
-  if (usedLastHour >= hourlyLimit) {
+  if (!isUnlimited(hourlyLimit) && usedLastHour >= hourlyLimit) {
     return {
       allowed: false,
       used: usedLastHour,
@@ -217,10 +218,11 @@ export async function checkQuota(
     };
   }
 
-  const remaining = Math.min(
-    dailyLimit - usedToday,
-    hourlyLimit - usedLastHour,
-  );
+  const headroom = [
+    ...(isUnlimited(dailyLimit) ? [] : [dailyLimit - usedToday]),
+    ...(isUnlimited(hourlyLimit) ? [] : [hourlyLimit - usedLastHour]),
+  ];
+  const remaining = headroom.length === 0 ? -1 : Math.min(...headroom);
 
   return {
     allowed: true,

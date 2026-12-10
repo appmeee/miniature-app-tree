@@ -446,6 +446,16 @@ export const PLANS: Record<PlanId, Plan> = {
   },
 };
 
+export const FULL_ACCESS_LIMITS: PlanLimits = {
+  ...PLANS.enterprise.limits,
+  aiAnalysesPerHour: -1,
+  aiAnalysesPerDay: -1,
+  emailAiAnalysesPerHour: -1,
+  emailAiAnalysesPerDay: -1,
+  messageAiAnalysesPerHour: -1,
+  messageAiAnalysesPerDay: -1,
+};
+
 /**
  * Get plan by ID
  */
