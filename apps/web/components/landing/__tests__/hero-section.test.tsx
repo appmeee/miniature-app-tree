@@ -531,8 +531,12 @@ describe("StarLightHero", () => {
 
     it("demo container has responsive aspect ratio", () => {
       render(<StarLightHero />);
-      const demoContainer = document.querySelector(".aspect-\\[16\\/9\\]");
+      const demoContainer = document.querySelector(".md\\:aspect-\\[21\\/9\\]");
       expect(demoContainer).toBeInTheDocument();
+      expect(demoContainer?.firstElementChild?.nextElementSibling).toHaveClass(
+        "flex-col",
+        "md:flex-row",
+      );
     });
   });
 

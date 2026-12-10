@@ -64,8 +64,8 @@ function CyclingRules() {
   ];
 
   return (
-    <div className="flex-1 h-32 md:h-64 flex flex-col justify-center gap-3 relative overflow-hidden">
-      <div className="flex flex-col gap-3">
+    <div className="w-full md:w-auto md:flex-1 md:h-64 flex flex-col gap-2">
+      <div className="relative md:flex-1 flex flex-col justify-center gap-3 overflow-hidden">
         <AnimatePresence mode="popLayout">
           {visible.map((rule, i) => (
             <motion.div
@@ -85,7 +85,7 @@ function CyclingRules() {
           ))}
         </AnimatePresence>
       </div>
-      <div className="absolute bottom-0 inset-x-0 text-center text-xs text-muted-foreground">
+      <div className="text-center text-xs text-muted-foreground">
         Your Rules
       </div>
     </div>
@@ -171,47 +171,49 @@ export function StarLightHero() {
             {/* Glow behind container */}
             <div className="absolute -inset-4 bg-gradient-to-b from-brand-500/10 via-brand-500/5 to-transparent rounded-3xl blur-xl" />
 
-            <div className="relative rounded-2xl border border-border backdrop-blur-xl bg-card/70 p-2 md:p-4 shadow-2xl shadow-black/10 dark:shadow-black/50 overflow-hidden aspect-[16/9] md:aspect-[21/9]">
+            <div className="relative rounded-2xl border border-border backdrop-blur-xl bg-card/70 p-2 md:p-4 shadow-2xl shadow-black/10 dark:shadow-black/50 overflow-hidden md:aspect-[21/9]">
               {/* Subtle grid */}
               <div className="absolute inset-0 bg-[linear-gradient(rgba(0,0,0,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(0,0,0,0.02)_1px,transparent_1px)] dark:bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:32px_32px] [mask-image:radial-gradient(ellipse_at_center,black_40%,transparent_80%)]" />
 
-              <div className="relative h-full w-full flex items-center justify-between px-4 md:px-12 gap-4 md:gap-12">
+              <div className="relative h-full w-full flex flex-col md:flex-row items-center justify-between px-4 py-4 md:py-0 md:px-12 gap-4 md:gap-12">
                 {/* Left Side: Chaos */}
-                <div className="flex-1 h-32 md:h-64 relative">
-                  {[
-                    { Icon: GmailIcon, position: "top-[0%] left-[3%]", delay: 0 },
-                    { Icon: SlackIcon, position: "top-[55%] left-[0%]", delay: 1 },
-                    { Icon: WhatsAppIcon, position: "top-[8%] left-[42%]", delay: 1.5 },
-                    { Icon: IMessageIcon, position: "top-[38%] left-[78%]", delay: 0.5 },
-                    { Icon: DiscordIcon, position: "top-[22%] left-[18%]", delay: 2 },
-                    { Icon: OutlookIcon, position: "top-[68%] left-[28%]", delay: 0.8 },
-                    { Icon: SignalIcon, position: "top-[48%] left-[22%]", delay: 1.2 },
-                    { Icon: TeamsIcon, position: "top-[12%] left-[68%]", delay: 0.3 },
-                    { Icon: LinkedInIcon, position: "top-[72%] left-[55%]", delay: 1.8 },
-                    { Icon: GoogleMessagesIcon, position: "top-[32%] left-[42%]", delay: 0.6 },
-                    { Icon: GoogleVoiceIcon, position: "top-[62%] left-[68%]", delay: 1.4 },
-                    { Icon: TelegramIcon, position: "top-[5%] left-[82%]", delay: 0.9 },
-                    { Icon: FacebookMessengerIcon, position: "top-[75%] left-[78%]", delay: 1.6 },
-                    { Icon: InstagramIcon, position: "top-[45%] left-[58%]", delay: 2.2 },
-                  ].map((item, i) => (
-                    <motion.div
-                      key={i}
-                      animate={{
-                        y: [0, -8, 0],
-                        opacity: [0.4, 0.9, 0.4],
-                      }}
-                      transition={{
-                        duration: 3,
-                        repeat: Infinity,
-                        delay: item.delay,
-                        ease: "easeInOut",
-                      }}
-                      className={`absolute ${item.position} p-1.5 md:p-2.5 rounded-xl bg-muted/80 dark:bg-white/[0.06] border border-border shadow-lg shadow-black/5 dark:shadow-black/20`}
-                    >
-                      <item.Icon size={20} className="md:w-6 md:h-6" />
-                    </motion.div>
-                  ))}
-                  <div className="absolute bottom-0 inset-x-0 text-center text-xs text-muted-foreground">
+                <div className="w-full md:w-auto md:flex-1 h-40 md:h-64 flex flex-col gap-2">
+                  <div className="relative flex-1">
+                    {[
+                      { Icon: GmailIcon, position: "top-[0%] left-[3%]", delay: 0 },
+                      { Icon: SlackIcon, position: "top-[55%] left-[0%]", delay: 1 },
+                      { Icon: WhatsAppIcon, position: "top-[8%] left-[42%]", delay: 1.5 },
+                      { Icon: IMessageIcon, position: "top-[38%] left-[78%]", delay: 0.5 },
+                      { Icon: DiscordIcon, position: "top-[22%] left-[18%]", delay: 2 },
+                      { Icon: OutlookIcon, position: "top-[68%] left-[28%]", delay: 0.8 },
+                      { Icon: SignalIcon, position: "top-[48%] left-[22%]", delay: 1.2 },
+                      { Icon: TeamsIcon, position: "top-[12%] left-[68%]", delay: 0.3 },
+                      { Icon: LinkedInIcon, position: "top-[72%] left-[55%]", delay: 1.8 },
+                      { Icon: GoogleMessagesIcon, position: "top-[32%] left-[42%]", delay: 0.6 },
+                      { Icon: GoogleVoiceIcon, position: "top-[62%] left-[68%]", delay: 1.4 },
+                      { Icon: TelegramIcon, position: "top-[5%] left-[82%]", delay: 0.9 },
+                      { Icon: FacebookMessengerIcon, position: "top-[75%] left-[78%]", delay: 1.6 },
+                      { Icon: InstagramIcon, position: "top-[45%] left-[58%]", delay: 2.2 },
+                    ].map((item, i) => (
+                      <motion.div
+                        key={i}
+                        animate={{
+                          y: [0, -8, 0],
+                          opacity: [0.4, 0.9, 0.4],
+                        }}
+                        transition={{
+                          duration: 3,
+                          repeat: Infinity,
+                          delay: item.delay,
+                          ease: "easeInOut",
+                        }}
+                        className={`absolute ${item.position} p-1.5 md:p-2.5 rounded-xl bg-muted/80 dark:bg-white/[0.06] border border-border shadow-lg shadow-black/5 dark:shadow-black/20`}
+                      >
+                        <item.Icon size={20} className="md:w-6 md:h-6" />
+                      </motion.div>
+                    ))}
+                  </div>
+                  <div className="text-center text-xs text-muted-foreground">
                     15+ Platforms
                   </div>
                 </div>
