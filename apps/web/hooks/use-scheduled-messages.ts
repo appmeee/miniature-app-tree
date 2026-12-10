@@ -110,6 +110,8 @@ interface UseScheduledMessagesResult {
   isLoading: boolean;
   /** Error message if any */
   error: string | null;
+  /** Requires upgrade (Pro+ only) */
+  requiresUpgrade: boolean;
   /** Create a new scheduled message */
   createMessage: (
     payload: CreateScheduledMessagePayload,
@@ -167,11 +169,13 @@ export function useScheduledMessages(
   const [total, setTotal] = React.useState(0);
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+  const [requiresUpgrade, setRequiresUpgrade] = React.useState(false);
 
   // Fetch messages
   const fetchMessages = React.useCallback(async () => {
     setIsLoading(true);
     setError(null);
+    setRequiresUpgrade(false);
 
     try {
       const params = new URLSearchParams();
@@ -183,6 +187,13 @@ export function useScheduledMessages(
       const data = await response.json();
 
       if (!response.ok) {
+        if (response.status === 403 && data.code === "UPGRADE_REQUIRED") {
+          setRequiresUpgrade(true);
+          setMessages([]);
+          setGroupedMessages(null);
+          setTotal(0);
+          return;
+        }
         throw new Error(data.error || "Failed to fetch scheduled messages");
       }
 
@@ -224,6 +235,9 @@ export function useScheduledMessages(
       const data = await response.json();
 
       if (!response.ok) {
+        if (response.status === 403 && data.code === "UPGRADE_REQUIRED") {
+          setRequiresUpgrade(true);
+        }
         throw new Error(data.error || "Failed to schedule message");
       }
 
@@ -253,6 +267,9 @@ export function useScheduledMessages(
       const data = await response.json();
 
       if (!response.ok) {
+        if (response.status === 403 && data.code === "UPGRADE_REQUIRED") {
+          setRequiresUpgrade(true);
+        }
         throw new Error(data.error || "Failed to update scheduled message");
       }
 
@@ -276,6 +293,9 @@ export function useScheduledMessages(
       const data = await response.json();
 
       if (!response.ok) {
+        if (response.status === 403 && data.code === "UPGRADE_REQUIRED") {
+          setRequiresUpgrade(true);
+        }
         throw new Error(data.error || "Failed to cancel scheduled message");
       }
 
@@ -313,6 +333,9 @@ export function useScheduledMessages(
       const data = await response.json();
 
       if (!response.ok) {
+        if (response.status === 403 && data.code === "UPGRADE_REQUIRED") {
+          setRequiresUpgrade(true);
+        }
         throw new Error(data.error || "Failed to fetch scheduled message");
       }
 
@@ -327,6 +350,7 @@ export function useScheduledMessages(
     total,
     isLoading,
     error,
+    requiresUpgrade,
     createMessage,
     updateMessage,
     cancelMessage,

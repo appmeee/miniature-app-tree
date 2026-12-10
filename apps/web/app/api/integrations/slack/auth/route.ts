@@ -60,6 +60,7 @@ export async function GET(request: NextRequest) {
 
       // Check per-integration limit
       const integrationCheck = await canAddIntegrationAccount(
+        session.user.id,
         "slack",
         slackChannelCount,
       );
@@ -76,7 +77,10 @@ export async function GET(request: NextRequest) {
       }
 
       // Check total integrations limit
-      const totalCheck = await canAddAnyIntegration(totalChannelCount);
+      const totalCheck = await canAddAnyIntegration(
+        session.user.id,
+        totalChannelCount,
+      );
       if (!totalCheck.allowed) {
         console.warn(
           `[Slack OAuth] User ${session.user.id} blocked (total): ${totalCheck.reason}`,
@@ -144,6 +148,7 @@ export async function GET(request: NextRequest) {
         ]);
 
         const integrationCheck = await canAddIntegrationAccount(
+          session.user.id,
           "slack",
           slackChannelCount,
         );
@@ -159,7 +164,10 @@ export async function GET(request: NextRequest) {
           );
         }
 
-        const totalCheck = await canAddAnyIntegration(totalChannelCount);
+        const totalCheck = await canAddAnyIntegration(
+          session.user.id,
+          totalChannelCount,
+        );
         if (!totalCheck.allowed) {
           console.warn(
             `[Slack OAuth] Callback blocked - user ${session.user.id} hit total limit during OAuth: ${totalCheck.reason}`,

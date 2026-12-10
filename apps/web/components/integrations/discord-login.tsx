@@ -65,6 +65,12 @@ interface DiscordGuild {
   loading?: boolean;
 }
 
+interface GuildLimitState {
+  limit: number; // -1 = unlimited
+  planName: string;
+  loaded: boolean;
+}
+
 // Check if we're running in Electron
 const isElectron =
   typeof window !== "undefined" && window.electronAPI?.isElectron?.();
@@ -180,6 +186,11 @@ export function DiscordLogin({
     error: null,
   });
   const [guilds, setGuilds] = useState<DiscordGuild[]>([]);
+  const [guildLimit, setGuildLimit] = useState<GuildLimitState>({
+    limit: 3, // Default to free tier limit
+    planName: "Free",
+    loaded: false,
+  });
   // Default to extension for web users - QR is only a backup if extension not installed
   const [loginMethod, setLoginMethod] = useState<
     "browser" | "qr" | "extension"
@@ -193,6 +204,8 @@ export function DiscordLogin({
 
   // Compute current bridged count
   const bridgedCount = guilds.filter((g) => g.bridged).length;
+  const isAtLimit = guildLimit.limit !== -1 && bridgedCount >= guildLimit.limit;
+  const isUnlimited = guildLimit.limit === -1;
 
   // Toggle guild sync - updates DB AND bridges in Matrix when enabling
   const handleToggleGuild = useCallback(
@@ -210,7 +223,7 @@ export function DiscordLogin({
           `[Discord Login] ${shouldBridge ? "Enabling" : "Disabling"} sync for guild ${guildId}...`,
         );
 
-        // Call API which updates DB
+        // Call API which enforces plan limits server-side and updates DB
         const response = await fetch("/api/integrations/discord/guilds", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -224,6 +237,17 @@ export function DiscordLogin({
         const data = await response.json();
 
         if (!response.ok) {
+          // Handle plan limit reached
+          if (response.status === 403 && data.limit) {
+            console.log(
+              `[Discord Login] Plan limit reached: ${data.current}/${data.limit}`,
+            );
+            setGuildLimit({
+              limit: data.limit,
+              planName: data.planName || guildLimit.planName,
+              loaded: true,
+            });
+          }
           throw new Error(data.error || "Failed to update guild");
         }
 
@@ -268,7 +292,7 @@ export function DiscordLogin({
         );
       }
     },
-    [guilds, matrixConnected, sendBridgeCommand],
+    [guilds, guildLimit.planName, matrixConnected, sendBridgeCommand],
   );
 
   // Check if extension is installed via postMessage (doesn't require EXTENSION_ID)
@@ -723,6 +747,31 @@ export function DiscordLogin({
     }
   }, [loginMethod, state.status, initiateQRLogin]);
 
+  // Fetch subscription info to get guild limit when entering guild selection
+  useEffect(() => {
+    if (state.status !== "guild_selection" || guildLimit.loaded) return;
+
+    const fetchSubscription = async () => {
+      try {
+        const response = await fetch("/api/billing/subscription");
+        if (response.ok) {
+          const data = await response.json();
+          setGuildLimit({
+            limit: data.discordGuildsAllowed ?? 3,
+            planName: data.plan?.name ?? "Free",
+            loaded: true,
+          });
+        }
+      } catch (err) {
+        console.warn("[Discord Login] Failed to fetch subscription info:", err);
+        // Keep default limit on error
+        setGuildLimit((prev) => ({ ...prev, loaded: true }));
+      }
+    };
+
+    fetchSubscription();
+  }, [state.status, guildLimit.loaded]);
+
   // Track loading and error state for manageOnly mode
   const [manageOnlyLoading, setManageOnlyLoading] = useState(manageOnly);
   const [manageOnlyError, setManageOnlyError] = useState<string | null>(null);
@@ -1016,26 +1065,68 @@ export function DiscordLogin({
 
         {guilds.length > 0 ? (
           <div className="space-y-3">
-            {/* Server count */}
+            {/* Server count and limit indicator */}
             <div className="flex items-center justify-between px-1">
               <p className="text-sm font-medium text-foreground/80">
                 Select servers to sync
               </p>
-              <span className="text-xs font-semibold px-2.5 py-1 rounded-full transition-colors bg-primary/10 text-primary">
-                {`${bridgedCount} synced`}
+              <span
+                className={`text-xs font-semibold px-2.5 py-1 rounded-full transition-colors ${
+                  isAtLimit
+                    ? "bg-destructive/10 text-destructive"
+                    : "bg-primary/10 text-primary"
+                }`}
+              >
+                {isUnlimited
+                  ? `${bridgedCount} synced`
+                  : `${bridgedCount}/${guildLimit.limit}`}
               </span>
             </div>
+
+            {/* At limit warning */}
+            {isAtLimit && (
+              <div className="flex items-start gap-2.5 p-3 rounded-xl bg-destructive/5 border border-destructive/20">
+                <CuteAlertIcon className="h-4 w-4 text-destructive flex-shrink-0 mt-0.5" />
+                <div className="text-xs leading-relaxed">
+                  <p className="font-semibold text-destructive">
+                    Server limit reached
+                  </p>
+                  <p className="text-muted-foreground mt-0.5">
+                    Disable a server to add another, or{" "}
+                    <a
+                      href="/settings/billing"
+                      className="underline font-semibold text-primary hover:text-primary/80 transition-colors"
+                    >
+                      upgrade your plan
+                    </a>
+                  </p>
+                </div>
+              </div>
+            )}
 
             {/* Guild list with refined styling */}
             <div className="max-h-56 overflow-y-auto space-y-1.5 p-2 rounded-xl bg-muted/50 border border-border/50">
               {guilds.map((guild) => {
+                // Disable toggle ON if at limit and not already bridged
+                const cannotBridge = isAtLimit && !guild.bridged;
+
                 return (
                   <button
                     key={guild.id}
-                    onClick={() => handleToggleGuild(guild.id, !guild.bridged)}
-                    disabled={guild.loading}
+                    onClick={() =>
+                      !cannotBridge &&
+                      handleToggleGuild(guild.id, !guild.bridged)
+                    }
+                    disabled={guild.loading || cannotBridge}
                     aria-label={`${guild.bridged ? "Disable" : "Enable"} sync for ${guild.name}`}
-                    className="w-full flex items-center gap-3 p-3 rounded-lg border text-sm transition-all duration-200 bg-background hover:bg-muted/80 hover:border-border active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed"
+                    className={`
+                      w-full flex items-center gap-3 p-3 rounded-lg border text-sm transition-all duration-200
+                      ${
+                        cannotBridge
+                          ? "bg-muted/80 border-border/50 opacity-60 cursor-not-allowed"
+                          : "bg-background hover:bg-muted/80 hover:border-border active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed"
+                      }
+                    `}
                   >
                     {/* Toggle switch - uses primary color when active (matches Switch component) */}
                     <div
@@ -1044,7 +1135,7 @@ export function DiscordLogin({
                       className={`
                         relative w-9 h-5 rounded-full transition-all duration-200 flex-shrink-0 border-2 border-transparent
                         ${guild.bridged ? "bg-primary" : "bg-input"}
-                        ${guild.loading ? "opacity-50" : ""}
+                        ${guild.loading || cannotBridge ? "opacity-50" : ""}
                       `}
                     >
                       <div
@@ -1071,7 +1162,9 @@ export function DiscordLogin({
                       ${
                         guild.bridged
                           ? "bg-primary/10 text-primary"
-                          : "bg-muted text-muted-foreground"
+                          : cannotBridge
+                            ? "bg-destructive/10 text-destructive"
+                            : "bg-muted text-muted-foreground"
                       }
                     `}
                     >
@@ -1081,7 +1174,9 @@ export function DiscordLogin({
                           : "Syncing..."
                         : guild.bridged
                           ? "Synced"
-                          : "Off"}
+                          : cannotBridge
+                            ? "Limit"
+                            : "Off"}
                     </span>
                   </button>
                 );

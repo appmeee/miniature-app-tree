@@ -1,7 +1,8 @@
 "use client";
 
-import { Focus } from "lucide-react";
+import { Focus, Lock } from "lucide-react";
 import { useFocusMode } from "@/contexts/focus-mode-context";
+import { useSubscription } from "@/hooks/use-subscription";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -21,9 +22,10 @@ interface FocusModeToggleProps {
 }
 
 /**
- * Focus Mode toggle button.
+ * Focus Mode toggle button - Pro+ feature only.
  *
  * Displays a button to toggle focus mode with visual feedback.
+ * Shows a lock icon for non-Pro users.
  *
  * Keyboard shortcut: Cmd/Ctrl + Shift + F
  */
@@ -33,12 +35,22 @@ export function FocusModeToggle({
   size = "default",
 }: FocusModeToggleProps) {
   const { isFocusMode, toggleFocusMode } = useFocusMode();
+  const { isPro, isLoading } = useSubscription();
+
+  const isAvailable = isPro;
+
+  const handleClick = () => {
+    if (!isAvailable) return;
+    toggleFocusMode();
+  };
 
   const iconSize = size === "sm" ? 16 : size === "lg" ? 24 : 20;
 
-  const tooltipContent = isFocusMode
-    ? "Exit Focus Mode (Cmd+Shift+F)"
-    : "Enter Focus Mode (Cmd+Shift+F)";
+  const tooltipContent = !isAvailable
+    ? "Focus Mode is a Pro+ feature"
+    : isFocusMode
+      ? "Exit Focus Mode (Cmd+Shift+F)"
+      : "Enter Focus Mode (Cmd+Shift+F)";
 
   return (
     <TooltipProvider>
@@ -50,35 +62,44 @@ export function FocusModeToggle({
             className={cn(
               "relative transition-all duration-200",
               isFocusMode &&
+                isAvailable &&
                 "bg-brand-500/20 text-brand-500 hover:bg-brand-500/30",
+              !isAvailable && "opacity-50 cursor-not-allowed",
               className,
             )}
-            onClick={toggleFocusMode}
+            onClick={handleClick}
+            disabled={isLoading || !isAvailable}
             aria-label={tooltipContent}
             aria-pressed={isFocusMode}
           >
-            <Focus
-              size={iconSize}
-              className={cn(
-                "transition-colors",
-                isFocusMode ? "text-brand-500" : "text-muted-foreground",
-              )}
-            />
+            {!isAvailable ? (
+              <Lock size={iconSize} className="text-muted-foreground" />
+            ) : (
+              <Focus
+                size={iconSize}
+                className={cn(
+                  "transition-colors",
+                  isFocusMode ? "text-brand-500" : "text-muted-foreground",
+                )}
+              />
+            )}
             {showLabel && (
               <span className="ml-2">
-                {isFocusMode ? "Exit Focus" : "Focus"}
+                {!isAvailable ? "Pro+" : isFocusMode ? "Exit Focus" : "Focus"}
               </span>
             )}
-            {isFocusMode && (
+            {isFocusMode && isAvailable && (
               <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-brand-500 animate-pulse" />
             )}
           </Button>
         </TooltipTrigger>
         <TooltipContent side="bottom" className="text-xs">
           <p>{tooltipContent}</p>
-          <p className="text-muted-foreground mt-1">
-            Hides sidebar for distraction-free work
-          </p>
+          {isAvailable && (
+            <p className="text-muted-foreground mt-1">
+              Hides sidebar for distraction-free work
+            </p>
+          )}
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>

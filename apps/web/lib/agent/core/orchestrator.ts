@@ -46,7 +46,7 @@ import {
 } from "@/lib/ai/gemini-service";
 
 import { getUserLimits } from "@/lib/billing/subscription";
-import { isUnlimited } from "@/lib/billing/plans";
+import type { PlanLimits } from "@/lib/billing/plans";
 import {
   checkQuotaByChannel,
   recordAiUsageByChannel,
@@ -55,12 +55,22 @@ import {
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ANALYSIS THROTTLING & RATE LIMITING
+// Prevents excessive AI API calls by:
+// 1. Throttling per-conversation (based on user's plan)
+// 2. Rate limiting per-user (based on plan's aiAnalysesPerHour)
+// 3. Filtering for relevance (only analyze DMs, mentions, recent messages)
+//
+// Limits are now plan-based - higher tiers get more generous limits
 // ═══════════════════════════════════════════════════════════════════════════
 
+// Default fallback limits (used if plan lookup fails)
 const DEFAULT_THROTTLE_MS = 5 * 60 * 1000; // 5 minutes
+const DEFAULT_MAX_ANALYSES_PER_HOUR = 30;
+const DEFAULT_MAX_MESSAGE_AGE_DAYS = 30;
 
 // LRU cache configuration - max 10000 entries to prevent unbounded memory growth
 const LRU_MAX_SIZE = 10000;
+const LIMITS_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
 // Track when conversations were last analyzed (LRU cache with TTL)
 const conversationAnalysisCache = new LRUCache<string, number>({
@@ -75,6 +85,15 @@ const userAnalysisCounts = new LRUCache<
 >({
   max: LRU_MAX_SIZE,
   ttl: 60 * 60 * 1000, // 1 hour TTL matches reset period
+});
+
+// Cache user limits to avoid repeated DB calls - LRU cache with TTL
+const userLimitsCache = new LRUCache<
+  string,
+  { limits: PlanLimits; expiresAt: number }
+>({
+  max: LRU_MAX_SIZE,
+  ttl: LIMITS_CACHE_TTL,
 });
 
 // Track background analysis failures for retry logic and metrics
@@ -100,6 +119,84 @@ const MAX_BACKGROUND_RETRIES = 2;
 const BACKGROUND_RETRY_DELAY_MS = 2000;
 // Skip analysis if it has failed this many times recently
 const MAX_CONSECUTIVE_FAILURES = 5;
+
+/**
+ * Get user's plan limits (with caching)
+ */
+async function getCachedUserLimits(userId: string): Promise<PlanLimits> {
+  const cached = userLimitsCache.get(userId);
+  if (cached && Date.now() < cached.expiresAt) {
+    return cached.limits;
+  }
+
+  try {
+    const limits = await getUserLimits(userId);
+    userLimitsCache.set(userId, {
+      limits,
+      expiresAt: Date.now() + LIMITS_CACHE_TTL,
+    });
+    return limits;
+  } catch (error) {
+    console.error("[Orchestrator] Error fetching user limits:", error);
+    // Return default free tier limits on error
+    return {
+      aiAnalysesPerHour: DEFAULT_MAX_ANALYSES_PER_HOUR,
+      aiAnalysesPerDay: 50,
+      conversationThrottleMinutes: 5,
+      // Category-specific AI limits (free tier defaults)
+      emailAiAnalysesPerHour: 5,
+      emailAiAnalysesPerDay: 25,
+      emailSummarizationEnabled: false,
+      messageAiAnalysesPerHour: 20,
+      messageAiAnalysesPerDay: 100,
+      messagePrioritizationEnabled: true,
+      messageSummarizationEnabled: false,
+      accountsPerIntegration: {
+        discord: 1,
+        slack: 1,
+        gmail: 1,
+        outlook: 1,
+        teams: 0,
+        googlemessages: 0,
+        googlevoice: 0,
+        linkedin: 0,
+        whatsapp: 1,
+        imessage: 1,
+        signal: 1,
+        matrix: 1,
+        googlecalendar: 1,
+        calcom: 1,
+      },
+      discordSyncDays: DEFAULT_MAX_MESSAGE_AGE_DAYS,
+      discordMessagesPerChannel: 20,
+      discordGuildsAllowed: 3,
+      slackSyncDays: DEFAULT_MAX_MESSAGE_AGE_DAYS,
+      slackMessagesPerChannel: 20,
+      slackWorkspacesAllowed: 3,
+      totalIntegrationsAllowed: 3,
+      smartRepliesPerDay: 10,
+      messageHistoryDays: 30,
+      autoReplyEnabled: false,
+      prioritizationEnabled: true,
+      summarizationEnabled: false,
+      webhooksEnabled: false,
+      apiAccessEnabled: false,
+      customRulesEnabled: false,
+      teamMembersAllowed: 1,
+      desktop: {
+        customThemes: false,
+        customAccentColor: false,
+        focusMode: false,
+        messageScheduling: false,
+        messageTemplates: 3,
+        quickCompose: false,
+        multiWindow: false,
+        prioritySync: false,
+        enhancedNotifications: false,
+      },
+    };
+  }
+}
 
 /**
  * Metrics for background analysis operations
@@ -861,16 +958,18 @@ export class AgentOrchestrator {
   }
 
   /**
-   * Check if user is within their hourly analysis rate limit
+   * Check if user is within their hourly analysis rate limit (plan-based)
    */
   private async checkUserAnalysisRateLimit(userId: string): Promise<boolean> {
     const now = Date.now();
     const userData = userAnalysisCounts.get(userId);
 
-    const limits = await getUserLimits();
+    // Get user's plan limits
+    const limits = await getCachedUserLimits(userId);
     const maxPerHour = limits.aiAnalysesPerHour;
 
-    if (isUnlimited(maxPerHour)) {
+    // -1 means unlimited
+    if (maxPerHour === -1) {
       return true;
     }
 
@@ -896,15 +995,17 @@ export class AgentOrchestrator {
   }
 
   /**
-   * Check if conversation was recently analyzed (throttle)
+   * Check if conversation was recently analyzed (throttle - plan-based)
    */
   private async isConversationThrottled(
     conversationId: string,
+    userId: string,
   ): Promise<boolean> {
     const lastAnalyzed = conversationAnalysisCache.get(conversationId);
     if (!lastAnalyzed) return false;
 
-    const limits = await getUserLimits();
+    // Get user's plan limits
+    const limits = await getCachedUserLimits(userId);
     const throttleMs = limits.conversationThrottleMinutes * 60 * 1000;
 
     const elapsed = Date.now() - lastAnalyzed;
@@ -1154,10 +1255,10 @@ export class AgentOrchestrator {
     const conversationId = event.source?.conversationId;
     const platform = event.source?.platform;
 
-    // OPTIMIZATION 1: Check if conversation was recently analyzed (throttle)
+    // OPTIMIZATION 1: Check if conversation was recently analyzed (throttle - plan-based)
     if (
       conversationId &&
-      (await this.isConversationThrottled(conversationId))
+      (await this.isConversationThrottled(conversationId, event.userId))
     ) {
       return;
     }
@@ -1179,7 +1280,7 @@ export class AgentOrchestrator {
       );
     }
 
-    // OPTIMIZATION 3: Check legacy user's hourly rate limit
+    // OPTIMIZATION 3: Check legacy user's hourly rate limit (plan-based) - fallback
     if (!(await this.checkUserAnalysisRateLimit(event.userId))) {
       return;
     }
@@ -1190,10 +1291,10 @@ export class AgentOrchestrator {
       return;
     }
 
-    // OPTIMIZATION 5: Check message age (only analyze recent messages)
+    // OPTIMIZATION 5: Check message age (only analyze recent messages - plan-based)
     const messageTimestamp = event.payload?.timestamp;
-    const limits = await getUserLimits();
-    if (messageTimestamp && !isUnlimited(limits.messageHistoryDays)) {
+    if (messageTimestamp) {
+      const limits = await getCachedUserLimits(event.userId);
       const messageAge = Date.now() - new Date(messageTimestamp).getTime();
       const maxAge = limits.messageHistoryDays * 24 * 60 * 60 * 1000;
       if (messageAge > maxAge) {

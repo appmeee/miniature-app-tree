@@ -170,7 +170,8 @@ const platforms: Platform[] = [
     authType: "qr",
     color: "text-blue-600",
     bgColor: "bg-blue-100",
-    cloudNote: "This integration runs on the cloud via Matrix bridge.",
+    cloudNote:
+      "This integration runs on the cloud via Matrix bridge. Requires Pro plan or higher.",
   },
   {
     id: "googlevoice",
@@ -181,7 +182,8 @@ const platforms: Platform[] = [
     authType: "oauth",
     color: "text-green-600",
     bgColor: "bg-green-100",
-    cloudNote: "This integration runs on the cloud via Matrix bridge.",
+    cloudNote:
+      "This integration runs on the cloud via Matrix bridge. Requires Pro plan or higher.",
   },
   {
     id: "linkedin",
@@ -192,7 +194,8 @@ const platforms: Platform[] = [
     authType: "oauth",
     color: "text-blue-700",
     bgColor: "bg-blue-100",
-    cloudNote: "This integration runs on the cloud via Matrix bridge.",
+    cloudNote:
+      "This integration runs on the cloud via Matrix bridge. Requires Pro plan or higher.",
   },
   {
     id: "telegram",
@@ -203,7 +206,8 @@ const platforms: Platform[] = [
     authType: "qr",
     color: "text-sky-500",
     bgColor: "bg-sky-100",
-    cloudNote: "This integration runs on the cloud via Matrix bridge.",
+    cloudNote:
+      "This integration runs on the cloud via Matrix bridge. Requires Pro plan or higher.",
   },
   {
     id: "messenger",
@@ -214,7 +218,8 @@ const platforms: Platform[] = [
     authType: "cookie",
     color: "text-blue-500",
     bgColor: "bg-blue-100",
-    cloudNote: "This integration runs on the cloud via Matrix bridge.",
+    cloudNote:
+      "This integration runs on the cloud via Matrix bridge. Requires Pro plan or higher.",
   },
   {
     id: "instagram",
@@ -225,7 +230,8 @@ const platforms: Platform[] = [
     authType: "cookie",
     color: "text-pink-500",
     bgColor: "bg-pink-100",
-    cloudNote: "This integration runs on the cloud via Matrix bridge.",
+    cloudNote:
+      "This integration runs on the cloud via Matrix bridge. Requires Pro plan or higher.",
   },
 ];
 
@@ -637,8 +643,12 @@ export function IntegrationsModal({
 
               const message =
                 parts.length > 0 ? parts.join(", ") : "Already up to date";
+              const limitNote =
+                result.guildLimit !== "unlimited" && result.skippedBridging > 0
+                  ? ` (${result.skippedBridging} skipped - upgrade for more)`
+                  : "";
 
-              toast.success(message, { id: "discord-sync" });
+              toast.success(message + limitNote, { id: "discord-sync" });
             } else {
               const errorData = await syncRes.json();
               toast.error(errorData.error || "Sync failed", {

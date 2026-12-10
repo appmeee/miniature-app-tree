@@ -4,15 +4,18 @@
  * Multi-Window Mode Hook
  *
  * Provides functionality for opening conversations in separate pop-out windows.
+ * This is a Business+ tier feature that requires the Electron desktop app.
  *
  * Features:
  * - Open conversations in separate windows
  * - Track open conversation windows
  * - Close and focus windows
+ * - Subscription tier checking
  */
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useElectron } from "./use-electron";
+import { useSubscription } from "./use-subscription";
 
 export interface OpenConversationWindow {
   conversationId: string;
@@ -21,10 +24,14 @@ export interface OpenConversationWindow {
 }
 
 interface UseMultiWindowResult {
-  /** Whether multi-window mode is available (Electron) */
+  /** Whether multi-window mode is available (Electron + Business+ tier) */
   isAvailable: boolean;
   /** Whether we're in Electron environment */
   isElectron: boolean;
+  /** Whether user has Business+ subscription */
+  hasBusinessTier: boolean;
+  /** Loading state for subscription check */
+  isLoading: boolean;
   /** List of currently open conversation windows */
   openWindows: OpenConversationWindow[];
   /** Number of open conversation windows */
@@ -73,11 +80,20 @@ interface UseMultiWindowResult {
  */
 export function useMultiWindow(): UseMultiWindowResult {
   const { isElectron, api } = useElectron();
+  const {
+    isBusiness,
+    isEnterprise,
+    isLoading: subscriptionLoading,
+  } = useSubscription();
 
   const [openWindows, setOpenWindows] = useState<OpenConversationWindow[]>([]);
   const [windowCount, setWindowCount] = useState(0);
 
-  const isAvailable = isElectron && !!api?.windows;
+  // Business+ tier includes Business and Enterprise
+  const hasBusinessTier = isBusiness || isEnterprise;
+
+  // Feature is available if in Electron AND has Business+ tier
+  const isAvailable = isElectron && hasBusinessTier && !!api?.windows;
 
   // Refresh list of open windows
   const refreshOpenWindows = useCallback(async () => {
@@ -115,6 +131,13 @@ export function useMultiWindow(): UseMultiWindowResult {
         return { success: false, error: "Window management API not available" };
       }
 
+      if (!hasBusinessTier) {
+        return {
+          success: false,
+          error: "Multi-window mode requires Business+ subscription",
+        };
+      }
+
       try {
         const result = await api.windows.openConversation(
           conversationId,
@@ -141,7 +164,7 @@ export function useMultiWindow(): UseMultiWindowResult {
         };
       }
     },
-    [api, refreshOpenWindows],
+    [api, hasBusinessTier, refreshOpenWindows],
   );
 
   // Close a conversation window
@@ -258,6 +281,8 @@ export function useMultiWindow(): UseMultiWindowResult {
   return {
     isAvailable,
     isElectron,
+    hasBusinessTier,
+    isLoading: subscriptionLoading,
     openWindows,
     windowCount,
     openConversationWindow,
@@ -275,20 +300,26 @@ export function useMultiWindow(): UseMultiWindowResult {
  */
 export function useCanPopOut(): {
   canPopOut: boolean;
+  isLoading: boolean;
   reason?: string;
 } {
   const { isElectron, api } = useElectron();
+  const { isBusiness, isEnterprise, isLoading } = useSubscription();
 
-  const canPopOut = isElectron && !!api?.windows;
+  const hasBusinessTier = isBusiness || isEnterprise;
+
+  const canPopOut = isElectron && hasBusinessTier && !!api?.windows;
 
   const reason = useMemo(() => {
     if (!isElectron) return "Only available in desktop app";
+    if (!hasBusinessTier) return "Requires Business+ subscription";
     if (!api?.windows) return "Window API not available";
     return undefined;
-  }, [isElectron, api]);
+  }, [isElectron, hasBusinessTier, api]);
 
   return {
     canPopOut,
+    isLoading,
     reason,
   };
 }

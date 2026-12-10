@@ -11,14 +11,17 @@ import {
   nextMonday,
   formatDistanceToNow,
 } from "date-fns";
+import Link from "next/link";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n/context";
+import { useSubscription } from "@/hooks/use-subscription";
 
 // Icons
 function ClockIcon({ className }: { className?: string }) {
@@ -134,6 +137,23 @@ function SendIcon({ className }: { className?: string }) {
   );
 }
 
+function LockIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+    </svg>
+  );
+}
+
 // Schedule preset interface
 interface SchedulePreset {
   id: string;
@@ -228,6 +248,7 @@ export interface ScheduleButtonProps {
  * Features:
  * - Quick presets: In 1h, In 2h, Tomorrow 8 AM, Tomorrow 9 AM, Monday 9 AM
  * - Custom date/time picker
+ * - Pro+ subscription check with upgrade prompt
  * - Countdown display when message is scheduled
  *
  * @example
@@ -250,6 +271,7 @@ export function ScheduleButton({
   side = "top",
 }: ScheduleButtonProps) {
   const { t } = useTranslation();
+  const { isPro, isLoading: subscriptionLoading } = useSubscription();
   const [open, setOpen] = React.useState(false);
   const [showCustom, setShowCustom] = React.useState(false);
   const [loading, setLoading] = React.useState<string | null>(null);
@@ -259,6 +281,7 @@ export function ScheduleButton({
   const presets = React.useMemo(() => getSchedulePresets(t), [t]);
 
   const handleSchedule = async (preset: SchedulePreset) => {
+    if (!isPro) return;
     setLoading(preset.id);
     try {
       await onSchedule(preset.getTime());
@@ -271,7 +294,7 @@ export function ScheduleButton({
   };
 
   const handleCustomSchedule = async () => {
-    if (!customDate || !customTime) return;
+    if (!isPro || !customDate || !customTime) return;
     setLoading("custom");
     try {
       const [hours, minutes] = customTime.split(":").map(Number);
@@ -317,7 +340,7 @@ export function ScheduleButton({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild disabled={disabled}>
+      <PopoverTrigger asChild disabled={disabled || subscriptionLoading}>
         <Button
           variant={scheduledTime ? "default" : variant}
           size={size}
@@ -326,7 +349,7 @@ export function ScheduleButton({
             scheduledTime && "bg-brand-500 hover:bg-brand-600 text-white",
             className,
           )}
-          disabled={disabled}
+          disabled={disabled || subscriptionLoading}
         >
           <ClockIcon className="w-4 h-4" />
           <span className="hidden sm:inline">{buttonLabel}</span>
@@ -344,7 +367,35 @@ export function ScheduleButton({
         )}
       >
         <AnimatePresence mode="wait">
-          {!showCustom ? (
+          {!isPro ? (
+            // Upgrade prompt for non-Pro users
+            <motion.div
+              key="upgrade"
+              initial={{ opacity: 0, y: 5 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -5 }}
+              transition={{ duration: 0.15 }}
+              className="p-6 text-center"
+            >
+              <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-brand-500/10 flex items-center justify-center">
+                <LockIcon className="w-6 h-6 text-brand-500" />
+              </div>
+              <h4 className="text-lg font-semibold mb-2">
+                {t("compose.sendLater.proRequired")}
+              </h4>
+              <p className="text-sm text-muted-foreground mb-4">
+                {t("compose.sendLater.proRequiredDescription")}
+              </p>
+              <Badge variant="secondary" className="mb-4">
+                Pro+
+              </Badge>
+              <Button asChild className="w-full">
+                <Link href="/settings/billing">
+                  {t("compose.sendLater.upgradeToPro")}
+                </Link>
+              </Button>
+            </motion.div>
+          ) : !showCustom ? (
             <motion.div
               key="presets"
               initial={{ opacity: 0, x: -10 }}

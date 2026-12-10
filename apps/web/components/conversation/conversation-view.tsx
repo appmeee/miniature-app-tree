@@ -2406,7 +2406,7 @@ export function ConversationView({
             </span>
           )}
 
-          {/* Pop-out Window Button (Desktop only) - hidden on mobile */}
+          {/* Pop-out Window Button (Business+ tier, Desktop only) - hidden on mobile */}
           {conversationId && (
             <PopOutButton
               conversationId={conversationId}

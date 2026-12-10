@@ -4,11 +4,13 @@
  * Pop-Out Button Component
  *
  * Button to open the current conversation in a separate pop-out window.
+ * This is a Business+ tier feature that requires the Electron desktop app.
  *
  * Features:
  * - Opens conversation in new window
  * - Shows loading state during window creation
  * - Indicates when window is already open
+ * - Handles subscription tier checking
  * - Tooltip with feature availability info
  */
 
@@ -102,6 +104,7 @@ interface PopOutButtonProps {
 
 /**
  * Button to pop out a conversation into a separate window.
+ * Only visible in Electron app with Business+ subscription.
  *
  * @example
  * <PopOutButton
@@ -121,7 +124,7 @@ export function PopOutButton({
   onWindowFocused,
 }: PopOutButtonProps) {
   const { t } = useTranslation();
-  const { canPopOut, reason } = useCanPopOut();
+  const { canPopOut, isLoading: subscriptionLoading, reason } = useCanPopOut();
   const {
     openConversationWindow,
     focusConversationWindow,
@@ -196,8 +199,18 @@ export function PopOutButton({
     t,
   ]);
 
-  if (!canPopOut) {
+  // Don't render if feature is not available (not in Electron or no subscription)
+  if (!canPopOut && !subscriptionLoading) {
     return null;
+  }
+
+  // Show loading skeleton while checking subscription
+  if (subscriptionLoading) {
+    return (
+      <div
+        className={cn("h-8 w-8 rounded-md bg-muted animate-pulse", className)}
+      />
+    );
   }
 
   const tooltipContent = isOpen

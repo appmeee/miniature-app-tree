@@ -438,7 +438,7 @@ interface ElectronAPI {
     show: () => Promise<boolean>;
     onOpen: (callback: () => void) => () => void;
   };
-  // Window Management (Multi-Window Mode)
+  // Window Management (Multi-Window Mode - Business+ tier)
   windows: {
     openConversation: (
       conversationId: string,

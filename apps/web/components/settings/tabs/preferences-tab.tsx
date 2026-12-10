@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import { TabsContent } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -14,6 +15,7 @@ import {
   CuteSunIcon,
   CuteMoonIcon,
   CuteMonitorIcon,
+  CuteLockIcon,
 } from "@/components/icons/cute-icons";
 import { useTheme } from "next-themes";
 import {
@@ -22,6 +24,7 @@ import {
   type AmbientMode,
 } from "@/contexts/ambient-mode-context";
 import { useUserPreferences } from "@/contexts/user-preferences-context";
+import { useSubscription } from "@/hooks/use-subscription";
 import { ThemeSelector, AccentColorPicker } from "../appearance";
 import { cn } from "@/lib/utils";
 import { SettingsRow } from "../settings-row";
@@ -40,6 +43,7 @@ export function PreferencesTab() {
     syncInterval,
     setSyncInterval,
   } = useUserPreferences();
+  const { isPro } = useSubscription();
 
   const baseThemes = [
     { id: "light", name: "Light", icon: CuteSunIcon },
@@ -47,7 +51,11 @@ export function PreferencesTab() {
     { id: "system", name: "Auto", icon: CuteMonitorIcon },
   ];
 
-  const ambientModes: AmbientMode[] = ["flow", "focus", "zen"];
+  const ambientModes: { id: AmbientMode; premium: boolean }[] = [
+    { id: "flow", premium: false },
+    { id: "focus", premium: true },
+    { id: "zen", premium: true },
+  ];
 
   return (
     <TabsContent value="preferences" className="space-y-8">
@@ -111,23 +119,26 @@ export function PreferencesTab() {
         >
           <div className="flex w-full flex-col items-start gap-2">
             <div className="inline-flex p-1 rounded-xl bg-muted/50">
-              {ambientModes.map((id) => {
+              {ambientModes.map(({ id, premium }) => {
                 const isSelected = mode === id;
+                const isLocked = premium && !isPro;
                 const config = ambientModeConfig[id];
 
                 return (
                   <motion.button
                     key={id}
-                    onClick={() => setMode(id)}
+                    onClick={() => !isLocked && setMode(id)}
+                    disabled={isLocked}
                     className={cn(
                       "relative px-4 py-2.5 rounded-lg text-sm font-medium transition-colors",
                       "flex flex-col items-center gap-1 min-w-[68px]",
                       isSelected
                         ? "text-foreground"
                         : "text-muted-foreground hover:text-foreground",
+                      isLocked && "opacity-50 cursor-not-allowed",
                     )}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
+                    whileHover={{ scale: isLocked ? 1 : 1.02 }}
+                    whileTap={{ scale: isLocked ? 1 : 0.98 }}
                   >
                     {isSelected && (
                       <motion.div
@@ -142,7 +153,15 @@ export function PreferencesTab() {
                     )}
                     <span className="relative z-10 flex items-center gap-1">
                       {config.name}
+                      {isLocked && (
+                        <CuteLockIcon className="w-3 h-3 text-amber-500" />
+                      )}
                     </span>
+                    {premium && !isPro && (
+                      <span className="relative z-10 text-[9px] text-amber-600 dark:text-amber-400">
+                        Pro
+                      </span>
+                    )}
                   </motion.button>
                 );
               })}
@@ -159,6 +178,25 @@ export function PreferencesTab() {
         <ThemeSelector />
 
         <AccentColorPicker />
+
+        {!isPro && (
+          <div className="py-3">
+            <div className="p-3 rounded-lg bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/20 dark:to-orange-950/20 border border-amber-200/50 dark:border-amber-500/20">
+              <div className="flex items-center gap-2">
+                <span className="text-base">✨</span>
+                <p className="text-sm text-amber-700 dark:text-amber-300">
+                  <Button
+                    variant="link"
+                    className="h-auto p-0 text-sm font-medium text-inherit"
+                  >
+                    Upgrade to Pro
+                  </Button>{" "}
+                  to unlock all themes and accent colors
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
 
         <SettingsRow
           label="High Contrast"

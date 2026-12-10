@@ -17,6 +17,7 @@ import {
   getThemeById,
   type PremiumTheme,
 } from "@/lib/themes/premium-themes";
+import { useSubscription } from "@/hooks/use-subscription";
 
 interface PremiumThemeContextValue {
   // Premium color themes
@@ -28,6 +29,9 @@ interface PremiumThemeContextValue {
   accentColor: string | null;
   setAccentColor: (color: string | null) => void;
   resetAccentColor: () => void;
+
+  // Premium status (for gating)
+  isPremium: boolean;
 
   // Sync status
   isSyncing: boolean;
@@ -99,6 +103,7 @@ async function updatePreferences(data: {
 export function PremiumThemeProvider({ children }: PremiumThemeProviderProps) {
   const { resolvedTheme } = useTheme();
   const { data: session, status: sessionStatus } = useSession();
+  const { isPro } = useSubscription();
   const [currentTheme, setCurrentTheme] = useState<PremiumTheme>(defaultTheme);
   const [accentColor, setAccentColorState] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
@@ -109,6 +114,8 @@ export function PremiumThemeProvider({ children }: PremiumThemeProviderProps) {
   // Track if initial load is complete
   const initialLoadComplete = useRef(false);
 
+  // Premium access: Pro, Business, or Enterprise users can access premium themes
+  const isPremium = isPro;
   const isAuthenticated = sessionStatus === "authenticated" && !!session?.user;
 
   // Load persisted values on mount (localStorage first, then API if authenticated)
@@ -251,6 +258,7 @@ export function PremiumThemeProvider({ children }: PremiumThemeProviderProps) {
         accentColor,
         setAccentColor,
         resetAccentColor,
+        isPremium,
         isSyncing,
       }}
     >

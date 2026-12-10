@@ -2,6 +2,19 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db/prisma";
 import { z } from "zod";
+import { getUserPlanId } from "@/lib/billing/subscription";
+import type { PlanId } from "@/lib/billing/plans";
+
+/**
+ * Check if user has Pro+ tier access (message scheduling feature)
+ */
+async function hasSchedulingAccess(userId: string): Promise<boolean> {
+  const planId = await getUserPlanId(userId);
+  const tierOrder: PlanId[] = ["free", "pro", "business", "enterprise"];
+  const userTierIndex = tierOrder.indexOf(planId);
+  const proTierIndex = tierOrder.indexOf("pro");
+  return userTierIndex >= proTierIndex;
+}
 
 const updateScheduledMessageSchema = z.object({
   to: z.array(z.string().email()).min(1).optional(),
@@ -29,6 +42,18 @@ export async function GET(
     const session = await auth();
     if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // Check Pro+ subscription for message scheduling
+    const hasAccess = await hasSchedulingAccess(session.user.id);
+    if (!hasAccess) {
+      return NextResponse.json(
+        {
+          error: "Message scheduling requires Pro or higher subscription",
+          code: "UPGRADE_REQUIRED",
+        },
+        { status: 403 },
+      );
     }
 
     const { id } = await params;
@@ -78,6 +103,18 @@ export async function PATCH(
     const session = await auth();
     if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // Check Pro+ subscription for message scheduling
+    const hasAccess = await hasSchedulingAccess(session.user.id);
+    if (!hasAccess) {
+      return NextResponse.json(
+        {
+          error: "Message scheduling requires Pro or higher subscription",
+          code: "UPGRADE_REQUIRED",
+        },
+        { status: 403 },
+      );
     }
 
     const { id } = await params;
@@ -165,6 +202,18 @@ export async function DELETE(
     const session = await auth();
     if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // Check Pro+ subscription for message scheduling
+    const hasAccess = await hasSchedulingAccess(session.user.id);
+    if (!hasAccess) {
+      return NextResponse.json(
+        {
+          error: "Message scheduling requires Pro or higher subscription",
+          code: "UPGRADE_REQUIRED",
+        },
+        { status: 403 },
+      );
     }
 
     const { id } = await params;
