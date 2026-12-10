@@ -299,16 +299,14 @@ describe("AutomationTab", () => {
       ).toBeInTheDocument();
     });
 
-    it("renders the Email Signatures section header", () => {
+    it("leaves the Email Signatures heading to the SignatureEditor", () => {
       renderAutomationTab();
-      // The heading "Email Signatures" appears multiple times - one in the main component and one in the mocked SignatureEditor
-      const headings = screen.getAllByText("Email Signatures");
-      expect(headings.length).toBeGreaterThan(0);
+      expect(screen.getAllByText("Email Signatures")).toHaveLength(1);
       expect(
-        screen.getByText(
+        screen.queryByText(
           "Create and manage signatures for your email accounts. Set defaults per channel.",
         ),
-      ).toBeInTheDocument();
+      ).not.toBeInTheDocument();
     });
 
     it("renders AutoBccRules component", () => {
@@ -323,15 +321,11 @@ describe("AutomationTab", () => {
 
     it("renders each section as a labelled region", () => {
       renderAutomationTab();
-      [
-        "Auto Bcc",
-        "Auto Labels",
-        "Auto Reminders",
-        "Auto Drafts",
-        "Email Signatures",
-      ].forEach((name) => {
-        expect(screen.getByRole("region", { name })).toBeInTheDocument();
-      });
+      ["Auto Bcc", "Auto Labels", "Auto Reminders", "Auto Drafts"].forEach(
+        (name) => {
+          expect(screen.getByRole("region", { name })).toBeInTheDocument();
+        },
+      );
     });
   });
 

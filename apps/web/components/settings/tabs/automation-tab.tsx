@@ -503,12 +503,7 @@ export function AutomationTab() {
           )}
         </AnimatePresence>
       </SettingsSection>
-      <SettingsSection
-        title="Email Signatures"
-        description="Create and manage signatures for your email accounts. Set defaults per channel."
-      >
-        <SignatureEditor />
-      </SettingsSection>
+      <SignatureEditor />
     </TabsContent>
   );
 }
