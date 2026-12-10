@@ -4,6 +4,7 @@ import { useTranslation } from "@/lib/i18n";
 import { LegalPage, type LegalSectionDefinition } from "@/components/legal/legal-page";
 import { LegalList } from "@/components/legal/legal-list";
 import { LegalNote } from "@/components/legal/legal-note";
+import { legalEmail } from "@/lib/site/legal-contacts";
 
 const userAccountItemKeys = ["credentials", "activities", "notify", "accuracy"];
 
@@ -291,7 +292,7 @@ export default function TermsPage() {
         <>
           <p>
             <strong>{t(`${p}.disputeResolution.informal.label`)}</strong>{" "}
-            {t(`${p}.disputeResolution.informal.content`, { email: "legal@appmeee.com" })}
+            {t(`${p}.disputeResolution.informal.content`, { email: legalEmail })}
           </p>
           <p>
             <strong>{t(`${p}.disputeResolution.arbitration.label`)}</strong>{" "}
@@ -306,7 +307,7 @@ export default function TermsPage() {
           </p>
           <p>
             <strong>{t(`${p}.disputeResolution.optOut.label`)}</strong>{" "}
-            {t(`${p}.disputeResolution.optOut.content`, { email: "legal@appmeee.com" })}
+            {t(`${p}.disputeResolution.optOut.content`, { email: legalEmail })}
           </p>
         </>
       ),
@@ -353,8 +354,8 @@ export default function TermsPage() {
             <p>{t(`${p}.contactInformation.department`)}</p>
             <p>
               {t(`${p}.contactInformation.emailLabel`)}{" "}
-              <a href={`mailto:${t(`${p}.contactInformation.email`)}`}>
-                {t(`${p}.contactInformation.email`)}
+              <a href={`mailto:${legalEmail}`}>
+                {t(`${p}.contactInformation.email`, { email: legalEmail })}
               </a>
             </p>
           </div>

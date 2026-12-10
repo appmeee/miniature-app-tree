@@ -1641,8 +1641,8 @@
           "title": "15. Nous contacter",
           "intro": "Si vous avez des questions, des préoccupations ou des demandes concernant cette Politique de Confidentialité ou nos pratiques en matière de données, veuillez nous contacter :",
           "companyName": "Judge Human, Inc. (opérant sous le nom AppMeee)",
-          "privacyEmail": "privacy@appmeee.com",
-          "dpoEmail": "dpo@appmeee.com",
+          "privacyEmail": "{{email}}",
+          "dpoEmail": "{{email}}",
           "privacyLabel": "E-mail :",
           "dpoLabel": "Demandes de protection des données :"
         }
@@ -1882,7 +1882,7 @@
           "intro": "Pour toute question, préoccupation ou notification concernant ces Conditions, veuillez nous contacter :",
           "companyName": "Judge Human, Inc. (opérant sous le nom AppMeee)",
           "department": "Service juridique",
-          "email": "legal@appmeee.com",
+          "email": "{{email}}",
           "emailLabel": "E-mail :"
         }
       }

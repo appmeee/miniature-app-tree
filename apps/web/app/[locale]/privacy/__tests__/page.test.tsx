@@ -1,4 +1,7 @@
 import { describe, it, expect } from "vitest";
+import { render } from "@testing-library/react";
+import { I18nProvider } from "@/lib/i18n";
+import en from "@/lib/i18n/dictionaries/en.json";
 import { legalStrings, missingStrings } from "@/components/legal/__tests__/legal-coverage";
 import PrivacyPage from "../page";
 
@@ -21,5 +24,20 @@ describe("PrivacyPage", () => {
       (path) => !unrenderedBeforeTheLayoutChange.includes(path),
     );
     expect(unexpectedlyMissing).toEqual([]);
+  });
+
+  it("links every contact to the company privacy address", () => {
+    const { container } = render(
+      <I18nProvider locale="en" dictionary={en}>
+        <PrivacyPage />
+      </I18nProvider>,
+    );
+    const mailLinks = Array.from(container.querySelectorAll('a[href^="mailto:"]'));
+    expect(mailLinks.length).toBeGreaterThanOrEqual(4);
+    mailLinks.forEach((link) => {
+      expect(link.getAttribute("href")).toBe("mailto:privacy@judgehuman.ai");
+      expect(link.textContent).toBe("privacy@judgehuman.ai");
+    });
+    expect(container.innerHTML).not.toContain("@appmeee.com");
   });
 });
