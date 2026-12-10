@@ -16,11 +16,6 @@ const sizeMap = {
   xl: 64,
 };
 
-/**
- * AppMeee Logo - Modern unified messaging icon
- * Three overlapping speech bubbles representing multi-platform messaging
- * Uses the shared icon.svg from public folder
- */
 export function AppLogo({ className, size = "md" }: AppLogoProps) {
   const dimension = sizeMap[size];
 
@@ -36,9 +31,6 @@ export function AppLogo({ className, size = "md" }: AppLogoProps) {
   );
 }
 
-/**
- * AppMeee Wordmark Logo with icon
- */
 export function AppLogoFull({ className, size = "md" }: AppLogoProps) {
   const dimension = sizeMap[size];
 
@@ -55,10 +47,6 @@ export function AppLogoFull({ className, size = "md" }: AppLogoProps) {
   );
 }
 
-/**
- * Simplified logo for small sizes (favicon, tiny icons)
- * Also uses the shared icon.svg
- */
 export function AppLogoSimple({ className, size = "sm" }: AppLogoProps) {
   const dimension = sizeMap[size];
 
