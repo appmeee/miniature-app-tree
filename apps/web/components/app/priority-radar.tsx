@@ -130,17 +130,44 @@ export function PriorityRadar({
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const closeOnEscapeOutsidePanel = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (window.matchMedia("(min-width: 1280px)").matches) return;
+      const isInsidePanel =
+        event.target instanceof Node &&
+        Boolean(panelRef.current?.contains(event.target));
+      if (isInsidePanel) return;
+      onClose();
+    };
+
+    document.addEventListener("keydown", closeOnEscapeOutsidePanel);
+    return () =>
+      document.removeEventListener("keydown", closeOnEscapeOutsidePanel);
+  }, [isOpen, onClose]);
+
   return (
     <AnimatePresence initial={false}>
       {isOpen && (
         <>
-          {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             className="fixed inset-0 z-40 bg-black/30 backdrop-blur-sm lg:hidden"
+            onClick={onClose}
+          />
+          <motion.div
+            data-testid="priority-radar-content-backdrop"
+            aria-hidden="true"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="absolute inset-0 hidden bg-foreground/20 dark:bg-background/60 lg:block lg:z-10 xl:hidden"
             onClick={onClose}
           />
           <motion.div

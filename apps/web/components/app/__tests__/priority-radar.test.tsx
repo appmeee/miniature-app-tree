@@ -813,6 +813,142 @@ describe("PriorityRadar", () => {
     });
   });
 
+  describe("content backdrop between lg and xl", () => {
+    const stubXlViewport = (isXl: boolean) => {
+      vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({
+        matches: isXl && query === "(min-width: 1280px)",
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      }));
+    };
+
+    const pressEscapeOn = (target: EventTarget) => {
+      const escape = new KeyboardEvent("keydown", {
+        key: "Escape",
+        bubbles: true,
+        cancelable: true,
+      });
+      target.dispatchEvent(escape);
+    };
+
+    it("dims the content area under the panel only between lg and xl", () => {
+      render(<PriorityRadar {...createDefaultProps()} />);
+
+      const backdrop = screen.getByTestId("priority-radar-content-backdrop");
+      expect(backdrop).toHaveClass(
+        "absolute",
+        "inset-0",
+        "hidden",
+        "bg-foreground/20",
+        "dark:bg-background/60",
+        "lg:block",
+        "lg:z-10",
+        "xl:hidden",
+      );
+      expect(backdrop).not.toHaveClass("fixed");
+      expect(backdrop).not.toHaveClass("backdrop-blur-sm");
+      expect(
+        backdrop.compareDocumentPosition(screen.getByRole("dialog")) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it("keeps the backdrop out of focus order and assistive technology", () => {
+      render(<PriorityRadar {...createDefaultProps()} />);
+
+      const backdrop = screen.getByTestId("priority-radar-content-backdrop");
+      expect(backdrop).toHaveAttribute("aria-hidden", "true");
+      expect(backdrop).not.toHaveAttribute("tabindex");
+      expect(backdrop).not.toHaveAttribute("role");
+    });
+
+    it("shows the backdrop only while the panel is open", () => {
+      const { rerender } = render(<PriorityRadar {...createDefaultProps()} />);
+      expect(
+        screen.getByTestId("priority-radar-content-backdrop"),
+      ).toBeInTheDocument();
+
+      rerender(<PriorityRadar {...createDefaultProps({ isOpen: false })} />);
+
+      expect(
+        screen.queryByTestId("priority-radar-content-backdrop"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("closes the panel when the backdrop is clicked", async () => {
+      const user = userEvent.setup();
+      const onClose = vi.fn();
+      render(<PriorityRadar {...createDefaultProps({ onClose })} />);
+
+      await user.click(screen.getByTestId("priority-radar-content-backdrop"));
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it("closes the panel on Escape from outside it below xl", () => {
+      stubXlViewport(false);
+      const onClose = vi.fn();
+      render(<PriorityRadar {...createDefaultProps({ onClose })} />);
+
+      pressEscapeOn(document.body);
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves the panel open on Escape from outside it at xl", () => {
+      stubXlViewport(true);
+      const onClose = vi.fn();
+      render(<PriorityRadar {...createDefaultProps({ onClose })} />);
+
+      pressEscapeOn(document.body);
+
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it("ignores an Escape that another control already handled", () => {
+      stubXlViewport(false);
+      const onClose = vi.fn();
+      const handledElsewhere = (event: Event) => event.preventDefault();
+      document.body.addEventListener("keydown", handledElsewhere);
+      render(<PriorityRadar {...createDefaultProps({ onClose })} />);
+
+      pressEscapeOn(document.body);
+      document.body.removeEventListener("keydown", handledElsewhere);
+
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it("stops listening for Escape once the panel closes", () => {
+      stubXlViewport(false);
+      const onClose = vi.fn();
+      const { rerender } = render(
+        <PriorityRadar {...createDefaultProps({ onClose })} />,
+      );
+      rerender(
+        <PriorityRadar {...createDefaultProps({ onClose, isOpen: false })} />,
+      );
+
+      pressEscapeOn(document.body);
+
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it("closes once on Escape from inside the panel below xl", () => {
+      stubXlViewport(false);
+      const onClose = vi.fn();
+      render(<PriorityRadar {...createDefaultProps({ onClose })} />);
+
+      pressEscapeOn(screen.getByRole("dialog"));
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe("empty states", () => {
     it.each([
       ["priority", "No priorities yet", "Run /prioritize to analyze your inbox"],
