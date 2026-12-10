@@ -22,7 +22,7 @@ async function sendCheckRequest(connection: PersonAIConnection): Promise<void> {
       });
       await client.messages.create({
         model: connection.model,
-        max_tokens: 0,
+        max_tokens: 1,
         messages: [{ role: "user", content: CHECK_PROMPT }],
       });
       return;

@@ -103,7 +103,7 @@ describe("checkAIConnection", () => {
   });
 
   describe("Anthropic", () => {
-    it("sends one request that generates nothing, with the key and model given", async () => {
+    it("asks for a one-token reply with the key and model given", async () => {
       anthropicCreate.mockResolvedValue({ content: [] });
 
       await checkAIConnection({
@@ -118,7 +118,7 @@ describe("checkAIConnection", () => {
       expect(anthropicCreate).toHaveBeenCalledTimes(1);
       expect(anthropicCreate).toHaveBeenCalledWith({
         model: "claude-haiku-5-5",
-        max_tokens: 0,
+        max_tokens: 1,
         messages: [{ role: "user", content: "ping" }],
       });
     });
