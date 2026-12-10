@@ -125,7 +125,7 @@ describe("Select", () => {
       renderSelect();
       const trigger = screen.getByRole("combobox");
       expect(trigger).toHaveClass("flex");
-      expect(trigger).toHaveClass("h-10");
+      expect(trigger).toHaveClass("h-9");
       expect(trigger).toHaveClass("w-full");
       expect(trigger).toHaveClass("items-center");
       expect(trigger).toHaveClass("justify-between");
@@ -141,10 +141,11 @@ describe("Select", () => {
     it("renders with focus styles", () => {
       renderSelect();
       const trigger = screen.getByRole("combobox");
-      expect(trigger).toHaveClass("focus:outline-none");
-      expect(trigger).toHaveClass("focus:ring-2");
-      expect(trigger).toHaveClass("focus:ring-ring");
-      expect(trigger).toHaveClass("focus:ring-offset-2");
+      expect(trigger).toHaveClass("focus-visible:outline-none");
+      expect(trigger).toHaveClass("focus-visible:ring-2");
+      expect(trigger).toHaveClass("focus-visible:ring-ring");
+      expect(trigger).toHaveClass("focus-visible:ring-offset-2");
+      expect(trigger).toHaveClass("focus-visible:ring-offset-background");
     });
 
     it("renders with disabled styles", () => {
@@ -209,7 +210,7 @@ describe("Select", () => {
       expect(content).toHaveClass("max-h-96");
       expect(content).toHaveClass("min-w-[8rem]");
       expect(content).toHaveClass("overflow-hidden");
-      expect(content).toHaveClass("rounded-md");
+      expect(content).toHaveClass("rounded-lg");
       expect(content).toHaveClass("border");
       expect(content).toHaveClass("bg-popover");
       expect(content).toHaveClass("text-popover-foreground");
@@ -963,7 +964,7 @@ describe("Select", () => {
       expect(trigger).toHaveClass("custom-class");
       expect(trigger).toHaveClass("extra-class");
       expect(trigger).toHaveClass("flex");
-      expect(trigger).toHaveClass("h-10");
+      expect(trigger).toHaveClass("h-9");
     });
 
     it("merges custom className with default classes on content", () => {
@@ -981,7 +982,7 @@ describe("Select", () => {
       const content = screen.getByTestId("content");
       expect(content).toHaveClass("custom-content-class");
       expect(content).toHaveClass("z-50");
-      expect(content).toHaveClass("rounded-md");
+      expect(content).toHaveClass("rounded-lg");
     });
 
     it("merges custom className with default classes on item", () => {

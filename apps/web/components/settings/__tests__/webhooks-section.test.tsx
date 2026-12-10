@@ -435,7 +435,7 @@ describe("WebhooksSection", () => {
       await waitFor(() => {
         const webhookCard = screen
           .getByText("Test Webhook")
-          .closest(".rounded-lg");
+          .closest("[data-settings-row]");
         expect(webhookCard).toHaveClass("opacity-60");
       });
     });

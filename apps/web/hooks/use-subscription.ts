@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useSession } from "next-auth/react";
 import type { PlanId, PlanLimits } from "@/lib/billing/plans";
 
 export interface SubscriptionInfo {
@@ -54,6 +55,7 @@ interface UseSubscriptionResult {
  * }
  */
 export function useSubscription(): UseSubscriptionResult {
+  const { status } = useSession();
   const [subscription, setSubscription] = useState<SubscriptionInfo | null>(
     null,
   );
@@ -84,8 +86,14 @@ export function useSubscription(): UseSubscriptionResult {
   }, []);
 
   useEffect(() => {
+    if (status === "loading") return;
+    if (status === "unauthenticated") {
+      setSubscription(null);
+      setIsLoading(false);
+      return;
+    }
     fetchSubscription();
-  }, [fetchSubscription]);
+  }, [status, fetchSubscription]);
 
   return {
     tier: subscription?.planId ?? "free",

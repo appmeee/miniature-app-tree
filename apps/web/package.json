@@ -15,6 +15,7 @@
     "db:push": "prisma db push --config ./prisma/prisma.config.ts",
     "db:studio": "prisma studio --config ./prisma/prisma.config.ts",
     "db:execute": "prisma db execute --config ./prisma/prisma.config.ts",
+    "db:seed:local": "tsx scripts/seed-local-ui.ts",
     "test": "vitest",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",

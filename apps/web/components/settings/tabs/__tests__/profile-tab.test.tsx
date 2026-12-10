@@ -181,9 +181,14 @@ describe("ProfileTab", () => {
       expect(screen.getByText("Account Settings")).toBeInTheDocument();
     });
 
-    it("renders separator between sections", () => {
+    it("renders the two sections as labelled regions", () => {
       render(<ProfileTab />);
-      expect(screen.getByTestId("separator")).toBeInTheDocument();
+      expect(
+        screen.getByRole("region", { name: "Profile Information" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("region", { name: "Account Settings" }),
+      ).toBeInTheDocument();
     });
   });
 
@@ -359,11 +364,6 @@ describe("ProfileTab", () => {
       expect(
         screen.getByText("Select your preferred language"),
       ).toBeInTheDocument();
-    });
-
-    it("renders globe icon for language setting", () => {
-      render(<ProfileTab />);
-      expect(screen.getByTestId("globe-icon")).toBeInTheDocument();
     });
 
     it("renders LocaleSwitcher component", () => {
@@ -694,15 +694,17 @@ describe("ProfileTab", () => {
     it("renders account settings with proper spacing", () => {
       render(<ProfileTab />);
 
-      const accountSettings = document.querySelector(".space-y-4");
-      expect(accountSettings).toBeInTheDocument();
+      const accountSettings = screen.getByRole("region", {
+        name: "Account Settings",
+      });
+      expect(accountSettings).toHaveClass("space-y-2");
     });
 
     it("timezone select has correct width", () => {
       render(<ProfileTab />);
 
       const selectTrigger = screen.getByRole("combobox");
-      expect(selectTrigger).toHaveClass("w-64");
+      expect(selectTrigger).toHaveClass("sm:w-64");
     });
   });
 

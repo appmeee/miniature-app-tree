@@ -1,6 +1,6 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
 
-// Inlined from lib/design-tokens.ts to avoid jiti module resolution issues
 const brandColors = {
   50: "#F0F5F2",
   100: "#DAEAE1",
@@ -12,6 +12,20 @@ const brandColors = {
   700: "#2F5843",
   800: "#244334",
   950: "#142821",
+};
+
+const neutralScale = {
+  50: "hsl(40 6% 97%)",
+  100: "hsl(40 5% 94%)",
+  200: "hsl(40 5% 88%)",
+  300: "hsl(40 4% 78%)",
+  400: "hsl(40 4% 58%)",
+  500: "hsl(45 4% 44%)",
+  600: "hsl(45 4% 34%)",
+  700: "hsl(45 4% 24%)",
+  800: "hsl(45 4% 15%)",
+  900: "hsl(48 5% 10%)",
+  950: "hsl(50 6% 7%)",
 };
 
 const platformColors = {
@@ -165,8 +179,12 @@ const config: Config = {
           foreground: "hsl(var(--card-foreground))",
         },
 
-        // Design system colors (from design-tokens.ts)
         brand: brandColors,
+        gray: neutralScale,
+        zinc: neutralScale,
+        slate: neutralScale,
+        neutral: neutralScale,
+        stone: neutralScale,
         mint: "#8BBDA2",
         cream: "#fef9f4",
         platform: platformColors,
@@ -233,7 +251,11 @@ const config: Config = {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    plugin(({ addVariant }) => {
+      addVariant("touch", "@media (pointer: coarse)");
+    }),
+  ],
 };
 
 export default config;

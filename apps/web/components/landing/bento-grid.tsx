@@ -14,6 +14,7 @@ import {
   SlackIcon,
   DiscordIcon,
 } from "@/components/icons/channel-icons";
+import { displayHeadingClass } from "@/components/public/display-heading";
 
 const features = [
   {
@@ -196,7 +197,7 @@ export function StarLightBento() {
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
             viewport={{ once: true }}
-            className="text-[10px] font-semibold uppercase tracking-[0.25em] text-brand-600 dark:text-brand-400/60 mb-4 font-mono"
+            className="text-xs font-semibold text-muted-foreground mb-4"
           >
             FEATURES
           </motion.p>
@@ -204,7 +205,7 @@ export function StarLightBento() {
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="text-4xl md:text-6xl font-bold text-foreground"
+            className={`${displayHeadingClass} text-foreground`}
           >
             How it{" "}
             <span className="bg-gradient-to-r from-brand-500 to-brand-400 dark:from-brand-400 dark:to-brand-300 bg-clip-text text-transparent">
@@ -294,7 +295,7 @@ export function StarLightBento() {
                   <div className={`text-4xl md:text-5xl font-bold ${stat.accent} mb-2 tracking-tight`}>
                     {stat.value}
                   </div>
-                  <div className="text-[10px] text-muted-foreground/60 uppercase tracking-[0.2em] font-mono">
+                  <div className="text-xs text-muted-foreground">
                     {stat.label}
                   </div>
                 </motion.div>

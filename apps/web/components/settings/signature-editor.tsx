@@ -3,6 +3,8 @@
 import React, { useRef, useEffect } from "react";
 import DOMPurify from "dompurify";
 import { Button } from "@/components/ui/button";
+import { SettingsRow } from "./settings-row";
+import { SettingsSection } from "./settings-section";
 import { Input } from "@/components/ui/input";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { Switch } from "@/components/ui/switch";
@@ -104,8 +106,6 @@ function NonClickableHtmlPreview({
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const sanitizedHtml = sanitizeHtml(html);
-
-  // Prevent all link clicks in the preview
   useEffect(() => {
     if (!containerRef.current) return;
 
@@ -158,8 +158,6 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
     isDefault: false,
     channelId: null,
   });
-
-  // Reset form when dialog closes
   const resetForm = () => {
     setFormData({
       name: "",
@@ -171,14 +169,10 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
     setIsCreating(false);
     setShowPreview(false);
   };
-
-  // Open create dialog
   const handleCreate = () => {
     resetForm();
     setIsCreating(true);
   };
-
-  // Open edit dialog
   const handleEdit = (signature: EmailSignature) => {
     setFormData({
       name: signature.name,
@@ -188,8 +182,6 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
     });
     setEditingSignature(signature);
   };
-
-  // Save signature (create or update)
   const handleSave = async () => {
     if (!formData.name.trim()) {
       toast.error(t("settings.signatures.toast.enterName"));
@@ -209,12 +201,8 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
         toast.success(t("settings.signatures.toast.created"));
       }
       resetForm();
-    } catch {
-      // Error already handled in hook
-    }
+    } catch {}
   };
-
-  // Delete signature
   const handleDelete = async (id: string) => {
     try {
       await deleteSignature(id);
@@ -222,19 +210,13 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
       if (editingSignature?.id === id) {
         resetForm();
       }
-    } catch {
-      // Error already handled in hook
-    }
+    } catch {}
   };
-
-  // Set signature as default
   const handleSetDefault = async (signature: EmailSignature) => {
     try {
       await updateSignature(signature.id, { isDefault: true });
       toast.success(t("settings.signatures.toast.defaultUpdated"));
-    } catch {
-      // Error already handled in hook
-    }
+    } catch {}
   };
 
   const dialogOpen = isCreating || editingSignature !== null;
@@ -248,96 +230,77 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
   }
 
   return (
-    <div className="space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <CuteEditIcon className="h-5 w-5 text-emerald-400" />
-          <h3 className="text-lg font-medium">
-            {t("settings.signatures.title")}
-          </h3>
-        </div>
-        <Button size="sm" onClick={handleCreate}>
-          <CutePlusIcon className="h-4 w-4 mr-1" />
-          {t("settings.signatures.newSignature")}
-        </Button>
-      </div>
-
-      <p className="text-sm text-muted-foreground">
-        {t("settings.signatures.description")}
-      </p>
-
-      {/* Signatures List */}
-      <AnimatePresence mode="popLayout">
-        {signatures.length === 0 ? (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="rounded-lg border border-dashed p-8 text-center"
-          >
-            <CuteEditIcon className="h-10 w-10 mx-auto text-muted-foreground/50" />
-            <p className="mt-2 text-muted-foreground">
-              {t("settings.signatures.noSignaturesYet")}
-            </p>
-            <Button
-              variant="outline"
-              size="sm"
-              className="mt-4"
-              onClick={handleCreate}
+    <>
+      <SettingsSection
+        title={t("settings.signatures.title")}
+        description={t("settings.signatures.description")}
+        action={
+          <Button size="sm" onClick={handleCreate}>
+            <CutePlusIcon className="h-4 w-4 mr-1" />
+            {t("settings.signatures.newSignature")}
+          </Button>
+        }
+      >
+        <AnimatePresence mode="popLayout">
+          {signatures.length === 0 ? (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="rounded-lg border border-dashed p-8 text-center"
             >
-              <CutePlusIcon className="h-4 w-4 mr-1" />
-              {t("settings.signatures.createFirstSignature")}
-            </Button>
-          </motion.div>
-        ) : (
-          <div className="space-y-2">
-            {signatures.map((signature) => (
+              <CuteEditIcon className="h-10 w-10 mx-auto text-muted-foreground/50" />
+              <p className="mt-2 text-sm text-muted-foreground">
+                {t("settings.signatures.noSignaturesYet")}
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-4"
+                onClick={handleCreate}
+              >
+                <CutePlusIcon className="h-4 w-4 mr-1" />
+                {t("settings.signatures.createFirstSignature")}
+              </Button>
+            </motion.div>
+          ) : (
+            signatures.map((signature) => (
               <motion.div
                 key={signature.id}
                 layout
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
-                className={cn(
-                  "group flex items-center justify-between p-3 rounded-lg border bg-card transition-colors",
-                  signature.isDefault && "ring-1 ring-primary/30 bg-primary/5",
-                )}
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="flex-shrink-0">
-                    {signature.isDefault ? (
-                      <CuteStarIcon className="h-5 w-5 text-amber-400" />
-                    ) : (
-                      <CuteEditIcon className="h-5 w-5 text-muted-foreground" />
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="font-medium truncate">{signature.name}</p>
+                <SettingsRow
+                  label={
+                    <span className="flex items-center gap-2">
+                      {signature.isDefault ? (
+                        <CuteStarIcon className="h-5 w-5 shrink-0 text-amber-400" />
+                      ) : (
+                        <CuteEditIcon className="h-5 w-5 shrink-0 text-muted-foreground" />
+                      )}
+                      <span className="truncate">{signature.name}</span>
                       {signature.isDefault && (
-                        <span className="text-xs px-1.5 py-0.5 bg-primary/10 text-primary rounded">
+                        <span className="text-xs px-1.5 py-0.5 bg-primary/10 text-primary rounded font-normal">
                           {t("settings.signatures.default")}
                         </span>
                       )}
-                    </div>
-                    {signature.channelId && (
-                      <p className="text-xs text-muted-foreground">
-                        {t("settings.signatures.channel", {
+                    </span>
+                  }
+                  description={
+                    signature.channelId
+                      ? t("settings.signatures.channel", {
                           name:
                             channels.find((c) => c.id === signature.channelId)
                               ?.name || signature.channelId,
-                        })}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        })
+                      : undefined
+                  }
+                >
                   {!signature.isDefault && (
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8"
                       onClick={() => handleSetDefault(signature)}
                       title={t("settings.signatures.setAsDefault")}
                     >
@@ -347,7 +310,6 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8"
                     onClick={() => handleEdit(signature)}
                   >
                     <CuteEditIcon className="h-4 w-4" />
@@ -355,19 +317,17 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 text-destructive hover:text-destructive"
+                    className="text-destructive hover:text-destructive"
                     onClick={() => handleDelete(signature.id)}
                   >
                     <CuteTrashIcon className="h-4 w-4" />
                   </Button>
-                </div>
+                </SettingsRow>
               </motion.div>
-            ))}
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* Create/Edit Dialog */}
+            ))
+          )}
+        </AnimatePresence>
+      </SettingsSection>
       <Dialog open={dialogOpen} onOpenChange={(open) => !open && resetForm()}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
@@ -384,7 +344,6 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
           </DialogHeader>
 
           <div className="space-y-4 py-4">
-            {/* Name */}
             <div className="space-y-2">
               <Label htmlFor="sig-name">
                 {t("settings.signatures.signatureName")}
@@ -398,8 +357,6 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
                 }
               />
             </div>
-
-            {/* Channel Selector */}
             <div className="space-y-2">
               <Label>{t("settings.signatures.applyToChannel")}</Label>
               <Select
@@ -437,8 +394,6 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
                 {t("settings.signatures.channelOverrideNote")}
               </p>
             </div>
-
-            {/* Content - Rich Text Editor with WYSIWYG formatting */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label htmlFor="sig-content">
@@ -457,7 +412,7 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
               </div>
 
               {showPreview ? (
-                <div className="min-h-[150px] p-4 rounded-lg border bg-white dark:bg-zinc-900">
+                <div className="min-h-[150px] p-4 rounded-lg border bg-background">
                   <NonClickableHtmlPreview
                     html={formData.content}
                     className="prose prose-sm dark:prose-invert max-w-none"
@@ -480,8 +435,6 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
             </div>
 
             <Separator />
-
-            {/* Set as Default */}
             <div className="flex items-center justify-between">
               <div>
                 <Label htmlFor="sig-default">
@@ -525,6 +478,6 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }

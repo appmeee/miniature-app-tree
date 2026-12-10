@@ -300,10 +300,9 @@ describe("ApiKeysSection", () => {
         expect(screen.getByText("Test Key")).toBeInTheDocument();
       });
 
-      // Find the key card (has border bg-card classes)
       const keyCard = screen
         .getByText("Test Key")
-        .closest(".rounded-lg.border.bg-card");
+        .closest("[data-settings-row]");
       expect(keyCard).toBeInTheDocument();
       const deleteButton = keyCard?.querySelector("button");
       expect(deleteButton).toBeInTheDocument();
@@ -1112,7 +1111,7 @@ describe("ApiKeysSection", () => {
 
       const keyCard = screen
         .getByText("Key to Delete")
-        .closest(".rounded-lg.border.bg-card");
+        .closest("[data-settings-row]");
       const deleteButton = keyCard?.querySelector("button");
       expect(deleteButton).toBeInTheDocument();
 
@@ -1151,7 +1150,7 @@ describe("ApiKeysSection", () => {
 
       const keyCard = screen
         .getByText("Key One")
-        .closest(".rounded-lg.border.bg-card");
+        .closest("[data-settings-row]");
       const deleteButton = keyCard?.querySelector("button");
       await user.click(deleteButton!);
 
@@ -1179,7 +1178,7 @@ describe("ApiKeysSection", () => {
 
       const keyCard = screen
         .getByText("Key One")
-        .closest(".rounded-lg.border.bg-card");
+        .closest("[data-settings-row]");
       const deleteButton = keyCard?.querySelector("button");
       await user.click(deleteButton!);
 
@@ -1209,7 +1208,7 @@ describe("ApiKeysSection", () => {
 
       const keyCard = screen
         .getByText("Key One")
-        .closest(".rounded-lg.border.bg-card");
+        .closest("[data-settings-row]");
       const deleteButton = keyCard?.querySelector("button");
       await user.click(deleteButton!);
 
@@ -1236,7 +1235,7 @@ describe("ApiKeysSection", () => {
 
       const keyCard = screen
         .getByText("Key One")
-        .closest(".rounded-lg.border.bg-card");
+        .closest("[data-settings-row]");
       const deleteButton = keyCard?.querySelector("button");
       await user.click(deleteButton!);
 
@@ -1263,7 +1262,7 @@ describe("ApiKeysSection", () => {
 
       const keyCard = screen
         .getByText("Key One")
-        .closest(".rounded-lg.border.bg-card");
+        .closest("[data-settings-row]");
       const deleteButton = keyCard?.querySelector(
         "button",
       ) as HTMLButtonElement;

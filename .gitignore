@@ -83,3 +83,7 @@ Matrix-Infras/
 .claude/settings.local.json
 .claude/plans/
 .claude/.rules
+.claude/.rules.*
+.rules
+**/.rules
+*.rules.local

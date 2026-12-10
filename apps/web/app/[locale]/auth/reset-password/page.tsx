@@ -5,27 +5,27 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  AuthCard,
+  AuthCardFallback,
+} from "@/components/auth/auth-card";
+import { AuthField, PasswordToggle } from "@/components/auth/auth-field";
+import { useTranslation } from "@/lib/i18n";
 import {
   CuteMailIcon,
   CuteLockIcon,
   CuteArrowLeftIcon,
   CuteSuccessIcon,
-  CuteEyeIcon,
-  CuteEyeOffIcon,
   CuteAlertIcon,
 } from "@/components/icons/cute-icons";
-import { AppMeeeIcon } from "@/components/icons/channel-icons";
-import { AtmosphericBackground } from "@/components/ui/atmospheric-background";
 
 function ResetPasswordForm() {
+  const { t } = useTranslation();
   const searchParams = useSearchParams();
   const emailParam = searchParams.get("email") || "";
   const tokenParam = searchParams.get("token") || "";
 
-  // Determine if we're in "request" or "reset" mode
   const hasToken = !!tokenParam;
 
   const [email, setEmail] = useState(emailParam);
@@ -105,216 +105,121 @@ function ResetPasswordForm() {
   };
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center relative overflow-hidden p-4
-      bg-gradient-to-br from-brand-100 via-cyan-50 to-white
-      dark:bg-none dark:bg-background"
+    <AuthCard
+      title={hasToken ? "Set new password" : "Reset password"}
+      subtitle={
+        hasToken
+          ? "Enter your new password below"
+          : "Enter your email and we'll send you a reset link"
+      }
     >
-      <AtmosphericBackground />
+      {error && (
+        <Alert variant="destructive">
+          <CuteAlertIcon className="h-4 w-4" />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
 
-      <motion.div
-        className="w-full max-w-md relative z-10"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-      >
-        {/* Card */}
-        <div
-          className="rounded-2xl border shadow-xl backdrop-blur-sm
-          bg-white/80 border-black/10
-          dark:bg-white/[0.03] dark:border-white/10"
+      {success ? (
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="space-y-4 text-center"
         >
-          {/* Header */}
-          <div className="text-center space-y-4 p-8 pb-6">
-            <motion.div
-              className="flex justify-center"
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ delay: 0.2 }}
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-brand-500/10">
+            <CuteSuccessIcon className="h-8 w-8 text-brand-600 dark:text-brand-400" />
+          </div>
+          <div className="space-y-2">
+            <h3 className="font-semibold text-foreground">
+              {hasToken ? "Password updated!" : "Check your email"}
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              {hasToken
+                ? "Your password has been reset. You can now sign in."
+                : "If an account exists, we sent a password reset link."}
+            </p>
+          </div>
+          <Button asChild className="w-full">
+            <Link href="/auth/signin">Back to sign in</Link>
+          </Button>
+        </motion.div>
+      ) : hasToken ? (
+        <form onSubmit={handleResetPassword} className="space-y-4">
+          <AuthField
+            id="password"
+            type={showPassword ? "text" : "password"}
+            label="New password"
+            icon={CuteLockIcon}
+            placeholder="••••••••"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            minLength={8}
+            disabled={isLoading}
+            trailing={
+              <PasswordToggle
+                visible={showPassword}
+                onToggle={() => setShowPassword(!showPassword)}
+                showLabel={t("auth.signIn.showPassword")}
+                hideLabel={t("auth.signIn.hidePassword")}
+                disabled={isLoading}
+              />
+            }
+          />
+
+          <AuthField
+            id="confirmPassword"
+            type={showPassword ? "text" : "password"}
+            label="Confirm password"
+            icon={CuteLockIcon}
+            placeholder="••••••••"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            required
+            minLength={8}
+            disabled={isLoading}
+          />
+
+          <Button type="submit" className="w-full" disabled={isLoading}>
+            {isLoading ? "Resetting..." : "Reset password"}
+          </Button>
+        </form>
+      ) : (
+        <form onSubmit={handleRequestReset} className="space-y-4">
+          <AuthField
+            id="email"
+            type="email"
+            label="Email"
+            icon={CuteMailIcon}
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            disabled={isLoading}
+          />
+
+          <Button type="submit" className="w-full" disabled={isLoading}>
+            {isLoading ? "Sending..." : "Send reset link"}
+          </Button>
+
+          <div className="text-center">
+            <Link
+              href="/auth/signin"
+              className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
             >
-              <div className="p-4 bg-gradient-to-br from-brand-500/20 to-cyan-500/20 rounded-2xl border border-brand-500/20">
-                <AppMeeeIcon size={48} />
-              </div>
-            </motion.div>
-            <div>
-              <h1 className="text-2xl font-bold text-foreground">
-                {hasToken ? "Set new password" : "Reset password"}
-              </h1>
-              <p className="text-sm text-muted-foreground mt-2">
-                {hasToken
-                  ? "Enter your new password below"
-                  : "Enter your email and we'll send you a reset link"}
-              </p>
-            </div>
+              <CuteArrowLeftIcon className="h-4 w-4" />
+              Back to sign in
+            </Link>
           </div>
-
-          {/* Content */}
-          <div className="px-8 pb-8 space-y-6">
-            {error && (
-              <Alert
-                variant="destructive"
-                className="bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800"
-              >
-                <CuteAlertIcon className="h-4 w-4" />
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
-
-            {success ? (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="text-center space-y-4"
-              >
-                <div className="w-16 h-16 mx-auto rounded-full bg-emerald-100 dark:bg-emerald-500/20 flex items-center justify-center">
-                  <CuteSuccessIcon className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-foreground">
-                    {hasToken ? "Password updated!" : "Check your email"}
-                  </h3>
-                  <p className="text-sm text-muted-foreground mt-2">
-                    {hasToken
-                      ? "Your password has been reset. You can now sign in."
-                      : "If an account exists, we sent a password reset link."}
-                  </p>
-                </div>
-                <Link href="/auth/signin">
-                  <Button className="w-full bg-gradient-to-r from-brand-500 to-cyan-500 hover:from-brand-600 hover:to-cyan-600 text-white">
-                    Back to sign in
-                  </Button>
-                </Link>
-              </motion.div>
-            ) : hasToken ? (
-              // Reset password form (with token)
-              <form onSubmit={handleResetPassword} className="space-y-4">
-                <div className="space-y-2">
-                  <Label
-                    htmlFor="password"
-                    className="text-foreground/80 dark:text-foreground/80"
-                  >
-                    New password
-                  </Label>
-                  <div className="relative">
-                    <CuteLockIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      id="password"
-                      type={showPassword ? "text" : "password"}
-                      placeholder="••••••••"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="pl-10 pr-10 bg-white dark:bg-white/[0.06] border-black/10 dark:border-white/10"
-                      required
-                      minLength={8}
-                      disabled={isLoading}
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
-                      onClick={() => setShowPassword(!showPassword)}
-                    >
-                      {showPassword ? (
-                        <CuteEyeOffIcon className="h-4 w-4" />
-                      ) : (
-                        <CuteEyeIcon className="h-4 w-4" />
-                      )}
-                    </Button>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label
-                    htmlFor="confirmPassword"
-                    className="text-foreground/80 dark:text-foreground/80"
-                  >
-                    Confirm password
-                  </Label>
-                  <div className="relative">
-                    <CuteLockIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      id="confirmPassword"
-                      type={showPassword ? "text" : "password"}
-                      placeholder="••••••••"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="pl-10 bg-white dark:bg-white/[0.06] border-black/10 dark:border-white/10"
-                      required
-                      minLength={8}
-                      disabled={isLoading}
-                    />
-                  </div>
-                </div>
-
-                <Button
-                  type="submit"
-                  className="w-full bg-gradient-to-r from-brand-500 to-cyan-500 hover:from-brand-600 hover:to-cyan-600 text-white"
-                  disabled={isLoading}
-                >
-                  {isLoading ? "Resetting..." : "Reset password"}
-                </Button>
-              </form>
-            ) : (
-              // Request reset form
-              <form onSubmit={handleRequestReset} className="space-y-4">
-                <div className="space-y-2">
-                  <Label
-                    htmlFor="email"
-                    className="text-foreground/80 dark:text-foreground/80"
-                  >
-                    Email
-                  </Label>
-                  <div className="relative">
-                    <CuteMailIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      id="email"
-                      type="email"
-                      placeholder="you@example.com"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="pl-10 bg-white dark:bg-white/[0.06] border-black/10 dark:border-white/10"
-                      required
-                      disabled={isLoading}
-                    />
-                  </div>
-                </div>
-
-                <Button
-                  type="submit"
-                  className="w-full bg-gradient-to-r from-brand-500 to-cyan-500 hover:from-brand-600 hover:to-cyan-600 text-white"
-                  disabled={isLoading}
-                >
-                  {isLoading ? "Sending..." : "Send reset link"}
-                </Button>
-
-                <div className="text-center">
-                  <Link
-                    href="/auth/signin"
-                    className="text-sm text-muted-foreground hover:text-brand-600 dark:hover:text-brand-400 inline-flex items-center gap-1"
-                  >
-                    <CuteArrowLeftIcon className="h-4 w-4" />
-                    Back to sign in
-                  </Link>
-                </div>
-              </form>
-            )}
-          </div>
-        </div>
-      </motion.div>
-    </div>
+        </form>
+      )}
+    </AuthCard>
   );
 }
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-brand-100 via-cyan-50 to-white dark:from-background dark:to-[#111]">
-          <div className="animate-spin h-8 w-8 border-2 border-brand-500 border-t-transparent rounded-full"></div>
-        </div>
-      }
-    >
+    <Suspense fallback={<AuthCardFallback />}>
       <ResetPasswordForm />
     </Suspense>
   );
