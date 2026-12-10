@@ -418,8 +418,8 @@ importers:
         specifier: ^10.4.16
         version: 10.4.22(postcss@8.5.34)
       baseline-browser-mapping:
-        specifier: ^2.9.19
-        version: 2.9.19
+        specifier: ^2.11.43
+        version: 2.11.43
       bufferutil:
         specifier: ^4.0.9
         version: 4.0.9
@@ -3769,10 +3769,6 @@ packages:
   baseline-browser-mapping@2.11.43:
     resolution: {integrity: sha512-eIcauK+vxL4+QPckplIkzxBlJtVec3UlcoOQJIDr43rq+SmUTdfw/qzGx7MqjBYoE5VbwyZU4QYP7qlm9wI+9w==}
     engines: {node: '>=6.0.0'}
-    hasBin: true
-
-  baseline-browser-mapping@2.9.19:
-    resolution: {integrity: sha512-ipDqC8FrAl/76p2SSWKSI+H9tFwm7vYqXQrItCuiVPt26Km0jS+NzSsBWAaBusvSbQcfJG+JitdMm+wZAgTYqg==}
     hasBin: true
 
   bcryptjs@3.0.3:
@@ -11881,8 +11877,6 @@ snapshots:
 
   baseline-browser-mapping@2.11.43: {}
 
-  baseline-browser-mapping@2.9.19: {}
-
   bcryptjs@3.0.3: {}
 
   better-result@2.10.0: {}
@@ -11951,7 +11945,7 @@ snapshots:
 
   browserslist@4.28.0:
     dependencies:
-      baseline-browser-mapping: 2.9.19
+      baseline-browser-mapping: 2.11.43
       caniuse-lite: 1.0.30001757
       electron-to-chromium: 1.5.262
       node-releases: 2.0.27
@@ -14558,7 +14552,7 @@ snapshots:
       '@next/env': 16.5.1
       '@next/safe-image-optimization': 0.0.5
       '@swc/helpers': 0.5.24
-      baseline-browser-mapping: 2.9.19
+      baseline-browser-mapping: 2.11.43
       caniuse-lite: 1.0.30001757
       postcss: 8.5.23
       react: 19.2.0
