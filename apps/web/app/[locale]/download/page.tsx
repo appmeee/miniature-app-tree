@@ -265,9 +265,7 @@ export default function DownloadPage() {
         </motion.div>
       </main>
 
-      <PublicFooter
-        copyright={t("footer.copyright", { year: new Date().getFullYear() })}
-      />
+      <PublicFooter />
     </div>
   );
 }

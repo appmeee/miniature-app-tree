@@ -28,7 +28,7 @@ export default function PrivacyPage() {
           {t("legal.privacy.title")}
         </h1>
         <p className="text-muted-foreground mb-12">
-          {t("legal.privacy.lastUpdated", { date: "February 2026" })}
+          {t("legal.privacy.lastUpdated", { date: "December 2026" })}
         </p>
 
         <div className="prose prose dark:prose-invert max-w-none space-y-8">
@@ -629,11 +629,7 @@ export default function PrivacyPage() {
         </div>
       </main>
 
-      <PublicFooter
-        copyright={t("legal.footer.copyright", {
-          year: new Date().getFullYear().toString(),
-        })}
-      />
+      <PublicFooter />
     </div>
   );
 }

@@ -28,7 +28,7 @@ export default function TermsPage() {
           {t("legal.terms.title")}
         </h1>
         <p className="text-muted-foreground mb-12">
-          {t("legal.terms.lastUpdated", { date: "February 2026" })}
+          {t("legal.terms.lastUpdated", { date: "December 2026" })}
         </p>
 
         <div className="prose prose dark:prose-invert max-w-none space-y-8">
@@ -594,11 +594,7 @@ export default function TermsPage() {
         </div>
       </main>
 
-      <PublicFooter
-        copyright={t("legal.footer.copyright", {
-          year: new Date().getFullYear().toString(),
-        })}
-      />
+      <PublicFooter />
     </div>
   );
 }

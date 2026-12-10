@@ -10,6 +10,10 @@ const baseStyles = {
     "display: inline-block; padding: 14px 28px; font-size: 15px; font-weight: 600; color: #ffffff; text-decoration: none; background-color: #3B6F54; border-radius: 8px;",
 };
 
+function copyrightLine(): string {
+  return `© ${new Date().getFullYear()} Judge Human, Inc. All rights reserved.`;
+}
+
 function emailWrapper(content: string): string {
   return `
 <!DOCTYPE html>
@@ -90,7 +94,7 @@ export function waitlistConfirmationEmail(position?: number): string {
     </tr>
     <tr>
       <td align="center">
-        <p style="${baseStyles.smallText}">© 2025 AppMeee. All rights reserved.<br>You're receiving this because you joined our waitlist.</p>
+        <p style="${baseStyles.smallText}">${copyrightLine()}<br>You're receiving this because you joined our waitlist.</p>
       </td>
     </tr>
   `);
@@ -153,7 +157,7 @@ export function waitlistInviteEmail(name?: string): string {
     </tr>
     <tr>
       <td align="center">
-        <p style="${baseStyles.smallText}">© 2025 AppMeee. All rights reserved.<br>Questions? Just reply to this email.</p>
+        <p style="${baseStyles.smallText}">${copyrightLine()}<br>Questions? Just reply to this email.</p>
       </td>
     </tr>
   `);
@@ -203,7 +207,7 @@ export function verifyEmailTemplate(code: string, verifyLink: string): string {
     </tr>
     <tr>
       <td align="center">
-        <p style="${baseStyles.smallText}">© 2025 AppMeee. All rights reserved.<br>Didn't sign up? Ignore this email.</p>
+        <p style="${baseStyles.smallText}">${copyrightLine()}<br>Didn't sign up? Ignore this email.</p>
       </td>
     </tr>
   `);
@@ -266,7 +270,7 @@ export function welcomeEmail(name?: string): string {
     </tr>
     <tr>
       <td align="center">
-        <p style="${baseStyles.smallText}">© 2025 AppMeee. All rights reserved.</p>
+        <p style="${baseStyles.smallText}">${copyrightLine()}</p>
       </td>
     </tr>
   `);
@@ -310,7 +314,7 @@ export function passwordResetEmail(resetLink: string): string {
     </tr>
     <tr>
       <td align="center">
-        <p style="${baseStyles.smallText}">© 2025 AppMeee. All rights reserved.</p>
+        <p style="${baseStyles.smallText}">${copyrightLine()}</p>
       </td>
     </tr>
   `);
@@ -349,7 +353,7 @@ export function passwordChangedEmail(): string {
     </tr>
     <tr>
       <td align="center">
-        <p style="${baseStyles.smallText}">© 2025 AppMeee. All rights reserved.<br>This is an automated security notification.</p>
+        <p style="${baseStyles.smallText}">${copyrightLine()}<br>This is an automated security notification.</p>
       </td>
     </tr>
   `);
@@ -469,7 +473,7 @@ export function contactSalesConfirmationEmail(name: string): string {
     </tr>
     <tr>
       <td align="center">
-        <p style="${baseStyles.smallText}">© 2025 AppMeee. All rights reserved.</p>
+        <p style="${baseStyles.smallText}">${copyrightLine()}</p>
       </td>
     </tr>
   `);
