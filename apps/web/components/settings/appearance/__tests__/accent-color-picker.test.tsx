@@ -499,8 +499,7 @@ describe("AccentColorPicker", () => {
       render(<AccentColorPicker />);
 
       const resetButton = screen.getByText("Reset");
-      expect(resetButton).toHaveClass("text-[10px]");
-      expect(resetButton).toHaveClass("text-muted-foreground");
+      expect(resetButton).toHaveClass("hover:bg-accent");
     });
   });
 
@@ -665,7 +664,7 @@ describe("AccentColorPicker", () => {
     it("has appropriate text size for readability", () => {
       render(<AccentColorPicker />);
 
-      const title = screen.getByText("Accent Color");
+      const title = screen.getByText("Accent Color").closest("p");
       expect(title).toHaveClass("text-sm");
       expect(title).toHaveClass("font-medium");
     });
@@ -686,7 +685,7 @@ describe("AccentColorPicker", () => {
       const checkIcon = yellowButton.querySelector(
         '[data-testid="check-icon"]',
       );
-      expect(checkIcon).toHaveClass("text-gray-800");
+      expect(checkIcon).toHaveClass("text-black/80");
     });
 
     it("uses light checkmark icon on dark colors (Blue)", () => {
@@ -722,7 +721,7 @@ describe("AccentColorPicker", () => {
       // Cyan (#06b6d4) has RGB values (6, 182, 212)
       // Luminance = (0.299*6 + 0.587*182 + 0.114*212) / 255 = 0.52
       // Since luminance > 0.5, it's considered a light color
-      expect(checkIcon).toHaveClass("text-gray-800");
+      expect(checkIcon).toHaveClass("text-black/80");
     });
 
     it("Pro badge has appropriate contrast colors", () => {

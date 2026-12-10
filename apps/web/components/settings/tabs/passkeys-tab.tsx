@@ -3,8 +3,9 @@
 import React from "react";
 import { TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
+import { SettingsRow } from "../settings-row";
+import { SettingsSection } from "../settings-section";
 import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
 import {
   Dialog,
   DialogContent,
@@ -53,30 +54,20 @@ export function PasskeysTab() {
   const [passkeys, setPasskeys] = React.useState<Passkey[]>([]);
   const [isLoadingPasskeys, setIsLoadingPasskeys] = React.useState(true);
   const [fetchError, setFetchError] = React.useState<string | null>(null);
-
-  // Edit state
   const [editingPasskey, setEditingPasskey] = React.useState<Passkey | null>(
     null,
   );
   const [editName, setEditName] = React.useState("");
   const [isSavingEdit, setIsSavingEdit] = React.useState(false);
-
-  // Delete confirmation state
   const [deletingPasskey, setDeletingPasskey] = React.useState<Passkey | null>(
     null,
   );
   const [isDeleting, setIsDeleting] = React.useState(false);
-
-  // Add passkey dialog state
   const [showAddDialog, setShowAddDialog] = React.useState(false);
   const [newPasskeyName, setNewPasskeyName] = React.useState("");
-
-  // Fetch passkeys on mount
   React.useEffect(() => {
     fetchPasskeys();
   }, []);
-
-  // Show error toast when hook error changes
   React.useEffect(() => {
     if (error) {
       toast.error(error);
@@ -113,7 +104,6 @@ export function PasskeysTab() {
       toast.success("Passkey added successfully");
       setShowAddDialog(false);
       setNewPasskeyName("");
-      // Refresh the list
       await fetchPasskeys();
     }
   };
@@ -179,14 +169,12 @@ export function PasskeysTab() {
 
   const getDeviceIcon = (passkey: Passkey) => {
     const transports = passkey.transports;
-    // Platform authenticator (built-in biometric)
     if (
       transports?.includes("internal") ||
       passkey.credentialDeviceType === "multiDevice"
     ) {
       return <Fingerprint className="h-5 w-5 text-muted-foreground" />;
     }
-    // Security key
     return <Key className="h-5 w-5 text-muted-foreground" />;
   };
 
@@ -198,14 +186,14 @@ export function PasskeysTab() {
       day: "numeric",
     });
   };
-
-  // Don't render anything if WebAuthn is not supported
   if (!isSupported) {
     return (
-      <TabsContent value="passkeys" className="space-y-6">
+      <TabsContent value="passkeys" className="space-y-8">
         <div className="text-center py-12">
           <KeyRound className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-medium mb-2">Passkeys Not Supported</h3>
+          <h3 className="text-base font-semibold mb-2">
+            Passkeys Not Supported
+          </h3>
           <p className="text-sm text-muted-foreground max-w-sm mx-auto">
             Your browser or device does not support passkeys. Please try a
             modern browser like Chrome, Safari, or Edge.
@@ -217,20 +205,11 @@ export function PasskeysTab() {
 
   return (
     <>
-      <TabsContent value="passkeys" className="space-y-6">
-        {/* Header */}
-        <div>
-          <h3 className="text-lg font-medium mb-1">Passkeys</h3>
-          <p className="text-sm text-muted-foreground">
-            Passkeys are a more secure and convenient way to sign in. Use your
-            fingerprint, face, or security key instead of a password.
-          </p>
-        </div>
-
-        <Separator />
-
-        {/* Passkeys List */}
-        <div className="space-y-4">
+      <TabsContent value="passkeys" className="space-y-8">
+        <SettingsSection
+          title="Passkeys"
+          description="Passkeys are a more secure and convenient way to sign in. Use your fingerprint, face, or security key instead of a password."
+        >
           {isLoadingPasskeys ? (
             <div className="flex items-center justify-center py-8">
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -263,76 +242,71 @@ export function PasskeysTab() {
           ) : (
             <>
               {passkeys.map((passkey) => (
-                <div
+                <SettingsRow
                   key={passkey.id}
-                  className="flex items-center justify-between p-4 border rounded-lg"
-                >
-                  <div className="flex items-center gap-4">
-                    <div className="p-2 bg-muted rounded-lg">
+                  label={
+                    <span className="flex items-center gap-2">
                       {getDeviceIcon(passkey)}
-                    </div>
-                    <div>
-                      <p className="font-medium">
-                        {passkey.name || "Unnamed Passkey"}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        {getDeviceTypeLabel(
-                          passkey.credentialDeviceType,
-                          passkey.transports,
-                        )}{" "}
-                        &middot; Added {formatDate(passkey.createdAt)}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => {
-                        setEditingPasskey(passkey);
-                        setEditName(passkey.name || "");
-                      }}
-                      aria-label="Rename passkey"
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setDeletingPasskey(passkey)}
-                      aria-label="Delete passkey"
-                      className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
+                      {passkey.name || "Unnamed Passkey"}
+                    </span>
+                  }
+                  description={
+                    <>
+                      {getDeviceTypeLabel(
+                        passkey.credentialDeviceType,
+                        passkey.transports,
+                      )}{" "}
+                      &middot; Added {formatDate(passkey.createdAt)}
+                    </>
+                  }
+                >
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => {
+                      setEditingPasskey(passkey);
+                      setEditName(passkey.name || "");
+                    }}
+                    aria-label="Rename passkey"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setDeletingPasskey(passkey)}
+                    aria-label="Delete passkey"
+                    className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </SettingsRow>
               ))}
 
-              <Button
-                variant="outline"
-                onClick={() => setShowAddDialog(true)}
-                disabled={isRegistering}
-                className="w-full"
-              >
-                {isRegistering ? (
-                  <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Adding Passkey...
-                  </>
-                ) : (
-                  <>
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Another Passkey
-                  </>
-                )}
-              </Button>
+              <div className="pt-3">
+                <Button
+                  variant="outline"
+                  onClick={() => setShowAddDialog(true)}
+                  disabled={isRegistering}
+                  className="w-full"
+                >
+                  {isRegistering ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Adding Passkey...
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="h-4 w-4 mr-2" />
+                      Add Another Passkey
+                    </>
+                  )}
+                </Button>
+              </div>
             </>
           )}
-        </div>
+        </SettingsSection>
       </TabsContent>
-
-      {/* Add Passkey Dialog */}
       <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -379,8 +353,6 @@ export function PasskeysTab() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      {/* Edit Passkey Dialog */}
       <Dialog
         open={!!editingPasskey}
         onOpenChange={(open) => !open && setEditingPasskey(null)}
@@ -430,8 +402,6 @@ export function PasskeysTab() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      {/* Delete Confirmation Dialog */}
       <AlertDialog
         open={!!deletingPasskey}
         onOpenChange={(open) => !open && setDeletingPasskey(null)}

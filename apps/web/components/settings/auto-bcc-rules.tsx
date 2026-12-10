@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { SettingsSection } from "./settings-section";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
@@ -40,10 +41,6 @@ import {
   CuteCheckIcon,
 } from "@/components/icons/cute-icons";
 
-// ═══════════════════════════════════════════════════════════════════════════
-// TYPES
-// ═══════════════════════════════════════════════════════════════════════════
-
 type ConditionType = "domain" | "keyword" | "label";
 type ConditionField = "to" | "cc" | "subject" | "from";
 type ConditionOperator =
@@ -77,10 +74,6 @@ interface RuleFormData {
   conditions: AutoBccCondition[];
   enabled: boolean;
 }
-
-// ═══════════════════════════════════════════════════════════════════════════
-// CONSTANTS
-// ═══════════════════════════════════════════════════════════════════════════
 
 const CONDITION_TYPES: {
   value: ConditionType;
@@ -133,10 +126,6 @@ const EMPTY_FORM: RuleFormData = {
   enabled: true,
 };
 
-// ═══════════════════════════════════════════════════════════════════════════
-// CONDITION BUILDER COMPONENT
-// ═══════════════════════════════════════════════════════════════════════════
-
 function ConditionBuilder({
   condition,
   index,
@@ -156,7 +145,6 @@ function ConditionBuilder({
       className="flex items-start gap-2 p-3 rounded-lg bg-muted/30 border border-border/30"
     >
       <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-2">
-        {/* Condition Type */}
         <Select
           value={condition.type}
           onValueChange={(value: ConditionType) =>
@@ -174,8 +162,6 @@ function ConditionBuilder({
             ))}
           </SelectContent>
         </Select>
-
-        {/* Field (only for keyword type) */}
         {condition.type === "keyword" && (
           <Select
             value={condition.field || "subject"}
@@ -195,8 +181,6 @@ function ConditionBuilder({
             </SelectContent>
           </Select>
         )}
-
-        {/* Operator */}
         <Select
           value={condition.operator}
           onValueChange={(value: ConditionOperator) =>
@@ -214,8 +198,6 @@ function ConditionBuilder({
             ))}
           </SelectContent>
         </Select>
-
-        {/* Value */}
         <div
           className={cn(
             condition.type === "keyword" ? "sm:col-span-3" : "sm:col-span-2",
@@ -250,10 +232,6 @@ function ConditionBuilder({
     </motion.div>
   );
 }
-
-// ═══════════════════════════════════════════════════════════════════════════
-// RULE FORM DIALOG
-// ═══════════════════════════════════════════════════════════════════════════
 
 function RuleFormDialog({
   open,
@@ -346,8 +324,6 @@ function RuleFormDialog({
       toast.error("Please add at least one BCC email address");
       return;
     }
-
-    // Validate conditions
     for (const condition of formData.conditions) {
       if (!condition.value.trim()) {
         toast.error("Please fill in all condition values");
@@ -376,7 +352,6 @@ function RuleFormDialog({
         </DialogHeader>
 
         <div className="space-y-6 py-4">
-          {/* Rule Name */}
           <div className="space-y-2">
             <label className="text-sm font-medium">Rule Name</label>
             <Input
@@ -387,8 +362,6 @@ function RuleFormDialog({
               }
             />
           </div>
-
-          {/* BCC Addresses */}
           <div className="space-y-2">
             <label className="text-sm font-medium">BCC Addresses</label>
             <div className="flex gap-2">
@@ -428,8 +401,6 @@ function RuleFormDialog({
               </div>
             )}
           </div>
-
-          {/* Conditions */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <label className="text-sm font-medium">
@@ -473,8 +444,6 @@ function RuleFormDialog({
               </p>
             )}
           </div>
-
-          {/* Enabled Toggle */}
           <div className="flex items-center justify-between p-3 rounded-lg bg-muted/20">
             <div>
               <p className="text-sm font-medium">Enable Rule</p>
@@ -517,10 +486,6 @@ function RuleFormDialog({
     </Dialog>
   );
 }
-
-// ═══════════════════════════════════════════════════════════════════════════
-// RULE CARD COMPONENT
-// ═══════════════════════════════════════════════════════════════════════════
 
 function RuleCard({
   rule,
@@ -569,7 +534,6 @@ function RuleCard({
         </div>
       </CardHeader>
       <CardContent className="pt-0">
-        {/* Conditions */}
         {rule.conditions.length > 0 ? (
           <div className="space-y-1 mb-3">
             <p className="text-xs text-muted-foreground font-medium">
@@ -588,8 +552,6 @@ function RuleCard({
             Applies to all outgoing emails
           </p>
         )}
-
-        {/* Actions */}
         <div className="flex items-center gap-2 pt-2 border-t border-border/30">
           <Button
             variant="ghost"
@@ -615,10 +577,6 @@ function RuleCard({
   );
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// MAIN COMPONENT
-// ═══════════════════════════════════════════════════════════════════════════
-
 export function AutoBccRules() {
   const [rules, setRules] = useState<AutoBccRule[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -627,8 +585,6 @@ export function AutoBccRules() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingRule, setEditingRule] = useState<AutoBccRule | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
-
-  // Fetch rules
   const fetchRules = useCallback(async () => {
     try {
       const response = await fetch("/api/settings/auto-bcc");
@@ -646,8 +602,6 @@ export function AutoBccRules() {
   useEffect(() => {
     fetchRules();
   }, [fetchRules]);
-
-  // Create or update rule
   const handleSaveRule = async (data: RuleFormData) => {
     setIsSaving(true);
     try {
@@ -679,8 +633,6 @@ export function AutoBccRules() {
       setIsSaving(false);
     }
   };
-
-  // Toggle rule enabled/disabled
   const handleToggleRule = async (id: string, enabled: boolean) => {
     setIsUpdating(true);
     try {
@@ -701,8 +653,6 @@ export function AutoBccRules() {
       setIsUpdating(false);
     }
   };
-
-  // Delete rule
   const handleDeleteRule = async (id: string) => {
     setIsUpdating(true);
     try {
@@ -722,14 +672,10 @@ export function AutoBccRules() {
       setDeleteConfirmId(null);
     }
   };
-
-  // Open edit dialog
   const handleEditRule = (rule: AutoBccRule) => {
     setEditingRule(rule);
     setDialogOpen(true);
   };
-
-  // Open create dialog
   const handleCreateRule = () => {
     setEditingRule(null);
     setDialogOpen(true);
@@ -744,54 +690,49 @@ export function AutoBccRules() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-lg font-medium">Auto-BCC Rules</h3>
-          <p className="text-sm text-muted-foreground">
-            Automatically BCC outgoing emails to CRM, compliance, or team
-            members
-          </p>
-        </div>
-        <Button onClick={handleCreateRule}>
-          <CutePlusIcon className="h-4 w-4 mr-2" />
-          Add Rule
-        </Button>
-      </div>
-
-      {/* Rules List */}
-      {rules.length === 0 ? (
-        <Card className="border-dashed">
-          <CardContent className="flex flex-col items-center justify-center py-12 text-center">
-            <CuteMailIcon className="h-12 w-12 text-muted-foreground/50 mb-4" />
-            <h4 className="text-lg font-medium mb-2">No Auto-BCC Rules</h4>
-            <p className="text-sm text-muted-foreground mb-4 max-w-md">
-              Create rules to automatically BCC outgoing emails based on
-              recipient domain, subject keywords, or contact labels.
-            </p>
-            <Button onClick={handleCreateRule}>
-              <CutePlusIcon className="h-4 w-4 mr-2" />
-              Create Your First Rule
-            </Button>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {rules.map((rule) => (
-            <RuleCard
-              key={rule.id}
-              rule={rule}
-              onToggle={handleToggleRule}
-              onEdit={handleEditRule}
-              onDelete={(id) => setDeleteConfirmId(id)}
-              isUpdating={isUpdating}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* Rule Form Dialog */}
+    <>
+      <SettingsSection
+        title="Auto-BCC Rules"
+        description="Automatically BCC outgoing emails to CRM, compliance, or team members"
+        action={
+          <Button size="sm" onClick={handleCreateRule}>
+            <CutePlusIcon className="h-4 w-4 mr-2" />
+            Add Rule
+          </Button>
+        }
+      >
+        {rules.length === 0 ? (
+          <Card className="border-dashed">
+            <CardContent className="flex flex-col items-center justify-center py-12 text-center">
+              <CuteMailIcon className="h-12 w-12 text-muted-foreground/50 mb-4" />
+              <h4 className="text-base font-semibold mb-2">
+                No Auto-BCC Rules
+              </h4>
+              <p className="text-sm text-muted-foreground mb-4 max-w-md">
+                Create rules to automatically BCC outgoing emails based on
+                recipient domain, subject keywords, or contact labels.
+              </p>
+              <Button onClick={handleCreateRule}>
+                <CutePlusIcon className="h-4 w-4 mr-2" />
+                Create Your First Rule
+              </Button>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid gap-4 py-3 md:grid-cols-2">
+            {rules.map((rule) => (
+              <RuleCard
+                key={rule.id}
+                rule={rule}
+                onToggle={handleToggleRule}
+                onEdit={handleEditRule}
+                onDelete={(id) => setDeleteConfirmId(id)}
+                isUpdating={isUpdating}
+              />
+            ))}
+          </div>
+        )}
+      </SettingsSection>
       <RuleFormDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
@@ -799,8 +740,6 @@ export function AutoBccRules() {
         onSave={handleSaveRule}
         isSaving={isSaving}
       />
-
-      {/* Delete Confirmation Dialog */}
       <Dialog
         open={!!deleteConfirmId}
         onOpenChange={() => setDeleteConfirmId(null)}
@@ -836,7 +775,7 @@ export function AutoBccRules() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }
 

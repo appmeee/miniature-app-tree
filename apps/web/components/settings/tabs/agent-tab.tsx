@@ -3,8 +3,9 @@
 import React from "react";
 import { TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
+import { SettingsRow } from "../settings-row";
+import { SettingsSection } from "../settings-section";
 import { Switch } from "@/components/ui/switch";
-import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -22,7 +23,6 @@ import {
   CutePlayIcon,
   CuteSparklesIcon,
   CuteInfoIcon,
-  CuteZapIcon,
   CuteMessageIcon,
   CuteAlertIcon,
   CuteEditIcon,
@@ -34,15 +34,12 @@ import { OpenClawSection } from "../openclaw-section";
 import { ControlMode, AgentAction } from "@prisma/client";
 import type { ModeConfigRecord, AgentFeature } from "../types";
 
-/**
- * Agent control mode configurations
- */
 const modeConfig: ModeConfigRecord = {
   MANUAL: {
     label: "Manual",
     description: "AI assists only when you use /ai commands",
     icon: <CuteHandIcon className="h-5 w-5" />,
-    gradient: "from-slate-500 to-gray-600",
+    gradient: "from-neutral-500 to-neutral-600",
     features: [
       "Smart replies on demand",
       "AI summarization",
@@ -129,16 +126,12 @@ export function AgentTab() {
   } = useAgentSettings();
 
   const [isInitializing, setIsInitializing] = React.useState(false);
-
-  // Local state for sliders to avoid lag from API calls on every change
   const [localMinConfidence, setLocalMinConfidence] = React.useState<
     number | null
   >(null);
   const [localAutoApproval, setLocalAutoApproval] = React.useState<
     number | null
   >(null);
-
-  // Sync local state when settings load
   React.useEffect(() => {
     if (
       settings?.minConfidenceThreshold !== undefined &&
@@ -204,16 +197,12 @@ export function AgentTab() {
       toast.error("Failed to update threshold");
     }
   };
-
-  // Check if a feature is enabled
   const isFeatureEnabled = (action: AgentAction): boolean => {
     const featureSetting = settings?.featureSettings?.find(
       (f) => f.action === action,
     );
     return featureSetting?.enabled ?? false;
   };
-
-  // Toggle a feature on/off
   const handleFeatureToggle = async (action: AgentAction, enabled: boolean) => {
     try {
       await updateFeature({ action, enabled });
@@ -228,32 +217,26 @@ export function AgentTab() {
 
   if (isLoading) {
     return (
-      <TabsContent value="agent" className="space-y-6">
+      <TabsContent value="agent" className="space-y-8">
         <div className="flex items-center justify-center py-12">
           <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
         </div>
       </TabsContent>
     );
   }
-
-  // Not initialized state
   if (!settings) {
     return (
-      <TabsContent value="agent" className="space-y-6">
+      <TabsContent value="agent" className="space-y-8">
         <div className="flex flex-col items-center justify-center py-12 text-center">
           <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-brand-500 to-cyan-500 flex items-center justify-center mb-4">
             <CuteBotIcon className="h-8 w-8 text-white" />
           </div>
-          <h3 className="text-xl font-semibold mb-2">Set Up Your AI Agent</h3>
+          <h3 className="text-base font-semibold mb-2">Set Up Your AI Agent</h3>
           <p className="text-muted-foreground max-w-md mb-6">
             Enable intelligent automation for your messages. Choose how much
             control to give your AI assistant.
           </p>
-          <Button
-            onClick={handleInitialize}
-            disabled={isInitializing}
-            className="bg-gradient-to-r from-brand-500 to-cyan-500 hover:from-brand-600 hover:to-cyan-600"
-          >
+          <Button onClick={handleInitialize} disabled={isInitializing}>
             {isInitializing ? (
               <>
                 <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
@@ -272,17 +255,15 @@ export function AgentTab() {
   }
 
   return (
-    <TabsContent value="agent" className="space-y-6">
+    <TabsContent value="agent" className="space-y-8">
       {error && (
         <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm">
           {error}
         </div>
       )}
-
-      {/* Status Banner */}
       <div
         className={cn(
-          "p-4 rounded-xl border flex items-center justify-between",
+          "p-4 rounded-xl border flex flex-wrap items-center justify-between gap-3",
           settings.isPaused
             ? "bg-yellow-500/10 border-yellow-500/30"
             : settings.controlMode === "FULL_AUTO"
@@ -324,7 +305,6 @@ export function AgentTab() {
           variant={settings.isPaused ? "default" : "outline"}
           size="sm"
           onClick={handleTogglePause}
-          className={settings.isPaused ? "bg-green-600 hover:bg-green-700" : ""}
         >
           {settings.isPaused ? (
             <>
@@ -340,73 +320,63 @@ export function AgentTab() {
         </Button>
       </div>
 
-      {/* Control Mode Selection */}
-      <div>
-        <div className="flex items-center gap-2 mb-4">
-          <CuteBotIcon className="h-5 w-5 text-brand-500" />
-          <h3 className="text-lg font-medium">Control Mode</h3>
-        </div>
-        <div className="grid grid-cols-3 gap-3">
-          {(Object.keys(modeConfig) as ControlMode[]).map((mode) => {
-            const config = modeConfig[mode];
-            const isActive = settings.controlMode === mode;
+      <SettingsSection title="Control Mode">
+        <div className="py-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {(Object.keys(modeConfig) as ControlMode[]).map((mode) => {
+              const config = modeConfig[mode];
+              const isActive = settings.controlMode === mode;
 
-            return (
-              <button
-                key={mode}
-                onClick={() => handleModeChange(mode)}
-                disabled={settings.isPaused}
-                className={cn(
-                  "p-4 rounded-xl border text-left transition-all",
-                  "hover:border-primary/50 hover:bg-accent/50",
-                  "disabled:opacity-50 disabled:cursor-not-allowed",
-                  isActive &&
-                    "border-primary bg-primary/5 ring-1 ring-primary/20",
-                )}
-              >
-                <div
+              return (
+                <Button
+                  key={mode}
+                  variant="outline"
+                  onClick={() => handleModeChange(mode)}
+                  disabled={settings.isPaused}
                   className={cn(
-                    "h-10 w-10 rounded-lg flex items-center justify-center mb-3",
-                    `bg-gradient-to-br ${config.gradient}`,
-                    "text-white",
+                    "h-auto flex-col items-start justify-start whitespace-normal rounded-xl p-4 text-left font-normal",
+                    isActive &&
+                      "border-primary bg-primary/5 ring-1 ring-primary/20",
                   )}
                 >
-                  {config.icon}
-                </div>
-                <p className="font-medium">{config.label}</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {config.description}
-                </p>
-                <div className="mt-3 space-y-1">
-                  {config.features.map((feature, i) => (
-                    <div
-                      key={i}
-                      className="flex items-center gap-1.5 text-xs text-muted-foreground"
-                    >
-                      <div className="h-1 w-1 rounded-full bg-current" />
-                      {feature}
-                    </div>
-                  ))}
-                </div>
-              </button>
-            );
-          })}
+                  <div
+                    className={cn(
+                      "h-10 w-10 rounded-lg flex items-center justify-center mb-3",
+                      `bg-gradient-to-br ${config.gradient}`,
+                      "text-white",
+                    )}
+                  >
+                    {config.icon}
+                  </div>
+                  <p className="text-sm font-medium">{config.label}</p>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    {config.description}
+                  </p>
+                  <div className="mt-3 space-y-1">
+                    {config.features.map((feature, i) => (
+                      <div
+                        key={i}
+                        className="flex items-center gap-1.5 text-sm text-muted-foreground"
+                      >
+                        <div className="h-1 w-1 rounded-full bg-current" />
+                        {feature}
+                      </div>
+                    ))}
+                  </div>
+                </Button>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      </SettingsSection>
 
-      <Separator />
-
-      {/* Confidence Thresholds */}
-      <div>
-        <div className="flex items-center gap-2 mb-4">
-          <CuteSlidersIcon className="h-5 w-5 text-blue-500" />
-          <h3 className="text-lg font-medium">Safety Thresholds</h3>
-        </div>
-        <div className="space-y-4">
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-2">
-                <p className="text-sm font-medium">Minimum Confidence</p>
+      <SettingsSection title="Safety Thresholds">
+        <SettingsRow
+          stacked
+          label={
+            <span className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2">
+                <span>Minimum Confidence</span>
                 <Tooltip>
                   <TooltipTrigger>
                     <CuteInfoIcon className="h-3.5 w-3.5 text-muted-foreground" />
@@ -416,7 +386,7 @@ export function AgentTab() {
                     entirely. Higher = safer but fewer actions.
                   </TooltipContent>
                 </Tooltip>
-              </div>
+              </span>
               <Badge variant="outline">
                 {Math.round(
                   localMinConfidence ??
@@ -424,7 +394,10 @@ export function AgentTab() {
                 )}
                 %
               </Badge>
-            </div>
+            </span>
+          }
+        >
+          <div className="w-full space-y-1">
             <input
               type="range"
               min="50"
@@ -452,16 +425,19 @@ export function AgentTab() {
               }}
               className="w-full accent-primary"
             />
-            <div className="flex justify-between text-xs text-muted-foreground mt-1">
+            <div className="flex justify-between text-sm text-muted-foreground">
               <span>50% (More actions)</span>
               <span>95% (Safer)</span>
             </div>
           </div>
+        </SettingsRow>
 
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-2">
-                <p className="text-sm font-medium">Auto-Approval Threshold</p>
+        <SettingsRow
+          stacked
+          label={
+            <span className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2">
+                <span>Auto-Approval Threshold</span>
                 <Tooltip>
                   <TooltipTrigger>
                     <CuteInfoIcon className="h-3.5 w-3.5 text-muted-foreground" />
@@ -471,7 +447,7 @@ export function AgentTab() {
                     requires your approval.
                   </TooltipContent>
                 </Tooltip>
-              </div>
+              </span>
               <Badge variant="outline">
                 {Math.round(
                   localAutoApproval ??
@@ -479,7 +455,10 @@ export function AgentTab() {
                 )}
                 %
               </Badge>
-            </div>
+            </span>
+          }
+        >
+          <div className="w-full space-y-1">
             <input
               type="range"
               min="70"
@@ -507,129 +486,95 @@ export function AgentTab() {
               }}
               className="w-full accent-primary"
             />
-            <div className="flex justify-between text-xs text-muted-foreground mt-1">
+            <div className="flex justify-between text-sm text-muted-foreground">
               <span>70% (More auto)</span>
               <span>99% (More review)</span>
             </div>
           </div>
-        </div>
-      </div>
+        </SettingsRow>
+      </SettingsSection>
 
-      <Separator />
+      <SettingsSection title="Rate Limits">
+        <SettingsRow label="Max Actions Per Hour">
+          <Input
+            type="number"
+            min={1}
+            max={100}
+            value={settings.maxActionsPerHour ?? 20}
+            onChange={(e) =>
+              updateSettings({
+                maxActionsPerHour: parseInt(e.target.value) || 20,
+              })
+            }
+            className="w-full sm:w-28"
+          />
+        </SettingsRow>
+        <SettingsRow label="Max Actions Per Day">
+          <Input
+            type="number"
+            min={1}
+            max={1000}
+            value={settings.maxActionsPerDay ?? 100}
+            onChange={(e) =>
+              updateSettings({
+                maxActionsPerDay: parseInt(e.target.value) || 100,
+              })
+            }
+            className="w-full sm:w-28"
+          />
+        </SettingsRow>
+      </SettingsSection>
 
-      {/* Rate Limits */}
-      <div>
-        <div className="flex items-center gap-2 mb-4">
-          <CuteAlertIcon className="h-5 w-5 text-amber-500" />
-          <h3 className="text-lg font-medium">Rate Limits</h3>
-        </div>
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <p className="text-sm font-medium mb-2">Max Actions Per Hour</p>
-            <Input
-              type="number"
-              min={1}
-              max={100}
-              value={settings.maxActionsPerHour ?? 20}
-              onChange={(e) =>
-                updateSettings({
-                  maxActionsPerHour: parseInt(e.target.value) || 20,
-                })
-              }
-              className="w-full"
-            />
-          </div>
-          <div>
-            <p className="text-sm font-medium mb-2">Max Actions Per Day</p>
-            <Input
-              type="number"
-              min={1}
-              max={1000}
-              value={settings.maxActionsPerDay ?? 100}
-              onChange={(e) =>
-                updateSettings({
-                  maxActionsPerDay: parseInt(e.target.value) || 100,
-                })
-              }
-              className="w-full"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Feature Toggles (for Semi-Auto mode) */}
       {settings.controlMode === "SEMI_AUTO" && (
-        <>
-          <Separator />
-          <div>
-            <div className="flex items-center gap-2 mb-4">
-              <CuteZapIcon className="h-5 w-5 text-purple-500" />
-              <h3 className="text-lg font-medium">Enabled Features</h3>
-            </div>
-            <div className="space-y-3">
-              {agentFeatures.map((feature) => {
-                // Features that are implemented
-                const implementedFeatures: AgentAction[] = [
-                  "AUTO_REPLY",
-                  "AUTO_PRIORITIZE",
-                  "AUTO_SUMMARIZE",
-                ];
-                const isImplemented = implementedFeatures.includes(
-                  feature.action,
-                );
-                const enabled = isFeatureEnabled(feature.action);
+        <SettingsSection title="Enabled Features">
+          {agentFeatures.map((feature) => {
+            const implementedFeatures: AgentAction[] = [
+              "AUTO_REPLY",
+              "AUTO_PRIORITIZE",
+              "AUTO_SUMMARIZE",
+            ];
+            const isImplemented = implementedFeatures.includes(feature.action);
+            const enabled = isFeatureEnabled(feature.action);
+            const getDescription = () => {
+              if (feature.action === "AUTO_PRIORITIZE") {
+                return "Automatically rank unread messages by importance";
+              }
+              if (feature.action === "AUTO_SUMMARIZE") {
+                return "Automatically summarize unread conversations";
+              }
+              return feature.description;
+            };
 
-                // Custom descriptions for analysis features
-                const getDescription = () => {
-                  if (feature.action === "AUTO_PRIORITIZE") {
-                    return "Automatically rank unread messages by importance";
-                  }
-                  if (feature.action === "AUTO_SUMMARIZE") {
-                    return "Automatically summarize unread conversations";
-                  }
-                  return feature.description;
-                };
-
-                return (
-                  <div
-                    key={feature.action}
-                    className={cn(
-                      "flex items-center justify-between p-3 rounded-lg bg-muted/30",
-                      !isImplemented && "opacity-60",
-                    )}
-                  >
-                    <div className="flex items-center gap-2">
-                      {feature.icon}
-                      <div>
-                        <p className="text-sm font-medium">{feature.label}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {getDescription()}
-                        </p>
-                      </div>
-                    </div>
-                    {isImplemented ? (
-                      <Switch
-                        checked={enabled}
-                        onCheckedChange={(checked) =>
-                          handleFeatureToggle(feature.action, checked)
-                        }
-                      />
-                    ) : (
-                      <Badge variant="outline" className="text-xs">
-                        Coming soon
-                      </Badge>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </>
+            return (
+              <SettingsRow
+                key={feature.action}
+                className={cn(!isImplemented && "opacity-60")}
+                label={
+                  <span className="flex items-center gap-2">
+                    {feature.icon}
+                    {feature.label}
+                  </span>
+                }
+                description={getDescription()}
+              >
+                {isImplemented ? (
+                  <Switch
+                    checked={enabled}
+                    onCheckedChange={(checked) =>
+                      handleFeatureToggle(feature.action, checked)
+                    }
+                  />
+                ) : (
+                  <Badge variant="outline" className="text-xs">
+                    Coming soon
+                  </Badge>
+                )}
+              </SettingsRow>
+            );
+          })}
+        </SettingsSection>
       )}
 
-      <Separator />
-
-      {/* OpenClaw Agent Integration */}
       <OpenClawSection />
     </TabsContent>
   );
