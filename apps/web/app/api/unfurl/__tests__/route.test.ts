@@ -136,9 +136,7 @@ describe("POST /api/unfurl", () => {
   it("does not use the private-hosts setting for previews", async () => {
     vi.stubEnv("ALLOWED_PRIVATE_HOSTS", "printer.lan");
 
-    const response = await POST(
-      unfurlRequest({ url: "http://printer.lan/" }),
-    );
+    const response = await POST(unfurlRequest({ url: "http://printer.lan/" }));
 
     expect(response.status).toBe(404);
     expect(sendRequest).not.toHaveBeenCalled();

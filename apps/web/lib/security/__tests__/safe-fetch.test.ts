@@ -78,9 +78,9 @@ describe("safeFetch destination checks", () => {
   });
 
   it("refuses a host name that does not resolve", async () => {
-    await expect(safeFetch("http://nowhere.example.org/")).rejects.toBeInstanceOf(
-      SafeFetchError,
-    );
+    await expect(
+      safeFetch("http://nowhere.example.org/"),
+    ).rejects.toBeInstanceOf(SafeFetchError);
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -111,21 +111,23 @@ describe("safeFetch destination checks", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it.each(["http://100.128.0.1/", "http://172.32.0.1/", "http://[2606:4700::1111]/"])(
-    "allows the public address %s",
-    async (url) => {
-      await safeFetch(url);
-      expect(send).toHaveBeenCalledTimes(1);
-    },
-  );
+  it.each([
+    "http://100.128.0.1/",
+    "http://172.32.0.1/",
+    "http://[2606:4700::1111]/",
+  ])("allows the public address %s", async (url) => {
+    await safeFetch(url);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
 
-  it.each(["ftp://example.com/file", "file:///etc/hosts", "data:text/plain,hi"])(
-    "refuses the non-http URL %s",
-    async (url) => {
-      await expect(safeFetch(url)).rejects.toBeInstanceOf(SafeFetchError);
-      expect(send).not.toHaveBeenCalled();
-    },
-  );
+  it.each([
+    "ftp://example.com/file",
+    "file:///etc/hosts",
+    "data:text/plain,hi",
+  ])("refuses the non-http URL %s", async (url) => {
+    await expect(safeFetch(url)).rejects.toBeInstanceOf(SafeFetchError);
+    expect(send).not.toHaveBeenCalled();
+  });
 });
 
 describe("safeFetch redirects", () => {
@@ -163,11 +165,15 @@ describe("safeFetch redirects", () => {
     expect(response.status).toBe(200);
     expect(send).toHaveBeenCalledTimes(3);
     expect(send.mock.calls[1][0].addresses).toEqual([OTHER_PUBLIC_ADDRESS]);
-    expect(send.mock.calls[2][0].url.href).toBe("https://cdn.example.net/final");
+    expect(send.mock.calls[2][0].url.href).toBe(
+      "https://cdn.example.net/final",
+    );
   });
 
   it("stops after the hop limit", async () => {
-    send.mockImplementation(async () => redirectTo("https://example.com/again"));
+    send.mockImplementation(async () =>
+      redirectTo("https://example.com/again"),
+    );
 
     await expect(
       safeFetch("https://example.com/", { maxRedirects: 2 }),
@@ -255,9 +261,9 @@ describe("safeFetch listed private hosts", () => {
   it("ignores the setting when the caller does not accept it", async () => {
     vi.stubEnv("ALLOWED_PRIVATE_HOSTS", "localhost:18789");
 
-    await expect(
-      safeFetch("http://localhost:18789/"),
-    ).rejects.toBeInstanceOf(SafeFetchError);
+    await expect(safeFetch("http://localhost:18789/")).rejects.toBeInstanceOf(
+      SafeFetchError,
+    );
     expect(send).not.toHaveBeenCalled();
   });
 
