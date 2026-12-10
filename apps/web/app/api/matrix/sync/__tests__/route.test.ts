@@ -226,6 +226,31 @@ describe("POST /api/matrix/sync syncMessage", () => {
     });
   });
 
+  it("reports the signed-in account's own already stored message", async () => {
+    mockEventSyncFindUnique.mockResolvedValue({ messageId: "msg-existing" });
+    mockMessageFindUnique.mockResolvedValue({
+      content: "already readable",
+      userId: OWNER,
+      conversation: { userId: OWNER },
+    });
+
+    const response = await post({
+      action: "syncMessage",
+      data: syncedMessage({ content: "already readable" }),
+    });
+    await flushBackgroundWork();
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      synced: false,
+      reason: "already_synced",
+      messageId: "msg-existing",
+    });
+    expect(mockMessageUpdate).not.toHaveBeenCalled();
+    expect(mockMessageUpsert).not.toHaveBeenCalled();
+    expect(mockProcess).not.toHaveBeenCalled();
+  });
+
   it("leaves a stored message of another account unchanged", async () => {
     mockEventSyncFindUnique.mockResolvedValue({ messageId: "msg-existing" });
     mockMessageFindUnique.mockResolvedValue({
