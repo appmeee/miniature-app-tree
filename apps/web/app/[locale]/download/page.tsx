@@ -76,7 +76,7 @@ export default function DownloadPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-brand-100 via-cyan-50 to-white dark:bg-none dark:bg-background text-foreground">
+    <div className="min-h-screen bg-background text-foreground">
       <AtmosphericBackground />
       <PublicNav />
 

@@ -554,7 +554,7 @@ function PricingCard({
       {plan.badge && (
         <div className="absolute -top-4 left-1/2 -translate-x-1/2 z-10">
           <div
-            className={`px-4 py-1.5 rounded-full bg-gradient-to-r ${colors.gradient} text-white text-sm font-semibold shadow-lg`}
+            className="px-4 py-1.5 rounded-full bg-brand-600 text-white text-sm font-semibold shadow-lg"
           >
             {plan.badge}
           </div>
@@ -843,7 +843,7 @@ export default function PricingPage() {
             className="text-4xl md:text-6xl font-bold tracking-tight mb-6"
           >
             {t("pricing.hero.title")}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-600 via-cyan-600 to-emerald-600 dark:from-brand-400 dark:via-cyan-400 dark:to-emerald-400">
+            <span className="text-brand-600 dark:text-brand-400">
               {t("pricing.hero.titleHighlight")}
             </span>
           </motion.h1>
