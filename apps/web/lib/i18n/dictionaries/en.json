@@ -1411,140 +1411,25 @@
   },
   "pricing": {
     "hero": {
-      "badge": "Email + Messaging, unified",
-      "title": "One inbox for",
-      "titleHighlight": " all your communications",
-      "subtitle": "Gmail, Outlook, Slack, Discord, iMessage, WhatsApp—all in one place. AI-powered prioritization and smart replies included in every plan."
+      "title": "Free, or set up for you",
+      "subtitle": "AppMeee is open source and runs on your own devices. Run it yourself for free, or have someone from the team set it up for you."
     },
-    "billing": {
-      "monthly": "Monthly",
-      "yearly": "Yearly",
-      "discount": "-30%",
-      "saveYearly": "Save {{percentage}}% yearly",
-      "billedYearly": "Billed ${{amount}}/year",
-      "perMonth": "/mo"
+    "selfHosted": {
+      "name": "Run it yourself",
+      "price": "Free",
+      "description": "Everything in the repository, on your own devices.",
+      "licence": "Open source under AGPL v3",
+      "data": "You host the app, its database and its message server",
+      "assistant": "Set it up with your own AI assistant using the copy-and-paste prompt",
+      "setupAction": "Set it up",
+      "codeAction": "View the code"
     },
-    "plans": {
-      "free": "Free",
-      "custom": "Custom",
-      "contactSales": "Contact Sales",
-      "getStartedFree": "Get Started Free",
-      "comingSoon": "Coming Soon",
-      "releaseDate": "Release set for March(?)"
-    },
-    "trustBadges": {
-      "encrypted": {
-        "label": "E2E Encrypted",
-        "desc": "Your data stays private"
-      },
-      "realtime": {
-        "label": "Real Time",
-        "desc": "Instant message sync"
-      },
-      "ai": {
-        "label": "AI Native",
-        "desc": "Smart automation built-in"
-      },
-      "zdr": {
-        "label": "ZDR Policy",
-        "desc": "Zero data retention"
-      }
-    },
-    "comparison": {
-      "title": "Compare all features",
-      "subtitle": "Everything you get with each plan",
-      "features": "Features",
-      "soon": "Soon",
-      "unlimited": "Unlimited"
-    },
-    "categories": {
-      "platformConnections": "Platform Connections",
-      "messaging": "Messaging",
-      "calendarScheduling": "Calendar & Scheduling",
-      "email": "Email (Gmail & Outlook)",
-      "aiFeatures": "AI Features",
-      "dataHistory": "Data & History",
-      "teamIntegrations": "Team & Integrations",
-      "desktopApp": "Desktop App",
-      "support": "Support"
-    },
-    "features": {
-      "totalConnections": "Total connections",
-      "accountsPerPlatform": "Accounts per platform",
-      "discordServers": "Discord servers",
-      "discordAccounts": "Discord accounts",
-      "whatsappAccounts": "WhatsApp accounts",
-      "signalAccounts": "Signal accounts",
-      "imessage": "iMessage (macOS only)",
-      "slackWorkspaces": "Slack workspaces",
-      "teamsAccounts": "Teams accounts",
-      "googleMessages": "Google Messages",
-      "googleVoice": "Google Voice",
-      "linkedinMessaging": "LinkedIn messaging",
-      "googleCalendar": "Google Calendar",
-      "calcom": "Cal.com",
-      "meetingScheduling": "Meeting scheduling from inbox",
-      "calendarAvailability": "Calendar availability in replies",
-      "unifiedEmailInbox": "Unified email inbox",
-      "unifiedSearch": "Unified search across accounts",
-      "autoLabels": "Auto-labels & smart categorization",
-      "autoArchive": "Auto-archive & auto-reminders",
-      "splitInbox": "Split inbox views",
-      "snooze": "Snooze & follow-up reminders",
-      "sendLater": "Send later / scheduling",
-      "emailTemplates": "Email templates & snippets",
-      "readReceipts": "Read receipts & open tracking",
-      "oneClickUnsubscribe": "One-click unsubscribe",
-      "threadSummarization": "Thread summarization (AI)",
-      "smartBcc": "Smart BCC tracking",
-      "aiAnalysesPerDay": "AI analyses per day",
-      "smartRepliesPerDay": "Smart replies per day",
-      "autoReply": "Auto-reply",
-      "conversationSummaries": "Conversation summaries",
-      "customRulesFilters": "Custom rules & filters",
-      "messageHistory": "Message history",
-      "discordSyncHistory": "Discord sync history",
-      "teamMembers": "Team members",
-      "webhooks": "Webhooks (n8n, Zapier)",
-      "apiAccess": "API access",
-      "ssoSaml": "SSO/SAML",
-      "onPremise": "On-premise deployment",
-      "premiumThemes": "Premium themes",
-      "customAccentColors": "Custom accent colors",
-      "focusMode": "Focus mode",
-      "messageScheduling": "Message scheduling",
-      "messageTemplates": "Message templates",
-      "quickComposeHotkey": "Quick compose hotkey",
-      "multiWindowMode": "Multi-window mode",
-      "prioritySync": "Priority sync",
-      "communitySupport": "Community support",
-      "emailSupport": "Email support",
-      "prioritySupport": "Priority support",
-      "dedicatedAccountManager": "Dedicated account manager",
-      "customSlas": "Custom SLAs",
-      "featurePrioritization": "Feature prioritization"
-    },
-    "timeValues": {
-      "30days": "30 days",
-      "90days": "90 days",
-      "1year": "1 year",
-      "7days": "7 days"
-    },
-    "cta": {
-      "title": "Ready to centralize your communications?",
-      "subtitle": "Stop switching between Gmail, Outlook, Slack, and messaging apps. One intelligent inbox for everything.",
-      "startFreeTrial": "Start Free Trial",
-      "talkToSales": "Talk to Sales",
-      "disclaimer": "No credit card required • 14-day free trial • Cancel anytime"
-    },
-    "nav": {
-      "signIn": "Sign In",
-      "getStarted": "Get Started"
-    },
-    "footer": {
-      "privacy": "Privacy",
-      "terms": "Terms",
-      "home": "Home"
+    "managed": {
+      "name": "We set it up for you",
+      "description": "For people who would rather not do it themselves. A person from the team sets AppMeee up on your devices and hands it over working.",
+      "oneTime": "One-time",
+      "priceOnRequest": "Price on request",
+      "action": "Request setup"
     }
   },
   "legal": {

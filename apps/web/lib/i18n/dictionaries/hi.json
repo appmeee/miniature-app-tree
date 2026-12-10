@@ -1411,140 +1411,25 @@
   },
   "pricing": {
     "hero": {
-      "badge": "ईमेल + मैसेजिंग, एकीकृत",
-      "title": "आपके सभी संचारों के लिए",
-      "titleHighlight": " एक इनबॉक्स",
-      "subtitle": "Gmail, Outlook, Slack, Discord, iMessage, WhatsApp—सब एक जगह। AI-संचालित प्राथमिकता और स्मार्ट जवाब हर प्लान में शामिल।"
+      "title": "Free, or set up for you",
+      "subtitle": "AppMeee is open source and runs on your own devices. Run it yourself for free, or have someone from the team set it up for you."
     },
-    "billing": {
-      "monthly": "मासिक",
-      "yearly": "वार्षिक",
-      "discount": "-30%",
-      "saveYearly": "वार्षिक में {{percentage}}% बचाएं",
-      "billedYearly": "${{amount}}/वर्ष बिल किया जाता है",
-      "perMonth": "/माह"
+    "selfHosted": {
+      "name": "Run it yourself",
+      "price": "Free",
+      "description": "Everything in the repository, on your own devices.",
+      "licence": "Open source under AGPL v3",
+      "data": "You host the app, its database and its message server",
+      "assistant": "Set it up with your own AI assistant using the copy-and-paste prompt",
+      "setupAction": "Set it up",
+      "codeAction": "View the code"
     },
-    "plans": {
-      "free": "मुफ्त",
-      "custom": "कस्टम",
-      "contactSales": "सेल्स से संपर्क करें",
-      "getStartedFree": "मुफ्त शुरू करें",
-      "comingSoon": "जल्द आ रहा है",
-      "releaseDate": "मार्च(?) में रिलीज़ निर्धारित"
-    },
-    "trustBadges": {
-      "encrypted": {
-        "label": "E2E एन्क्रिप्टेड",
-        "desc": "आपका डेटा निजी रहता है"
-      },
-      "realtime": {
-        "label": "रीयल टाइम",
-        "desc": "तत्काल संदेश सिंक"
-      },
-      "ai": {
-        "label": "AI नेटिव",
-        "desc": "स्मार्ट ऑटोमेशन बिल्ट-इन"
-      },
-      "zdr": {
-        "label": "ZDR पॉलिसी",
-        "desc": "ज़ीरो डेटा रिटेंशन"
-      }
-    },
-    "comparison": {
-      "title": "सभी फीचर्स की तुलना करें",
-      "subtitle": "हर प्लान में आपको जो मिलता है",
-      "features": "फीचर्स",
-      "soon": "जल्द",
-      "unlimited": "असीमित"
-    },
-    "categories": {
-      "platformConnections": "प्लेटफ़ॉर्म कनेक्शन",
-      "messaging": "मैसेजिंग",
-      "calendarScheduling": "कैलेंडर और शेड्यूलिंग",
-      "email": "ईमेल (Gmail और Outlook)",
-      "aiFeatures": "AI फीचर्स",
-      "dataHistory": "डेटा और इतिहास",
-      "teamIntegrations": "टीम और इंटीग्रेशन",
-      "desktopApp": "डेस्कटॉप ऐप",
-      "support": "सपोर्ट"
-    },
-    "features": {
-      "totalConnections": "कुल कनेक्शन",
-      "accountsPerPlatform": "प्रति प्लेटफ़ॉर्म खाते",
-      "discordServers": "Discord सर्वर",
-      "discordAccounts": "Discord खाते",
-      "whatsappAccounts": "WhatsApp खाते",
-      "signalAccounts": "Signal खाते",
-      "imessage": "iMessage (केवल macOS)",
-      "slackWorkspaces": "Slack वर्कस्पेस",
-      "teamsAccounts": "Teams खाते",
-      "googleMessages": "Google Messages",
-      "googleVoice": "Google Voice",
-      "linkedinMessaging": "LinkedIn मैसेजिंग",
-      "googleCalendar": "Google Calendar",
-      "calcom": "Cal.com",
-      "meetingScheduling": "इनबॉक्स से मीटिंग शेड्यूलिंग",
-      "calendarAvailability": "जवाबों में कैलेंडर उपलब्धता",
-      "unifiedEmailInbox": "एकीकृत ईमेल इनबॉक्स",
-      "unifiedSearch": "खातों में एकीकृत खोज",
-      "autoLabels": "ऑटो-लेबल और स्मार्ट श्रेणीकरण",
-      "autoArchive": "ऑटो-आर्काइव और ऑटो-रिमाइंडर",
-      "splitInbox": "स्प्लिट इनबॉक्स व्यू",
-      "snooze": "स्नूज़ और फॉलो-अप रिमाइंडर",
-      "sendLater": "बाद में भेजें / शेड्यूलिंग",
-      "emailTemplates": "ईमेल टेम्पलेट और स्निपेट",
-      "readReceipts": "पठन रसीदें और ओपन ट्रैकिंग",
-      "oneClickUnsubscribe": "एक-क्लिक अनसब्सक्राइब",
-      "threadSummarization": "थ्रेड सारांशीकरण (AI)",
-      "smartBcc": "स्मार्ट BCC ट्रैकिंग",
-      "aiAnalysesPerDay": "प्रति दिन AI विश्लेषण",
-      "smartRepliesPerDay": "प्रति दिन स्मार्ट जवाब",
-      "autoReply": "ऑटो-जवाब",
-      "conversationSummaries": "वार्तालाप सारांश",
-      "customRulesFilters": "कस्टम नियम और फिल्टर",
-      "messageHistory": "संदेश इतिहास",
-      "discordSyncHistory": "Discord सिंक इतिहास",
-      "teamMembers": "टीम सदस्य",
-      "webhooks": "वेबहुक (n8n, Zapier)",
-      "apiAccess": "API एक्सेस",
-      "ssoSaml": "SSO/SAML",
-      "onPremise": "ऑन-प्रेमाइस डिप्लॉयमेंट",
-      "premiumThemes": "प्रीमियम थीम",
-      "customAccentColors": "कस्टम एक्सेंट रंग",
-      "focusMode": "फोकस मोड",
-      "messageScheduling": "संदेश शेड्यूलिंग",
-      "messageTemplates": "संदेश टेम्पलेट",
-      "quickComposeHotkey": "क्विक कंपोज़ हॉटकी",
-      "multiWindowMode": "मल्टी-विंडो मोड",
-      "prioritySync": "प्राथमिकता सिंक",
-      "communitySupport": "कम्युनिटी सपोर्ट",
-      "emailSupport": "ईमेल सपोर्ट",
-      "prioritySupport": "प्राथमिकता सपोर्ट",
-      "dedicatedAccountManager": "समर्पित खाता प्रबंधक",
-      "customSlas": "कस्टम SLA",
-      "featurePrioritization": "फीचर प्राथमिकता"
-    },
-    "timeValues": {
-      "30days": "30 दिन",
-      "90days": "90 दिन",
-      "1year": "1 वर्ष",
-      "7days": "7 दिन"
-    },
-    "cta": {
-      "title": "अपने संचार को केंद्रीकृत करने के लिए तैयार हैं?",
-      "subtitle": "Gmail, Outlook, Slack और मैसेजिंग ऐप्स के बीच स्विच करना बंद करें। सब कुछ के लिए एक बुद्धिमान इनबॉक्स।",
-      "startFreeTrial": "मुफ्त ट्रायल शुरू करें",
-      "talkToSales": "सेल्स से बात करें",
-      "disclaimer": "क्रेडिट कार्ड आवश्यक नहीं • 14-दिन मुफ्त ट्रायल • कभी भी रद्द करें"
-    },
-    "nav": {
-      "signIn": "साइन इन",
-      "getStarted": "शुरू करें"
-    },
-    "footer": {
-      "privacy": "गोपनीयता",
-      "terms": "शर्तें",
-      "home": "होम"
+    "managed": {
+      "name": "We set it up for you",
+      "description": "For people who would rather not do it themselves. A person from the team sets AppMeee up on your devices and hands it over working.",
+      "oneTime": "One-time",
+      "priceOnRequest": "Price on request",
+      "action": "Request setup"
     }
   },
   "legal": {
