@@ -11,6 +11,7 @@
 
 import { prisma } from "@/lib/db/prisma";
 import { getUserLimits } from "./subscription";
+import { isUnlimited } from "./plans";
 import type { ChannelType } from "@prisma/client";
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -175,7 +176,7 @@ export async function checkQuota(
   userId: string,
   category: AiCategory,
 ): Promise<QuotaCheckResult> {
-  const limits = await getUserLimits(userId);
+  const limits = await getUserLimits();
 
   // Get the appropriate limits based on category
   const dailyLimit =
@@ -192,7 +193,7 @@ export async function checkQuota(
   const usedToday = await getUsageToday(userId, category);
 
   // Check if daily limit exceeded
-  if (usedToday >= dailyLimit) {
+  if (!isUnlimited(dailyLimit) && usedToday >= dailyLimit) {
     return {
       allowed: false,
       used: usedToday,
@@ -206,7 +207,7 @@ export async function checkQuota(
   // Check hourly usage
   const usedLastHour = await getUsageLastHour(userId, category);
 
-  if (usedLastHour >= hourlyLimit) {
+  if (!isUnlimited(hourlyLimit) && usedLastHour >= hourlyLimit) {
     return {
       allowed: false,
       used: usedLastHour,
@@ -217,16 +218,16 @@ export async function checkQuota(
     };
   }
 
-  const remaining = Math.min(
-    dailyLimit - usedToday,
-    hourlyLimit - usedLastHour,
-  );
+  const headroom = [
+    ...(isUnlimited(dailyLimit) ? [] : [dailyLimit - usedToday]),
+    ...(isUnlimited(hourlyLimit) ? [] : [hourlyLimit - usedLastHour]),
+  ];
 
   return {
     allowed: true,
     used: usedToday,
     limit: dailyLimit,
-    remaining,
+    remaining: headroom.length === 0 ? -1 : Math.min(...headroom),
     category,
   };
 }
@@ -240,28 +241,6 @@ export async function checkQuotaByChannel(
 ): Promise<QuotaCheckResult> {
   const category = getAiCategory(channelType);
   return checkQuota(userId, category);
-}
-
-/**
- * Check if a specific feature is enabled for the user's category
- */
-export async function isFeatureEnabled(
-  userId: string,
-  category: AiCategory,
-  feature: "prioritization" | "summarization",
-): Promise<boolean> {
-  const limits = await getUserLimits(userId);
-
-  if (category === "email") {
-    return feature === "summarization"
-      ? limits.emailSummarizationEnabled
-      : true;
-  }
-
-  // Messaging category
-  return feature === "prioritization"
-    ? limits.messagePrioritizationEnabled
-    : limits.messageSummarizationEnabled;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
