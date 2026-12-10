@@ -34,6 +34,8 @@ describe("custom-classifier", () => {
     vi.clearAllMocks();
   });
 
+  const owner = { userId: "user-1" };
+
   const sampleLabels: CustomLabel[] = [
     {
       name: "Invoices",
@@ -74,6 +76,7 @@ describe("custom-classifier", () => {
       );
 
       const result = await classifyWithCustomLabels(
+        owner,
         {
           subject: "Invoice #1234",
           body: "Please pay $500",
@@ -85,12 +88,18 @@ describe("custom-classifier", () => {
       expect(result).toHaveLength(1);
       expect(result[0].name).toBe("Invoices");
       expect(result[0].confidence).toBeGreaterThanOrEqual(0.6);
+      expect(mockComplete).toHaveBeenCalledWith(
+        owner,
+        expect.stringContaining("Invoice #1234"),
+        expect.objectContaining({ jsonMode: true }),
+      );
     });
 
     it("returns empty array when no labels match", async () => {
       mockComplete.mockResolvedValue(JSON.stringify({ labels: [] }));
 
       const result = await classifyWithCustomLabels(
+        owner,
         {
           subject: "Hello",
           body: "Just saying hi",
@@ -108,6 +117,7 @@ describe("custom-classifier", () => {
       );
 
       const result = await classifyWithCustomLabels(
+        owner,
         {
           subject: "Maybe invoice?",
           body: "Not sure",
@@ -130,6 +140,7 @@ describe("custom-classifier", () => {
       );
 
       const result = await classifyWithCustomLabels(
+        owner,
         {
           subject: "Travel expense invoice",
           body: "Hotel bill attached",
@@ -143,6 +154,7 @@ describe("custom-classifier", () => {
 
     it("returns empty array when custom labels list is empty", async () => {
       const result = await classifyWithCustomLabels(
+        owner,
         { subject: "Test", body: "Test body", sender: "test@example.com" },
         [],
       );
@@ -157,6 +169,7 @@ describe("custom-classifier", () => {
       );
 
       const result = await classifyWithCustomLabels(
+        owner,
         { subject: "Test", body: "Test", sender: "test@example.com" },
         sampleLabels,
       );
@@ -168,6 +181,7 @@ describe("custom-classifier", () => {
       mockComplete.mockRejectedValue(new Error("API timeout"));
 
       const result = await classifyWithCustomLabels(
+        owner,
         { subject: "Test", body: "Test", sender: "test@example.com" },
         sampleLabels,
       );

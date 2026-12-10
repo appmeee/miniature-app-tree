@@ -78,6 +78,7 @@ export async function POST(request: NextRequest) {
     // If messageContent is provided (Matrix/client-side), use direct generation
     if (messageContent && messageContent.trim().length > 0) {
       const replies = await smartReplyService.generateRepliesFromContent(
+        { userId: session.user.id },
         messageContent,
         senderName || "Unknown",
         conversationContext || [],

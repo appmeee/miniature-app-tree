@@ -1359,7 +1359,10 @@ export class AgentOrchestrator {
         })(),
         // Categorization (runs in parallel with priority)
         (async () => {
-          const result = await categorizeMessage(aiMessage);
+          const result = await categorizeMessage(
+            { userId: event.userId },
+            aiMessage,
+          );
           console.log("[Orchestrator] Categorization complete:", result);
           // Record usage for categorization (category-specific billing)
           if (platform) {

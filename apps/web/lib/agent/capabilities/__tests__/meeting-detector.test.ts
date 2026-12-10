@@ -67,6 +67,7 @@ describe("detectMeeting AI routing", () => {
 
     expect(completeMock).toHaveBeenCalledTimes(1);
     expect(completeMock).toHaveBeenCalledWith(
+      { userId: "user-1" },
       expect.stringContaining(
         'Message: "Can we sync tomorrow at 3pm about the launch?"\nSender: Priya\nPlatform: SLACK\nConversation: Launch planning\nOther participants: priya@example.com, sam@example.com\n',
       ),

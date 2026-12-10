@@ -10,7 +10,9 @@ vi.mock("openai", () => ({
     };
   },
 }));
-vi.mock("@/lib/db/prisma", () => ({ prisma: {} }));
+vi.mock("@/lib/db/prisma", () => ({
+  prisma: { aiConnection: { findUnique: async () => null } },
+}));
 
 import {
   ContextBridgeCapability,
@@ -114,6 +116,7 @@ describe("an empty reply from the configured AI provider", () => {
 
   it("gives the context bridge summary its excerpt fallback", async () => {
     const result = await new ContextBridgeCapability().generateSummary(
+      "user-1",
       sourceContent,
       { ...bridgeIntent, actionType: "summarize" },
     );
@@ -126,6 +129,7 @@ describe("an empty reply from the configured AI provider", () => {
 
   it("gives the unified search answer its list of top results", async () => {
     const result = await new UnifiedSearchCapability().synthesizeAnswer(
+      "user-1",
       searchQuery,
       rankedResults,
       searchIntent,

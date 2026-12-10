@@ -94,10 +94,11 @@ describe("UnifiedSearchCapability AI routing", () => {
         }),
       );
 
-      const result = await capability.parseSearchIntent(query);
+      const result = await capability.parseSearchIntent("user-1", query);
 
       expect(completeMock).toHaveBeenCalledTimes(1);
       expect(completeMock).toHaveBeenCalledWith(
+        { userId: "user-1" },
         expect.stringContaining(`Query: "${query}"`),
         { temperature: 0.1, maxTokens: 512, jsonMode: true },
       );
@@ -116,7 +117,7 @@ describe("UnifiedSearchCapability AI routing", () => {
       stubNoAIProvider();
       completeMock.mockRejectedValue(providerNotConfiguredError());
 
-      const result = await capability.parseSearchIntent(query);
+      const result = await capability.parseSearchIntent("user-1", query);
 
       expect(requestedUrls(fetchMock)).toEqual([]);
       expect(completeMock).toHaveBeenCalledTimes(1);
@@ -142,10 +143,11 @@ describe("UnifiedSearchCapability AI routing", () => {
         }),
       );
 
-      const result = await capability.rankResults(rawResults, intent);
+      const result = await capability.rankResults("user-1", rawResults, intent);
 
       expect(completeMock).toHaveBeenCalledTimes(1);
       expect(completeMock).toHaveBeenCalledWith(
+        { userId: "user-1" },
         expect.stringContaining(
           "[1] John (gmail, 2024-03-01): The budget is approved\n\n[2] Sam (gmail, 2024-03-01): Weekly newsletter",
         ),
@@ -167,7 +169,7 @@ describe("UnifiedSearchCapability AI routing", () => {
       stubNoAIProvider();
       completeMock.mockRejectedValue(providerNotConfiguredError());
 
-      const result = await capability.rankResults(rawResults, intent);
+      const result = await capability.rankResults("user-1", rawResults, intent);
 
       expect(requestedUrls(fetchMock)).toEqual([]);
       expect(completeMock).toHaveBeenCalledTimes(1);
@@ -190,6 +192,7 @@ describe("UnifiedSearchCapability AI routing", () => {
       completeMock.mockResolvedValue("John said the budget is approved [1].");
 
       const result = await capability.synthesizeAnswer(
+        "user-1",
         query,
         rankedResults,
         intent,
@@ -198,6 +201,7 @@ describe("UnifiedSearchCapability AI routing", () => {
       const shownDate = rankedResults[0].timestamp.toLocaleDateString();
       expect(completeMock).toHaveBeenCalledTimes(1);
       expect(completeMock).toHaveBeenCalledWith(
+        { userId: "user-1" },
         expect.stringContaining(
           `Question: "${query}"\nQuestion Type: what\n\nSearch Results:\n[1] John (gmail, ${shownDate}): "The budget is approved"`,
         ),
@@ -212,6 +216,7 @@ describe("UnifiedSearchCapability AI routing", () => {
       completeMock.mockRejectedValue(providerNotConfiguredError());
 
       const result = await capability.synthesizeAnswer(
+        "user-1",
         query,
         rankedResults,
         intent,

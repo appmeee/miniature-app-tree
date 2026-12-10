@@ -205,7 +205,7 @@ Guidelines:
 - Focus on information the user needs to know`;
 
     try {
-      const responseText = await complete(prompt, {
+      const responseText = await complete({ userId: context.user.id }, prompt, {
         temperature: 0.3,
         maxTokens: 1024,
         jsonMode: true,

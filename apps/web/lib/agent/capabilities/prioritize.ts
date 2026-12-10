@@ -325,7 +325,7 @@ Consider:
 - Financial/legal/business impact
 - Emotional urgency vs. actual urgency`;
 
-    const responseText = await complete(prompt, {
+    const responseText = await complete({ userId: context.user.id }, prompt, {
       temperature: 0.3,
       maxTokens: 1024,
       jsonMode: true,

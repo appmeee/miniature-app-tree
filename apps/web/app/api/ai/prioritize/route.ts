@@ -27,7 +27,10 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { messages } = prioritizeSchema.parse(body);
 
-    const priorities = await prioritizeMessages(messages as Message[]);
+    const priorities = await prioritizeMessages(
+      { userId: session.user.id },
+      messages as Message[],
+    );
 
     return NextResponse.json({ priorities });
   } catch (error) {

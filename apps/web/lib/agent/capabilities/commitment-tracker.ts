@@ -12,7 +12,7 @@
  */
 
 import type { ConversationMessage } from "../core/types";
-import { complete } from "@/lib/ai/provider";
+import { complete, type AIRequester } from "@/lib/ai/provider";
 
 export interface CommitmentExtraction {
   /** Scheduled meetings or events */
@@ -32,6 +32,7 @@ export interface CommitmentExtraction {
  * @returns Extracted commitments categorized by type
  */
 export async function extractCommitments(
+  requester: AIRequester,
   messages: Array<{ content: string; sender: string }>,
 ): Promise<CommitmentExtraction> {
   if (messages.length === 0) {
@@ -85,7 +86,7 @@ Example output:
   "deadlines": ["Project deadline: end of month"]
 }`;
 
-    const responseText = await complete(prompt, {
+    const responseText = await complete(requester, prompt, {
       temperature: 0.1,
       maxTokens: 512,
       jsonMode: true,
@@ -110,9 +111,11 @@ Example output:
  * Convenience wrapper that handles the type conversion
  */
 export async function extractCommitmentsFromMessages(
+  requester: AIRequester,
   messages: ConversationMessage[],
 ): Promise<CommitmentExtraction> {
   return extractCommitments(
+    requester,
     messages.map((m) => ({
       content: m.content,
       sender: m.sender,

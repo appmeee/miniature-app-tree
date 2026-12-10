@@ -207,7 +207,7 @@ export async function POST(req: Request) {
             Return ONLY valid JSON.
             `;
 
-      const text = await complete(prompt);
+      const text = await complete({ userId: session.user.id }, prompt);
 
       // Clean JSON (remove markdown code blocks if present)
       const cleanText = text

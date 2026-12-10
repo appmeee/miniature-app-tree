@@ -35,7 +35,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const template = await generateTemplate(parsed.data);
+    const template = await generateTemplate(
+      { userId: session.user.id },
+      parsed.data,
+    );
     return NextResponse.json({ template });
   } catch (error) {
     console.error("[AI] Template generation failed:", error);

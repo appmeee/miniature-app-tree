@@ -397,11 +397,14 @@ export class GmailSyncService {
 
     // Built-in category classification
     if (hasBuiltInEnabled) {
-      const classification = await classifyEmail({
-        subject: gmailMessage.subject,
-        body: gmailMessage.body || gmailMessage.snippet,
-        sender: gmailMessage.from,
-      });
+      const classification = await classifyEmail(
+        { userId },
+        {
+          subject: gmailMessage.subject,
+          body: gmailMessage.body || gmailMessage.snippet,
+          sender: gmailMessage.from,
+        },
+      );
 
       if (
         isConfidentClassification(classification) &&
@@ -466,6 +469,7 @@ export class GmailSyncService {
   ): Promise<void> {
     try {
       const matches = await classifyWithCustomLabels(
+        { userId },
         {
           subject: gmailMessage.subject,
           body: gmailMessage.body || gmailMessage.snippet,

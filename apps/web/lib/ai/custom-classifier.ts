@@ -1,4 +1,4 @@
-import { complete } from "./provider";
+import { complete, type AIRequester } from "./provider";
 import { scanContent, validateOutput } from "./security";
 import type { EmailInput } from "./email-classifier";
 
@@ -41,6 +41,7 @@ Return empty labels array if no categories match.`;
  * Returns labels that match above the confidence threshold.
  */
 export async function classifyWithCustomLabels(
+  requester: AIRequester,
   email: EmailInput,
   customLabels: CustomLabel[],
   threshold: number = CONFIDENCE_THRESHOLD,
@@ -86,11 +87,15 @@ ${truncatedBody}
 
 Respond with JSON: {"labels": [{"name": "CategoryName", "confidence": 0.0-1.0}, ...]}`;
 
-    const responseText = await complete(`${systemPrompt}\n\n${userPrompt}`, {
-      temperature: 0.3,
-      maxTokens: 256,
-      jsonMode: true,
-    });
+    const responseText = await complete(
+      requester,
+      `${systemPrompt}\n\n${userPrompt}`,
+      {
+        temperature: 0.3,
+        maxTokens: 256,
+        jsonMode: true,
+      },
+    );
 
     const outputValidation = validateOutput(responseText, email.body);
     const safeResponse = outputValidation.sanitizedOutput || responseText;

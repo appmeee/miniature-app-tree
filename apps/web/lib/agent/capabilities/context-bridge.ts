@@ -192,7 +192,7 @@ export class ContextBridgeCapability implements AgentCapability<
     const { query, userId, currentPlatform } = input;
 
     // Step 1: Parse intent from natural language
-    const intent = await this.parseIntent(query, currentPlatform);
+    const intent = await this.parseIntent(userId, query, currentPlatform);
 
     // Step 2: Search for referenced content
     const searchResults = await this.findSourceContent(userId, intent);
@@ -214,7 +214,7 @@ export class ContextBridgeCapability implements AgentCapability<
     // Step 5: Generate summary if needed
     const summary =
       intent.actionType === "summarize"
-        ? await this.generateSummary(sourceContent, intent)
+        ? await this.generateSummary(userId, sourceContent, intent)
         : undefined;
 
     // Step 6: Generate suggested actions
@@ -260,6 +260,7 @@ export class ContextBridgeCapability implements AgentCapability<
    * Parse natural language into bridge intent
    */
   async parseIntent(
+    userId: string,
     query: string,
     currentPlatform?: string,
   ): Promise<BridgeIntent> {
@@ -311,7 +312,7 @@ Examples:
 Be thorough - extract ALL people mentioned and relevant topics. Set high confidence (0.8+) only when intent is clear.`;
 
     try {
-      const responseText = await complete(prompt, {
+      const responseText = await complete({ userId }, prompt, {
         temperature: 0.1,
         maxTokens: 512,
         jsonMode: true,
@@ -617,7 +618,11 @@ Be thorough - extract ALL people mentioned and relevant topics. Set high confide
           : `Re: ${originalSubject}`;
 
         // Generate contextual reply body
-        const replyBody = await this.generateReplyBody(sourceContent, intent);
+        const replyBody = await this.generateReplyBody(
+          userId,
+          sourceContent,
+          intent,
+        );
 
         return {
           to: [senderEmail],
@@ -711,6 +716,7 @@ Be thorough - extract ALL people mentioned and relevant topics. Set high confide
    * Generate a contextual reply body
    */
   private async generateReplyBody(
+    userId: string,
     sourceContent: BridgeSourceContent,
     intent: BridgeIntent,
   ): Promise<string> {
@@ -727,7 +733,7 @@ Generate just 1-2 sentences to start the reply, acknowledging the original messa
 Keep it professional and concise. Do NOT write the full reply, just the opening.`;
 
     try {
-      const responseText = await complete(prompt, {
+      const responseText = await complete({ userId }, prompt, {
         temperature: 0.3,
         maxTokens: 100,
       });
@@ -783,6 +789,7 @@ Keep it professional and concise. Do NOT write the full reply, just the opening.
    * Generate summary for summarize action
    */
   async generateSummary(
+    userId: string,
     sourceContent: BridgeSourceContent | undefined,
     intent: BridgeIntent,
   ): Promise<string | undefined> {
@@ -816,7 +823,7 @@ Provide a concise summary (2-4 sentences) focusing on:
 3. Who said what (attribute important points)`;
 
     try {
-      const responseText = await complete(prompt, {
+      const responseText = await complete({ userId }, prompt, {
         temperature: 0.3,
         maxTokens: 300,
       });

@@ -27,7 +27,10 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { messages } = extractSchema.parse(body);
 
-    const result = await extractActionItems(messages as Message[]);
+    const result = await extractActionItems(
+      { userId: session.user.id },
+      messages as Message[],
+    );
 
     return NextResponse.json(result);
   } catch (error) {

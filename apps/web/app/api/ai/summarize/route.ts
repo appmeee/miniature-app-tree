@@ -27,7 +27,10 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { messages } = summarizeSchema.parse(body);
 
-    const summary = await summarizeConversation(messages as Message[]);
+    const summary = await summarizeConversation(
+      { userId: session.user.id },
+      messages as Message[],
+    );
 
     return NextResponse.json({ summary });
   } catch (error) {

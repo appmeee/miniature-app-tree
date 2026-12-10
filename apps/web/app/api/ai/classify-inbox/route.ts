@@ -178,11 +178,14 @@ export async function POST(request: Request) {
               }
             }
 
-            const classification = await classifyEmail({
-              subject,
-              body,
-              sender,
-            });
+            const classification = await classifyEmail(
+              { userId },
+              {
+                subject,
+                body,
+                sender,
+              },
+            );
 
             console.log(
               `[AI Classify] Result: ${classification.category} (${(classification.confidence * 100).toFixed(0)}%)`,

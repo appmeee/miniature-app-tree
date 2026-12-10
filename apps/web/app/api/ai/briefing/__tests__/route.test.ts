@@ -240,7 +240,8 @@ describe("POST /api/ai/briefing", () => {
     await POST(createRequest(validPayload));
 
     expect(mockComplete).toHaveBeenCalledTimes(1);
-    const prompt = mockComplete.mock.calls[0][0];
+    const [requester, prompt] = mockComplete.mock.calls[0];
+    expect(requester).toEqual({ userId: "user-1" });
     expect(prompt).toContain("Alice");
     expect(prompt).toContain("Project deadline");
     expect(prompt).toContain("gmail");

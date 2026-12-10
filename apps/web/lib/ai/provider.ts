@@ -30,7 +30,9 @@ import OpenAI from "openai";
 import { generateWithAnthropic } from "./anthropic-provider";
 import { AIConnectionError } from "./connection-errors";
 import {
-  readInstanceAISettings,
+  resolveAIRoute,
+  type AIRequester,
+  type InstanceAISettings,
   type PersonAIConnection,
 } from "./connection-resolver";
 import { geminiFailure, openAIFailure } from "./provider-failures";
@@ -336,10 +338,12 @@ async function generateWithOpenAI(
   return response.choices[0]?.message?.content || "";
 }
 
+export type { AIRequester } from "./connection-resolver";
+
 /**
  * Determine which provider to use based on availability and configuration
  */
-export async function getActiveProvider(): Promise<AIProviderType> {
+async function getInstanceProvider(): Promise<AIProviderType> {
   // Check if Ollama is explicitly disabled
   if (process.env.AI_PROVIDER === "gemini") return "gemini";
   if (process.env.AI_PROVIDER === "openai") return "openai";
@@ -366,14 +370,23 @@ export async function getActiveProvider(): Promise<AIProviderType> {
   return "ollama";
 }
 
+export async function getActiveProvider(
+  requester: AIRequester,
+): Promise<AIProviderType> {
+  const route = await resolveAIRoute(requester);
+  if (route.source === "person") return route.connection.provider;
+  return getInstanceProvider();
+}
+
 /**
  * Main completion function with automatic fallback
  *
  * Priority: Ollama (local) → Gemini → OpenAI
  */
-export async function generateCompletion(
+async function generateWithInstance(
+  settings: InstanceAISettings,
   prompt: string,
-  options: AICompletionOptions = {},
+  options: AICompletionOptions,
 ): Promise<AICompletionResult> {
   const providers: AIProviderType[] = [];
 
@@ -389,7 +402,6 @@ export async function generateCompletion(
     providers.push("ollama", "gemini", "openai");
   }
 
-  const settings = readInstanceAISettings(process.env);
   let lastError: Error | null = null;
 
   for (const provider of providers) {
@@ -511,6 +523,18 @@ async function generateWithConnection(
   }
 }
 
+export async function generateCompletion(
+  requester: AIRequester,
+  prompt: string,
+  options: AICompletionOptions = {},
+): Promise<AICompletionResult> {
+  const route = await resolveAIRoute(requester);
+  if (route.source === "person") {
+    return completeWithConnection(route.connection, prompt, options);
+  }
+  return generateWithInstance(route.settings, prompt, options);
+}
+
 export async function completeWithConnection(
   connection: PersonAIConnection,
   prompt: string,
@@ -524,9 +548,10 @@ export async function completeWithConnection(
  * Simple wrapper that returns just the text (for backward compatibility)
  */
 export async function complete(
+  requester: AIRequester,
   prompt: string,
   options: AICompletionOptions = {},
 ): Promise<string> {
-  const result = await generateCompletion(prompt, options);
+  const result = await generateCompletion(requester, prompt, options);
   return result.text;
 }

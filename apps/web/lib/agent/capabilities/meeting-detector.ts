@@ -229,7 +229,7 @@ Guidelines:
 - If time is relative (e.g., "tomorrow"), calculate the ISO date`;
 
     try {
-      const responseText = await complete(prompt, {
+      const responseText = await complete({ userId: input.userId }, prompt, {
         temperature: 0.1,
         maxTokens: 512,
         jsonMode: true,

@@ -152,6 +152,24 @@ describe("AgentOrchestrator background analysis", () => {
     });
   });
 
+  it("categorizes the message with the AI connection of the person it belongs to", async () => {
+    mockUsageCount.mockResolvedValue(0);
+    const orchestrator = new AgentOrchestrator();
+
+    await orchestrator.runBackgroundAnalysis(
+      makeEvent("conversation-owner"),
+      makeContext("conversation-owner"),
+      settings,
+    );
+
+    expect(mockCategorize).toHaveBeenCalledWith(
+      { userId: "user-1" },
+      expect.objectContaining({
+        content: "Can you send me the contract before the deadline?",
+      }),
+    );
+  });
+
   it("waits a minute before analysing the same conversation again", async () => {
     mockUsageCount.mockResolvedValue(0);
     vi.useFakeTimers({ toFake: ["Date"] });

@@ -80,7 +80,7 @@ Respond with JSON:
 
 actionCount = number of action_required items. Return only valid JSON.`;
 
-    let response = await complete(prompt, {
+    let response = await complete({ userId: session.user.id }, prompt, {
       maxTokens: 4096,
       jsonMode: true,
     });

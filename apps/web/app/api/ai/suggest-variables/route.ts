@@ -31,7 +31,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const suggestions = await suggestVariableValues(parsed.data);
+    const suggestions = await suggestVariableValues(
+      { userId: session.user.id },
+      parsed.data,
+    );
     return NextResponse.json({ suggestions });
   } catch (error) {
     console.error("[AI] Variable suggestion failed:", error);

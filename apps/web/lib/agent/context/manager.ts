@@ -417,8 +417,9 @@ export class ContextManager {
       console.log("[ContextManager] Running AI signal analysis");
 
       // Run urgency detection and categorization in parallel
+      const requester = { userId: event.userId };
       const [urgencyResult, categoryResult] = await Promise.all([
-        detectUrgency({
+        detectUrgency(requester, {
           id: event.id,
           content: event.payload.content,
           sender: event.payload.sender.id,
@@ -426,7 +427,7 @@ export class ContextManager {
           timestamp: event.payload.timestamp,
           channel: event.source.platform,
         }),
-        categorizeMessage({
+        categorizeMessage(requester, {
           id: event.id,
           content: event.payload.content,
           sender: event.payload.sender.id,

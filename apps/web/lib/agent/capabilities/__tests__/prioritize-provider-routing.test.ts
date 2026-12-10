@@ -2,12 +2,19 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { AgentEvent } from "../../core/types";
 import { buildAgentContext, requestedUrls, stubFetch } from "./ai-provider-env";
 
-const { createMock } = vi.hoisted(() => ({ createMock: vi.fn() }));
+const { createMock, findConnectionMock } = vi.hoisted(() => ({
+  createMock: vi.fn(),
+  findConnectionMock: vi.fn(async () => null),
+}));
 
 vi.mock("openai", () => ({
   default: class {
     chat = { completions: { create: createMock } };
   },
+}));
+
+vi.mock("@/lib/db/prisma", () => ({
+  prisma: { aiConnection: { findUnique: findConnectionMock } },
 }));
 
 import { prioritizeCapability } from "../prioritize";
@@ -55,6 +62,21 @@ describe("PrioritizeCapability with AI_PROVIDER=openai", () => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it("looks for the AI connection of the person the message belongs to", async () => {
+    createMock.mockResolvedValue({
+      choices: [{ message: { content: JSON.stringify({ score: 80 }) } }],
+    });
+
+    await prioritizeCapability.execute(
+      { event: buildEvent(ambiguousContent) },
+      buildAgentContext(),
+    );
+
+    expect(findConnectionMock).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { userId: "user-1" } }),
+    );
   });
 
   it("sends the message to OpenAI only and nothing to a Google host", async () => {
