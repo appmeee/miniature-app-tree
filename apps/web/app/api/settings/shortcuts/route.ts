@@ -9,6 +9,7 @@ import { auth } from "@/auth";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { Prisma } from "@prisma/client";
+import { z } from "zod";
 import {
   shortcutOverridesSchema,
   type ShortcutOverride,
@@ -88,7 +89,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error: "Invalid request",
-          details: result.error.format(),
+          details: z.formatError(result.error),
         },
         { status: 400 },
       );
