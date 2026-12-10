@@ -147,7 +147,7 @@ describe("NavRail", () => {
       expect(nav).toHaveClass("hidden");
       expect(nav).toHaveClass("lg:flex");
       expect(nav).toHaveClass("flex-col");
-      expect(nav).toHaveClass("w-16");
+      expect(nav).toHaveClass("w-14");
       expect(nav).toHaveClass("h-full");
       expect(nav).toHaveClass("border-r");
     });
@@ -568,7 +568,7 @@ describe("NavRail", () => {
     it("settings button has ghost variant styling", () => {
       render(<NavRail />);
       const settingsButton = screen.getByRole("button", { name: "Settings" });
-      expect(settingsButton).toHaveClass("w-10", "h-10");
+      expect(settingsButton).toHaveClass("w-8", "h-8");
     });
   });
 
@@ -671,10 +671,13 @@ describe("NavRail", () => {
         expect(screen.getByRole("tooltip")).toBeInTheDocument();
       });
 
-      // Tab through all nav items and then outside
-      for (let i = 0; i < 17; i++) {
+      const outsideButton = screen.getByRole("button", {
+        name: "Outside button",
+      });
+      for (let i = 0; i < 100 && document.activeElement !== outsideButton; i++) {
         await user.tab();
       }
+      expect(outsideButton).toHaveFocus();
 
       await waitFor(() => {
         expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
@@ -818,7 +821,7 @@ describe("NavRail", () => {
     it("has light mode background classes", () => {
       render(<NavRail />);
       const nav = screen.getByRole("navigation");
-      expect(nav).toHaveClass("bg-white");
+      expect(nav).toHaveClass("bg-background");
     });
   });
 

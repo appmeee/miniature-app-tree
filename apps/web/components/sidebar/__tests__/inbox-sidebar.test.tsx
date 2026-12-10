@@ -1154,14 +1154,14 @@ describe("Sidebar", () => {
       render(<Sidebar {...defaultProps} />);
 
       const sidebar = getSidebar();
-      expect(sidebar).toHaveClass("bg-slate-50");
+      expect(sidebar).toHaveClass("bg-muted");
     });
 
     it("has dark mode background classes", () => {
       render(<Sidebar {...defaultProps} />);
 
       const sidebar = getSidebar();
-      expect(sidebar).toHaveClass("dark:bg-gray-950");
+      expect(sidebar).toHaveClass("dark:bg-background");
     });
   });
 
