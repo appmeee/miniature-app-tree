@@ -27,7 +27,7 @@ export function AuthCard({
   return (
     <div className={pageClassName}>
       <AtmosphericBackground />
-      <div className="absolute top-4 right-4 z-20">
+      <div className="relative z-20 mb-2 flex w-full max-w-md justify-end sm:absolute sm:top-4 sm:right-4 sm:mb-0 sm:w-auto sm:max-w-none">
         <ThemeSwitch />
       </div>
       <motion.div

@@ -113,7 +113,24 @@ describe("AuthCard", () => {
     expect(switches).toHaveLength(1);
     const corner = switches[0].parentElement;
     expect(corner?.parentElement).toBe(container.firstElementChild);
-    expect(corner).toHaveClass("absolute", "top-4", "right-4", "z-20");
+    expect(corner).toHaveClass("sm:absolute", "sm:top-4", "sm:right-4", "z-20");
+  });
+
+  it("keeps the switch above the card on narrow screens instead of over it", () => {
+    render(
+      <AuthCard title="Title" subtitle="Subtitle">
+        <p>content</p>
+      </AuthCard>,
+    );
+
+    const corner = screen.getByRole("button", { name: "Switch to dark theme" }).parentElement;
+    if (!corner) throw new Error("the theme switch has no wrapper");
+    expect(corner).toHaveClass("flex", "w-full", "max-w-md", "justify-end");
+    expect(corner).not.toHaveClass("absolute");
+    const heading = screen.getByRole("heading", { level: 1, name: "Title" });
+    expect(
+      corner.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("uses the brand scale only, with no cyan or gradient colours", () => {
