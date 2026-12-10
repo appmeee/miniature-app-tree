@@ -33,6 +33,7 @@ import {
   InstagramIcon,
 } from "@/components/icons/channel-icons";
 import Link from "next/link";
+import { heroHeadingClass } from "@/components/public/display-heading";
 
 const allRules = [
   { label: "Auto-archive newsletters", dot: "bg-brand-500 dark:bg-brand-400", color: "text-brand-500 dark:text-brand-400", Icon: CuteArchiveIcon },
@@ -115,7 +116,7 @@ export function StarLightHero() {
             initial={{ y: 20 }}
             animate={{ y: 0 }}
             transition={{ duration: 0.6, delay: 0.1 }}
-            className="text-5xl md:text-8xl font-bold tracking-tight mb-6 leading-[1.05]"
+            className={`${heroHeadingClass} mb-6 leading-[1.05]`}
           >
             All your messages.
             <br />

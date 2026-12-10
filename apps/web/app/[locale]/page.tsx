@@ -25,6 +25,7 @@ import { StarLightHero } from "@/components/landing/hero-section";
 import { AtmosphericBackground } from "@/components/ui/atmospheric-background";
 import { PublicNav } from "@/components/public/public-nav";
 import { PublicFooter } from "@/components/public/public-footer";
+import { displayHeadingClass } from "@/components/public/display-heading";
 
 const ProblemSection = lazy(() => import("@/components/landing/problem-section").then(m => ({ default: m.ProblemSection })));
 const StarLightBento = lazy(() => import("@/components/landing/bento-grid").then(m => ({ default: m.StarLightBento })));
@@ -115,7 +116,7 @@ function WebLandingPage() {
                     {t("landing.demo.badge")}
                   </span>
                 </div>
-                <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
+                <h2 className={`${displayHeadingClass} text-foreground mb-4`}>
                   {t("landing.demo.title")}{" "}
                   <span className="text-brand-600 dark:text-brand-400">
                     {t("landing.demo.titleHighlight")}

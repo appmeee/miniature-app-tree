@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { displayHeadingClass } from "@/components/public/display-heading";
 
 const platforms = [
   {
@@ -106,7 +107,7 @@ export function ProblemSection() {
           viewport={{ once: true }}
           className="text-center mb-16"
         >
-          <h2 className="text-4xl md:text-6xl font-bold text-foreground">
+          <h2 className={`${displayHeadingClass} text-foreground`}>
             Same person.{" "}
             <span className="bg-gradient-to-r from-brand-500 to-brand-400 dark:from-brand-400 dark:to-brand-300 bg-clip-text text-transparent">
               Ten apps.

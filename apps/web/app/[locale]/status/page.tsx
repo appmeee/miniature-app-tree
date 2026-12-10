@@ -41,6 +41,7 @@ import { SubscribeToUpdates } from "@/components/status/subscribe-to-updates";
 import { AtmosphericBackground } from "@/components/ui/atmospheric-background";
 import { PublicNav } from "@/components/public/public-nav";
 import { PublicFooter } from "@/components/public/public-footer";
+import { displayHeadingClass } from "@/components/public/display-heading";
 
 interface ServiceStatus {
   name: string;
@@ -388,7 +389,7 @@ export default function StatusPage() {
         <div className="text-center mb-12">
           <div className="flex items-center justify-center gap-3 mb-4">
             <AppLogo size="lg" />
-            <h1 className="text-3xl font-bold">AppMeee Status</h1>
+            <h1 className={displayHeadingClass}>AppMeee Status</h1>
           </div>
           <p className="text-muted-foreground">
             Current status of all services

@@ -6,6 +6,7 @@ import { useTranslation } from "@/lib/i18n";
 import { AtmosphericBackground } from "@/components/ui/atmospheric-background";
 import { PublicNav } from "@/components/public/public-nav";
 import { PublicFooter } from "@/components/public/public-footer";
+import { displayHeadingClass } from "@/components/public/display-heading";
 
 export default function TermsPage() {
   const { t } = useTranslation();
@@ -23,7 +24,9 @@ export default function TermsPage() {
           <CuteArrowLeftIcon className="h-4 w-4" />
           <span className="text-sm">{t("legal.backToApp")}</span>
         </Link>
-        <h1 className="text-4xl font-bold mb-2">{t("legal.terms.title")}</h1>
+        <h1 className={`${displayHeadingClass} mb-2`}>
+          {t("legal.terms.title")}
+        </h1>
         <p className="text-muted-foreground mb-12">
           {t("legal.terms.lastUpdated", { date: "February 2026" })}
         </p>

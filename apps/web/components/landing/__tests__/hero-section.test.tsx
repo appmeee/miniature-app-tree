@@ -289,10 +289,10 @@ describe("StarLightHero", () => {
       expect(headline).toHaveClass("font-bold");
     });
 
-    it("applies tight letter tracking to headline", () => {
+    it("keeps the base heading tracking, nothing tighter", () => {
       render(<StarLightHero />);
       const headline = screen.getByRole("heading", { level: 1 });
-      expect(headline).toHaveClass("tracking-tight");
+      expect(headline.className).not.toMatch(/tracking-/);
     });
   });
 

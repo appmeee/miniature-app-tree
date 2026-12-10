@@ -18,6 +18,7 @@ import {
 } from "@/components/icons/cute-icons";
 import { PublicNav } from "@/components/public/public-nav";
 import { PublicFooter } from "@/components/public/public-footer";
+import { displayHeadingClass } from "@/components/public/display-heading";
 
 const teamSizes = [
   { value: "1-10", label: "1-10" },
@@ -95,7 +96,7 @@ export default function ContactPage() {
               <div className="w-20 h-20 rounded-full bg-brand-500/10 flex items-center justify-center mx-auto mb-6">
                 <CuteCheckCircleIcon className="w-10 h-10 text-brand-500" />
               </div>
-              <h1 className="text-3xl font-bold mb-4">Message Sent!</h1>
+              <h1 className={`${displayHeadingClass} mb-4`}>Message Sent!</h1>
               <p className="text-muted-foreground mb-8 max-w-md mx-auto">
                 Thanks for reaching out. Our sales team will get back to you
                 within 1 business day. We've sent a confirmation to your email.
@@ -124,7 +125,7 @@ export default function ContactPage() {
                     Enterprise & Sales
                   </span>
                 </div>
-                <h1 className="text-4xl font-bold mb-4">Let's talk</h1>
+                <h1 className={`${displayHeadingClass} mb-4`}>Let's talk</h1>
                 <p className="text-lg text-muted-foreground">
                   Tell us about your needs and we'll find the right solution for
                   your team.

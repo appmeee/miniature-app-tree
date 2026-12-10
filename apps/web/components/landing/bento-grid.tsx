@@ -14,6 +14,7 @@ import {
   SlackIcon,
   DiscordIcon,
 } from "@/components/icons/channel-icons";
+import { displayHeadingClass } from "@/components/public/display-heading";
 
 const features = [
   {
@@ -204,7 +205,7 @@ export function StarLightBento() {
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="text-4xl md:text-6xl font-bold text-foreground"
+            className={`${displayHeadingClass} text-foreground`}
           >
             How it{" "}
             <span className="bg-gradient-to-r from-brand-500 to-brand-400 dark:from-brand-400 dark:to-brand-300 bg-clip-text text-transparent">

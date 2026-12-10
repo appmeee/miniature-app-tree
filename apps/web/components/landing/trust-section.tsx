@@ -31,6 +31,7 @@ import {
 } from "@/components/icons/pricing-icons";
 import { WaitlistModal } from "./waitlist-modal";
 import { Button } from "@/components/ui/button";
+import { displayHeadingClass } from "@/components/public/display-heading";
 
 const controlLevels = [
   {
@@ -83,7 +84,7 @@ export function StarLightTrust() {
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="text-4xl md:text-6xl font-bold"
+          className={displayHeadingClass}
         >
           You control the{" "}
           <span className="bg-gradient-to-r from-brand-500 to-brand-400 dark:from-brand-400 dark:to-brand-300 bg-clip-text text-transparent">

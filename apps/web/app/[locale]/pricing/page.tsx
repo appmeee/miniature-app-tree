@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 import { AtmosphericBackground } from "@/components/ui/atmospheric-background";
 import { PublicNav } from "@/components/public/public-nav";
 import { PublicFooter } from "@/components/public/public-footer";
+import { displayHeadingClass, sectionHeadingClass } from "@/components/public/display-heading";
 
 // Feature comparison data
 // comingSoon: true marks features that are planned but not yet implemented
@@ -813,7 +814,7 @@ export default function PricingPage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="text-4xl md:text-6xl font-bold tracking-tight mb-6"
+            className={`${displayHeadingClass} mb-6`}
           >
             {t("pricing.hero.title")}
             <span className="text-brand-600 dark:text-brand-400">
@@ -915,7 +916,7 @@ export default function PricingPage() {
       <section className="py-24 px-4">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold mb-4 text-foreground">
+            <h2 className={`${sectionHeadingClass} mb-4 text-foreground`}>
               {t("pricing.comparison.title")}
             </h2>
             <p className="text-muted-foreground">
@@ -937,7 +938,7 @@ export default function PricingPage() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
-            <h2 className="text-3xl md:text-4xl font-bold mb-6 text-foreground">
+            <h2 className={`${sectionHeadingClass} mb-6 text-foreground`}>
               {t("pricing.cta.title")}
             </h2>
             <p className="text-lg text-muted-foreground mb-10 max-w-2xl mx-auto">

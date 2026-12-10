@@ -17,6 +17,7 @@ import { useTranslation } from "@/lib/i18n";
 import { AtmosphericBackground } from "@/components/ui/atmospheric-background";
 import { PublicNav } from "@/components/public/public-nav";
 import { PublicFooter } from "@/components/public/public-footer";
+import { displayHeadingClass } from "@/components/public/display-heading";
 
 type FeatureKey =
   | "aiHandles"
@@ -100,7 +101,7 @@ export default function DownloadPage() {
             className="w-24 h-24 mx-auto mb-8 rounded-3xl shadow-2xl shadow-brand-500/20"
           />
 
-          <h1 className="text-4xl sm:text-5xl font-bold mb-4">
+          <h1 className={`${displayHeadingClass} mb-4`}>
             {t("download.page.title")}
           </h1>
           <p className="text-xl text-muted-foreground mb-4 max-w-xl mx-auto">
