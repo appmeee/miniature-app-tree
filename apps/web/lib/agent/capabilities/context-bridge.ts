@@ -21,24 +21,7 @@ import {
   type SearchablePlatform,
   SEARCHABLE_PLATFORMS,
 } from "./unified-search";
-
-// Lazy-loaded Google AI SDK
-let modelInstance: import("@google/generative-ai").GenerativeModel | null =
-  null;
-
-async function getModel(): Promise<
-  import("@google/generative-ai").GenerativeModel
-> {
-  if (modelInstance) return modelInstance;
-  const { GoogleGenerativeAI } = await import("@google/generative-ai");
-  const apiKey =
-    process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
-    process.env.GOOGLE_AI_API_KEY ||
-    "";
-  const genAI = new GoogleGenerativeAI(apiKey);
-  modelInstance = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
-  return modelInstance;
-}
+import { complete } from "@/lib/ai/provider";
 
 /**
  * Supported action types for context bridging
@@ -280,8 +263,6 @@ export class ContextBridgeCapability implements AgentCapability<
     query: string,
     currentPlatform?: string,
   ): Promise<BridgeIntent> {
-    const model = await getModel();
-
     const prompt = `Parse this cross-platform messaging request into structured intent.
 
 User request: "${query}"
@@ -330,16 +311,13 @@ Examples:
 Be thorough - extract ALL people mentioned and relevant topics. Set high confidence (0.8+) only when intent is clear.`;
 
     try {
-      const result = await model.generateContent({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.1,
-          maxOutputTokens: 512,
-          responseMimeType: "application/json",
-        },
+      const responseText = await complete(prompt, {
+        temperature: 0.1,
+        maxTokens: 512,
+        jsonMode: true,
       });
 
-      const parsed = JSON.parse(result.response.text());
+      const parsed = JSON.parse(responseText);
 
       // Parse timeframe if provided
       let timeframe = parsed.timeframe;
@@ -738,8 +716,6 @@ Be thorough - extract ALL people mentioned and relevant topics. Set high confide
   ): Promise<string> {
     if (!sourceContent.message) return "";
 
-    const model = await getModel();
-
     const prompt = `Generate a brief, professional reply introduction based on this context.
 
 Original message from ${sourceContent.message.sender}:
@@ -751,15 +727,12 @@ Generate just 1-2 sentences to start the reply, acknowledging the original messa
 Keep it professional and concise. Do NOT write the full reply, just the opening.`;
 
     try {
-      const result = await model.generateContent({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.3,
-          maxOutputTokens: 100,
-        },
+      const responseText = await complete(prompt, {
+        temperature: 0.3,
+        maxTokens: 100,
       });
 
-      return result.response.text().trim() + "\n\n";
+      return responseText.trim() + "\n\n";
     } catch {
       // Fallback generic opening
       return `Regarding your message about ${sourceContent.message.conversationTitle || "the previous discussion"}:\n\n`;
@@ -817,8 +790,6 @@ Keep it professional and concise. Do NOT write the full reply, just the opening.
       return "Could not find the content to summarize.";
     }
 
-    const model = await getModel();
-
     // Combine main message with thread context
     const allContent = [
       {
@@ -845,15 +816,12 @@ Provide a concise summary (2-4 sentences) focusing on:
 3. Who said what (attribute important points)`;
 
     try {
-      const result = await model.generateContent({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.3,
-          maxOutputTokens: 300,
-        },
+      const responseText = await complete(prompt, {
+        temperature: 0.3,
+        maxTokens: 300,
       });
 
-      return result.response.text().trim();
+      return responseText.trim();
     } catch (error) {
       console.error("[ContextBridge] Summary generation failed:", error);
       return `${sourceContent.message.sender} discussed: ${sourceContent.message.content.substring(0, 200)}...`;
