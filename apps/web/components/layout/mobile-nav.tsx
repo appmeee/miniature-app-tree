@@ -50,7 +50,7 @@ export function MobileNav({
         className={cn(
           "lg:hidden fixed bottom-0 inset-x-0 z-50",
           "bg-background/95 backdrop-blur-sm",
-          "border-t border-black/5 dark:border-white/5",
+          "border-t border-border",
           "safe-area-bottom",
           className,
         )}
@@ -156,7 +156,7 @@ export function MobileNav({
       className={cn(
         "lg:hidden fixed bottom-0 inset-x-0 z-50",
         "bg-background/90 backdrop-blur-sm",
-        "border-t border-black/5 dark:border-white/5",
+        "border-t border-border",
         "safe-area-bottom",
         className,
       )}

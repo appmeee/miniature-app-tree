@@ -168,7 +168,7 @@ describe("MobileNav", () => {
 
       const nav = screen.getByRole("navigation");
       expect(nav).toHaveClass("border-t");
-      expect(nav).toHaveClass("border-black/5");
+      expect(nav).toHaveClass("border-border");
     });
 
     it("has safe-area-bottom class for mobile devices", () => {
@@ -833,11 +833,12 @@ describe("MobileNav", () => {
       expect(nav).toHaveClass("bg-background/90");
     });
 
-    it("has dark mode border class", () => {
+    it("uses the border token in both themes", () => {
       render(<MobileNav />);
 
       const nav = screen.getByRole("navigation");
-      expect(nav).toHaveClass("dark:border-white/5");
+      expect(nav).toHaveClass("border-border");
+      expect(nav.className).not.toMatch(/border-black|border-white/);
     });
 
     it("has dark mode text color classes on buttons", () => {
