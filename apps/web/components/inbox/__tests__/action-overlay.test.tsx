@@ -211,6 +211,28 @@ describe("ActionOverlay", () => {
     });
   });
 
+  describe("theme colours", () => {
+    it("draws each action card on the card surface", () => {
+      mockActionItems = [createMockActionItem({ assignee: "Sam" })];
+      render(<ActionOverlay />);
+
+      const task = screen.getByText("Complete the quarterly report");
+      expect(task).toHaveClass("text-card-foreground");
+      const card = task.closest(".rounded-2xl");
+      expect(card).toHaveClass("bg-card", "border-border");
+      expect(card?.outerHTML).not.toMatch(/gray-[0-9]/);
+    });
+
+    it("keeps the dismiss action on the outline look", () => {
+      mockActionItems = [createMockActionItem()];
+      render(<ActionOverlay />);
+
+      const dismiss = screen.getByRole("button", { name: "Dismiss" });
+      expect(dismiss).toHaveClass("border-input", "bg-background");
+      expect(dismiss.className).not.toMatch(/gray-/);
+    });
+  });
+
   describe("close button", () => {
     beforeEach(() => {
       mockIsActionMode = true;
@@ -399,7 +421,7 @@ describe("ActionOverlay", () => {
       render(<ActionOverlay />);
 
       const deadlineBadge = screen.getByText(/Due: Friday/);
-      expect(deadlineBadge).toHaveClass("text-orange-400");
+      expect(deadlineBadge).toHaveClass("text-orange-600", "dark:text-orange-400");
       expect(deadlineBadge).toHaveClass("bg-orange-400/10");
     });
 
@@ -490,7 +512,7 @@ describe("ActionOverlay", () => {
       render(<ActionOverlay />);
 
       const dismissButton = screen.getByText("Dismiss");
-      expect(dismissButton).toHaveClass("border-gray-700");
+      expect(dismissButton).toHaveClass("border-input", "bg-background");
     });
 
     it("renders Accept and Dismiss buttons for each action item", () => {
@@ -967,7 +989,7 @@ describe("ActionOverlay", () => {
 
       const card = screen
         .getByText("Accept")
-        .closest(".hover\\:border-gray-700");
+        .closest(".hover\\:border-muted-foreground\\/40");
       expect(card).toBeInTheDocument();
     });
 
@@ -990,7 +1012,7 @@ describe("ActionOverlay", () => {
 
       const iconContainer = screen
         .getByTestId("gmail-icon")
-        .closest(".group-hover\\:text-white");
+        .closest(".group-hover\\:text-foreground");
       expect(iconContainer).toBeInTheDocument();
     });
   });
