@@ -68,8 +68,6 @@
     "@tiptap/pm": "^3.35.2",
     "@tiptap/react": "^3.35.2",
     "@tiptap/starter-kit": "^3.35.2",
-    "@trigger.dev/nextjs": "^3.0.0",
-    "@trigger.dev/sdk": "^3.0.0",
     "@types/bcryptjs": "^3.0.0",
     "@types/dompurify": "^3.2.0",
     "@types/pg": "^8.23.1",
