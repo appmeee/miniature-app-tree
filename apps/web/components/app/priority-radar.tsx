@@ -153,7 +153,10 @@ export function PriorityRadar({
             className={cn(
               "fixed inset-y-0 left-0 z-50 flex w-full flex-col overflow-hidden sm:w-[360px]",
               "border-r border-border bg-background",
-              "lg:static lg:z-auto lg:h-full lg:w-[360px] lg:shrink-0",
+              "lg:absolute lg:inset-y-0 lg:left-auto lg:right-0 lg:z-10 lg:w-[360px]",
+              "lg:border-r-0 lg:border-l lg:shadow-xl lg:shadow-black/20",
+              "xl:static xl:z-auto xl:h-full xl:shrink-0",
+              "xl:border-l-0 xl:border-r xl:shadow-none",
             )}
             role="dialog"
             aria-modal="true"

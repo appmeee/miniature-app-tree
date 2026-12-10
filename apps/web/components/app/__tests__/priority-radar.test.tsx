@@ -729,14 +729,39 @@ describe("PriorityRadar", () => {
   });
 
   describe("layout", () => {
-    it("sits beside the panes on desktop instead of over them", () => {
+    it("overlays the content area from its top edge between lg and xl", () => {
       const props = createDefaultProps();
       render(<PriorityRadar {...props} />);
 
       const dialog = screen.getByRole("dialog");
-      expect(dialog).toHaveClass("lg:static", "lg:w-[360px]", "lg:shrink-0");
-      expect(dialog).not.toHaveClass("lg:absolute");
+      expect(dialog).toHaveClass(
+        "lg:absolute",
+        "lg:inset-y-0",
+        "lg:right-0",
+        "lg:left-auto",
+        "lg:w-[360px]",
+        "lg:border-l",
+        "lg:shadow-xl",
+        "lg:shadow-black/20",
+        "border-border",
+        "bg-background",
+      );
       expect(dialog).not.toHaveClass("lg:top-14");
+      expect(dialog).not.toHaveClass("lg:static");
+    });
+
+    it("sits beside the panes from xl", () => {
+      const props = createDefaultProps();
+      render(<PriorityRadar {...props} />);
+
+      const dialog = screen.getByRole("dialog");
+      expect(dialog).toHaveClass(
+        "xl:static",
+        "xl:z-auto",
+        "xl:h-full",
+        "xl:shrink-0",
+        "xl:shadow-none",
+      );
     });
 
     it("puts the title and the close control in one header row with a divider", () => {
@@ -1099,7 +1124,8 @@ describe("PriorityRadar", () => {
       const dialog = screen.getByRole("dialog");
       // Check for responsive positioning classes
       expect(dialog).toHaveClass("fixed");
-      expect(dialog).toHaveClass("lg:static");
+      expect(dialog).toHaveClass("lg:absolute");
+      expect(dialog).toHaveClass("xl:static");
     });
 
     it("includes backdrop for mobile screens", () => {
