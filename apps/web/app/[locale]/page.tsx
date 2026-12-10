@@ -101,7 +101,7 @@ function DesktopLandingPage() {
   const { t } = useTranslation();
 
   return (
-    <div className="min-h-screen bg-[#121210] text-white flex flex-col overflow-hidden">
+    <div className="min-h-screen bg-background text-foreground flex flex-col overflow-hidden">
       {/* Header */}
       <header className="relative z-10 p-6 flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -128,7 +128,7 @@ function DesktopLandingPage() {
         >
           <Link
             href="/status"
-            className="text-sm text-white/40 hover:text-white transition-colors"
+            className="text-sm text-muted-foreground hover:text-foreground transition-colors"
           >
             {t("landing.nav.status")}
           </Link>
@@ -144,7 +144,7 @@ function DesktopLandingPage() {
           className="text-center max-w-2xl"
         >
           <motion.div
-            className="mx-auto mb-12 relative"
+            className="mx-auto mb-12 relative w-fit"
             whileHover={{ scale: 1.05 }}
             transition={{ type: "spring", stiffness: 300 }}
           >
@@ -152,7 +152,7 @@ function DesktopLandingPage() {
           </motion.div>
 
           <motion.h1
-            className="text-5xl md:text-6xl font-bold mb-6 text-white"
+            className="text-5xl md:text-6xl font-bold mb-6 text-foreground"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
@@ -161,7 +161,7 @@ function DesktopLandingPage() {
           </motion.h1>
 
           <motion.p
-            className="text-white/40 text-xl mb-12 leading-relaxed"
+            className="text-muted-foreground text-xl mb-12 leading-relaxed"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.5 }}
@@ -178,7 +178,7 @@ function DesktopLandingPage() {
             <Link href="/auth/signin" className="block">
               <Button
                 size="lg"
-                className="w-full bg-white text-black hover:bg-white/90 border-0 text-lg py-6 rounded-full font-semibold"
+                className="w-full text-lg py-6 rounded-full font-semibold"
               >
                 {t("landing.nav.signIn")}
               </Button>
@@ -187,7 +187,7 @@ function DesktopLandingPage() {
               <Button
                 size="lg"
                 variant="outline"
-                className="w-full border-2 border-white/20 bg-transparent hover:bg-white/5 text-white text-lg py-6 rounded-full"
+                className="w-full text-lg py-6 rounded-full"
               >
                 {t("landing.desktop.createAccount")}
               </Button>
@@ -201,7 +201,7 @@ function DesktopLandingPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.9 }}
           >
-            <p className="text-sm text-white/30 mb-6 uppercase tracking-wider">
+            <p className="text-sm text-muted-foreground mb-6 uppercase tracking-wider">
               {t("landing.sections.platforms")}
             </p>
             <div className="flex items-center justify-center gap-6">
@@ -215,9 +215,9 @@ function DesktopLandingPage() {
                   onHoverEnd={() => setHoveredPlatform(null)}
                   className="relative"
                 >
-                  <div className="w-14 h-14 rounded-2xl bg-white/5 flex items-center justify-center cursor-pointer transform transition-all hover:scale-110 border border-white/10 hover:border-white/20">
+                  <div className="w-14 h-14 rounded-2xl bg-muted/50 flex items-center justify-center cursor-pointer transform transition-all hover:scale-110 border border-border hover:border-muted-foreground/40">
                     <platform.icon
-                      className={`h-7 w-7 ${hoveredPlatform === platform.name ? platform.color : "text-white/40"} transition-colors`}
+                      className={`h-7 w-7 ${hoveredPlatform === platform.name ? platform.color : "text-muted-foreground"} transition-colors`}
                     />
                   </div>
                   <AnimatePresence>
@@ -226,7 +226,7 @@ function DesktopLandingPage() {
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: 10 }}
-                        className="absolute -top-10 left-1/2 -translate-x-1/2 bg-white/[0.06] px-3 py-1 rounded-lg text-xs whitespace-nowrap border border-white/10"
+                        className="absolute -top-10 left-1/2 -translate-x-1/2 bg-popover text-popover-foreground px-3 py-1 rounded-lg text-xs whitespace-nowrap border border-border"
                       >
                         {platform.name}
                       </motion.div>
@@ -245,7 +245,7 @@ function DesktopLandingPage() {
         animate={{ opacity: 1 }}
         transition={{ delay: 1.5 }}
       >
-        <p className="text-sm text-white/30">
+        <p className="text-sm text-muted-foreground">
           &copy;{" "}
           {t("landing.footer.copyrightDesktop", {
             year: new Date().getFullYear(),

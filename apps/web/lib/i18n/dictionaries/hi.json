@@ -53,6 +53,8 @@
     "processing": "प्रोसेस हो रहा है...",
     "notifications": "सूचनाएं",
     "toggleTheme": "थीम बदलें",
+    "switchToLightTheme": "लाइट थीम पर जाएं",
+    "switchToDarkTheme": "डार्क थीम पर जाएं",
     "commandPalette": "कमांड पैलेट",
     "focusMode": "फोकस मोड",
     "menu": "मेनू"

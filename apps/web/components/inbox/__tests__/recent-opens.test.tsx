@@ -670,6 +670,34 @@ describe("RecentOpens", () => {
   // ============================================
   // TIME FORMATTING TESTS
   // ============================================
+  describe("theme colours", () => {
+    it("uses theme colours for the empty panel and its header", async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve(createMockApiResponse([], [])),
+      });
+      const { container } = render(<RecentOpens showHeader={true} />);
+      await waitFor(() => {
+        expect(screen.getByText("No opens yet")).toHaveClass("text-foreground");
+      });
+      expect(screen.getByText("Recent Opens")).toHaveClass("text-foreground");
+      expect(container.innerHTML).not.toMatch(/zinc-/);
+    });
+
+    it("uses theme colours for the list of opens", async () => {
+      const record = createMockTrackingRecord({ subject: "Important Update" });
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve(createMockApiResponse([record], [])),
+      });
+      const { container } = render(<RecentOpens showHeader={true} />);
+      await waitFor(() => {
+        expect(screen.getByText("Important Update")).toHaveClass("text-foreground");
+      });
+      expect(container.innerHTML).not.toMatch(/zinc-/);
+    });
+  });
+
   describe("time formatting", () => {
     it("formats timestamps using formatDistanceToNow", async () => {
       const record = createMockTrackingRecord({

@@ -53,6 +53,8 @@
     "processing": "処理中...",
     "notifications": "通知",
     "toggleTheme": "テーマを切り替える",
+    "switchToLightTheme": "ライトテーマに切り替える",
+    "switchToDarkTheme": "ダークテーマに切り替える",
     "commandPalette": "コマンドパレット",
     "focusMode": "フォーカスモード",
     "menu": "メニュー"

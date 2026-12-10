@@ -263,9 +263,9 @@ const EmailRow = memo(function EmailRow({
             <span
               className={cn(
                 "text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded",
-                email.aiPriority === "critical" && "bg-red-500/20 text-red-400",
-                email.aiPriority === "high" && "bg-amber-500/20 text-amber-400",
-                email.aiPriority === "low" && "bg-white/5 text-white/30",
+                email.aiPriority === "critical" && "bg-red-500/20 text-red-600 dark:text-red-400",
+                email.aiPriority === "high" && "bg-amber-500/20 text-amber-600 dark:text-amber-400",
+                email.aiPriority === "low" && "bg-muted text-muted-foreground",
               )}
             >
               {email.aiPriority}

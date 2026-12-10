@@ -57,7 +57,8 @@ vi.mock("@/lib/i18n", () => ({
         "common.menu": "Menu",
         "common.notifications": "Notifications",
         "common.commandPalette": "Command Palette",
-        "common.toggleTheme": "Toggle theme",
+        "common.switchToLightTheme": "Switch to light theme",
+        "common.switchToDarkTheme": "Switch to dark theme",
         "common.focusMode": "Focus Mode",
         "common.enterFocusMode": "Enter Focus Mode",
         "common.exitFocusMode": "Exit Focus Mode",
@@ -400,7 +401,7 @@ describe("Header", () => {
       const actions = [
         screen.getByLabelText("Agent"),
         screen.getByLabelText("Focus Mode"),
-        screen.getByLabelText("Toggle theme"),
+        screen.getByLabelText("Switch to dark theme"),
       ];
       actions.forEach((action) => {
         expect(action).toHaveClass("h-9", "w-9", "hover:bg-accent");
@@ -469,7 +470,7 @@ describe("Header", () => {
   describe("theme toggle", () => {
     it("renders theme toggle button", () => {
       render(<Header />);
-      const themeButton = screen.getByLabelText("Toggle theme");
+      const themeButton = screen.getByLabelText("Switch to dark theme");
       expect(themeButton).toBeInTheDocument();
     });
 
@@ -477,7 +478,7 @@ describe("Header", () => {
       const user = userEvent.setup();
       render(<Header />);
 
-      const themeButton = screen.getByLabelText("Toggle theme");
+      const themeButton = screen.getByLabelText("Switch to dark theme");
       await user.click(themeButton);
 
       expect(mockSetTheme).toHaveBeenCalledWith("dark");
@@ -769,7 +770,7 @@ describe("Header", () => {
 
     it("has accessible name for theme toggle", () => {
       render(<Header />);
-      expect(screen.getByLabelText("Toggle theme")).toBeInTheDocument();
+      expect(screen.getByLabelText("Switch to dark theme")).toBeInTheDocument();
     });
 
     it("has accessible name for focus mode button", () => {
@@ -893,7 +894,7 @@ describe("Header", () => {
 
     it("theme toggle is hidden on small screens", () => {
       render(<Header showMobileMenu={false} />);
-      const themeButton = screen.getByLabelText("Toggle theme");
+      const themeButton = screen.getByLabelText("Switch to dark theme");
       expect(themeButton).toHaveClass("hidden");
       expect(themeButton).toHaveClass("sm:flex");
     });

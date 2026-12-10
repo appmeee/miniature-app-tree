@@ -53,6 +53,8 @@
     "processing": "Processing...",
     "notifications": "Notifications",
     "toggleTheme": "Toggle theme",
+    "switchToLightTheme": "Switch to light theme",
+    "switchToDarkTheme": "Switch to dark theme",
     "commandPalette": "Command palette",
     "focusMode": "Focus Mode",
     "menu": "Menu"
