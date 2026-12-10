@@ -154,7 +154,7 @@ export function AppShell({
           id="main-content"
           role="main"
           className={cn(
-            "flex-1 overflow-hidden relative",
+            "flex flex-1 min-w-0 overflow-hidden relative",
             "pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-0",
           )}
         >

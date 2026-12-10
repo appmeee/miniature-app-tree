@@ -948,6 +948,12 @@ describe("AppShell", () => {
       expect(main).toHaveClass("flex-1");
     });
 
+    it("lays its panes out as one row so side panels sit beside the view", () => {
+      render(<AppShell>Content</AppShell>);
+      const main = screen.getByRole("main");
+      expect(main).toHaveClass("flex", "min-w-0");
+    });
+
     it("applies overflow-hidden to main", () => {
       render(<AppShell>Content</AppShell>);
       const main = screen.getByRole("main");

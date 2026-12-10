@@ -567,7 +567,6 @@ export default function Home() {
             }
           }}
         >
-          {/* Priority Panel - Fixed overlay (outside LayoutGroup) */}
           <PriorityRadar
             isOpen={priorityPanelOpen}
             onClose={() => setPriorityPanelOpen(false)}
@@ -592,7 +591,7 @@ export default function Home() {
             {/* Main Content Grid */}
             <motion.main
               layout="position"
-              className="flex-1 h-full flex relative overflow-hidden"
+              className="flex-1 min-w-0 h-full flex relative overflow-hidden"
             >
               {/* Gmail: Email inbox experience */}
               {selectedChannel === "gmail" ? (
