@@ -274,6 +274,7 @@ Walk the person through these one at a time, when they want them. Explain each s
    - WhatsApp, Signal, Telegram, Google Messages, Google Voice, LinkedIn, Messenger and Instagram connect through Matrix bridges. This setup does not install the bridges yet. Linking one later means the person scans a code with their phone or signs in, which only they can do.
    - Discord, Slack, Outlook and Teams each need an OAuth app the person creates with that service, and `.env.example` names the settings. Slack also needs HTTPS.
    - iMessage needs the AppMeee desktop app on a Mac.
+4. Webhooks or an OpenClaw gateway on this computer or the local network are refused until the person lists their host and port in `ALLOWED_PRIVATE_HOSTS` in `apps/web/.env`, comma-separated: for the OpenClaw gateway the form suggests, that is `localhost:18789`. Leave it unset otherwise.
 
 ## If it does not work
 
