@@ -19,7 +19,7 @@ const resend = process.env.RESEND_API_KEY
   : null;
 
 const waitlistSchema = z.object({
-  email: z.string().email("Please enter a valid email address"),
+  email: z.string().max(254).email("Please enter a valid email address"),
   name: z.string().min(1).max(100).optional(),
   source: z.string().max(50).optional(),
 });

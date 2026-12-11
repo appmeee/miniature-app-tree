@@ -41,7 +41,7 @@ const interestLabels: Record<Interest, string> = {
 
 const contactSchema = z.object({
   name: z.string().min(1, "Name is required").max(100),
-  email: z.string().email("Please enter a valid email address"),
+  email: z.string().max(254).email("Please enter a valid email address"),
   company: z.string().max(100).optional(),
   teamSize: z.preprocess(
     (teamSize) => (teamSize === "" ? undefined : teamSize),

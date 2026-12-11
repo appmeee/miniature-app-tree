@@ -100,6 +100,16 @@ describe("POST /api/waitlist", () => {
     );
   });
 
+  it("rejects an email longer than 254 characters", async () => {
+    const response = await join(
+      `${"a".repeat(64)}@${"b".repeat(63)}.${"c".repeat(63)}.${"d".repeat(57)}.test`,
+    );
+
+    expect(response.status).toBe(400);
+    expect(waitlistStore.create).not.toHaveBeenCalled();
+    expect(sendEmail).not.toHaveBeenCalled();
+  });
+
   it("sends the confirmation at most twice a day to one recipient", async () => {
     for (const email of [
       "person@example.test",

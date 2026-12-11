@@ -204,6 +204,15 @@ describe("POST /api/contact-sales", () => {
       expect(sendEmail).not.toHaveBeenCalled();
     });
 
+    it("rejects an email longer than 254 characters", async () => {
+      const response = await submit({
+        ...pageBody,
+        email: `${"a".repeat(64)}@${"b".repeat(63)}.${"c".repeat(63)}.${"d".repeat(57)}.test`,
+      });
+      expect(response.status).toBe(400);
+      expect(sendEmail).not.toHaveBeenCalled();
+    });
+
     it("still rejects an invalid email address", async () => {
       const response = await submit({ ...pageBody, email: "not-an-address" });
       expect(response.status).toBe(400);
