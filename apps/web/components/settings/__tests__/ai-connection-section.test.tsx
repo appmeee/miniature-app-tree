@@ -143,6 +143,18 @@ describe("AIConnectionSection", () => {
     );
   });
 
+  it("asks the browser not to fill a saved password into the key field", async () => {
+    respondWith(() => jsonResponse({ connection: null }));
+
+    render(<AIConnectionSection />);
+    await screen.findByText(/Not connected/);
+
+    expect(screen.getByLabelText("API key")).toHaveAttribute(
+      "autocomplete",
+      "new-password",
+    );
+  });
+
   it("connects with the default model, then forgets the typed key", async () => {
     const user = userEvent.setup();
     respondWith((request) =>

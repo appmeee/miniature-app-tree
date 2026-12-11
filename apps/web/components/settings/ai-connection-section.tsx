@@ -281,7 +281,7 @@ export function AIConnectionSection() {
           <Input
             id={keyFieldId}
             type="password"
-            autoComplete="off"
+            autoComplete="new-password"
             spellCheck={false}
             value={apiKey}
             onChange={(event) => setApiKey(event.target.value)}
