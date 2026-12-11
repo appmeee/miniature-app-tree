@@ -8,6 +8,7 @@ import {
   rateLimiters,
   getClientIP,
   rateLimitResponse,
+  addressOrRouteKey,
 } from "@/lib/security/rate-limit";
 
 const resend = process.env.RESEND_API_KEY
@@ -24,7 +25,9 @@ const signUpSchema = z.object({
 export async function POST(request: NextRequest) {
   // Rate limit by IP
   const ip = getClientIP(request);
-  const rateLimit = await rateLimiters.auth.check(ip);
+  const rateLimit = await rateLimiters.auth.check(
+    addressOrRouteKey(ip, "signup:address-not-available"),
+  );
   if (!rateLimit.allowed) {
     return rateLimitResponse(rateLimit.resetAt);
   }

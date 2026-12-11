@@ -9,6 +9,7 @@ import {
   rateLimiters,
   getClientIP,
   rateLimitResponse,
+  addressOrRouteKey,
 } from "@/lib/security/rate-limit";
 
 const resend = process.env.RESEND_API_KEY
@@ -81,7 +82,9 @@ function messageNotSent(): NextResponse {
 export async function POST(request: NextRequest) {
   // Rate limit by IP - use waitlist limiter (similar use case)
   const ip = getClientIP(request);
-  const rateLimit = await rateLimiters.waitlist.check(ip);
+  const rateLimit = await rateLimiters.waitlist.check(
+    addressOrRouteKey(ip, "contact-sales:address-not-available"),
+  );
   if (!rateLimit.allowed) {
     return rateLimitResponse(rateLimit.resetAt);
   }

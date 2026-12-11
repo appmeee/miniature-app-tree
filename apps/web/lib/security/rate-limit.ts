@@ -237,6 +237,10 @@ export const rateLimiters = {
   }),
 };
 
+export function addressOrRouteKey(address: string, routeKey: string): string {
+  return address === CLIENT_ADDRESS_NOT_AVAILABLE ? routeKey : address;
+}
+
 function forwardingHeadersTrusted(): boolean {
   const setting = (process.env.TRUST_PROXY ?? "").trim().toLowerCase();
   return setting !== "false" && setting !== "0";

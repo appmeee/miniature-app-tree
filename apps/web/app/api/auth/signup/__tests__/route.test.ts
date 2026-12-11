@@ -82,4 +82,15 @@ describe("POST /api/auth/signup", () => {
     expect(createUser).not.toHaveBeenCalled();
   });
 
+  it("counts every sign-up whose address is not available together, five per 15 minutes", async () => {
+    vi.stubEnv("TRUST_PROXY", "false");
+    for (let count = 0; count < 5; count += 1) {
+      expect((await signUp(`person-${count}@example.test`)).status).toBe(200);
+    }
+
+    const sixth = await signUp("person-5@example.test");
+
+    expect(sixth.status).toBe(429);
+    expect(createUser).toHaveBeenCalledTimes(5);
+  });
 });

@@ -203,4 +203,34 @@ describe("POST /api/contact-sales", () => {
       expect(sendEmail).not.toHaveBeenCalled();
     });
   });
+
+  describe("when the caller's address is not available", () => {
+    beforeEach(() => {
+      vi.stubEnv("RESEND_API_KEY", "mail-key-for-tests");
+      vi.stubEnv("SALES_EMAIL", "sales@example.test");
+      vi.stubEnv("TRUST_PROXY", "false");
+      sendEmail.mockResolvedValue(sent);
+    });
+
+    it("counts every such caller together, three an hour", async () => {
+      for (let count = 0; count < 3; count += 1) {
+        const response = await submit({
+          ...pageBody,
+          email: `visitor-${count}@example.test`,
+        });
+        expect(response.status).toBe(200);
+      }
+
+      const fourth = await submit({
+        ...pageBody,
+        email: "visitor-3@example.test",
+      });
+
+      expect(fourth.status).toBe(429);
+      expect(await fourth.json()).toMatchObject({
+        error: "Too many requests. Please try again later.",
+      });
+    });
+  });
+
 });
