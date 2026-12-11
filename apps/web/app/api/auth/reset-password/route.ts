@@ -26,12 +26,12 @@ function hashResetToken(token: string): string {
 
 // Request password reset
 const requestSchema = z.object({
-  email: z.string().email("Invalid email address"),
+  email: z.string().max(254).email("Invalid email address"),
 });
 
 // Reset password with token
 const resetSchema = z.object({
-  email: z.string().email("Invalid email address"),
+  email: z.string().max(254).email("Invalid email address"),
   token: z.string().min(32),
   password: z.string().min(8, "Password must be at least 8 characters"),
 });
@@ -57,6 +57,13 @@ export async function POST(request: NextRequest) {
     }
 
     const { email } = validation.data;
+
+    const emailLimit = await rateLimiters.passwordResetByEmail.check(
+      `password-reset:${email.trim().toLowerCase()}`,
+    );
+    if (!emailLimit.allowed) {
+      return rateLimitResponse(emailLimit.resetAt);
+    }
 
     // Check if user exists
     const user = await prisma.user.findUnique({

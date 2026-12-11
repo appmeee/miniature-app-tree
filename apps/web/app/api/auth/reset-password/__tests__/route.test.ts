@@ -61,6 +61,33 @@ const jsonRequest = (method: "POST" | "PUT", body: unknown) =>
 
 const loadRoute = () => import("../route");
 
+const tooLongEmail = `${"a".repeat(64)}@${"b".repeat(63)}.${"c".repeat(63)}.${"d".repeat(57)}.test`;
+
+let callerNumber = 0;
+
+const requestResetFrom = async (email: string, address?: string) => {
+  callerNumber += 1;
+  const { POST } = await loadRoute();
+  return POST(
+    new NextRequest("http://localhost/api/auth/reset-password", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-forwarded-for": address ?? `203.0.113.${callerNumber}`,
+      },
+      body: JSON.stringify({ email }),
+    }),
+  );
+};
+
+const expectTooManyRequests = async (response: Response) => {
+  expect(response.status).toBe(429);
+  expect(response.headers.get("Retry-After")).not.toBeNull();
+  const body = await response.json();
+  expect(Object.keys(body).sort()).toEqual(["error", "retryAfter"]);
+  expect(body.error).toBe("Too many requests. Please try again later.");
+};
+
 const resetWith = async (token: string) => {
   const { PUT } = await loadRoute();
   return PUT(
@@ -172,6 +199,77 @@ describe("/api/auth/reset-password", () => {
 
     expect(response.status).toBe(400);
     expect(userStore.update).not.toHaveBeenCalled();
+  });
+
+  it("refuses a fourth reset request for one email from any address", async () => {
+    for (const email of [
+      "person@example.test",
+      "Person@Example.test",
+      "PERSON@example.test",
+    ]) {
+      expect((await requestResetFrom(email)).status).toBe(200);
+    }
+
+    await expectTooManyRequests(await requestResetFrom("person@example.test"));
+    expect(userStore.findUnique).toHaveBeenCalledTimes(3);
+  });
+
+  it("answers the same for an email with no account", async () => {
+    userStore.findUnique.mockResolvedValue(null);
+    for (let count = 0; count < 3; count += 1) {
+      expect((await requestResetFrom("nobody@example.test")).status).toBe(200);
+    }
+
+    await expectTooManyRequests(await requestResetFrom("nobody@example.test"));
+    expect(userStore.findUnique).toHaveBeenCalledTimes(3);
+  });
+
+  it("answers an email limit the way it answers an address limit", async () => {
+    for (let count = 0; count < 3; count += 1) {
+      await requestResetFrom(`person-${count}@example.test`, "198.51.100.7");
+    }
+    const addressLimited = await requestResetFrom(
+      "person-3@example.test",
+      "198.51.100.7",
+    );
+    for (let count = 0; count < 3; count += 1) {
+      await requestResetFrom("person@example.test");
+    }
+    const emailLimited = await requestResetFrom("person@example.test");
+
+    await expectTooManyRequests(addressLimited);
+    await expectTooManyRequests(emailLimited);
+  });
+
+  it("keeps sending for another email", async () => {
+    for (let count = 0; count < 4; count += 1) {
+      await requestResetFrom("person@example.test");
+    }
+
+    expect((await requestResetFrom("someone-else@example.test")).status).toBe(
+      200,
+    );
+  });
+
+  it("refuses a reset request for an email longer than 254 characters", async () => {
+    const response = await requestResetFrom(tooLongEmail);
+
+    expect(response.status).toBe(400);
+    expect(userStore.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("refuses a new password for an email longer than 254 characters", async () => {
+    const { PUT } = await loadRoute();
+    const response = await PUT(
+      jsonRequest("PUT", {
+        email: tooLongEmail,
+        token: issuedToken,
+        password: "a-new-password",
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(tokenStore.findFirst).not.toHaveBeenCalled();
   });
 
   it("clears the failed sign-in count for the email once the password is reset", async () => {

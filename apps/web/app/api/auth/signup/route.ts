@@ -17,7 +17,7 @@ const resend = process.env.RESEND_API_KEY
 // Validation schema
 const signUpSchema = z.object({
   name: z.string().min(1, "Name is required"),
-  email: z.string().email("Invalid email address"),
+  email: z.string().max(254).email("Invalid email address"),
   password: z.string().min(8, "Password must be at least 8 characters"),
 });
 
@@ -42,6 +42,13 @@ export async function POST(request: NextRequest) {
     }
 
     const { name, email, password } = validation.data;
+
+    const emailLimit = await rateLimiters.signupByEmail.check(
+      `signup:${email.trim().toLowerCase()}`,
+    );
+    if (!emailLimit.allowed) {
+      return rateLimitResponse(emailLimit.resetAt);
+    }
 
     // Check if user already exists
     const existingUser = await prisma.user.findUnique({

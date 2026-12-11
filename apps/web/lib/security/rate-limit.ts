@@ -220,6 +220,21 @@ export const rateLimiters = {
     maxRequests: 10, // 10 AI requests
     windowMs: 60 * 1000, // per minute
   }),
+
+  passwordResetByEmail: new RateLimiter("password-reset-by-email", {
+    maxRequests: 3,
+    windowMs: 60 * 60 * 1000,
+  }),
+
+  verificationEmailByEmail: new RateLimiter("verification-email-by-email", {
+    maxRequests: 3,
+    windowMs: 60 * 60 * 1000,
+  }),
+
+  signupByEmail: new RateLimiter("signup-by-email", {
+    maxRequests: 5,
+    windowMs: 60 * 60 * 1000,
+  }),
 };
 
 function forwardingHeadersTrusted(): boolean {

@@ -16,12 +16,12 @@ const resend = process.env.RESEND_API_KEY
 
 // Request verification email
 const requestSchema = z.object({
-  email: z.string().email("Invalid email address"),
+  email: z.string().max(254).email("Invalid email address"),
 });
 
 // Verify with code
 const verifySchema = z.object({
-  email: z.string().email("Invalid email address"),
+  email: z.string().max(254).email("Invalid email address"),
   code: z.string().min(6).max(6),
 });
 
@@ -46,6 +46,13 @@ export async function POST(request: NextRequest) {
     }
 
     const { email } = validation.data;
+
+    const emailLimit = await rateLimiters.verificationEmailByEmail.check(
+      `verification-email:${email.trim().toLowerCase()}`,
+    );
+    if (!emailLimit.allowed) {
+      return rateLimitResponse(emailLimit.resetAt);
+    }
 
     // Check if user exists
     const user = await prisma.user.findUnique({
@@ -140,6 +147,13 @@ export async function PUT(request: NextRequest) {
     }
 
     const { email, code } = validation.data;
+
+    const emailLimit = await rateLimiters.emailVerification.check(
+      `verify-email:${email}`,
+    );
+    if (!emailLimit.allowed) {
+      return rateLimitResponse(emailLimit.resetAt);
+    }
 
     // Find the token
     const token = await prisma.verificationToken.findFirst({
