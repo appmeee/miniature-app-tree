@@ -54,6 +54,18 @@ const sdkAccepts = (text: string) => {
 const spacedKey = () => encodeRecoveryKey(keyFromSeed(31)) ?? "";
 const unspacedKey = () => spacedKey().replace(/ /g, "");
 
+const keyLeads = () => {
+  const encodedFrom = (fill: number) =>
+    (encodeRecoveryKey(new Uint8Array(32).fill(fill)) ?? "").replace(/ /g, "");
+  const lowest = encodedFrom(0x00);
+  const highest = encodedFrom(0xff);
+  const thirdCharacters = BASE58_ALPHABET.slice(
+    BASE58_ALPHABET.indexOf(lowest[2]),
+    BASE58_ALPHABET.indexOf(highest[2]) + 1,
+  );
+  return { lowest, highest, thirdCharacters };
+};
+
 const substitutionsAt = (text: string, position: number) =>
   [...BASE58_ALPHABET]
     .filter((character) => character !== text[position])
@@ -118,7 +130,7 @@ describe("classifyRestoreInput", () => {
     expect(withPlainSpacesOnly(key) === key).toBe(true);
   });
 
-  it.each(Array.from({ length: 46 }, (_, index) => index + 2))(
+  it.each(Array.from({ length: 45 }, (_, index) => index + 3))(
     "calls every one-character change at position %i a mistyped key",
     (position) => {
       const variants = substitutionsAt(unspacedKey(), position);
@@ -131,6 +143,26 @@ describe("classifyRestoreInput", () => {
       }
     },
   );
+
+  it("starts every key with Es and a third character between the lowest and highest key", () => {
+    const leads = keyLeads();
+    expect(leads.lowest.slice(0, 2)).toBe("Es");
+    expect(leads.highest.slice(0, 2)).toBe("Es");
+    expect(leads.thirdCharacters.length).toBeGreaterThan(0);
+  });
+
+  it("calls a change at position 2 a mistyped key only when a real key could have that character there", () => {
+    const { thirdCharacters } = keyLeads();
+    const key = unspacedKey();
+    for (const variant of substitutionsAt(key, 2)) {
+      const expected = sdkAccepts(variant)
+        ? "recovery-key"
+        : thirdCharacters.includes(variant[2])
+          ? "mistyped-recovery-key"
+          : "passphrase";
+      expect(classifyRestoreInput(variant)).toBe(expected);
+    }
+  });
 
   it.each([0, 1])(
     "leaves a change in the leading Es at position %i to the passphrase path",
@@ -160,6 +192,24 @@ describe("classifyRestoreInput", () => {
       ),
     ).toBe(true);
     expect(classifyRestoreInput(passphrase)).toBe("passphrase");
+  });
+
+  it("treats a sentence passphrase starting with Es as a passphrase", () => {
+    const passphrase =
+      "Escape the city and run north with seven wise dogs at dawn";
+    const joined = passphrase.replace(/ /g, "");
+    expect(joined.length).toBe(47);
+    expect(
+      [...joined].every((character) => BASE58_ALPHABET.includes(character)),
+    ).toBe(true);
+    expect(classifyRestoreInput(passphrase)).toBe("passphrase");
+  });
+
+  it("still calls a made-up sentence shaped like a key a mistyped key", () => {
+    const sentence = "EsTonia is where we went for our honeymoon in the summer";
+    const joined = sentence.replace(/ /g, "");
+    expect(joined.length).toBe(46);
+    expect(classifyRestoreInput(sentence)).toBe("mistyped-recovery-key");
   });
 
   it("treats long text that only starts with E as a passphrase", () => {

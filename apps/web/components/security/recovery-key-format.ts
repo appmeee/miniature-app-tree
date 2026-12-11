@@ -3,6 +3,7 @@ const BASE58_ALPHABET =
 const RECOVERY_KEY_PREFIX = [0x8b, 0x01];
 const RECOVERY_KEY_BYTE_LENGTH = 35;
 const RECOVERY_KEY_LEAD = "Es";
+const RECOVERY_KEY_THIRD_CHARACTERS = "STU";
 const RECOVERY_KEY_TEXT_LENGTH = 48;
 const MISTYPED_KEY_LENGTH_SLACK = 2;
 const ANY_WHITESPACE = /\s|\u200b|\u200c|\u200d|\u2060/g;
@@ -57,8 +58,9 @@ function looksLikeRecoveryKey(input: string): boolean {
   const text = withoutWhitespace(input);
   const lengthOff = Math.abs(text.length - RECOVERY_KEY_TEXT_LENGTH);
   return (
-    text.startsWith(RECOVERY_KEY_LEAD) &&
     lengthOff <= MISTYPED_KEY_LENGTH_SLACK &&
+    text.startsWith(RECOVERY_KEY_LEAD) &&
+    RECOVERY_KEY_THIRD_CHARACTERS.includes(text[RECOVERY_KEY_LEAD.length]) &&
     decodeBase58(text) !== null
   );
 }
