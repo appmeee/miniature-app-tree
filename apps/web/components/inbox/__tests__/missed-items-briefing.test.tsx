@@ -1,7 +1,24 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import type { ReactElement, ReactNode } from "react";
+import {
+  render as renderInDom,
+  screen,
+  fireEvent,
+  waitFor,
+} from "@testing-library/react";
 import { MissedItemsBriefing } from "../missed-items-briefing";
 import type { UnifiedMessage } from "@/stores/inbox-store";
+import { I18nProvider } from "@/lib/i18n";
+import en from "@/lib/i18n/dictionaries/en.json";
+import { useAppStore } from "@/stores/app-store";
+
+const WithI18n = ({ children }: { children: ReactNode }) => (
+  <I18nProvider locale="en" dictionary={en}>
+    {children}
+  </I18nProvider>
+);
+
+const render = (ui: ReactElement) => renderInDom(ui, { wrapper: WithI18n });
 
 // Mock framer-motion
 vi.mock("framer-motion", () => ({
@@ -309,6 +326,37 @@ describe("MissedItemsBriefing", () => {
       });
 
       expect(screen.getByText("Retry")).toBeInTheDocument();
+    });
+
+    it("says why when the person's own AI connection fails, with a way to the AI settings", async () => {
+      useAppStore.getState().closeModal();
+      mockFetch.mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: "The key was not accepted.",
+            reason: "invalid_key",
+            aiConnection: true,
+          }),
+          { status: 422 },
+        ),
+      );
+
+      const messages = Array.from({ length: 3 }, () => createUnreadMessage());
+      render(<MissedItemsBriefing unreadMessages={messages} />);
+
+      expect(
+        await screen.findByText(en.settings.ai.errors.invalid_key),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText("Couldn't generate briefing."),
+      ).not.toBeInTheDocument();
+      expect(screen.getByText("Retry")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByText("Go to AI settings"));
+
+      expect(useAppStore.getState().activeModal).toBe("settings");
+      expect(useAppStore.getState().modalData).toEqual({ tab: "ai" });
+      useAppStore.getState().closeModal();
     });
 
     it("retries fetch when retry button is clicked", async () => {
