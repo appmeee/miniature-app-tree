@@ -624,7 +624,7 @@ describe("a person's own connection", () => {
     }
   });
 
-  it("rejects an empty reply from the person's provider", async () => {
+  it("rejects an empty reply from the person's provider as a plain connection failure", async () => {
     createMock.mockResolvedValue({ choices: [{ message: { content: " " } }] });
     const { completeWithConnection } = await loadProvider();
 
@@ -633,6 +633,10 @@ describe("a person's own connection", () => {
         { provider: "openai", model: "gpt-4o-mini", apiKey: PERSON_OPENAI_KEY },
         "Message text",
       ),
-    ).rejects.toThrow("AI provider returned no text");
+    ).rejects.toMatchObject({
+      name: "AIConnectionError",
+      reason: "empty_reply",
+      message: "The AI sent back an empty answer. Try again.",
+    });
   });
 });

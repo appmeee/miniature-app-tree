@@ -7,6 +7,7 @@ export const AI_CONNECTION_FAILURES = [
   "rejected",
   "refused",
   "unreadable",
+  "empty_reply",
 ] as const;
 
 export type AIConnectionFailure = (typeof AI_CONNECTION_FAILURES)[number];
@@ -31,6 +32,7 @@ export const AI_CONNECTION_FAILURE_MESSAGES: Record<
   refused: "The AI declined to answer this request.",
   unreadable:
     "Your saved AI connection could not be read. Connect your AI again in Settings.",
+  empty_reply: "The AI sent back an empty answer. Try again.",
 };
 
 const RETRYABLE_FAILURES: ReadonlySet<AIConnectionFailure> = new Set([

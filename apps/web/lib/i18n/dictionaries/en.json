@@ -1015,6 +1015,7 @@
         "rejected": "The provider turned the request down. Check the account the key belongs to, including its billing.",
         "refused": "The AI declined to answer this request.",
         "unreadable": "Your saved AI connection could not be read. Connect your AI again.",
+        "empty_reply": "The AI sent back an empty answer. Try again.",
         "invalidRequest": "Choose a provider and paste the whole key.",
         "tooManyAttempts": "Too many tries in a short time. Wait a minute and try again.",
         "signedOut": "Your session has ended. Sign in again to change your AI connection.",

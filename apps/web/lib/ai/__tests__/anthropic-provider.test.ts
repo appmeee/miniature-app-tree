@@ -195,7 +195,7 @@ describe("generateWithAnthropic", () => {
   it.each([
     ["no text blocks", []],
     ["whitespace only", [textBlock("  \n ")]],
-  ])("rejects an empty reply with %s", async (_label, content) => {
+  ])("rejects an empty reply with %s as a plain connection failure", async (_label, content) => {
     createMock.mockResolvedValue(reply({ content }));
 
     await expect(
@@ -203,7 +203,11 @@ describe("generateWithAnthropic", () => {
         { apiKey: FAKE_KEY, model: "claude-opus-5-5" },
         "Message text",
       ),
-    ).rejects.toThrow("AI provider returned no text");
+    ).rejects.toMatchObject({
+      name: "AIConnectionError",
+      reason: "empty_reply",
+      message: "The AI sent back an empty answer. Try again.",
+    });
   });
 
   it("rejects a refusal with a plain message, even when it carries text", async () => {
