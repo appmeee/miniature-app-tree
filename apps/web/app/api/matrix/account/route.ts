@@ -180,9 +180,6 @@ type StoredCredentialsReading =
   | { state: "missing" }
   | { state: "unreadable" };
 
-const STORED_CREDENTIALS_UNREADABLE =
-  "Stored Matrix credentials could not be read; check the server configuration";
-
 async function readStoredCredentials(
   credentials: unknown,
 ): Promise<StoredCredentialsReading> {
@@ -880,13 +877,6 @@ async function provisionMatrixAccount(userId: string, clientType: ClientType) {
           return { heldAccount };
         }
 
-        if (credentialsUnreadable) {
-          console.error(
-            "[Matrix Provision] User exists but its stored credentials could not be read; leaving the account unchanged",
-          );
-          return { error: STORED_CREDENTIALS_UNREADABLE, status: 500 };
-        }
-
         // User exists - reset password and login
         console.log(`[Matrix Provision] User exists, recovering...`);
         const adminProxyKey = process.env.MATRIX_ADMIN_PROXY_KEY;
@@ -896,6 +886,11 @@ async function provisionMatrixAccount(userId: string, clientType: ClientType) {
 
         const matrixUserId = `@${username}:${MATRIX_CONFIG.serverName}`;
         await confirmCredentialsCanBeEncrypted(password);
+        if (credentialsUnreadable) {
+          console.warn(
+            `[Matrix Provision] Stored credentials for user ${userId} could not be read; recovering the account`,
+          );
+        }
         const resetResponse = await fetch(
           `${MATRIX_CONFIG.homeserverUrl}/_appmeee/admin/reset-password`,
           {
