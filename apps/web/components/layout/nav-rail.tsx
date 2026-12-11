@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n";
+import { clearAllRecoveryKeys } from "@/components/providers/matrix/utils/storage";
 import {
   GmailIcon,
   SlackIcon,
@@ -194,7 +195,10 @@ export function NavRail({
             <TooltipTrigger asChild>
               <button
                 className="w-8 h-8 rounded-full overflow-hidden ring-2 ring-transparent hover:ring-brand-500/50 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
-                onClick={() => signOut({ callbackUrl: "/auth/signin" })}
+                onClick={() => {
+                  clearAllRecoveryKeys();
+                  signOut({ callbackUrl: "/auth/signin" });
+                }}
                 aria-label={t("common.signOut")}
               >
                 <Avatar className="w-full h-full">

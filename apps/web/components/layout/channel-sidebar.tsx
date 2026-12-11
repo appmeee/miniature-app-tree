@@ -12,6 +12,7 @@ import { signOut, useSession } from "next-auth/react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n";
+import { clearAllRecoveryKeys } from "@/components/providers/matrix/utils/storage";
 import {
   GmailIcon,
   SlackIcon,
@@ -199,7 +200,10 @@ export function Sidebar({
           >
             <button
               className={rowClassName(collapsed)}
-              onClick={() => signOut({ callbackUrl: "/auth/signin" })}
+              onClick={() => {
+                clearAllRecoveryKeys();
+                signOut({ callbackUrl: "/auth/signin" });
+              }}
               aria-label={t("common.signOut")}
             >
               <Avatar size="xs" className="h-5 w-5">

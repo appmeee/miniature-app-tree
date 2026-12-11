@@ -7,6 +7,7 @@ import {
   saveTrackerMetrics,
 } from "@/lib/performance/tracker";
 import { z } from "zod";
+import type { Prisma } from "@prisma/client";
 
 const updateSchema = z.object({
   isStarred: z.boolean().optional(),
@@ -133,6 +134,38 @@ export async function GET(
   }
 }
 
+async function syncGmailReadStatus(
+  userId: string,
+  externalIds: string[],
+  isRead: boolean,
+): Promise<boolean> {
+  if (externalIds.length === 0) return false;
+
+  try {
+    const { GmailClient } = await import("@/lib/integrations/gmail/client");
+    const gmailClient = new GmailClient(userId);
+
+    const outcomes = await Promise.all(
+      externalIds.map((externalId) =>
+        gmailClient
+          .setReadStatus(externalId, isRead)
+          .then(() => true)
+          .catch((err) => {
+            console.error(
+              `Failed to update Gmail read status for ${externalId}:`,
+              err,
+            );
+            return false;
+          }),
+      ),
+    );
+    return outcomes.every(Boolean);
+  } catch (error) {
+    console.error("[Gmail] Failed to sync read status:", error);
+    return false;
+  }
+}
+
 // Update conversation (star, archive, mark read)
 export async function PATCH(
   request: NextRequest,
@@ -174,74 +207,66 @@ export async function PATCH(
       conversationId = roomMapping.conversationId;
     }
 
-    // Update the conversation
-    const conversation = await prisma.conversation.update({
-      where: {
-        id: conversationId,
-        userId: session.user.id, // Ensure user owns the conversation
-      },
-      data: updates,
-      select: {
-        id: true,
-        isStarred: true,
-        isArchived: true,
-        isRead: true,
-        channel: {
-          select: {
-            type: true,
-          },
-        },
-        messages:
-          updates.isRead !== undefined
-            ? {
-                where: { isRead: !updates.isRead },
-                select: { id: true, externalId: true },
-                take: 100, // Limit to prevent huge queries
-              }
-            : undefined,
-      },
-    });
-
-    // If marking as read/unread and this is a Gmail conversation, sync with Gmail
-    let gmailSynced = false;
-    if (updates.isRead !== undefined && conversation.channel.type === "GMAIL") {
-      const { GmailClient } = await import("@/lib/integrations/gmail/client");
-      const gmailClient = new GmailClient(session.user.id);
-
-      try {
-        // Also update all messages in the conversation
-        if (conversation.messages && conversation.messages.length > 0) {
-          await prisma.message.updateMany({
-            where: {
-              conversationId,
-              isRead: !updates.isRead,
-            },
-            data: { isRead: updates.isRead },
+    const readChange = updates.isRead;
+    const existing =
+      readChange === undefined
+        ? null
+        : await prisma.conversation.findFirst({
+            where: { id: conversationId, userId: session.user.id },
+            select: { channel: { select: { type: true } } },
           });
+    const savesMessagesWithConversation =
+      readChange !== undefined && existing?.channel.type === "GMAIL";
 
-          // Sync each message with Gmail (parallel)
-          const isReadValue = updates.isRead as boolean; // Narrowed by the if check above
-          await Promise.all(
-            conversation.messages
-              .filter((msg) => msg.externalId)
-              .map((msg) =>
-                gmailClient
-                  .setReadStatus(msg.externalId!, isReadValue)
-                  .catch((err) => {
-                    console.error(
-                      `Failed to update Gmail read status for ${msg.externalId}:`,
-                      err,
-                    );
-                  }),
-              ),
-          );
-          gmailSynced = true;
-        }
-      } catch (error) {
-        console.error("[Gmail] Failed to sync read status:", error);
-        // Don't fail the request - local update succeeded
-      }
-    }
+    // Update the conversation
+    const updateConversation = (db: Prisma.TransactionClient) =>
+      db.conversation.update({
+        where: {
+          id: conversationId,
+          userId: session.user.id, // Ensure user owns the conversation
+        },
+        data: updates,
+        select: {
+          id: true,
+          isStarred: true,
+          isArchived: true,
+          isRead: true,
+          channel: {
+            select: {
+              type: true,
+            },
+          },
+          messages:
+            readChange !== undefined
+              ? {
+                  where: { isRead: !readChange },
+                  select: { id: true, externalId: true },
+                  take: 100, // Limit to prevent huge queries
+                }
+              : undefined,
+        },
+      });
+
+    const conversation = savesMessagesWithConversation
+      ? await prisma.$transaction(async (tx) => {
+          const saved = await updateConversation(tx);
+          await tx.message.updateMany({
+            where: { conversationId, isRead: !readChange },
+            data: { isRead: readChange },
+          });
+          return saved;
+        })
+      : await updateConversation(prisma);
+
+    const gmailSynced = savesMessagesWithConversation
+      ? await syncGmailReadStatus(
+          session.user.id,
+          (conversation.messages ?? []).flatMap((msg) =>
+            msg.externalId ? [msg.externalId] : [],
+          ),
+          readChange,
+        )
+      : false;
 
     return NextResponse.json({
       success: true,

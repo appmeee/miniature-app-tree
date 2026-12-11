@@ -164,6 +164,25 @@ describe("Sidebar", () => {
     expect(mockSignOut).toHaveBeenCalledWith({ callbackUrl: "/auth/signin" });
   });
 
+  it("forgets stored recovery keys before signing out", async () => {
+    localStorage.clear();
+    localStorage.setItem("appmeee_recovery_key_@first:test.local", "fake-one");
+    localStorage.setItem("appmeee_recovery_key_@second:test.local", "fake-two");
+    localStorage.setItem("unrelated-setting", "kept");
+    let remainingAtSignOut: string[] | null = null;
+    mockSignOut.mockImplementationOnce(() => {
+      remainingAtSignOut = Object.keys(localStorage);
+    });
+    const user = userEvent.setup();
+    renderSidebar();
+
+    await user.click(screen.getByRole("button", { name: "Sign Out" }));
+
+    expect(remainingAtSignOut).toEqual(["unrelated-setting"]);
+    expect(mockSignOut).toHaveBeenCalledWith({ callbackUrl: "/auth/signin" });
+    localStorage.clear();
+  });
+
   it("uses the border token for its dividers", () => {
     renderSidebar();
     const nav = screen.getByRole("navigation", { name: "Home" });

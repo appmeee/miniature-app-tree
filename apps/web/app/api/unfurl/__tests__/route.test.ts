@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import { NextRequest } from "next/server";
 
 import type { SafeFetchDeps } from "@/lib/security/safe-fetch";
@@ -131,6 +139,36 @@ describe("POST /api/unfurl", () => {
     expect(response.status).toBe(404);
     expect(sendRequest).toHaveBeenCalledTimes(1);
     expect(globalFetch).not.toHaveBeenCalled();
+  });
+
+  it("gives no preview and logs no address when the page misses the deadline", async () => {
+    const realTimeout = AbortSignal.timeout.bind(AbortSignal);
+    const shortDeadline = vi
+      .spyOn(AbortSignal, "timeout")
+      .mockImplementation(() => realTimeout(1));
+    onTestFinished(() => shortDeadline.mockRestore());
+    sendRequest.mockImplementationOnce(() => new Promise<Response>(() => {}));
+    const logged = [
+      vi.spyOn(console, "error").mockImplementation(() => undefined),
+      vi.spyOn(console, "warn").mockImplementation(() => undefined),
+      vi.spyOn(console, "log").mockImplementation(() => undefined),
+    ];
+    onTestFinished(() => logged.forEach((spy) => spy.mockRestore()));
+    const url = "https://news.example.com/slow-page";
+
+    const response = await POST(unfurlRequest({ url }));
+
+    expect(shortDeadline).toHaveBeenCalledTimes(1);
+    expect(sendRequest).toHaveBeenCalledTimes(1);
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({
+      error: "Could not fetch preview for this URL",
+    });
+    const output = logged
+      .flatMap((spy) => spy.mock.calls.flat())
+      .map(String)
+      .join("\n");
+    expect(output).not.toContain("news.example.com");
   });
 
   it("does not use the private-hosts setting for previews", async () => {

@@ -937,8 +937,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
             passphrase,
             matrixUserId,
           );
-          const storageKey = `appmeee_recovery_key_${matrixUserId}`;
-          localStorage.setItem(storageKey, recoveryKey.encodedPrivateKey);
+          await cacheRecoveryKey(matrixUserId, recoveryKey.encodedPrivateKey);
         }
 
         return { recoveryKey: recoveryKey.encodedPrivateKey || "" };
@@ -1213,8 +1212,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       const matrixUserId = client.getUserId();
       if (matrixUserId && recoveryKey.encodedPrivateKey) {
         // Save to localStorage for this device
-        const storageKey = `appmeee_recovery_key_${matrixUserId}`;
-        localStorage.setItem(storageKey, recoveryKey.encodedPrivateKey);
+        await cacheRecoveryKey(matrixUserId, recoveryKey.encodedPrivateKey);
         log.log(
           "[Create/GeneratedKey] Step 6a: Recovery key saved to localStorage",
         );

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, waitFor, cleanup } from "@testing-library/react";
+import { act, render, screen, waitFor, cleanup } from "@testing-library/react";
 import { inspect } from "node:util";
 import { ConversationView } from "../conversation-view";
 
@@ -455,6 +455,74 @@ describe("ConversationView message bodies", () => {
 
       expect(node.textContent).toContain("Lunch at noon");
       expect(node.querySelector("b")).toBeNull();
+    });
+  });
+
+  describe("switching conversations", () => {
+    it("keeps the chat room on screen when the previous conversation's details arrive late", async () => {
+      serveTimeline([
+        timelineEvent("$bold", { msgtype: "m.text", body: "<b>hi</b>" }),
+      ]);
+      let releaseDetails = () => {};
+      const detailsHeld = new Promise<void>((resolve) => {
+        releaseDetails = resolve;
+      });
+      let detailsRead = false;
+      const emailDetails = conversationReply("conv-gmail", "gmail");
+      const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.startsWith("/api/conversations/conv-gmail")) {
+          await detailsHeld;
+          return {
+            ok: true,
+            status: emailDetails.status,
+            json: async () => {
+              detailsRead = true;
+              return emailDetails.body;
+            },
+          };
+        }
+        if (url.startsWith("/api/messages?")) {
+          return jsonResponse(200, {
+            messages: [],
+            nextCursor: null,
+            threadId: null,
+          });
+        }
+        return jsonResponse(404, { error: "Not found" });
+      });
+      vi.stubGlobal("fetch", fetchMock);
+
+      const { container, rerender } = render(
+        <ConversationView conversationId="conv-gmail" />,
+      );
+      await waitFor(() => {
+        expect(
+          fetchMock.mock.calls.some(([input]) =>
+            String(input).startsWith("/api/conversations/conv-gmail"),
+          ),
+        ).toBe(true);
+      });
+
+      rerender(<ConversationView conversationId={`matrix:${CHAT_ROOM_ID}`} />);
+      await renderedMessage(container, "$bold");
+      expect(screen.queryByText("Whatsapp")).not.toBeNull();
+
+      releaseDetails();
+      await waitFor(() => {
+        expect(detailsRead).toBe(true);
+      });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+
+      expect(screen.queryByText("Thread")).toBeNull();
+      expect(screen.queryByText("gmail")).toBeNull();
+      expect(screen.queryByText("Whatsapp")).not.toBeNull();
+      const message = await renderedMessage(container, "$bold");
+      expect(message.textContent).toContain("<b>hi</b>");
+      expect(message.querySelector("b")).toBeNull();
+      expect(message.querySelector(".email-content")).toBeNull();
     });
   });
 

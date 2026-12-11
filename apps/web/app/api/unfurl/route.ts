@@ -135,7 +135,11 @@ async function fetchPreview(url: string): Promise<LinkPreviewData | null> {
     return preview;
   } catch (error) {
     // Don't log abort errors (timeout)
-    if (error instanceof Error && error.name !== "AbortError") {
+    if (
+      error instanceof Error &&
+      error.name !== "AbortError" &&
+      error.name !== "TimeoutError"
+    ) {
       console.error(`Failed to fetch preview for ${url}:`, error.message);
     }
     return null;
