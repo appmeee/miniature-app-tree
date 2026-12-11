@@ -806,6 +806,31 @@ describe("Sidebar", () => {
       expect(mockSignOut).toHaveBeenCalledWith({ callbackUrl: "/auth/signin" });
     });
 
+    it("forgets stored recovery keys before signing out", async () => {
+      localStorage.clear();
+      localStorage.setItem(
+        "appmeee_recovery_key_@first:test.local",
+        "fake-one",
+      );
+      localStorage.setItem(
+        "appmeee_recovery_key_@second:test.local",
+        "fake-two",
+      );
+      localStorage.setItem("unrelated-setting", "kept");
+      let remainingAtSignOut: string[] | null = null;
+      mockSignOut.mockImplementationOnce(() => {
+        remainingAtSignOut = Object.keys(localStorage);
+      });
+      const user = userEvent.setup();
+      render(<Sidebar {...defaultProps} />);
+
+      await user.click(screen.getByRole("button", { name: "Sign Out" }));
+
+      expect(remainingAtSignOut).toEqual(["unrelated-setting"]);
+      expect(mockSignOut).toHaveBeenCalledWith({ callbackUrl: "/auth/signin" });
+      localStorage.clear();
+    });
+
     it("opens add channel modal when Add Channel button is clicked", async () => {
       const user = userEvent.setup();
       render(<Sidebar {...defaultProps} />);

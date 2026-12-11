@@ -1017,15 +1017,16 @@ describe("POST /api/matrix/account with stored message-server rows", () => {
     const response = await POST(postRequest("resetDevice"));
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({
+    const body = await response.json();
+    expect(body).toMatchObject({
       provisioned: true,
       userId: storedMatrixUserId,
       accessToken: "reset-device-token",
       deviceId: "WEB_HELD",
       clientType: "WEB",
-      password: "held-password",
       wasReset: true,
     });
+    expect(body).not.toHaveProperty("password");
     expect(requestedPaths()).toEqual([HELD_DEVICE_PATH, LOGIN_PATH]);
     expect(getFetchBody(1)).toMatchObject({
       password: "held-password",
@@ -1208,6 +1209,62 @@ describe("POST /api/matrix/account", () => {
         device_id: "WEB_RESET1",
         initial_device_display_name: expect.stringContaining("AppMeee WEB"),
       });
+    });
+
+    it("answers a device reset with only the new device details", async () => {
+      stubSession("reset-answer-user");
+      stubMatrixChannel();
+      stubDecryptedCredentials({
+        devices: {
+          WEB: {
+            deviceId: "WEB_RESET2",
+            accessToken: "reset-access-value",
+            createdAt: "2024-01-01",
+          },
+        },
+      });
+      vi.mocked(global.fetch)
+        .mockResolvedValueOnce(jsonResponse(200, {}))
+        .mockResolvedValueOnce(
+          jsonResponse(200, {
+            access_token: "fresh-access-value",
+            device_id: "WEB_RESET2",
+            user_id: "@appmeee_abc123:test.local",
+          }),
+        );
+      mockPrisma.$transaction.mockImplementation(
+        async (
+          run: (tx: {
+            channel: {
+              findUnique: () => Promise<{ credentials: string }>;
+              update: () => Promise<void>;
+            };
+          }) => Promise<unknown>,
+        ) =>
+          run({
+            channel: {
+              findUnique: async () => ({ credentials: "encrypted-blob" }),
+              update: async () => undefined,
+            },
+          }),
+      );
+
+      const response = await POST(
+        new NextRequest(
+          "http://localhost/api/matrix/account?clientType=WEB&resetDevice=true",
+          { method: "POST" },
+        ),
+      );
+
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      expect(body).toMatchObject({
+        provisioned: true,
+        userId: "@appmeee_abc123:test.local",
+        accessToken: "fresh-access-value",
+        deviceId: "WEB_RESET2",
+      });
+      expect(body).not.toHaveProperty("password");
     });
   });
 
