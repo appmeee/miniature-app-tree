@@ -935,7 +935,7 @@ describe("POST /api/matrix/account", () => {
       });
     });
 
-    it("answers with the new device and leaves the account password out", async () => {
+    it("answers a device reset with only the new device details", async () => {
       stubSession("reset-answer-user");
       stubMatrixChannel();
       stubDecryptedCredentials({
