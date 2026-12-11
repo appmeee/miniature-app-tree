@@ -448,9 +448,6 @@ Keep replies concise (1-2 sentences max). Return only valid JSON array.`;
   }
 }
 
-/**
- * Detect if message requires urgent attention
- */
 export interface UrgencyAssessment {
   isUrgent: boolean;
   confidence: number;
@@ -461,6 +458,9 @@ export function urgencyUnknown(): UrgencyAssessment {
   return { isUrgent: false, confidence: 0, indicators: [] };
 }
 
+/**
+ * Detect if message requires urgent attention
+ */
 export async function detectUrgency(
   requester: AIRequester,
   message: Message,
@@ -572,9 +572,6 @@ Return only valid JSON.`;
   }
 }
 
-/**
- * Categorize/tag a message
- */
 export interface MessageCategories {
   categories: string[];
   tags: string[];
@@ -584,6 +581,9 @@ export function uncategorized(): MessageCategories {
   return { categories: [], tags: [] };
 }
 
+/**
+ * Categorize/tag a message
+ */
 export async function categorizeMessage(
   requester: AIRequester,
   message: Message,

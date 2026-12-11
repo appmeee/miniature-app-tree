@@ -37,14 +37,14 @@ Response: JSON {"labels": [{"name": "CategoryName", "confidence": 0.0-1.0}, ...]
 Return empty labels array if no categories match.`;
 }
 
-/**
- * Classify an email against user-defined custom labels.
- * Returns labels that match above the confidence threshold.
- */
 export function noCustomLabelMatches(): CustomLabelMatch[] {
   return [];
 }
 
+/**
+ * Classify an email against user-defined custom labels.
+ * Returns labels that match above the confidence threshold.
+ */
 export async function classifyWithCustomLabels(
   requester: AIRequester,
   email: EmailInput,

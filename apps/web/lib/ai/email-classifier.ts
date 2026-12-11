@@ -148,16 +148,16 @@ Provide exactly ${emails.length} results in order.`;
 // Classification Functions
 // ═══════════════════════════════════════════════════════════════════════════
 
+export function unclassified(): ClassificationResult {
+  return { category: null, confidence: 0 };
+}
+
 /**
  * Classify a single email into a category
  *
  * @param email - Email content to classify
  * @returns Classification result with category and confidence
  */
-export function unclassified(): ClassificationResult {
-  return { category: null, confidence: 0 };
-}
-
 export async function classifyEmail(
   requester: AIRequester,
   email: EmailInput,
