@@ -204,7 +204,8 @@
       "invalidEmail": "कृपया एक वैध ईमेल पता दर्ज करें।",
       "generic": "एक त्रुटि हुई। कृपया पुनः प्रयास करें।",
       "failedToCreate": "खाता बनाने में विफल",
-      "signInError": "साइन इन के दौरान एक त्रुटि हुई। कृपया पुनः प्रयास करें।"
+      "signInError": "साइन इन के दौरान एक त्रुटि हुई। कृपया पुनः प्रयास करें।",
+      "tooManyAttempts": "Too many sign-in attempts. Wait a few minutes and try again."
     },
     "security": {
       "zeroTrust": "ज़ीरो ट्रस्ट सुरक्षा",

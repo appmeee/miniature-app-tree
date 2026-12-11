@@ -119,3 +119,57 @@ describe("sign-in page destination", () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith("/app"));
   });
 });
+
+describe("sign-in page refusals", () => {
+  const tooManyAttempts =
+    "Too many sign-in attempts. Wait a few minutes and try again.";
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    search.params = new URLSearchParams();
+  });
+
+  it("says when sign-in attempts are over the limit", async () => {
+    signIn.mockResolvedValue({
+      ok: false,
+      error: "CredentialsSignin",
+      code: "rate_limited",
+      status: 200,
+      url: null,
+    });
+    render(<SignInPage />);
+
+    signInWithEmail();
+
+    expect(await screen.findByText(tooManyAttempts)).toBeTruthy();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("still says the email or password is wrong for other refusals", async () => {
+    signIn.mockResolvedValue({
+      ok: false,
+      error: "CredentialsSignin",
+      code: "credentials",
+      status: 200,
+      url: null,
+    });
+    render(<SignInPage />);
+
+    signInWithEmail();
+
+    expect(
+      await screen.findByText(en.auth.errors.invalidCredentials),
+    ).toBeTruthy();
+  });
+
+  it("says so when the limit arrives in the address after a redirect", () => {
+    search.params = new URLSearchParams({
+      error: "CredentialsSignin",
+      code: "rate_limited",
+    });
+
+    render(<SignInPage />);
+
+    expect(screen.getByText(tooManyAttempts)).toBeTruthy();
+  });
+});

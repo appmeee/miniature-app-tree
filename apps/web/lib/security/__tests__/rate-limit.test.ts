@@ -1137,3 +1137,53 @@ describe("getClientIP and TRUST_PROXY", () => {
     },
   );
 });
+
+describe("RateLimiter.refund", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("gives back one count to a key", async () => {
+    const limiter = new RateLimiter("refund-gives-back", {
+      maxRequests: 2,
+      windowMs: 60000,
+    });
+
+    await limiter.check("person-1");
+    await limiter.check("person-1");
+    limiter.refund("person-1");
+
+    expect((await limiter.check("person-1")).allowed).toBe(true);
+    expect((await limiter.check("person-1")).allowed).toBe(false);
+  });
+
+  it("does nothing for a key it has not seen", async () => {
+    const limiter = new RateLimiter("refund-unseen", {
+      maxRequests: 1,
+      windowMs: 60000,
+    });
+
+    limiter.refund("person-1");
+    await limiter.check("person-1");
+
+    expect((await limiter.check("person-1")).allowed).toBe(false);
+  });
+
+  it("never gives back more than was taken", async () => {
+    const limiter = new RateLimiter("refund-floor", {
+      maxRequests: 1,
+      windowMs: 60000,
+    });
+
+    await limiter.check("person-1");
+    limiter.refund("person-1");
+    limiter.refund("person-1");
+    await limiter.check("person-1");
+
+    expect((await limiter.check("person-1")).allowed).toBe(false);
+  });
+});

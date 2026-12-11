@@ -1,4 +1,4 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
@@ -7,10 +7,28 @@ import { headers } from "next/headers";
 import { createHash } from "crypto";
 import { prisma } from "@/lib/db/prisma";
 import bcrypt from "bcryptjs";
+import { rateLimiters } from "@/lib/security/rate-limit";
+import {
+  signInAddressKey,
+  signInEmailKeyFor,
+} from "@/lib/security/sign-in-limit";
+import { signInRateLimitedCode } from "@/lib/auth/sign-in-codes";
 import { authConfig } from "./auth.config";
 
 function hashUserAgent(ua: string): string {
   return createHash("sha256").update(ua).digest("hex").slice(0, 16);
+}
+
+class SignInRateLimited extends CredentialsSignin {
+  code = signInRateLimitedCode;
+}
+
+async function signInRefused(key: string | null): Promise<boolean> {
+  if (!key) {
+    return false;
+  }
+  const result = await rateLimiters.auth.check(key);
+  return !result.allowed;
 }
 
 // Randomized rotation window (mirrors auth.config.ts for Node.js runtime)
@@ -46,9 +64,19 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      authorize: async (credentials) => {
-        if (!credentials?.email || !credentials?.password) {
+      authorize: async (credentials, request) => {
+        const addressKey = signInAddressKey(request);
+        if (await signInRefused(addressKey)) {
+          throw new SignInRateLimited();
+        }
+
+        const emailKey = signInEmailKeyFor(credentials?.email);
+        if (!emailKey || !credentials?.password) {
           return null;
+        }
+
+        if (await signInRefused(emailKey)) {
+          throw new SignInRateLimited();
         }
 
         try {
@@ -66,6 +94,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           );
           if (!isValid) {
             return null;
+          }
+
+          rateLimiters.auth.refund(emailKey);
+          if (addressKey) {
+            rateLimiters.auth.refund(addressKey);
           }
 
           return {

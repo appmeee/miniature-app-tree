@@ -144,6 +144,14 @@ export class RateLimiter {
     return this.checkAndIncrement(key);
   }
 
+  refund(key: string): void {
+    const entry = this.store.get(key);
+    if (!entry || entry.resetAt < Date.now() || entry.count === 0) {
+      return;
+    }
+    entry.count -= 1;
+  }
+
   /**
    * Get rate limit headers for response
    */
