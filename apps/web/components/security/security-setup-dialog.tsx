@@ -13,7 +13,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordToggle } from "@/components/auth/auth-field";
-import { isRecoveryKey } from "./recovery-key-format";
+import {
+  classifyRestoreInput,
+  withPlainSpacesOnly,
+} from "./recovery-key-format";
 import {
   CuteShieldIcon,
   CuteKeyIcon,
@@ -150,6 +153,12 @@ export function SecuritySetupDialog({
       return;
     }
 
+    const inputKind = classifyRestoreInput(input);
+    if (inputKind === "mistyped-recovery-key") {
+      setLocalError("That recovery key has a typo. Check it and try again.");
+      return;
+    }
+
     setLoading(true);
     setLocalError(null);
     onPhaseChange("restoring");
@@ -157,9 +166,9 @@ export function SecuritySetupDialog({
     try {
       let success = false;
       let restoreError: string | null = null;
-      if (isRecoveryKey(input)) {
+      if (inputKind === "recovery-key") {
         try {
-          success = await onRestoreWithRecoveryKey(input);
+          success = await onRestoreWithRecoveryKey(withPlainSpacesOnly(input));
           if (!success) restoreError = "Restore returned false (check console)";
         } catch (innerErr) {
           restoreError = innerErr instanceof Error ? innerErr.message : String(innerErr);
