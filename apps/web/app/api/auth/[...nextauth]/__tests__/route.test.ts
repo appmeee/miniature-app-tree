@@ -45,6 +45,27 @@ const endedCookie = () =>
 const currentCookie = () =>
   sessionCookie({ sub: "person-1", id: "person-1", tokenVersion: 2 });
 
+const cookieSealedWithAnotherSecret = async () =>
+  `${cookieName}=${await encode({
+    token: { sub: "person-1", id: "person-1", tokenVersion: 2 },
+    secret: randomBytes(32).toString("base64url"),
+    salt: cookieName,
+  })}`;
+
+const expiredCookie = async () =>
+  `${cookieName}=${await encode({
+    token: { sub: "person-1", id: "person-1", tokenVersion: 2 },
+    secret,
+    salt: cookieName,
+    maxAge: -120,
+  })}`;
+
+const undecodableCookies: [string, () => Promise<string>][] = [
+  ["a value that is not a token", async () => `${cookieName}=not-a-token`],
+  ["a token sealed with another secret", cookieSealedWithAnotherSecret],
+  ["an expired token", expiredCookie],
+];
+
 function signInRequest(
   method: "GET" | "POST",
   path: string,
@@ -138,6 +159,60 @@ describe("the sign-in route", () => {
 
     expect(findUser).toHaveBeenCalledTimes(1);
     expect(handedOn.headers.get("cookie")).toBe("first=1");
+  });
+
+  it.each(undecodableCookies)(
+    "hands a provider callback on without a session cookie holding %s",
+    async (_kind, undecodableCookie) => {
+      const request = signInRequest(
+        "GET",
+        "callback/google?code=example-code&state=example-state",
+        `first=1; ${await undecodableCookie()}; second=2`,
+      );
+
+      const handedOn = await handedOnFor(request);
+
+      expect(handedOn.headers.get("cookie")).toBe("first=1; second=2");
+      expect(findUser).not.toHaveBeenCalled();
+    },
+  );
+
+  it("removes a session cookie that does not decode without looking anything up, even with the database down", async () => {
+    findUser.mockRejectedValue(new Error("database unavailable"));
+    const request = signInRequest(
+      "GET",
+      "webauthn-options/passkey",
+      `${cookieName}=not-a-token`,
+    );
+
+    const handedOn = await handedOnFor(request);
+
+    expect(handedOn.headers.get("cookie")).toBeNull();
+    expect(findUser).not.toHaveBeenCalled();
+  });
+
+  it("hands a provider callback on without a session that names no person", async () => {
+    const request = signInRequest(
+      "GET",
+      "callback/google?code=example-code&state=example-state",
+      `first=1; ${await sessionCookie({ name: "Someone" })}`,
+    );
+
+    const handedOn = await handedOnFor(request);
+
+    expect(handedOn.headers.get("cookie")).toBe("first=1");
+    expect(findUser).not.toHaveBeenCalled();
+  });
+
+  it("hands a provider callback with no session cookie on untouched", async () => {
+    const request = signInRequest(
+      "GET",
+      "callback/google?code=example-code&state=example-state",
+      "first=1; second=2",
+    );
+
+    expect(await handedOnFor(request)).toBe(request);
+    expect(findUser).not.toHaveBeenCalled();
   });
 
   it.each([

@@ -187,34 +187,34 @@ describe("requestWithCurrentSessionOnly", () => {
     );
   });
 
-  it("hands on a session cookie that does not decode untouched", async () => {
+  it("removes a session cookie that does not decode", async () => {
     const request = callbackRequest(`${cookieName}=not-a-session-token`);
 
     const handedOn = await requestWithCurrentSessionOnly(request, reading);
 
-    expect(handedOn).toBe(request);
+    expect(handedOn.headers.get("cookie")).toBeNull();
     expect(findUser).not.toHaveBeenCalled();
   });
 
-  it("hands on a session cookie sealed with another secret untouched", async () => {
+  it("removes a session cookie sealed with another secret", async () => {
     const request = callbackRequest(
       `${cookieName}=${await sessionValue(endedToken, { sealedWith: otherSecret })}`,
     );
 
     const handedOn = await requestWithCurrentSessionOnly(request, reading);
 
-    expect(handedOn).toBe(request);
+    expect(handedOn.headers.get("cookie")).toBeNull();
     expect(findUser).not.toHaveBeenCalled();
   });
 
-  it("hands on an expired session cookie untouched", async () => {
+  it("removes an expired session cookie", async () => {
     const request = callbackRequest(
       `${cookieName}=${await sessionValue(endedToken, { maxAge: -120 })}`,
     );
 
     const handedOn = await requestWithCurrentSessionOnly(request, reading);
 
-    expect(handedOn).toBe(request);
+    expect(handedOn.headers.get("cookie")).toBeNull();
     expect(findUser).not.toHaveBeenCalled();
   });
 
@@ -231,14 +231,14 @@ describe("requestWithCurrentSessionOnly", () => {
     expect(findUser).not.toHaveBeenCalled();
   });
 
-  it("hands on a session that names no person untouched", async () => {
+  it("removes a session that names no person", async () => {
     const request = callbackRequest(
       `${cookieName}=${await sessionValue({ name: "Someone" })}`,
     );
 
     const handedOn = await requestWithCurrentSessionOnly(request, reading);
 
-    expect(handedOn).toBe(request);
+    expect(handedOn.headers.get("cookie")).toBeNull();
     expect(findUser).not.toHaveBeenCalled();
   });
 
@@ -350,6 +350,7 @@ describe("requestWithCurrentSessionOnly", () => {
 
       const handedOn = await requestWithCurrentSessionOnly(request, reading);
 
+      expect(handedOn.headers.get("cookie")).toBeNull();
       expect(await sessionSeenByAuthJs(handedOn)).toBeNull();
     },
   );

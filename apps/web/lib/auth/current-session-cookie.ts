@@ -75,14 +75,14 @@ async function decodedSession(
   }
 }
 
-async function sessionIsCurrent(session: JWT): Promise<boolean> {
-  if (!session.sub) {
-    return true;
-  }
+async function sessionIsCurrent(
+  personId: string,
+  session: JWT,
+): Promise<boolean> {
   const tokenVersion =
     typeof session.tokenVersion === "number" ? session.tokenVersion : 0;
   try {
-    return await validateTokenVersion(session.sub, tokenVersion, {
+    return await validateTokenVersion(personId, tokenVersion, {
       fresh: true,
     });
   } catch (error) {
@@ -125,7 +125,7 @@ export async function requestWithCurrentSessionOnly(
     return request;
   }
   const session = await decodedSession(cookieHeader, reading);
-  if (!session || (await sessionIsCurrent(session))) {
+  if (session?.sub && (await sessionIsCurrent(session.sub, session))) {
     return request;
   }
   return withCookieHeader(request, otherPairs.join(";"));
