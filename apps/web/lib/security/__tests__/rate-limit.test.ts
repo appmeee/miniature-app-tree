@@ -1095,6 +1095,67 @@ describe("callers whose forwarding headers hold no address", () => {
   });
 });
 
+describe("addresses that arrive with a port or in brackets", () => {
+  const fromHeaders = (headers: Record<string, string>) =>
+    new Request("https://example.com", { headers });
+
+  beforeEach(() => {
+    vi.stubEnv("TRUST_PROXY", undefined);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    ["203.0.113.5:51234", "203.0.113.5"],
+    ["[2001:db8::1]", "2001:db8::1"],
+    ["[2001:db8::1]:51234", "2001:db8::1"],
+    ["2001:db8::1", "2001:db8::1"],
+    ["::ffff:203.0.113.5", "::ffff:203.0.113.5"],
+  ])("reads %s as %s", (header, address) => {
+    expect(getClientIP(fromHeaders({ "x-forwarded-for": header }))).toBe(
+      address,
+    );
+  });
+
+  it.each([
+    ["fe80::1%eth0", "fe80::1%eth0"],
+    ["a 5,000-character zone", `fe80::1%${"a".repeat(5000)}`],
+    ["a bracketed zone", "[fe80::1%eth0]:443"],
+    ["longer than 45 characters", `${"1:".repeat(23)}1`],
+  ])("refuses %s and tries the next header", (_label, header) => {
+    expect(
+      getClientIP(
+        fromHeaders({ "x-forwarded-for": header, "x-real-ip": "203.0.113.9" }),
+      ),
+    ).toBe("203.0.113.9");
+  });
+
+  it("counts one address the same whatever port it arrives from", async () => {
+    const limiter = new RateLimiter("one-address-many-ports", {
+      maxRequests: 1,
+      windowMs: 60000,
+    });
+
+    await checkRateLimit(
+      fromHeaders({ "x-forwarded-for": "203.0.113.5:1000" }),
+      limiter,
+    );
+    const samePort = await checkRateLimit(
+      fromHeaders({ "x-forwarded-for": "203.0.113.5:2000" }),
+      limiter,
+    );
+    const otherAddress = await checkRateLimit(
+      fromHeaders({ "x-forwarded-for": "203.0.113.6:1000" }),
+      limiter,
+    );
+
+    expect(samePort?.status).toBe(429);
+    expect(otherAddress).toBeNull();
+  });
+});
+
 describe("getClientIP and TRUST_PROXY", () => {
   const forwardedRequest = (header: string) =>
     new Request("https://example.com", {
