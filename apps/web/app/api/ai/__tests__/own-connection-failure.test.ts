@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   generateRepliesFromContent: vi.fn(),
   classifyEmail: vi.fn(),
   transaction: vi.fn(),
+  unprocessedEmails: vi.fn(),
 }));
 
 vi.mock("@/auth", () => ({ auth: mocks.auth }));
@@ -92,16 +93,8 @@ vi.mock("@/lib/db/prisma", () => ({
       }),
     },
     message: {
-      findMany: async () => [
-        {
-          id: "message-1",
-          externalId: "gmail-1",
-          from: "shop@example.com",
-          metadata: { subject: "Spring sale" },
-          conversationId: "conversation-1",
-        },
-      ],
-      count: async () => 1,
+      findMany: async () => mocks.unprocessedEmails(),
+      count: async () => mocks.unprocessedEmails().length,
     },
     $transaction: mocks.transaction,
   },
@@ -127,6 +120,24 @@ import { POST as detectMeeting } from "../detect-meeting/route";
 import { POST as instantIntro } from "../instant-intro/route";
 import { POST as smartReply } from "../smart-reply/route";
 import { POST as classifyInbox } from "../classify-inbox/route";
+
+const springSaleEmail = {
+  id: "message-1",
+  externalId: "gmail-1",
+  from: "shop@example.com",
+  metadata: { subject: "Spring sale" },
+  conversationId: "conversation-1",
+};
+
+function newsletterEmail(index: number) {
+  return {
+    id: `message-${index}`,
+    externalId: `gmail-${index}`,
+    from: "news@example.com",
+    metadata: { subject: `Newsletter ${index}` },
+    conversationId: `conversation-${index}`,
+  };
+}
 
 const messages = [
   {
@@ -285,6 +296,7 @@ describe("AI routes a person calls directly", () => {
     vi.clearAllMocks();
     mocks.auth.mockResolvedValue({ user: { id: "user-42", name: "Alex" } });
     mocks.transaction.mockResolvedValue(undefined);
+    mocks.unprocessedEmails.mockReturnValue([springSaleEmail]);
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
@@ -376,5 +388,61 @@ describe("AI routes a person calls directly", () => {
 
     expect(response.status).toBe(422);
     expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
+  it("classify-inbox keeps what it classified before the person's AI connection failed", async () => {
+    mocks.unprocessedEmails.mockReturnValue(
+      Array.from({ length: 7 }, (_, index) => newsletterEmail(index + 1)),
+    );
+    mocks.classifyEmail.mockImplementation(
+      async (_requester: unknown, email: { subject: string }) => {
+        if (email.subject === "Newsletter 6") {
+          throw new AIConnectionError("invalid_key");
+        }
+        return { category: "Marketing", confidence: 0.95 };
+      },
+    );
+    const savedUpdates = vi.fn();
+    const savedLabels = vi.fn();
+    mocks.transaction.mockImplementation(
+      async (
+        work: (tx: {
+          message: { update: typeof savedUpdates };
+          conversationLabel: { createMany: typeof savedLabels };
+        }) => Promise<void>,
+      ) =>
+        work({
+          message: { update: savedUpdates },
+          conversationLabel: { createMany: savedLabels },
+        }),
+    );
+
+    const response = await classifyInbox(postRequest({}));
+
+    expect(response.status).toBe(422);
+    expect(await response.json()).toEqual({
+      error: AI_CONNECTION_FAILURE_MESSAGES.invalid_key,
+      reason: "invalid_key",
+      aiConnection: true,
+    });
+    expect(
+      savedUpdates.mock.calls.map(([update]) => [
+        update.where.id,
+        update.data.aiCategory,
+      ]),
+    ).toEqual([
+      ["message-1", "Marketing"],
+      ["message-2", "Marketing"],
+      ["message-3", "Marketing"],
+      ["message-4", "Marketing"],
+      ["message-5", "Marketing"],
+    ]);
+    expect(savedLabels).toHaveBeenCalledWith({
+      data: [1, 2, 3, 4, 5].map((index) => ({
+        conversationId: `conversation-${index}`,
+        labelId: "label-Marketing",
+      })),
+      skipDuplicates: true,
+    });
   });
 });

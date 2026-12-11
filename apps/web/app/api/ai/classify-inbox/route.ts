@@ -22,7 +22,10 @@ import { ChannelType, MessageDirection } from "@prisma/client";
 import { GmailClient } from "@/lib/integrations/gmail/client";
 import { rateLimiters, rateLimitResponse } from "@/lib/security/rate-limit";
 import { aiConnectionFailureResponse } from "@/lib/ai/connection-failure-response";
-import { throwIfConnectionFailure } from "@/lib/ai/connection-errors";
+import {
+  AIConnectionError,
+  throwIfConnectionFailure,
+} from "@/lib/ai/connection-errors";
 
 const BATCH_SIZE = 10; // Process 10 emails at a time
 
@@ -152,7 +155,12 @@ export async function POST(request: Request) {
 
     // Process in batches of 5 to respect API rate limits
     const AI_BATCH_SIZE = 5;
-    for (let i = 0; i < unprocessedMessages.length; i += AI_BATCH_SIZE) {
+    const connectionFailures: AIConnectionError[] = [];
+    for (
+      let i = 0;
+      i < unprocessedMessages.length && connectionFailures.length === 0;
+      i += AI_BATCH_SIZE
+    ) {
       const batch = unprocessedMessages.slice(i, i + AI_BATCH_SIZE);
 
       const batchResults = await Promise.all(
@@ -212,7 +220,11 @@ export async function POST(request: Request) {
             };
           }
         }),
-      );
+      ).catch((error: unknown) => {
+        if (!(error instanceof AIConnectionError)) throw error;
+        connectionFailures.push(error);
+        return [];
+      });
 
       // Process batch results
       for (const result of batchResults) {
@@ -261,28 +273,35 @@ export async function POST(request: Request) {
     }
 
     // Batch all database operations in a single transaction
-    await prisma.$transaction(async (tx) => {
-      // Batch update all messages
-      await Promise.all(
-        messageUpdates.map((update) =>
-          tx.message.update({
-            where: { id: update.id },
-            data: {
-              aiProcessedAt: processedAt,
-              aiCategory: update.aiCategory,
-            },
-          }),
-        ),
-      );
+    if (messageUpdates.length > 0) {
+      await prisma.$transaction(async (tx) => {
+        // Batch update all messages
+        await Promise.all(
+          messageUpdates.map((update) =>
+            tx.message.update({
+              where: { id: update.id },
+              data: {
+                aiProcessedAt: processedAt,
+                aiCategory: update.aiCategory,
+              },
+            }),
+          ),
+        );
 
-      // Batch create label assignments (skip duplicates)
-      if (labelAssignments.length > 0) {
-        await tx.conversationLabel.createMany({
-          data: labelAssignments,
-          skipDuplicates: true,
-        });
-      }
-    });
+        // Batch create label assignments (skip duplicates)
+        if (labelAssignments.length > 0) {
+          await tx.conversationLabel.createMany({
+            data: labelAssignments,
+            skipDuplicates: true,
+          });
+        }
+      });
+    }
+
+    const connectionFailure = aiConnectionFailureResponse(
+      connectionFailures[0],
+    );
+    if (connectionFailure) return connectionFailure;
 
     const classified = labelAssignments.length;
 
