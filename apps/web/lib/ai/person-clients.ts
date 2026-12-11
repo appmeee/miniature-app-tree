@@ -25,9 +25,12 @@ export function anthropicClientFor(
   return new Anthropic({
     apiKey,
     baseURL: ANTHROPIC_API_BASE_URL,
-    defaultHeaders: Object.fromEntries(
-      serverAnthropicHeaderNames().map((name) => [name, null]),
-    ),
+    defaultHeaders: {
+      ...Object.fromEntries(
+        serverAnthropicHeaderNames().map((name) => [name, null]),
+      ),
+      authorization: `Bearer ${apiKey}`,
+    },
     ...limits,
   });
 }

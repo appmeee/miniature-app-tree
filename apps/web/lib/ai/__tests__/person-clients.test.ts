@@ -74,8 +74,8 @@ describe("clients for a person's own key", () => {
       );
     });
 
-    it.each(["x-api-key", "authorization"])(
-      "never sends a %s the server owner put in the extra headers",
+    it.each(["x-api-key", "authorization", "Authorization"])(
+      "sends the person's key, never a %s the server owner put in the extra headers",
       async (headerName) => {
         vi.stubEnv(
           "ANTHROPIC_CUSTOM_HEADERS",
@@ -92,6 +92,7 @@ describe("clients for a person's own key", () => {
         expect(JSON.stringify([...req.headers.entries()])).not.toContain(
           SERVER_TOKEN,
         );
+        expect(req.headers.get("authorization")).toBe(`Bearer ${PERSON_KEY}`);
       },
     );
 
