@@ -71,7 +71,7 @@ afterEach(() => {
 });
 
 describe("the session Auth.js reads for a provider callback's link step", () => {
-  it("control: without the wrapper, Auth.js' reader finds the cookie's owner", async () => {
+  it("control: on its own, the reader returns the cookie's person", async () => {
     const request = await providerCallback(1);
 
     expect(await linkStepSession(request)).toMatchObject({ sub: "owner-1" });

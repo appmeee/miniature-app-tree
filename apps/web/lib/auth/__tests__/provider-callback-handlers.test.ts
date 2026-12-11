@@ -209,7 +209,7 @@ afterEach(() => {
 });
 
 describe("a provider callback through real Auth.js handlers", () => {
-  it("control: the handler on its own links the account to the owner of an ended cookie", async () => {
+  it("control: the handler on its own uses the cookie's person", async () => {
     const { adapter, getUser, linkAccount } = recordingAdapter();
 
     const response = await signInHandlers(adapter).GET(
