@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import Anthropic from "@anthropic-ai/sdk";
 import { anthropicClientFor, openAIClientFor } from "../person-clients";
 
 const PERSON_KEY = "fake-person-key-for-client-tests-7g8h";
@@ -98,6 +99,41 @@ describe("clients for a person's own key", () => {
         expect(req.headers.get("authorization")).toBe(`Bearer ${PERSON_KEY}`);
       },
     );
+
+    it("keeps the headers the SDK sets itself when the server owner's extra headers name them", async () => {
+      const messageRequest = {
+        method: "post" as const,
+        path: "/v1/messages",
+        body: {},
+      };
+      const plain = await new Anthropic({
+        apiKey: PERSON_KEY,
+        baseURL: "https://api.anthropic.com",
+        maxRetries: 0,
+      }).buildRequest(messageRequest);
+      vi.stubEnv(
+        "ANTHROPIC_CUSTOM_HEADERS",
+        [
+          "anthropic-version: 2020-01-01",
+          "accept: text/plain",
+          "user-agent: server-owner-gateway",
+          `X-Made-Up: ${SERVER_TOKEN}`,
+        ].join("\n"),
+      );
+
+      const { req } = await anthropicClientFor(PERSON_KEY, {
+        maxRetries: 0,
+      }).buildRequest(messageRequest);
+
+      expect(req.headers.get("anthropic-version")).toBe(
+        plain.req.headers.get("anthropic-version"),
+      );
+      expect(req.headers.get("anthropic-version")).not.toBe("2020-01-01");
+      expect(req.headers.has("x-made-up")).toBe(false);
+      expect([...req.headers.entries()]).toEqual([
+        ...plain.req.headers.entries(),
+      ]);
+    });
 
     it("takes the time limit and retries it is given", () => {
       const client = anthropicClientFor(PERSON_KEY, {
