@@ -113,6 +113,19 @@ async function decryptApiKey(credentials: string): Promise<string> {
   return parsed.data.apiKey;
 }
 
+export async function canStoreAIConnections(userId: string): Promise<boolean> {
+  try {
+    await prisma.aiConnection.findUnique({
+      where: { userId },
+      select: { userId: true },
+    });
+    return true;
+  } catch (error) {
+    if (isMissingAIConnectionTable(error)) return false;
+    throw error;
+  }
+}
+
 async function findStoredConnection(userId: string) {
   try {
     return await prisma.aiConnection.findUnique({

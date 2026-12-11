@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { NextRequest } from "next/server";
+import { Prisma } from "@prisma/client";
 import type { PersonAIConnection } from "@/lib/ai/connection-store";
 
 const { authMock, checkAIConnectionMock, auditLogMock } = vi.hoisted(() => ({
@@ -46,6 +47,25 @@ function request(body?: unknown): NextRequest {
     headers: { "Content-Type": "application/json" },
   });
 }
+
+function databaseError(code: string, message: string) {
+  return new Prisma.PrismaClientKnownRequestError(message, {
+    code,
+    clientVersion: Prisma.prismaVersion.client,
+  });
+}
+
+const missingTable = () =>
+  databaseError(
+    "P2021",
+    "The table `public.AiConnection` does not exist in the current database.",
+  );
+
+const databaseUpdateNeeded = {
+  error:
+    "This server's database needs its update step before you can connect your own AI: whoever runs this server should run pnpm db:push in apps/web.",
+  reason: "database_update_needed",
+};
 
 async function readBody(response: Response): Promise<unknown> {
   const text = await response.text();
@@ -411,6 +431,107 @@ describe("/api/settings/ai", () => {
       );
       expect(statuses[10]).toBe(429);
       expect(checkAIConnectionMock).toHaveBeenCalledTimes(10);
+    });
+  });
+
+  describe("on a server whose database has no table for AI connections yet", () => {
+    const tableMissingFor = (
+      method: "findUnique" | "upsert" | "deleteMany",
+    ) =>
+      vi
+        .spyOn(fakeAIConnectionDb.prisma.aiConnection, method)
+        .mockRejectedValue(missingTable());
+
+    it("answers a read as nothing saved, with a flag the settings screen can show", async () => {
+      tableMissingFor("findUnique");
+
+      const response = await GET(request());
+
+      expect(response.status).toBe(200);
+      await expect(readBody(response)).resolves.toEqual({
+        connection: null,
+        databaseUpdateNeeded: true,
+      });
+    });
+
+    it("still fails a read on any other database error", async () => {
+      const poolTimeout = databaseError(
+        "P2024",
+        "Timed out fetching a new connection from the connection pool.",
+      );
+      vi.spyOn(
+        fakeAIConnectionDb.prisma.aiConnection,
+        "findUnique",
+      ).mockRejectedValue(poolTimeout);
+
+      await expect(GET(request())).rejects.toBe(poolTimeout);
+    });
+
+    it("asks for the update step before trying the key when saving", async () => {
+      tableMissingFor("findUnique");
+
+      const response = await PUT(
+        request({ provider: "anthropic", apiKey: FAKE_KEY }),
+      );
+
+      expect(response.status).toBe(503);
+      await expect(readBody(response)).resolves.toEqual(databaseUpdateNeeded);
+      expect(checkAIConnectionMock).not.toHaveBeenCalled();
+      expect(fakeAIConnectionDb.upsertCalls).toHaveLength(0);
+      expect(auditLogMock).not.toHaveBeenCalled();
+    });
+
+    it("asks for the update step when the table is missing at the moment of saving", async () => {
+      tableMissingFor("upsert");
+
+      const response = await PUT(
+        request({ provider: "anthropic", apiKey: FAKE_KEY }),
+      );
+
+      expect(response.status).toBe(503);
+      await expect(readBody(response)).resolves.toEqual(databaseUpdateNeeded);
+      expect(auditLogMock).not.toHaveBeenCalled();
+    });
+
+    it("asks for the update step when removing", async () => {
+      tableMissingFor("deleteMany");
+
+      const response = await DELETE(request());
+
+      expect(response.status).toBe(503);
+      await expect(readBody(response)).resolves.toEqual(databaseUpdateNeeded);
+      expect(auditLogMock).not.toHaveBeenCalled();
+    });
+
+    it("asks for the update step before trying a key", async () => {
+      tableMissingFor("findUnique");
+
+      const response = await TEST(
+        request({ provider: "anthropic", apiKey: FAKE_KEY }),
+      );
+
+      expect(response.status).toBe(503);
+      await expect(readBody(response)).resolves.toEqual(databaseUpdateNeeded);
+      expect(checkAIConnectionMock).not.toHaveBeenCalled();
+    });
+
+    it("tests a key when the table exists, looking up only the signed-in person", async () => {
+      const findUnique = vi.spyOn(
+        fakeAIConnectionDb.prisma.aiConnection,
+        "findUnique",
+      );
+
+      const response = await TEST(
+        request({ provider: "anthropic", apiKey: FAKE_KEY }),
+      );
+
+      expect(response.status).toBe(200);
+      expect(findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { userId: person } }),
+      );
+      for (const [args] of findUnique.mock.calls) {
+        expect(args.where).toEqual({ userId: person });
+      }
     });
   });
 });

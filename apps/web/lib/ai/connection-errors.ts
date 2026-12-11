@@ -11,6 +11,8 @@ export const AI_CONNECTION_FAILURES = [
 
 export type AIConnectionFailure = (typeof AI_CONNECTION_FAILURES)[number];
 
+export const AI_CONNECTION_DATABASE_UPDATE_NEEDED = "database_update_needed";
+
 export const AI_CONNECTION_FAILURE_MESSAGES: Record<
   AIConnectionFailure,
   string

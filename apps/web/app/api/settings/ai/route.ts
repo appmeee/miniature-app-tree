@@ -2,11 +2,14 @@ import { NextResponse } from "next/server";
 import { checkAIConnection } from "@/lib/ai/connection-check";
 import {
   connectionFailureResponse,
+  databaseUpdateNeededResponse,
   invalidConnectionRequestResponse,
   readConnectionRequest,
 } from "@/lib/ai/connection-request";
 import {
+  canStoreAIConnections,
   getAIConnectionSummary,
+  isMissingAIConnectionTable,
   removeAIConnection,
   saveAIConnection,
 } from "@/lib/ai/connection-store";
@@ -25,8 +28,13 @@ export async function GET(request: Request) {
   );
   if (limited) return limited;
 
-  const connection = await getAIConnectionSummary(guard.userId);
-  return NextResponse.json({ connection });
+  try {
+    const connection = await getAIConnectionSummary(guard.userId);
+    return NextResponse.json({ connection });
+  } catch (error) {
+    if (!isMissingAIConnectionTable(error)) throw error;
+    return NextResponse.json({ connection: null, databaseUpdateNeeded: true });
+  }
 }
 
 export async function PUT(request: Request) {
@@ -38,6 +46,10 @@ export async function PUT(request: Request) {
 
   const connection = await readConnectionRequest(request);
   if (!connection) return invalidConnectionRequestResponse();
+
+  if (!(await canStoreAIConnections(guard.userId))) {
+    return databaseUpdateNeededResponse();
+  }
 
   try {
     await checkAIConnection(connection);
@@ -75,7 +87,13 @@ export async function DELETE(request: Request) {
   );
   if (limited) return limited;
 
-  const removed = await removeAIConnection(guard.userId);
+  let removed: boolean;
+  try {
+    removed = await removeAIConnection(guard.userId);
+  } catch (error) {
+    if (!isMissingAIConnectionTable(error)) throw error;
+    return databaseUpdateNeededResponse();
+  }
 
   if (removed) {
     await auditLogger.log({
