@@ -144,6 +144,10 @@ export class RateLimiter {
     return this.checkAndIncrement(key);
   }
 
+  clear(key: string): void {
+    this.store.delete(key);
+  }
+
   refund(key: string): void {
     const entry = this.store.get(key);
     if (!entry || entry.resetAt < Date.now() || entry.count === 0) {

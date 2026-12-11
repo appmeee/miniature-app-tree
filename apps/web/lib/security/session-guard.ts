@@ -78,6 +78,10 @@ export async function invalidateUserSessions(userId: string): Promise<void> {
     data: { tokenVersion: { increment: 1 } },
   });
 
+  forgetSessionVersion(userId);
+}
+
+export function forgetSessionVersion(userId: string): void {
   // Record bump timestamp for grace period
   versionBumpTimestamps.set(userId, Date.now());
 

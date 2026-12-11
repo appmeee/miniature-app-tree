@@ -1187,3 +1187,19 @@ describe("RateLimiter.refund", () => {
     expect((await limiter.check("person-1")).allowed).toBe(false);
   });
 });
+
+describe("RateLimiter.clear", () => {
+  it("forgets the count of one key", async () => {
+    const limiter = new RateLimiter("clear-forgets", {
+      maxRequests: 1,
+      windowMs: 60000,
+    });
+    await limiter.check("person-1");
+    await limiter.check("person-2");
+
+    limiter.clear("person-1");
+
+    expect((await limiter.check("person-1")).allowed).toBe(true);
+    expect((await limiter.check("person-2")).allowed).toBe(false);
+  });
+});
