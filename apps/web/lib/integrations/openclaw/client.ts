@@ -1,4 +1,5 @@
 import { decryptFast } from "@/lib/security/encryption";
+import { SafeFetchError, safeFetch } from "@/lib/security/safe-fetch";
 import type { TestConnectionResponse } from "@/types/openclaw";
 
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -27,14 +28,16 @@ export class OpenClawClient {
   async testConnection(): Promise<TestConnectionResponse> {
     const start = Date.now();
     try {
-      const response = await fetch(`${this.gatewayUrl}/hooks/wake`, {
+      const response = await safeFetch(`${this.gatewayUrl}/hooks/wake`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${this.token}`,
         },
         body: JSON.stringify({ text: "AppMeee connection test", mode: "now" }),
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        timeoutMs: REQUEST_TIMEOUT_MS,
+        redirect: "manual",
+        allowConfiguredHosts: true,
       });
 
       const latencyMs = Date.now() - start;
@@ -52,7 +55,8 @@ export class OpenClawClient {
       return {
         reachable: false,
         latencyMs: null,
-        error: err instanceof Error ? err.message : "Connection failed",
+        error:
+          err instanceof SafeFetchError ? err.message : "Connection failed",
       };
     }
   }
@@ -63,7 +67,7 @@ export class OpenClawClient {
    */
   async sendChallenge(nonce: string): Promise<ChallengeResult> {
     try {
-      const response = await fetch(`${this.gatewayUrl}/hooks/agent`, {
+      const response = await safeFetch(`${this.gatewayUrl}/hooks/agent`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -80,7 +84,9 @@ export class OpenClawClient {
           channel: "last",
           timeoutSeconds: 25,
         }),
-        signal: AbortSignal.timeout(CHALLENGE_TIMEOUT_MS),
+        timeoutMs: CHALLENGE_TIMEOUT_MS,
+        redirect: "manual",
+        allowConfiguredHosts: true,
       });
 
       if (!response.ok) {
@@ -101,7 +107,10 @@ export class OpenClawClient {
       return {
         success: false,
         response: null,
-        error: err instanceof Error ? err.message : "Challenge request failed",
+        error:
+          err instanceof SafeFetchError
+            ? err.message
+            : "Challenge request failed",
       };
     }
   }

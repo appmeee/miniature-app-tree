@@ -9,6 +9,7 @@
 
 import { createHmac } from "crypto";
 import { prisma } from "@/lib/db/prisma";
+import { SafeFetchError, safeFetch } from "@/lib/security/safe-fetch";
 
 /**
  * Supported webhook events
@@ -39,6 +40,8 @@ export const WEBHOOK_EVENTS = {
 } as const;
 
 export type WebhookEvent = keyof typeof WEBHOOK_EVENTS;
+
+class DeliveryStatusError extends Error {}
 
 interface WebhookPayload {
   event: WebhookEvent;
@@ -116,7 +119,7 @@ async function sendWebhook(
 
   for (let attempt = 0; attempt < maxRetries; attempt++) {
     try {
-      const response = await fetch(url, {
+      const response = await safeFetch(url, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -126,7 +129,9 @@ async function sendWebhook(
           "User-Agent": "AppMeee-Webhooks/1.0",
         },
         body,
-        signal: AbortSignal.timeout(10000), // 10s timeout
+        timeoutMs: 10000,
+        redirect: "manual",
+        allowConfiguredHosts: true,
       });
 
       if (response.ok) {
@@ -143,10 +148,7 @@ async function sendWebhook(
       }
 
       // Non-2xx response
-      const errorText = await response.text().catch(() => "Unknown error");
-      throw new Error(
-        `HTTP ${response.status}: ${errorText.substring(0, 200)}`,
-      );
+      throw new DeliveryStatusError(`HTTP ${response.status}`);
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : "Unknown error";
@@ -162,7 +164,11 @@ async function sendWebhook(
         where: { id: subscriptionId },
         data: {
           failCount: { increment: 1 },
-          lastError: errorMessage,
+          lastError:
+            error instanceof DeliveryStatusError ||
+            error instanceof SafeFetchError
+              ? error.message
+              : "Request failed",
           lastTriggeredAt: new Date(),
         },
       });
@@ -206,7 +212,7 @@ export async function sendTestWebhook(
   const signature = signPayload(body, secret);
 
   try {
-    const response = await fetch(url, {
+    const response = await safeFetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -216,23 +222,24 @@ export async function sendTestWebhook(
         "User-Agent": "AppMeee-Webhooks/1.0",
       },
       body,
-      signal: AbortSignal.timeout(10000),
+      timeoutMs: 10000,
+      redirect: "manual",
+      allowConfiguredHosts: true,
     });
 
     if (response.ok) {
       return { success: true, statusCode: response.status };
     }
 
-    const errorText = await response.text().catch(() => "");
     return {
       success: false,
       statusCode: response.status,
-      error: `HTTP ${response.status}: ${errorText.substring(0, 200)}`,
+      error: `HTTP ${response.status}`,
     };
   } catch (error) {
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Unknown error",
+      error: error instanceof SafeFetchError ? error.message : "Request failed",
     };
   }
 }

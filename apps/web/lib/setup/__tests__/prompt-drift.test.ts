@@ -150,6 +150,21 @@ describe("parseComposeFile", () => {
   });
 });
 
+describe("parseEnvExampleNames", () => {
+  it("reads settings and commented-out example settings, not other comments", () => {
+    const names = parseEnvExampleNames(
+      [
+        "# openssl rand -base64 32",
+        "NEXTAUTH_SECRET=",
+        "# Put the APPMEEE_DB_PASSWORD value in place of PASSWORD",
+        "DATABASE_URL=postgresql://appmeee:PASSWORD@127.0.0.1:5433/appmeee",
+        "# ALLOWED_PRIVATE_HOSTS=localhost:18789",
+      ].join("\n"),
+    );
+    expect([...names]).toEqual(["NEXTAUTH_SECRET", "DATABASE_URL", "ALLOWED_PRIVATE_HOSTS"]);
+  });
+});
+
 describe("the prompt's safety rules", () => {
   it("tells the assistant to stop and show the person before each stage that changes their system", () => {
     expect(prompt).toContain(
