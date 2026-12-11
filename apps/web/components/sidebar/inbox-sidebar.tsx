@@ -14,6 +14,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n";
+import { clearAllRecoveryKeys } from "@/components/providers/matrix/utils/storage";
 import {
   GmailIcon,
   SlackIcon,
@@ -433,7 +434,10 @@ export function Sidebar({
               size="sm"
               className="w-full justify-start text-muted-foreground hover:text-foreground"
               aria-label={t("common.signOut")}
-              onClick={() => signOut({ callbackUrl: "/auth/signin" })}
+              onClick={() => {
+                clearAllRecoveryKeys();
+                signOut({ callbackUrl: "/auth/signin" });
+              }}
             >
               <CuteLogOutIcon className="h-4 w-4 mr-2" />
               {t("common.signOut")}
