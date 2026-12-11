@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/db/prisma";
 import {
@@ -20,6 +21,15 @@ export type AIConnectionSummary = AIConnectionChoice & {
 };
 
 const storedCredentialsSchema = z.object({ apiKey: z.string().min(1) });
+
+const MISSING_TABLE_CODE = "P2021";
+
+export function isMissingAIConnectionTable(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === MISSING_TABLE_CODE
+  );
+}
 
 const summarySelect = {
   provider: true,
@@ -103,19 +113,28 @@ async function decryptApiKey(credentials: string): Promise<string> {
   return parsed.data.apiKey;
 }
 
+async function findStoredConnection(userId: string) {
+  try {
+    return await prisma.aiConnection.findUnique({
+      where: { userId },
+      select: {
+        userId: true,
+        kind: true,
+        provider: true,
+        model: true,
+        credentials: true,
+      },
+    });
+  } catch (error) {
+    if (isMissingAIConnectionTable(error)) return null;
+    throw error;
+  }
+}
+
 export async function loadAIConnection(
   userId: string,
 ): Promise<PersonAIConnection | null> {
-  const row = await prisma.aiConnection.findUnique({
-    where: { userId },
-    select: {
-      userId: true,
-      kind: true,
-      provider: true,
-      model: true,
-      credentials: true,
-    },
-  });
+  const row = await findStoredConnection(userId);
   if (!row) return null;
   if (row.userId !== userId) throw new AIConnectionError("unreadable");
 

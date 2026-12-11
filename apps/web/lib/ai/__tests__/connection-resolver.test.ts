@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { Prisma } from "@prisma/client";
 import { encryptCredentials } from "@/lib/security/encryption";
 
 interface StoredRow {
@@ -50,6 +51,19 @@ const emptyInstance: InstanceAISettings = {
   ollamaBaseUrl: "http://localhost:11434/v1",
   ollamaModel: "qwen3-vl:30b",
 };
+
+function databaseError(code: string, message: string) {
+  return new Prisma.PrismaClientKnownRequestError(message, {
+    code,
+    clientVersion: Prisma.prismaVersion.client,
+  });
+}
+
+const missingTable = () =>
+  databaseError(
+    "P2021",
+    "The table `public.AiConnection` does not exist in the current database.",
+  );
 
 async function storedRow(
   userId: string,
@@ -278,6 +292,29 @@ describe("resolveAIRoute", () => {
 
     await expect(resolveAIRoute({ userId: "person-a" })).rejects.toThrow(
       "database is down",
+    );
+  });
+
+  it("uses the instance settings while this server's database has no table for AI connections yet", async () => {
+    findUnique.mockRejectedValue(missingTable());
+
+    const route = await resolveAIRoute({ userId: "person-a" });
+
+    expect(route).toEqual({ source: "instance", settings: configuredInstance });
+    expect(findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { userId: "person-a" } }),
+    );
+  });
+
+  it("lets any other database error surface instead of using the instance", async () => {
+    const poolTimeout = databaseError(
+      "P2024",
+      "Timed out fetching a new connection from the connection pool.",
+    );
+    findUnique.mockRejectedValue(poolTimeout);
+
+    await expect(resolveAIRoute({ userId: "person-a" })).rejects.toBe(
+      poolTimeout,
     );
   });
 });
