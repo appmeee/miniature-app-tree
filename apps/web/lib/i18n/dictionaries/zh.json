@@ -2421,6 +2421,14 @@
     "templates": "模板"
   },
   "contact": {
+    "eyebrow": "Setup & contact",
+    "intro": "Tell us what you want set up, or ask us anything about running AppMeee yourself.",
+    "interests": {
+      "setup": "Set it up for me",
+      "setupTeam": "Set it up for my team",
+      "partnership": "Partnership",
+      "other": "Something else"
+    },
     "sendFailed": "Your message could not be sent.",
     "sendFailedWriteTo": "Your message could not be sent. Please write to {{email}} instead."
   }

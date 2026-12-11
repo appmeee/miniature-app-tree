@@ -30,10 +30,10 @@ const teamSizes = [
 ];
 
 const interests = [
-  { value: "enterprise", label: "Enterprise Plan", icon: CuteCrownIcon },
-  { value: "business", label: "Business Plan", icon: CuteBuilding2Icon },
-  { value: "demo", label: "Request a Demo", icon: CuteMessageSquareIcon },
-  { value: "partnership", label: "Partnership", icon: CuteUsersIcon },
+  { value: "setup", labelKey: "contact.interests.setup", icon: CuteMessageSquareIcon },
+  { value: "setup-team", labelKey: "contact.interests.setupTeam", icon: CuteBuilding2Icon },
+  { value: "partnership", labelKey: "contact.interests.partnership", icon: CuteUsersIcon },
+  { value: "other", labelKey: "contact.interests.other", icon: CuteMailIcon },
 ];
 
 const supportEmailFrom = (body: unknown): string | null => {
@@ -53,7 +53,7 @@ export default function ContactPage() {
     email: "",
     company: "",
     teamSize: "",
-    interest: "enterprise",
+    interest: "setup",
     message: "",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -144,13 +144,12 @@ export default function ContactPage() {
                 <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-amber-500/20 bg-amber-500/5 dark:bg-amber-500/10 backdrop-blur-sm mb-6">
                   <CuteCrownIcon className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                   <span className="text-sm font-medium text-amber-700 dark:text-amber-300">
-                    Enterprise & Sales
+                    {t("contact.eyebrow")}
                   </span>
                 </div>
                 <h1 className={`${displayHeadingClass} mb-4`}>Let's talk</h1>
                 <p className="text-lg text-muted-foreground">
-                  Tell us about your needs and we'll find the right solution for
-                  your team.
+                  {t("contact.intro")}
                 </p>
               </motion.div>
 
@@ -194,7 +193,7 @@ export default function ContactPage() {
                               : "text-foreground/80 dark:text-foreground/80"
                           }`}
                         >
-                          {item.label}
+                          {t(item.labelKey)}
                         </div>
                       </button>
                     ))}

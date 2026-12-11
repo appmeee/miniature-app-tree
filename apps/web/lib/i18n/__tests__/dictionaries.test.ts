@@ -51,7 +51,18 @@ describe("dictionaries", () => {
   it.each(dictionaryFiles)("%s has the contact form failure lines", (file) => {
     const dictionary = loadDictionary(file);
     const contact = isRecord(dictionary) ? dictionary.contact : undefined;
-    expect(collectKeys(contact).sort()).toEqual(["sendFailed", "sendFailedWriteTo"]);
+    expect(collectKeys(contact).sort()).toEqual(
+      [
+        "eyebrow",
+        "intro",
+        "interests.setup",
+        "interests.setupTeam",
+        "interests.partnership",
+        "interests.other",
+        "sendFailed",
+        "sendFailedWriteTo",
+      ].sort(),
+    );
     if (!isRecord(contact)) return;
     expect(contact.sendFailed).toEqual(expect.any(String));
     expect(contact.sendFailedWriteTo).toEqual(expect.stringContaining("{{email}}"));
@@ -62,5 +73,23 @@ describe("dictionaries", () => {
     const common = isRecord(dictionary) ? dictionary.common : undefined;
     const label = isRecord(common) ? common.exitFocusMode : undefined;
     expect(label).toBe("Exit Focus Mode");
+  });
+
+  it("has the English contact page text in every dictionary", () => {
+    for (const file of dictionaryFiles) {
+      const dictionary = loadDictionary(file);
+      const contact = isRecord(dictionary) ? dictionary.contact : undefined;
+      expect(contact).toMatchObject({
+        eyebrow: "Setup & contact",
+        intro:
+          "Tell us what you want set up, or ask us anything about running AppMeee yourself.",
+        interests: {
+          setup: "Set it up for me",
+          setupTeam: "Set it up for my team",
+          partnership: "Partnership",
+          other: "Something else",
+        },
+      });
+    }
   });
 });
