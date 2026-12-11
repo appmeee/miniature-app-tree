@@ -8,7 +8,7 @@ import { headers } from "next/headers";
 import { createHash } from "crypto";
 import { prisma } from "@/lib/db/prisma";
 import bcrypt from "bcryptjs";
-import { rateLimiters } from "@/lib/security/rate-limit";
+import { RateLimiter, rateLimiters } from "@/lib/security/rate-limit";
 import { validateTokenVersion } from "@/lib/security/session-guard";
 import {
   signInAddressKey,
@@ -26,11 +26,14 @@ class SignInRateLimited extends CredentialsSignin {
   code = signInRateLimitedCode;
 }
 
-async function signInRefused(key: string | null): Promise<boolean> {
+async function signInRefused(
+  limiter: RateLimiter,
+  key: string | null,
+): Promise<boolean> {
   if (!key) {
     return false;
   }
-  const result = await rateLimiters.auth.check(key);
+  const result = await limiter.check(key);
   return !result.allowed;
 }
 
@@ -86,7 +89,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       },
       authorize: async (credentials, request) => {
         const addressKey = signInAddressKey(request);
-        if (await signInRefused(addressKey)) {
+        if (await signInRefused(rateLimiters.signInByAddress, addressKey)) {
           throw new SignInRateLimited();
         }
 
@@ -95,7 +98,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           return null;
         }
 
-        if (await signInRefused(emailKey)) {
+        if (await signInRefused(rateLimiters.auth, emailKey)) {
           throw new SignInRateLimited();
         }
 
@@ -118,7 +121,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
           rateLimiters.auth.refund(emailKey);
           if (addressKey) {
-            rateLimiters.auth.refund(addressKey);
+            rateLimiters.signInByAddress.refund(addressKey);
           }
 
           return {

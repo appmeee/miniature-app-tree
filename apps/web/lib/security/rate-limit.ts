@@ -231,6 +231,11 @@ export const rateLimiters = {
     windowMs: 60 * 60 * 1000,
   }),
 
+  signInByAddress: new RateLimiter("sign-in-by-address", {
+    maxRequests: 20,
+    windowMs: 15 * 60 * 1000,
+  }),
+
   signupByEmail: new RateLimiter("signup-by-email", {
     maxRequests: 5,
     windowMs: 60 * 60 * 1000,
