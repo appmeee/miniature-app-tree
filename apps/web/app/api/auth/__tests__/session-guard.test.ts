@@ -126,6 +126,43 @@ describe("validateTokenVersion", () => {
     expect(result).toBe(false);
   });
 
+  it("rejects the previous version just after a bump when grace is turned off", async () => {
+    mockPrisma.user.findUnique.mockResolvedValue({ tokenVersion: 2 });
+    versionBumpTimestamps.set("user-1", Date.now());
+
+    const result = await validateTokenVersion("user-1", 1, {
+      graceAfterBump: false,
+    });
+
+    expect(result).toBe(false);
+  });
+
+  it("rejects the previous version from the cache just after a bump when grace is turned off", async () => {
+    tokenVersionCache.set("user-1", {
+      version: 2,
+      expiresAt: Date.now() + 60_000,
+    });
+    versionBumpTimestamps.set("user-1", Date.now());
+
+    const result = await validateTokenVersion("user-1", 1, {
+      graceAfterBump: false,
+    });
+
+    expect(result).toBe(false);
+    expect(mockPrisma.user.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("accepts the current version when grace is turned off", async () => {
+    mockPrisma.user.findUnique.mockResolvedValue({ tokenVersion: 2 });
+    versionBumpTimestamps.set("user-1", Date.now());
+
+    const result = await validateTokenVersion("user-1", 2, {
+      graceAfterBump: false,
+    });
+
+    expect(result).toBe(true);
+  });
+
   it("looks again when the token is newer than the cached version", async () => {
     tokenVersionCache.set("user-1", {
       version: 1,
