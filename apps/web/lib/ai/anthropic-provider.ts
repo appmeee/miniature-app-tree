@@ -5,6 +5,7 @@ import type {
   BetaMessage,
 } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import { AIConnectionError } from "./connection-errors";
+import { modelHasProviderFallback } from "./connection-options";
 import type { AICompletionOptions } from "./provider";
 import { anthropicFailure } from "./provider-failures";
 import { requireReplyText } from "./reply-text";
@@ -16,10 +17,6 @@ export interface AnthropicCredentials {
 
 const MIN_MAX_TOKENS = 16000;
 const SERVER_FALLBACK_BETA = "server-side-fallback-2026-07-01";
-const MODELS_WITH_SERVER_FALLBACK: ReadonlySet<string> = new Set([
-  "claude-opus-5-5",
-  "claude-sonnet-5-5",
-]);
 const JSON_ONLY_INSTRUCTION =
   "Respond with valid JSON only, with no other text before or after it.";
 
@@ -35,7 +32,7 @@ interface ServerFallbackParams {
 }
 
 function serverFallback(model: string): ServerFallbackParams {
-  if (!MODELS_WITH_SERVER_FALLBACK.has(model)) return {};
+  if (!modelHasProviderFallback(model)) return {};
   return { betas: [SERVER_FALLBACK_BETA], fallbacks: "default" };
 }
 

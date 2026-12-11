@@ -40,6 +40,15 @@ export const aiConnectionChoiceSchema = z.discriminatedUnion("provider", [
 
 export type AIConnectionChoice = z.infer<typeof aiConnectionChoiceSchema>;
 
+const MODELS_WITH_PROVIDER_FALLBACK: ReadonlySet<string> = new Set([
+  "claude-opus-5-5",
+  "claude-sonnet-5-5",
+]);
+
+export function modelHasProviderFallback(model: string): boolean {
+  return MODELS_WITH_PROVIDER_FALLBACK.has(model);
+}
+
 export function defaultModelFor(provider: AIConnectionProvider): string {
   return AI_CONNECTION_MODELS[provider][0];
 }

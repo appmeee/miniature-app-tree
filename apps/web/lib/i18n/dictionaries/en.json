@@ -988,6 +988,7 @@
       "provider": "Provider",
       "model": "Model",
       "recommended": "recommended",
+      "providerFallback": "If this model declines a request, Anthropic may answer it with another Claude model.",
       "apiKey": "API key",
       "keyPlaceholder": "Paste your API key",
       "replaceKeyPlaceholder": "Paste a new key to replace the one ending {{lastFour}}",

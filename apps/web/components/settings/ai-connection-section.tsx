@@ -20,6 +20,7 @@ import {
   AI_CONNECTION_PROVIDERS,
   aiConnectionProviderSchema,
   defaultModelFor,
+  modelHasProviderFallback,
   modelName,
   modelsFor,
   offersModelChoice,
@@ -107,7 +108,14 @@ function ModelChoice({
   }
 
   return (
-    <SettingsRow label={t("settings.ai.model")}>
+    <SettingsRow
+      label={t("settings.ai.model")}
+      description={
+        modelHasProviderFallback(model)
+          ? t("settings.ai.providerFallback")
+          : undefined
+      }
+    >
       <Select value={model} onValueChange={onModelChange}>
         <SelectTrigger className="w-60" aria-label={t("settings.ai.model")}>
           <SelectValue />

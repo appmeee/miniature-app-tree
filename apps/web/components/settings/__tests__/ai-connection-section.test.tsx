@@ -28,6 +28,9 @@ const savedAnthropic = {
 const DATABASE_UPDATE_NEEDED =
   "This server's database needs its update step before you can connect your own AI: whoever runs this server should run pnpm db:push in apps/web.";
 
+const PROVIDER_FALLBACK_NOTE =
+  "If this model declines a request, Anthropic may answer it with another Claude model.";
+
 const WithI18n = ({ children }: { children: ReactNode }) => (
   <I18nProvider locale="en" dictionary={en}>
     {children}
@@ -197,6 +200,43 @@ describe("AIConnectionSection", () => {
     expect(requestsTo("PUT", "/api/settings/ai")[0]?.body).toMatchObject({
       model: "claude-haiku-5-5",
     });
+  });
+
+  it("says Anthropic may answer with another Claude model when Opus or Sonnet declines", async () => {
+    const user = userEvent.setup();
+    respondWith(() => jsonResponse({ connection: null }));
+    render(<AIConnectionSection />);
+    await screen.findByText(/Not connected/);
+
+    expect(screen.getByText(PROVIDER_FALLBACK_NOTE)).toBeVisible();
+
+    await user.click(screen.getByRole("combobox", { name: "Model" }));
+    await user.click(
+      await screen.findByRole("option", { name: "Claude Sonnet 5.5" }),
+    );
+
+    expect(screen.getByText(PROVIDER_FALLBACK_NOTE)).toBeVisible();
+  });
+
+  it("leaves the fallback note out for Haiku and for the other providers", async () => {
+    const user = userEvent.setup();
+    respondWith(() => jsonResponse({ connection: null }));
+    render(<AIConnectionSection />);
+    await screen.findByText(/Not connected/);
+
+    await user.click(screen.getByRole("combobox", { name: "Model" }));
+    await user.click(
+      await screen.findByRole("option", { name: "Claude Haiku 5.5" }),
+    );
+    expect(screen.queryByText(PROVIDER_FALLBACK_NOTE)).not.toBeInTheDocument();
+
+    for (const provider of ["OpenAI", "Google Gemini"]) {
+      await user.click(screen.getByRole("combobox", { name: "Provider" }));
+      await user.click(await screen.findByRole("option", { name: provider }));
+      expect(
+        screen.queryByText(PROVIDER_FALLBACK_NOTE),
+      ).not.toBeInTheDocument();
+    }
   });
 
   it("replaces a saved connection with another provider", async () => {
