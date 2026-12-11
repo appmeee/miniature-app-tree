@@ -491,6 +491,22 @@ describe("a person's own connection", () => {
     ]);
   });
 
+  it("leaves retrying a person's OpenAI call to the app, not the OpenAI library as well", async () => {
+    createMock.mockResolvedValue({
+      choices: [{ message: { content: "Reply text" } }],
+    });
+    const { completeWithConnection } = await loadProvider();
+
+    await completeWithConnection(
+      { provider: "openai", model: "gpt-4o-mini", apiKey: PERSON_OPENAI_KEY },
+      "Message text",
+    );
+
+    expect(openAIClientOptions).toEqual([
+      expect.objectContaining({ maxRetries: 0 }),
+    ]);
+  });
+
   it("builds the person's Anthropic client for Anthropic's own address", async () => {
     anthropicCreateMock.mockResolvedValue({
       content: [{ type: "text", text: "Reply text" }],

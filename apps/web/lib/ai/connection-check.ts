@@ -11,11 +11,13 @@ import {
 } from "./provider-failures";
 
 const CHECK_PROMPT = "ping";
+const CHECK_TIME_LIMIT_MS = 15_000;
+const CHECK_LIMITS = { maxRetries: 0, timeout: CHECK_TIME_LIMIT_MS };
 
 async function sendCheckRequest(connection: PersonAIConnection): Promise<void> {
   switch (connection.provider) {
     case "anthropic": {
-      const client = anthropicClientFor(connection.apiKey, { maxRetries: 0 });
+      const client = anthropicClientFor(connection.apiKey, CHECK_LIMITS);
       await client.messages.create({
         model: connection.model,
         max_tokens: 1,
@@ -24,7 +26,7 @@ async function sendCheckRequest(connection: PersonAIConnection): Promise<void> {
       return;
     }
     case "openai": {
-      const client = openAIClientFor(connection.apiKey, { maxRetries: 0 });
+      const client = openAIClientFor(connection.apiKey, CHECK_LIMITS);
       await client.chat.completions.create({
         model: connection.model,
         max_tokens: 1,
@@ -36,7 +38,10 @@ async function sendCheckRequest(connection: PersonAIConnection): Promise<void> {
       const { GoogleGenerativeAI } = await import("@google/generative-ai");
       const model = new GoogleGenerativeAI(
         connection.apiKey,
-      ).getGenerativeModel({ model: connection.model });
+      ).getGenerativeModel(
+        { model: connection.model },
+        { timeout: CHECK_TIME_LIMIT_MS },
+      );
       await model.generateContent({
         contents: [{ role: "user", parts: [{ text: CHECK_PROMPT }] }],
         generationConfig: { maxOutputTokens: 1 },

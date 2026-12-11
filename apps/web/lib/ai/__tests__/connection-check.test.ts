@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { Mock } from "vitest";
 import {
+  APIConnectionTimeoutError as AnthropicTimeoutError,
   AuthenticationError as AnthropicAuthenticationError,
   OverloadedError,
 } from "@anthropic-ai/sdk";
 import {
+  APIConnectionTimeoutError as OpenAITimeoutError,
   AuthenticationError as OpenAIAuthenticationError,
   RateLimitError as OpenAIRateLimitError,
 } from "openai";
@@ -140,6 +142,32 @@ describe("checkAIConnection", () => {
       ]);
     });
 
+    it("gives up after 15 seconds without retrying", async () => {
+      anthropicCreate.mockResolvedValue({ content: [] });
+
+      await checkAIConnection({
+        provider: "anthropic",
+        model: "claude-haiku-5-5",
+        apiKey: ANTHROPIC_KEY,
+      });
+
+      expect(anthropicClientOptions).toEqual([
+        expect.objectContaining({ timeout: 15_000, maxRetries: 0 }),
+      ]);
+    });
+
+    it("says the provider could not be reached when Anthropic times out", async () => {
+      anthropicCreate.mockRejectedValue(new AnthropicTimeoutError());
+
+      await expect(
+        checkAIConnection({
+          provider: "anthropic",
+          model: "claude-opus-5-5",
+          apiKey: ANTHROPIC_KEY,
+        }),
+      ).rejects.toMatchObject({ reason: "unreachable" });
+    });
+
     it("says the key was not accepted when Anthropic rejects it", async () => {
       anthropicCreate.mockRejectedValue(
         new AnthropicAuthenticationError(
@@ -222,6 +250,32 @@ describe("checkAIConnection", () => {
           project: null,
         }),
       ]);
+    });
+
+    it("gives up after 15 seconds without retrying", async () => {
+      openAICreate.mockResolvedValue({ choices: [] });
+
+      await checkAIConnection({
+        provider: "openai",
+        model: "gpt-4o-mini",
+        apiKey: OPENAI_KEY,
+      });
+
+      expect(openAIClientOptions).toEqual([
+        expect.objectContaining({ timeout: 15_000, maxRetries: 0 }),
+      ]);
+    });
+
+    it("says the provider could not be reached when OpenAI times out", async () => {
+      openAICreate.mockRejectedValue(new OpenAITimeoutError());
+
+      await expect(
+        checkAIConnection({
+          provider: "openai",
+          model: "gpt-4o-mini",
+          apiKey: OPENAI_KEY,
+        }),
+      ).rejects.toMatchObject({ reason: "unreachable" });
     });
 
     it("says the key was not accepted when OpenAI rejects it", async () => {
@@ -314,6 +368,41 @@ describe("checkAIConnection", () => {
         contents: [{ role: "user", parts: [{ text: "ping" }] }],
         generationConfig: { maxOutputTokens: 1 },
       });
+    });
+
+    it("gives up after 15 seconds and says Google could not be reached", async () => {
+      vi.useFakeTimers();
+      try {
+        fetchMock.mockImplementation(
+          (_input, init) =>
+            new Promise<Response>((_resolve, reject) => {
+              init?.signal?.addEventListener("abort", () =>
+                reject(new DOMException("The operation was aborted.", "AbortError")),
+              );
+            }),
+        );
+        const outcome = checkAIConnection({
+          provider: "gemini",
+          model: "gemini-2.5-flash",
+          apiKey: GEMINI_KEY,
+        }).then(
+          () => "passed",
+          (error: unknown) => error,
+        );
+        const settledBy = () =>
+          Promise.race([outcome, Promise.resolve("still waiting")]);
+
+        await vi.advanceTimersByTimeAsync(14_999);
+        await expect(settledBy()).resolves.toBe("still waiting");
+
+        await vi.advanceTimersByTimeAsync(1);
+        await expect(settledBy()).resolves.toMatchObject({
+          name: "AIConnectionError",
+          reason: "unreachable",
+        });
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it("says the key was not accepted when Google marks it invalid", async () => {

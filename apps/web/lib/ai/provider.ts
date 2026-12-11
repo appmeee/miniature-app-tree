@@ -498,7 +498,7 @@ async function generateWithConnection(
           withPlainFailures(
             () =>
               generateWithOpenAI(
-                openAIClientFor(connection.apiKey),
+                openAIClientFor(connection.apiKey, { maxRetries: 0 }),
                 connection.model,
                 prompt,
                 options,
