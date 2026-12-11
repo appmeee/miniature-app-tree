@@ -1,6 +1,8 @@
 // In-memory rate limiter for DDoS protection
 // For production with multiple instances, consider using Redis
 
+import { isIP } from "node:net";
+
 interface RateLimitEntry {
   count: number;
   resetAt: number;
@@ -16,6 +18,9 @@ interface RateLimitResult {
   remaining: number;
   resetAt: number;
 }
+
+export const UNKNOWN_CLIENT_IP = "unknown";
+export const CLIENT_ADDRESS_NOT_AVAILABLE = "not-available";
 
 const stores = new Map<string, Map<string, RateLimitEntry>>();
 const locks = new Map<string, Map<string, Promise<RateLimitResult>>>();
@@ -63,6 +68,13 @@ export class RateLimiter {
    */
   private checkAndIncrement(key: string): RateLimitResult {
     const now = Date.now();
+    if (key === CLIENT_ADDRESS_NOT_AVAILABLE) {
+      return {
+        allowed: true,
+        remaining: this.maxRequests,
+        resetAt: now + this.windowMs,
+      };
+    }
     const entry = this.store.get(key);
 
     if (!entry || entry.resetAt < now) {
@@ -198,27 +210,46 @@ export const rateLimiters = {
   }),
 };
 
+function forwardingHeadersTrusted(): boolean {
+  const setting = (process.env.TRUST_PROXY ?? "").trim().toLowerCase();
+  return setting !== "false" && setting !== "0";
+}
+
+function wellFormedAddress(value: string | null | undefined): string | null {
+  const candidate = value?.trim() ?? "";
+  return isIP(candidate) === 0 ? null : candidate;
+}
+
 // Helper to get client IP from request
 export function getClientIP(request: Request): string {
+  if (!forwardingHeadersTrusted()) {
+    return CLIENT_ADDRESS_NOT_AVAILABLE;
+  }
+
   // Check various headers (in order of preference)
   const forwardedFor = request.headers.get("x-forwarded-for");
   if (forwardedFor) {
     // Take first IP if multiple
-    return forwardedFor.split(",")[0].trim();
+    const firstForwarded = wellFormedAddress(forwardedFor.split(",")[0]);
+    if (firstForwarded) {
+      return firstForwarded;
+    }
   }
 
-  const realIP = request.headers.get("x-real-ip");
+  const realIP = wellFormedAddress(request.headers.get("x-real-ip"));
   if (realIP) {
     return realIP;
   }
 
-  const cfConnectingIP = request.headers.get("cf-connecting-ip");
+  const cfConnectingIP = wellFormedAddress(
+    request.headers.get("cf-connecting-ip"),
+  );
   if (cfConnectingIP) {
     return cfConnectingIP;
   }
 
   // Fallback
-  return "unknown";
+  return UNKNOWN_CLIENT_IP;
 }
 
 /**

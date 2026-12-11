@@ -25,7 +25,8 @@
     "SUPABASE_SERVICE_ROLE_KEY",
     "OPENAI_API_KEY",
     "SUPPORT_EMAIL",
-    "SKIP_ENV_VALIDATION"
+    "SKIP_ENV_VALIDATION",
+    "TRUST_PROXY"
   ],
   "tasks": {
     "build": {

@@ -943,3 +943,197 @@ describe("Multiple windows lifecycle", () => {
     expect(result.remaining).toBe(4);
   });
 });
+
+describe("callers whose address is not available", () => {
+  const notAvailableRequest = () => {
+    vi.stubEnv("TRUST_PROXY", "false");
+    return new Request("https://example.com", {
+      headers: { "x-forwarded-for": "198.51.100.9" },
+    });
+  };
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("are not counted together by a limiter", async () => {
+    const limiter = new RateLimiter("address-not-available-check", {
+      maxRequests: 1,
+      windowMs: 60000,
+    });
+    const address = getClientIP(notAvailableRequest());
+
+    await limiter.check(address);
+    const result = await limiter.check(address);
+
+    expect(result.allowed).toBe(true);
+  });
+
+  it("are not counted together by a synchronous check", () => {
+    const limiter = new RateLimiter("address-not-available-check-sync", {
+      maxRequests: 1,
+      windowMs: 60000,
+    });
+    const address = getClientIP(notAvailableRequest());
+
+    limiter.checkSync(address);
+
+    expect(limiter.checkSync(address).allowed).toBe(true);
+  });
+
+  it("are not limited together by checkRateLimit", async () => {
+    const limiter = new RateLimiter("address-not-available-requests", {
+      maxRequests: 1,
+      windowMs: 60000,
+    });
+
+    await checkRateLimit(notAvailableRequest(), limiter);
+    const response = await checkRateLimit(notAvailableRequest(), limiter);
+
+    expect(response).toBeNull();
+  });
+
+  it("still leaves a known key limited", async () => {
+    const limiter = new RateLimiter("known-key-still-limited", {
+      maxRequests: 1,
+      windowMs: 60000,
+    });
+
+    await limiter.check("203.0.113.7");
+    const result = await limiter.check("203.0.113.7");
+
+    expect(result.allowed).toBe(false);
+  });
+});
+
+describe("callers whose forwarding headers hold no address", () => {
+  const notAvailableKey = (() => {
+    vi.stubEnv("TRUST_PROXY", "false");
+    const key = getClientIP(new Request("https://example.com"));
+    vi.unstubAllEnvs();
+    return key;
+  })();
+
+  const rubbish: Array<[string, Record<string, string>]> = [
+    ["x-forwarded-for: unknown", { "x-forwarded-for": "unknown" }],
+    [
+      "x-forwarded-for: unknown, 203.0.113.1",
+      { "x-forwarded-for": "unknown, 203.0.113.1" },
+    ],
+    ["x-real-ip: unknown", { "x-real-ip": "unknown" }],
+    ["cf-connecting-ip: unknown", { "cf-connecting-ip": "unknown" }],
+    ["x-forwarded-for: rubbish", { "x-forwarded-for": "<script>;drop" }],
+    ["x-forwarded-for: 999.1.1.1", { "x-forwarded-for": "999.1.1.1" }],
+    [
+      "x-forwarded-for: the not-available key",
+      { "x-forwarded-for": notAvailableKey },
+    ],
+  ];
+
+  beforeEach(() => {
+    vi.stubEnv("TRUST_PROXY", undefined);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each(rubbish)("are still limited when sending %s", async (label, headers) => {
+    const limiter = new RateLimiter(`rubbish-address-${label}`, {
+      maxRequests: 1,
+      windowMs: 60000,
+    });
+
+    await checkRateLimit(new Request("https://example.com", { headers }), limiter);
+    const response = await checkRateLimit(
+      new Request("https://example.com", { headers }),
+      limiter,
+    );
+
+    expect(response?.status).toBe(429);
+  });
+
+  it.each(rubbish)(
+    "are counted with callers that send no header when sending %s",
+    async (label, headers) => {
+      const limiter = new RateLimiter(`rubbish-address-together-${label}`, {
+        maxRequests: 1,
+        windowMs: 60000,
+      });
+
+      await checkRateLimit(new Request("https://example.com"), limiter);
+      const response = await checkRateLimit(
+        new Request("https://example.com", { headers }),
+        limiter,
+      );
+
+      expect(response?.status).toBe(429);
+    },
+  );
+
+  it("try the next header when one is not an address", () => {
+    const request = new Request("https://example.com", {
+      headers: {
+        "x-forwarded-for": "unknown",
+        "x-real-ip": "rubbish",
+        "cf-connecting-ip": "203.0.113.5",
+      },
+    });
+
+    expect(getClientIP(request)).toBe("203.0.113.5");
+  });
+
+  it("read only the first x-forwarded-for entry", () => {
+    const request = new Request("https://example.com", {
+      headers: {
+        "x-forwarded-for": "unknown, 203.0.113.1",
+        "x-real-ip": "203.0.113.9",
+      },
+    });
+
+    expect(getClientIP(request)).toBe("203.0.113.9");
+  });
+});
+
+describe("getClientIP and TRUST_PROXY", () => {
+  const forwardedRequest = (header: string) =>
+    new Request("https://example.com", {
+      headers: { [header]: "198.51.100.9" },
+    });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each(["x-forwarded-for", "x-real-ip", "cf-connecting-ip"])(
+    "reads %s when TRUST_PROXY is not set",
+    (header) => {
+      vi.stubEnv("TRUST_PROXY", undefined);
+
+      expect(getClientIP(forwardedRequest(header))).toBe("198.51.100.9");
+    },
+  );
+
+  it.each(["false", "FALSE", "False", "0"])(
+    "ignores every forwarding header when TRUST_PROXY is %s",
+    (setting) => {
+      vi.stubEnv("TRUST_PROXY", setting);
+
+      const withoutHeaders = getClientIP(new Request("https://example.com"));
+      for (const header of ["x-forwarded-for", "x-real-ip", "cf-connecting-ip"]) {
+        expect(getClientIP(forwardedRequest(header))).toBe(withoutHeaders);
+      }
+    },
+  );
+
+  it.each(["true", ""])(
+    "reads forwarding headers when TRUST_PROXY is %j",
+    (setting) => {
+      vi.stubEnv("TRUST_PROXY", setting);
+
+      expect(getClientIP(forwardedRequest("x-forwarded-for"))).toBe(
+        "198.51.100.9",
+      );
+    },
+  );
+});
