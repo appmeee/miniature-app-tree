@@ -8,6 +8,7 @@ vi.mock("sonner", () => ({ toast: { error: toastError } }));
 
 import {
   AIConnectionFailureAnswer,
+  aiConnectionFailureFrom,
   aiConnectionFailureIn,
   useAIConnectionNotice,
   useRequestedSettingsTab,
@@ -42,6 +43,40 @@ describe("reading an AI answer for a failed own AI connection", () => {
     "invalid_key",
   ])("finds nothing in %j", (answer) => {
     expect(aiConnectionFailureIn(answer)).toBeNull();
+  });
+
+  it("reads the reason from a failed answer", async () => {
+    const answer = new Response(
+      JSON.stringify({
+        error: "The key was not accepted.",
+        reason: "invalid_key",
+        aiConnection: true,
+      }),
+      { status: 422 },
+    );
+
+    await expect(aiConnectionFailureFrom(answer)).resolves.toBe("invalid_key");
+  });
+
+  it.each([
+    new Response(JSON.stringify({ error: "Briefing generation failed" }), {
+      status: 500,
+    }),
+    new Response(JSON.stringify({ error: "Invalid request" }), {
+      status: 422,
+    }),
+    new Response("not json", { status: 422 }),
+  ])("reads nothing from any other failed answer", async (answer) => {
+    await expect(aiConnectionFailureFrom(answer)).resolves.toBeNull();
+  });
+
+  it("does not read the body of an answer with another status", async () => {
+    const json = vi.fn();
+
+    await expect(
+      aiConnectionFailureFrom({ status: 500, json }),
+    ).resolves.toBeNull();
+    expect(json).not.toHaveBeenCalled();
   });
 
   it("carries the reason on the error a caller throws", () => {

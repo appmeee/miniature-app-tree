@@ -25,6 +25,17 @@ export function aiConnectionFailureIn(
   return parsed.success ? parsed.data.reason : null;
 }
 
+export async function aiConnectionFailureFrom(
+  answer: Pick<Response, "status" | "json">,
+): Promise<AIConnectionFailure | null> {
+  if (answer.status !== 422) return null;
+  try {
+    return aiConnectionFailureIn(await answer.json());
+  } catch {
+    return null;
+  }
+}
+
 export class AIConnectionFailureAnswer extends Error {
   readonly reason: AIConnectionFailure;
 
