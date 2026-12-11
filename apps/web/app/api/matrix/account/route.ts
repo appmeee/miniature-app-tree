@@ -842,6 +842,7 @@ async function provisionMatrixAccount(userId: string, clientType: ClientType) {
   const password = generatePassword();
 
   try {
+    await confirmCredentialsCanBeEncrypted(password);
     console.log(`[Matrix Provision] Registering ${username}...`);
 
     // Try to register
@@ -885,7 +886,6 @@ async function provisionMatrixAccount(userId: string, clientType: ClientType) {
         }
 
         const matrixUserId = `@${username}:${MATRIX_CONFIG.serverName}`;
-        await confirmCredentialsCanBeEncrypted(password);
         if (credentialsUnreadable) {
           console.warn(
             `[Matrix Provision] Stored credentials for user ${userId} could not be read; recovering the account`,

@@ -764,7 +764,7 @@ describe("GET /api/matrix/account with stored message-server rows", () => {
 
     const response = await GET(accountRequest());
 
-    expect(requestedPaths()).toEqual([REGISTER_PATH]);
+    expect(requestedPaths()).toEqual([]);
     expect(response.status).toBe(500);
     expect((await response.json()).error).toBe("Provisioning failed");
     expectNoChannelWrites();
@@ -825,6 +825,27 @@ describe("GET /api/matrix/account with stored message-server rows", () => {
         credentials: "encrypted-blob",
       },
     ]);
+  });
+
+  it("sends no registration when credentials cannot be encrypted", async () => {
+    failEncryption();
+    const rows = useChannelTable([]);
+    stubMatrixServer({
+      [REGISTER_PATH]: () =>
+        jsonResponse(200, {
+          user_id: storedMatrixUserId,
+          access_token: "fresh-token",
+          device_id: "WEB_FRESH",
+        }),
+    });
+
+    const response = await GET(accountRequest());
+
+    expect(requestedPaths()).toEqual([]);
+    expect(response.status).toBe(500);
+    expect((await response.json()).error).toBe("Provisioning failed");
+    expectNoChannelWrites();
+    expect(rows).toEqual([]);
   });
 
   it("keeps the synced-room row when it creates the account", async () => {
