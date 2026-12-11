@@ -19,6 +19,7 @@ const FAKE_KEY = "fake-anthropic-key-for-settings-tests-1a2b";
 const OTHER_FAKE_KEY = "fake-openai-key-for-settings-tests-9z8y";
 
 const savedAnthropic = {
+  state: "usable",
   provider: "anthropic",
   model: "claude-opus-5-5",
   keyLastFour: "1a2b",
@@ -257,6 +258,7 @@ describe("AIConnectionSection", () => {
       request.method === "PUT"
         ? jsonResponse({
             connection: {
+              state: "usable",
               provider: "openai",
               model: "gpt-4o-mini",
               keyLastFour: "9z8y",
@@ -286,6 +288,39 @@ describe("AIConnectionSection", () => {
       apiKey: OTHER_FAKE_KEY,
     });
     expect(document.body.innerHTML).not.toContain(OTHER_FAKE_KEY);
+  });
+
+  it("says a stored connection can no longer be used, and offers both removing it and saving a new key", async () => {
+    const user = userEvent.setup();
+    respondWith((request) =>
+      request.method === "DELETE"
+        ? jsonResponse({ removed: true })
+        : jsonResponse({
+            connection: {
+              state: "unusable",
+              savedAt: "2026-12-10T12:01:00.000Z",
+            },
+          }),
+    );
+    render(<AIConnectionSection />);
+
+    expect(
+      await screen.findByText(
+        "This connection can no longer be used. Remove it or save it again.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Connected")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("API key")).toHaveAttribute(
+      "placeholder",
+      "Paste your API key",
+    );
+    await user.type(screen.getByLabelText("API key"), FAKE_KEY);
+    expect(screen.getByRole("button", { name: "Save new key" })).toBeEnabled();
+
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+
+    expect(await screen.findByText(/Not connected/)).toBeInTheDocument();
+    expect(requestsTo("DELETE", "/api/settings/ai")).toHaveLength(1);
   });
 
   it("removes the connection", async () => {

@@ -83,7 +83,14 @@ export function modelName(model: string): string {
   return MODEL_NAMES.get(model) ?? model;
 }
 
-export const aiConnectionSummarySchema = z.intersection(
-  aiConnectionChoiceSchema,
-  z.object({ keyLastFour: z.string(), savedAt: z.string() }),
-);
+export const aiConnectionSummarySchema = z.union([
+  z.intersection(
+    aiConnectionChoiceSchema,
+    z.object({
+      state: z.literal("usable"),
+      keyLastFour: z.string(),
+      savedAt: z.string(),
+    }),
+  ),
+  z.object({ state: z.literal("unusable"), savedAt: z.string() }),
+]);

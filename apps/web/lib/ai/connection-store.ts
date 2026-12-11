@@ -15,10 +15,15 @@ import {
 
 export type PersonAIConnection = AIConnectionChoice & { apiKey: string };
 
-export type AIConnectionSummary = AIConnectionChoice & {
+export type UsableAIConnectionSummary = AIConnectionChoice & {
+  state: "usable";
   keyLastFour: string;
   savedAt: string;
 };
+
+export type AIConnectionSummary =
+  | UsableAIConnectionSummary
+  | { state: "unusable"; savedAt: string };
 
 const storedCredentialsSchema = z.object({ apiKey: z.string().min(1) });
 
@@ -45,17 +50,34 @@ interface SummaryRow {
   updatedAt: Date;
 }
 
-function toSummary(row: SummaryRow): AIConnectionSummary | null {
+function toSummary(row: SummaryRow): UsableAIConnectionSummary | null {
   const choice = aiConnectionChoiceSchema.safeParse({
     provider: row.provider,
     model: row.model,
   });
   if (!choice.success || !row.keyLastFour) return null;
   return {
+    state: "usable",
     ...choice.data,
     keyLastFour: row.keyLastFour,
     savedAt: row.updatedAt.toISOString(),
   };
+}
+
+const storedConnectionSelect = {
+  userId: true,
+  kind: true,
+  provider: true,
+  model: true,
+  credentials: true,
+} as const;
+
+interface StoredConnectionRow {
+  userId: string;
+  kind: string;
+  provider: string;
+  model: string | null;
+  credentials: string | null;
 }
 
 function lastFour(apiKey: string): string {
@@ -65,7 +87,7 @@ function lastFour(apiKey: string): string {
 export async function saveAIConnection(
   userId: string,
   connection: PersonAIConnection,
-): Promise<AIConnectionSummary> {
+): Promise<UsableAIConnectionSummary> {
   const data = {
     kind: AI_CONNECTION_KIND_API_KEY,
     provider: connection.provider,
@@ -89,9 +111,29 @@ export async function getAIConnectionSummary(
 ): Promise<AIConnectionSummary | null> {
   const row = await prisma.aiConnection.findUnique({
     where: { userId },
-    select: summarySelect,
+    select: { ...storedConnectionSelect, keyLastFour: true, updatedAt: true },
   });
-  return row ? toSummary(row) : null;
+  if (!row) return null;
+
+  const unusable = {
+    state: "unusable",
+    savedAt: row.updatedAt.toISOString(),
+  } as const;
+  let connection: PersonAIConnection;
+  try {
+    connection = await readStoredConnection(userId, row);
+  } catch (error) {
+    if (error instanceof AIConnectionError) return unusable;
+    throw error;
+  }
+
+  const summary = toSummary({
+    provider: connection.provider,
+    model: connection.model,
+    keyLastFour: row.keyLastFour ?? lastFour(connection.apiKey),
+    updatedAt: row.updatedAt,
+  });
+  return summary ?? unusable;
 }
 
 export async function removeAIConnection(userId: string): Promise<boolean> {
@@ -126,17 +168,13 @@ export async function canStoreAIConnections(userId: string): Promise<boolean> {
   }
 }
 
-async function findStoredConnection(userId: string) {
+async function findStoredConnection(
+  userId: string,
+): Promise<StoredConnectionRow | null> {
   try {
     return await prisma.aiConnection.findUnique({
       where: { userId },
-      select: {
-        userId: true,
-        kind: true,
-        provider: true,
-        model: true,
-        credentials: true,
-      },
+      select: storedConnectionSelect,
     });
   } catch (error) {
     if (isMissingAIConnectionTable(error)) return null;
@@ -149,6 +187,13 @@ export async function loadAIConnection(
 ): Promise<PersonAIConnection | null> {
   const row = await findStoredConnection(userId);
   if (!row) return null;
+  return readStoredConnection(userId, row);
+}
+
+async function readStoredConnection(
+  userId: string,
+  row: StoredConnectionRow,
+): Promise<PersonAIConnection> {
   if (row.userId !== userId) throw new AIConnectionError("unreadable");
 
   const kind = aiConnectionKindSchema.safeParse(row.kind);

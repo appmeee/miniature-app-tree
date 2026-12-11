@@ -163,6 +163,7 @@ describe("AI connection storage", () => {
     });
 
     expect(summary).toEqual({
+      state: "usable",
       provider: "anthropic",
       model: "claude-opus-5-5",
       keyLastFour: "1a2b",
@@ -171,7 +172,7 @@ describe("AI connection storage", () => {
     expect(JSON.stringify(summary)).not.toContain(FAKE_KEY);
   });
 
-  it("reads the redacted summary without touching the encrypted key", async () => {
+  it("reads a redacted summary that never carries the key or its encrypted form", async () => {
     await saveAIConnection("person-a", {
       provider: "anthropic",
       model: "claude-sonnet-5-5",
@@ -182,6 +183,7 @@ describe("AI connection storage", () => {
     const summary = await getAIConnectionSummary("person-a");
 
     expect(summary).toEqual({
+      state: "usable",
       provider: "anthropic",
       model: "claude-sonnet-5-5",
       keyLastFour: "1a2b",
@@ -195,8 +197,11 @@ describe("AI connection storage", () => {
       {
         where: { userId: "person-a" },
         select: {
+          userId: true,
+          kind: true,
           provider: true,
           model: true,
+          credentials: true,
           keyLastFour: true,
           updatedAt: true,
         },
@@ -208,17 +213,52 @@ describe("AI connection storage", () => {
     await expect(getAIConnectionSummary("person-a")).resolves.toBeNull();
   });
 
-  it("has no summary for a stored row it cannot describe", async () => {
+  it.each([
+    ["an unknown kind", { kind: "cli" }],
+    ["an unknown provider", { provider: "mistral" }],
+    ["a model no longer offered", { model: "gpt-4o" }],
+    ["no model", { model: null }],
+    ["no stored key", { credentials: null }],
+    ["an owner other than the person", { userId: "person-b" }],
+  ])(
+    "says a stored row with %s can no longer be used, as loading it does",
+    async (_label, override) => {
+      await saveAIConnection("person-a", {
+        provider: "openai",
+        model: "gpt-4o-mini",
+        apiKey: FAKE_KEY,
+      });
+      const stored = rows.get("person-a");
+      if (!stored) throw new Error("row was not stored");
+      rows.set("person-a", { ...stored, ...override });
+
+      await expect(getAIConnectionSummary("person-a")).resolves.toEqual({
+        state: "unusable",
+        savedAt: "2026-12-10T12:01:00.000Z",
+      });
+      await expect(loadAIConnection("person-a")).rejects.toMatchObject({
+        reason: "unreadable",
+      });
+    },
+  );
+
+  it("says a stored key that can no longer be decrypted can no longer be used, as loading it does", async () => {
     await saveAIConnection("person-a", {
       provider: "openai",
       model: "gpt-4o-mini",
       apiKey: FAKE_KEY,
     });
-    const stored = rows.get("person-a");
-    if (!stored) throw new Error("row was not stored");
-    rows.set("person-a", { ...stored, provider: "mistral" });
+    vi.stubEnv("ENCRYPTION_KEY", "a-different-encryption-key-for-store-tests");
 
-    await expect(getAIConnectionSummary("person-a")).resolves.toBeNull();
+    const summary = await getAIConnectionSummary("person-a");
+
+    expect(summary).toEqual({
+      state: "unusable",
+      savedAt: "2026-12-10T12:01:00.000Z",
+    });
+    await expect(loadAIConnection("person-a")).rejects.toMatchObject({
+      reason: "unreadable",
+    });
   });
 
   it("replaces the provider, model and key when saving again", async () => {
@@ -235,6 +275,7 @@ describe("AI connection storage", () => {
     });
 
     expect(summary).toEqual({
+      state: "usable",
       provider: "gemini",
       model: "gemini-2.5-flash",
       keyLastFour: "77zz",

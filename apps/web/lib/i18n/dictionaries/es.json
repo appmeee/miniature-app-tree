@@ -1002,6 +1002,7 @@
       "connectedTo": "Connected to {{provider}} · key ending {{lastFour}}",
       "connectedDetails": "{{model}} · saved {{date}}",
       "notConnected": "Not connected. Until you connect your own, AppMeee uses this server's AI settings.",
+      "unusable": "This connection can no longer be used. Remove it or save it again.",
       "loading": "Loading your AI connection",
       "loadFailed": "Your AI connection could not be loaded. Try again later.",
       "testPassed": "It works. {{provider}} answered with this key.",

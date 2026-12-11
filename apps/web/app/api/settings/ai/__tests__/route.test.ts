@@ -139,6 +139,31 @@ describe("/api/settings/ai", () => {
       expect(response.status).toBe(200);
       await expect(readBody(response)).resolves.toEqual({ connection: null });
     });
+
+    it("says a stored connection can no longer be used when its model is no longer offered", async () => {
+      await PUT(request({ provider: "openai", apiKey: OTHER_FAKE_KEY }));
+      const stored = fakeAIConnectionDb.rows.get(person);
+      if (!stored) throw new Error("row was not stored");
+      fakeAIConnectionDb.rows.set(person, { ...stored, model: "gpt-4o" });
+
+      const response = await GET(request());
+
+      expect(response.status).toBe(200);
+      await expect(readBody(response)).resolves.toEqual({
+        connection: { state: "unusable", savedAt: "2026-12-10T12:01:00.000Z" },
+      });
+    });
+
+    it("says a stored connection can no longer be used when its key cannot be decrypted", async () => {
+      await PUT(request({ provider: "openai", apiKey: OTHER_FAKE_KEY }));
+      vi.stubEnv("ENCRYPTION_KEY", "a-different-encryption-key-for-routes");
+
+      const response = await GET(request());
+
+      await expect(readBody(response)).resolves.toEqual({
+        connection: { state: "unusable", savedAt: "2026-12-10T12:01:00.000Z" },
+      });
+    });
   });
 
   describe("saving", () => {
@@ -154,6 +179,7 @@ describe("/api/settings/ai", () => {
       expect(response.status).toBe(200);
       await expect(readBody(response)).resolves.toEqual({
         connection: {
+          state: "usable",
           provider: "anthropic",
           model: "claude-sonnet-5-5",
           keyLastFour: "1a2b",
@@ -172,6 +198,7 @@ describe("/api/settings/ai", () => {
       const reread = await GET(request());
       await expect(readBody(reread)).resolves.toEqual({
         connection: {
+          state: "usable",
           provider: "anthropic",
           model: "claude-sonnet-5-5",
           keyLastFour: "1a2b",
@@ -210,6 +237,7 @@ describe("/api/settings/ai", () => {
 
       await expect(readBody(response)).resolves.toEqual({
         connection: {
+          state: "usable",
           provider: "openai",
           model: "gpt-4o-mini",
           keyLastFour: "9z8y",

@@ -60,6 +60,24 @@ function ConnectionStatus({
     return <SettingsRow label={t("settings.ai.notConnected")} />;
   }
 
+  const removeButton = (
+    <Button
+      type="button"
+      variant="destructive"
+      size="sm"
+      disabled={busy !== null}
+      onClick={onRemove}
+    >
+      {t("settings.ai.remove")}
+    </Button>
+  );
+
+  if (summary.state === "unusable") {
+    return (
+      <SettingsRow label={t("settings.ai.unusable")}>{removeButton}</SettingsRow>
+    );
+  }
+
   return (
     <SettingsRow
       label={t("settings.ai.connectedTo", {
@@ -72,15 +90,7 @@ function ConnectionStatus({
       })}
     >
       <Badge variant="secondary">{t("settings.ai.connected")}</Badge>
-      <Button
-        type="button"
-        variant="destructive"
-        size="sm"
-        disabled={busy !== null}
-        onClick={onRemove}
-      >
-        {t("settings.ai.remove")}
-      </Button>
+      {removeButton}
     </SettingsRow>
   );
 }
@@ -286,7 +296,7 @@ export function AIConnectionSection() {
             value={apiKey}
             onChange={(event) => setApiKey(event.target.value)}
             placeholder={
-              summary
+              summary?.state === "usable"
                 ? t("settings.ai.replaceKeyPlaceholder", {
                     lastFour: summary.keyLastFour,
                   })
