@@ -218,6 +218,16 @@ interface ConversationDetails {
   avatarUrl?: string;
 }
 
+const EMAIL_CHANNEL_TYPES = new Set(["gmail", "outlook"]);
+
+function isEmailMessage(
+  msg: Message,
+  conversation: ConversationDetails | null,
+): boolean {
+  const channelType = msg.channel?.type ?? conversation?.channel?.type ?? "";
+  return EMAIL_CHANNEL_TYPES.has(channelType.toLowerCase());
+}
+
 interface SmartReply {
   text: string;
   confidence: number;
@@ -663,7 +673,7 @@ export function ConversationView({
             isEncrypted,
             isDecryptionFailure,
             hasBody: !!content?.body,
-            bodyPreview: content?.body?.substring(0, 50),
+            bodyLength: content?.body?.length ?? 0,
           });
           const eventId = event.getId?.();
           const timestamp = event.getDate?.();
@@ -686,7 +696,8 @@ export function ConversationView({
             /\.(png|jpg|jpeg|gif|webp|mp4|mov|pdf)$/i.test(content.body)
           ) {
             log.log(" Potential media message detected:", {
-              body: content.body,
+              eventId,
+              bodyLength: content.body.length,
               msgtype: content.msgtype,
               hasUrl: !!content.url,
               hasFile: !!content.file,
@@ -790,12 +801,12 @@ export function ConversationView({
               mediaUrl = imageExtensionMatch[1];
               mediaType = "m.image";
               log.log(" External image URL detected (by extension):", {
-                url: mediaUrl,
+                eventId,
               });
             } else if (discordCdnMatch) {
               mediaUrl = discordCdnMatch[1];
               mediaType = "m.image";
-              log.log(" Discord CDN image URL detected:", { url: mediaUrl });
+              log.log(" Discord CDN image URL detected:", { eventId });
             }
           }
 
@@ -936,8 +947,8 @@ export function ConversationView({
 
       log.log(" Final message count to display:", matrixMessages.length);
       if (matrixMessages.length > 0) {
-        log.log(" First message:", matrixMessages[0]);
-        log.log(" Last message:", matrixMessages[matrixMessages.length - 1]);
+        log.log(" First message:", matrixMessages[0].id);
+        log.log(" Last message:", matrixMessages[matrixMessages.length - 1].id);
       }
 
       // Don't update state if effect was cleaned up (conversation changed)
@@ -2785,7 +2796,8 @@ export function ConversationView({
                             <CuteFileIcon className="h-4 w-4 flex-shrink-0" />
                             <span className="break-all">{msg.content}</span>
                           </div>
-                        ) : isHtmlContent(msg.content) ? (
+                        ) : isEmailMessage(msg, conversation) &&
+                          isHtmlContent(msg.content) ? (
                           // Render HTML emails properly (Gmail, etc.)
                           <div
                             className="prose prose-sm dark:prose-invert max-w-none [&_table]:w-full [&_img]:max-w-full [&_img]:h-auto email-content"
