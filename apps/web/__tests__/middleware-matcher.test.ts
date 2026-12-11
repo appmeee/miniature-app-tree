@@ -22,4 +22,27 @@ describe("middleware matcher", () => {
       expect(runsFor(path)).toBe(true);
     },
   );
+
+  it.each([
+    "/logo.png",
+    "/images/a/b.webp",
+    "/photo.jpg",
+    "/photo.jpeg",
+    "/animation.gif",
+    "/en/apple-touch-icon.png",
+  ])("leaves the static image %s to be served as itself", (path) => {
+    expect(runsFor(path)).toBe(false);
+  });
+
+  it.each([
+    "/api/shared/x.png",
+    "/api/track/abc/pixel.gif",
+    "/api/track/open/abc/pixel.gif",
+    "/api/files/a/b.webp",
+    "/api/avatar.svg",
+    "/api/x.jpg",
+    "/api/x.jpeg",
+  ])("runs for the API path %s whatever its suffix", (path) => {
+    expect(runsFor(path)).toBe(true);
+  });
 });

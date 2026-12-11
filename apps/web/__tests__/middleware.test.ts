@@ -5,6 +5,7 @@ import {
   siteDatabaseHeader,
   siteWithoutDatabase,
 } from "@/lib/site/site-database-header";
+import { authConfig } from "../auth.config";
 
 const { sessionChecks, setUpAuth } = vi.hoisted(() => {
   const checkedPaths: string[] = [];
@@ -132,6 +133,16 @@ describe("middleware", () => {
       expectSecurityHeaders(response);
     });
 
+    it.each(["/api/shared/x.png", "/api/track/abc/pixel.gif"])(
+      "answers %s with 503 like every other API path",
+      async (path) => {
+        const response = await respond(path);
+        expect(response.status).toBe(503);
+        expect(await response.json()).toEqual(noDatabaseBody);
+        expectSecurityHeaders(response);
+      },
+    );
+
     it("answers a session request as signed out", async () => {
       const response = await respond("/api/auth/session");
       expect(response.status).toBe(200);
@@ -206,6 +217,20 @@ describe("middleware", () => {
       expect(response.status).not.toBe(503);
       expectPassedThrough(response);
       expectSecurityHeaders(response);
+    });
+
+    it("lets a signed-out mail program fetch the open pixel", async () => {
+      const path = "/api/track/abc/pixel.gif";
+      const response = await respond(path);
+      expect(sessionChecks).toEqual([path]);
+      expect(response.status).toBe(200);
+      expectPassedThrough(response);
+      expect(response.headers.get(siteDatabaseHeader)).toBeNull();
+      const signedOutAllowed = await authConfig.callbacks?.authorized?.({
+        auth: null,
+        request: new NextRequest(`http://localhost${path}`),
+      });
+      expect(signedOutAllowed).toBe(true);
     });
 
     it("passes session lookups through the session check unmarked", async () => {
