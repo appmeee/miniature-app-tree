@@ -123,6 +123,23 @@ describe("the sign-in route", () => {
     expect(await handedOnFor(request)).toBe(request);
   });
 
+  it("reads the stored version even when the cache still holds the cookie's version", async () => {
+    tokenVersionCache.set("person-1", {
+      version: 1,
+      expiresAt: Date.now() + 60_000,
+    });
+    const request = signInRequest(
+      "GET",
+      "callback/google?code=example-code&state=example-state",
+      `first=1; ${await endedCookie()}`,
+    );
+
+    const handedOn = await handedOnFor(request);
+
+    expect(findUser).toHaveBeenCalledTimes(1);
+    expect(handedOn.headers.get("cookie")).toBe("first=1");
+  });
+
   it.each([
     ["GET", "session"],
     ["POST", "session"],

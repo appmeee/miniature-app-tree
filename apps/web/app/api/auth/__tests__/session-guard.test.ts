@@ -126,41 +126,63 @@ describe("validateTokenVersion", () => {
     expect(result).toBe(false);
   });
 
-  it("rejects the previous version just after a bump when grace is turned off", async () => {
+  it("rejects the previous version just after a bump when asked for a fresh reading", async () => {
     mockPrisma.user.findUnique.mockResolvedValue({ tokenVersion: 2 });
     versionBumpTimestamps.set("user-1", Date.now());
 
-    const result = await validateTokenVersion("user-1", 1, {
-      graceAfterBump: false,
-    });
+    const result = await validateTokenVersion("user-1", 1, { fresh: true });
 
     expect(result).toBe(false);
   });
 
-  it("rejects the previous version from the cache just after a bump when grace is turned off", async () => {
+  it("reads the stored version instead of the cache when asked for a fresh reading", async () => {
     tokenVersionCache.set("user-1", {
       version: 2,
       expiresAt: Date.now() + 60_000,
     });
-    versionBumpTimestamps.set("user-1", Date.now());
-
-    const result = await validateTokenVersion("user-1", 1, {
-      graceAfterBump: false,
-    });
-
-    expect(result).toBe(false);
-    expect(mockPrisma.user.findUnique).not.toHaveBeenCalled();
-  });
-
-  it("accepts the current version when grace is turned off", async () => {
     mockPrisma.user.findUnique.mockResolvedValue({ tokenVersion: 2 });
     versionBumpTimestamps.set("user-1", Date.now());
 
-    const result = await validateTokenVersion("user-1", 2, {
-      graceAfterBump: false,
+    const result = await validateTokenVersion("user-1", 1, { fresh: true });
+
+    expect(result).toBe(false);
+    expect(mockPrisma.user.findUnique).toHaveBeenCalledTimes(1);
+  });
+
+  it("ends a token the cache still calls current once the stored version has moved on, when asked for a fresh reading", async () => {
+    tokenVersionCache.set("user-1", {
+      version: 1,
+      expiresAt: Date.now() + 60_000,
     });
+    mockPrisma.user.findUnique.mockResolvedValue({ tokenVersion: 2 });
+
+    const result = await validateTokenVersion("user-1", 1, { fresh: true });
+
+    expect(result).toBe(false);
+    expect(tokenVersionCache.get("user-1")?.version).toBe(2);
+  });
+
+  it("accepts the current version and keeps it in the cache when asked for a fresh reading", async () => {
+    mockPrisma.user.findUnique.mockResolvedValue({ tokenVersion: 2 });
+    versionBumpTimestamps.set("user-1", Date.now());
+
+    const result = await validateTokenVersion("user-1", 2, { fresh: true });
 
     expect(result).toBe(true);
+    expect(tokenVersionCache.get("user-1")?.version).toBe(2);
+  });
+
+  it("still answers from the cache when no fresh reading is asked for", async () => {
+    tokenVersionCache.set("user-1", {
+      version: 1,
+      expiresAt: Date.now() + 60_000,
+    });
+    mockPrisma.user.findUnique.mockResolvedValue({ tokenVersion: 2 });
+
+    const result = await validateTokenVersion("user-1", 1);
+
+    expect(result).toBe(true);
+    expect(mockPrisma.user.findUnique).not.toHaveBeenCalled();
   });
 
   it("looks again when the token is newer than the cached version", async () => {

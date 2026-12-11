@@ -83,7 +83,7 @@ async function sessionIsCurrent(session: JWT): Promise<boolean> {
     typeof session.tokenVersion === "number" ? session.tokenVersion : 0;
   try {
     return await validateTokenVersion(session.sub, tokenVersion, {
-      graceAfterBump: false,
+      fresh: true,
     });
   } catch (error) {
     console.error("Session version check before sign-in failed:", error);

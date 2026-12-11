@@ -28,9 +28,9 @@ const versionBumpTimestamps = new Map<string, number>();
 export async function validateTokenVersion(
   userId: string,
   tokenVersion: number,
-  { graceAfterBump = true }: { graceAfterBump?: boolean } = {},
+  { fresh = false }: { fresh?: boolean } = {},
 ): Promise<boolean> {
-  const cached = tokenVersionCache.get(userId);
+  const cached = fresh ? undefined : tokenVersionCache.get(userId);
   if (
     cached &&
     Date.now() < cached.expiresAt &&
@@ -40,11 +40,7 @@ export async function validateTokenVersion(
 
     // Version mismatch — check if within grace period
     const bumpTime = versionBumpTimestamps.get(userId);
-    if (
-      graceAfterBump &&
-      bumpTime &&
-      Date.now() - bumpTime < VERSION_GRACE_MS
-    ) {
+    if (bumpTime && Date.now() - bumpTime < VERSION_GRACE_MS) {
       return cached.version - 1 === tokenVersion;
     }
     return false;
@@ -66,7 +62,7 @@ export async function validateTokenVersion(
 
   // Check grace period for DB-fetched version too
   const bumpTime = versionBumpTimestamps.get(userId);
-  if (graceAfterBump && bumpTime && Date.now() - bumpTime < VERSION_GRACE_MS) {
+  if (!fresh && bumpTime && Date.now() - bumpTime < VERSION_GRACE_MS) {
     return user.tokenVersion - 1 === tokenVersion;
   }
   return false;
