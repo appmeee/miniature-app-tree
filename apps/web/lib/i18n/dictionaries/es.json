@@ -57,6 +57,7 @@
     "switchToDarkTheme": "Cambiar al tema oscuro",
     "commandPalette": "Paleta de comandos",
     "focusMode": "Modo Enfoque",
+    "exitFocusMode": "Exit Focus Mode",
     "menu": "Menú"
   },
   "navigation": {

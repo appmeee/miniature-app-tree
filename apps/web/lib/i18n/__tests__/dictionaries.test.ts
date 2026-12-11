@@ -56,4 +56,11 @@ describe("dictionaries", () => {
     expect(contact.sendFailed).toEqual(expect.any(String));
     expect(contact.sendFailedWriteTo).toEqual(expect.stringContaining("{{email}}"));
   });
+
+  it.each(dictionaryFiles)("%s has the exit focus mode label", (file) => {
+    const dictionary = loadDictionary(file);
+    const common = isRecord(dictionary) ? dictionary.common : undefined;
+    const label = isRecord(common) ? common.exitFocusMode : undefined;
+    expect(label).toBe("Exit Focus Mode");
+  });
 });

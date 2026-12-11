@@ -57,6 +57,7 @@
     "switchToDarkTheme": "切换到深色主题",
     "commandPalette": "命令面板",
     "focusMode": "专注模式",
+    "exitFocusMode": "Exit Focus Mode",
     "menu": "菜单"
   },
   "navigation": {

@@ -57,6 +57,7 @@
     "switchToDarkTheme": "ダークテーマに切り替える",
     "commandPalette": "コマンドパレット",
     "focusMode": "フォーカスモード",
+    "exitFocusMode": "Exit Focus Mode",
     "menu": "メニュー"
   },
   "navigation": {
