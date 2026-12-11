@@ -556,36 +556,16 @@ export async function POST(request: Request) {
   }
 
   try {
-    const matrixChannel = await prisma.channel.findFirst({
-      where: {
-        userId: session.user.id,
-        type: "MATRIX",
-      },
-      select: {
-        id: true,
-        matrixUserId: true,
-        matrixHomeserver: true,
-        credentials: true,
-      },
-    });
+    const matrixAccount = await findMatrixAccount(session.user.id);
 
-    if (!matrixChannel) {
+    if (!matrixAccount) {
       return NextResponse.json(
         { error: "No Matrix account found" },
         { status: 404 },
       );
     }
 
-    // Decrypt credentials
-    let storedCreds: StoredCredentials;
-    try {
-      storedCreds = (await decryptCredentials(
-        matrixChannel.credentials as string,
-      )) as StoredCredentials;
-    } catch {
-      const legacy = matrixChannel.credentials as { password?: string };
-      storedCreds = { password: legacy?.password || "" };
-    }
+    const { channel: matrixChannel, storedCreds } = matrixAccount;
 
     if (!storedCreds.password) {
       return NextResponse.json(
@@ -721,36 +701,16 @@ async function handleResetDevice(request: Request, clientType: ClientType) {
   }
 
   try {
-    const matrixChannel = await prisma.channel.findFirst({
-      where: {
-        userId: session.user.id,
-        type: "MATRIX",
-      },
-      select: {
-        id: true,
-        matrixUserId: true,
-        matrixHomeserver: true,
-        credentials: true,
-      },
-    });
+    const matrixAccount = await findMatrixAccount(session.user.id);
 
-    if (!matrixChannel) {
+    if (!matrixAccount) {
       return NextResponse.json(
         { error: "No Matrix account found" },
         { status: 404 },
       );
     }
 
-    // Decrypt credentials
-    let storedCreds: StoredCredentials;
-    try {
-      storedCreds = (await decryptCredentials(
-        matrixChannel.credentials as string,
-      )) as StoredCredentials;
-    } catch {
-      const legacy = matrixChannel.credentials as { password?: string };
-      storedCreds = { password: legacy?.password || "" };
-    }
+    const { channel: matrixChannel, storedCreds } = matrixAccount;
 
     if (!storedCreds.password) {
       return NextResponse.json(

@@ -523,7 +523,7 @@ function useChannelTable(initialRows: ChannelRow[]): ChannelRow[] {
 
 function stubStoredCredentials() {
   mockDecrypt.mockImplementation(async (blob: string) => {
-    if (blob === heldRow.credentials) return heldCredentials;
+    if (blob === heldRow.credentials) return structuredClone(heldCredentials);
     throw new Error("Failed to decrypt data");
   });
 }
@@ -852,6 +852,137 @@ describe("GET /api/matrix/account with stored message-server rows", () => {
       syncedRow,
       { ...credentiallessRow, credentials: "encrypted-blob" },
     ]);
+  });
+});
+
+interface TransactionClient {
+  channel: {
+    findUnique: (args: { where: { id: string } }) => Promise<ChannelRow | null>;
+    update: typeof mockPrisma.channel.update;
+  };
+}
+
+const HELD_DEVICE_PATH = "/_matrix/client/v3/devices/WEB_HELD";
+
+function rowsHeldBy(userId: string): ChannelRow[] {
+  return [
+    {
+      ...syncedRow,
+      id: `${userId}-synced`,
+      userId,
+      accountId: `matrix-${userId}`,
+    },
+    { ...heldRow, id: `${userId}-held`, userId },
+  ];
+}
+
+function runTransactionsOn(rows: ChannelRow[]) {
+  mockPrisma.$transaction.mockImplementation(
+    async (work: (tx: TransactionClient) => Promise<unknown>) =>
+      work({
+        channel: {
+          findUnique: async ({ where }) =>
+            rows.find((row) => row.id === where.id) ?? null,
+          update: mockPrisma.channel.update,
+        },
+      }),
+  );
+}
+
+function postRequest(action: "forceNewDevice" | "resetDevice"): NextRequest {
+  return new NextRequest(
+    `http://localhost/api/matrix/account?clientType=WEB&${action}=true`,
+    { method: "POST" },
+  );
+}
+
+function expectOrderedLookup(userId: string) {
+  expect(mockPrisma.channel.findFirst).not.toHaveBeenCalled();
+  expect(mockPrisma.channel.findMany).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: { userId, type: "MATRIX" },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    }),
+  );
+}
+
+describe("POST /api/matrix/account with stored message-server rows", () => {
+  beforeEach(() => {
+    stubStoredCredentials();
+  });
+
+  it("creates the new device on the row that holds the credentials when a synced-room row is older", async () => {
+    const userId = "post-new-device-user";
+    stubSession(userId);
+    const rows = useChannelTable(rowsHeldBy(userId));
+    runTransactionsOn(rows);
+    stubMatrixServer({
+      [HELD_DEVICE_PATH]: () => jsonResponse(200, {}),
+      [LOGIN_PATH]: () =>
+        jsonResponse(200, {
+          user_id: storedMatrixUserId,
+          access_token: "new-device-token",
+          device_id: "WEB_NEWDEVICE",
+        }),
+    });
+
+    const response = await POST(postRequest("forceNewDevice"));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      provisioned: true,
+      userId: storedMatrixUserId,
+      accessToken: "new-device-token",
+      deviceId: "WEB_NEWDEVICE",
+      clientType: "WEB",
+      password: "held-password",
+    });
+    expect(requestedPaths()).toEqual([HELD_DEVICE_PATH, LOGIN_PATH]);
+    expect(getFetchBody(1)).toMatchObject({ password: "held-password" });
+    expect(mockPrisma.channel.update).toHaveBeenCalledTimes(1);
+    expect(mockPrisma.channel.update).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: `${userId}-held` } }),
+    );
+    expectOrderedLookup(userId);
+  });
+
+  it("resets the device on the row that holds the credentials when a synced-room row is older", async () => {
+    const userId = "post-reset-device-user";
+    stubSession(userId);
+    const rows = useChannelTable(rowsHeldBy(userId));
+    runTransactionsOn(rows);
+    stubMatrixServer({
+      [HELD_DEVICE_PATH]: () => jsonResponse(200, {}),
+      [LOGIN_PATH]: () =>
+        jsonResponse(200, {
+          user_id: storedMatrixUserId,
+          access_token: "reset-device-token",
+          device_id: "WEB_HELD",
+        }),
+    });
+
+    const response = await POST(postRequest("resetDevice"));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      provisioned: true,
+      userId: storedMatrixUserId,
+      accessToken: "reset-device-token",
+      deviceId: "WEB_HELD",
+      clientType: "WEB",
+      password: "held-password",
+      wasReset: true,
+    });
+    expect(requestedPaths()).toEqual([HELD_DEVICE_PATH, LOGIN_PATH]);
+    expect(getFetchBody(1)).toMatchObject({
+      password: "held-password",
+      device_id: "WEB_HELD",
+    });
+    expect(mockPrisma.channel.update).toHaveBeenCalledTimes(1);
+    expect(mockPrisma.channel.update).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: `${userId}-held` } }),
+    );
+    expectOrderedLookup(userId);
   });
 });
 
