@@ -139,6 +139,35 @@ describe("checkSessionCookie", () => {
     expect(await sessionSeenByAuthJs(handedOn)).toBeNull();
   });
 
+  it("removes a session cookie the cache still calls current once the stored version has moved on", async () => {
+    tokenVersionCache.set("person-1", {
+      version: 1,
+      expiresAt: Date.now() + 60_000,
+    });
+    const request = callbackRequest(
+      `${cookieName}=${await sessionValue(endedToken)}`,
+    );
+
+    const handedOn = await requestWithCurrentSessionOnly(request, reading);
+
+    expect(handedOn.headers.get("cookie")).toBeNull();
+    expect(findUser).toHaveBeenCalledTimes(1);
+  });
+
+  it("hands on a current session cookie sealed with an earlier secret of several, as Auth.js reads it", async () => {
+    const request = callbackRequest(
+      `${cookieName}=${await sessionValue(currentToken)}`,
+    );
+
+    const handedOn = await requestWithCurrentSessionOnly(request, {
+      name: cookieName,
+      secret: [otherSecret, secret],
+    });
+
+    expect(handedOn).toBe(request);
+    expect(findUser).toHaveBeenCalledTimes(1);
+  });
+
   it("removes a cookie with no version once the stored version is above 0", async () => {
     findUser.mockResolvedValue({ tokenVersion: 1 });
     const request = callbackRequest(
