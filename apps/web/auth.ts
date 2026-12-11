@@ -1,4 +1,5 @@
 import NextAuth, { CredentialsSignin } from "next-auth";
+import type { JWT } from "next-auth/jwt";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
@@ -8,10 +9,12 @@ import { createHash } from "crypto";
 import { prisma } from "@/lib/db/prisma";
 import bcrypt from "bcryptjs";
 import { rateLimiters } from "@/lib/security/rate-limit";
+import { validateTokenVersion } from "@/lib/security/session-guard";
 import {
   signInAddressKey,
   signInEmailKeyFor,
 } from "@/lib/security/sign-in-limit";
+import { isDatabaseConfigured } from "@/lib/site/database-configured";
 import { signInRateLimitedCode } from "@/lib/auth/sign-in-codes";
 import { authConfig } from "./auth.config";
 
@@ -29,6 +32,23 @@ async function signInRefused(key: string | null): Promise<boolean> {
   }
   const result = await rateLimiters.auth.check(key);
   return !result.allowed;
+}
+
+async function tokenVersionIsCurrent(token: JWT): Promise<boolean> {
+  if (!isDatabaseConfigured()) {
+    return true;
+  }
+  if (typeof token.id !== "string") {
+    return true;
+  }
+  const tokenVersion =
+    typeof token.tokenVersion === "number" ? token.tokenVersion : 0;
+  try {
+    return await validateTokenVersion(token.id, tokenVersion);
+  } catch (error) {
+    console.error("Session version check failed:", error);
+    return true;
+  }
 }
 
 // Randomized rotation window (mirrors auth.config.ts for Node.js runtime)
@@ -117,6 +137,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     authorized: authConfig.callbacks!.authorized,
     redirect: authConfig.callbacks!.redirect,
     async jwt({ token, user }) {
+      if (!user && !(await tokenVersionIsCurrent(token))) {
+        return null;
+      }
+
       if (user) {
         token.id = user.id;
         token.nextRotation = Date.now() + randomRotationMs();

@@ -10,7 +10,7 @@ const tokenVersionCache = new Map<
   string,
   { version: number; expiresAt: number }
 >();
-const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const CACHE_TTL_MS = 30 * 1000; // 30 seconds
 
 // Grace period: after tokenVersion is incremented, allow inflight requests
 // a short window to complete before rejecting them (prevents race conditions
@@ -22,7 +22,7 @@ const versionBumpTimestamps = new Map<string, number>();
 
 /**
  * Check if a JWT's tokenVersion matches the current DB value.
- * Uses a 5-minute in-memory cache to reduce database load.
+ * Uses a 30-second in-memory cache to reduce database load.
  * Includes a 10-second grace period after version bumps for inflight requests.
  */
 export async function validateTokenVersion(
@@ -30,7 +30,11 @@ export async function validateTokenVersion(
   tokenVersion: number,
 ): Promise<boolean> {
   const cached = tokenVersionCache.get(userId);
-  if (cached && Date.now() < cached.expiresAt) {
+  if (
+    cached &&
+    Date.now() < cached.expiresAt &&
+    tokenVersion <= cached.version
+  ) {
     if (cached.version === tokenVersion) return true;
 
     // Version mismatch — check if within grace period
