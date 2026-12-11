@@ -515,6 +515,22 @@ describe("/api/settings/ai", () => {
       expect(checkAIConnectionMock).not.toHaveBeenCalled();
     });
 
+    it("still fails a key test on any other database error, without trying the key", async () => {
+      const poolTimeout = databaseError(
+        "P2024",
+        "Timed out fetching a new connection from the connection pool.",
+      );
+      vi.spyOn(
+        fakeAIConnectionDb.prisma.aiConnection,
+        "findUnique",
+      ).mockRejectedValue(poolTimeout);
+
+      await expect(
+        TEST(request({ provider: "anthropic", apiKey: FAKE_KEY })),
+      ).rejects.toBe(poolTimeout);
+      expect(checkAIConnectionMock).not.toHaveBeenCalled();
+    });
+
     it("tests a key when the table exists, looking up only the signed-in person", async () => {
       const findUnique = vi.spyOn(
         fakeAIConnectionDb.prisma.aiConnection,
