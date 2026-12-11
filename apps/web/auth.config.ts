@@ -3,6 +3,7 @@ import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import Discord from "next-auth/providers/discord";
 import { locales, defaultLocale } from "@/lib/i18n/config";
+import { safeRelativePath } from "@/lib/security/safe-relative-path";
 
 // Randomized rotation window: 3-8 minutes (unpredictable to attackers)
 function randomRotationMs(): number {
@@ -173,12 +174,7 @@ export const authConfig: NextAuthConfig = {
       const localeMatch = url.match(new RegExp(`/(${localePattern})(?:/|$)`));
       const locale = localeMatch ? localeMatch[1] : defaultLocale;
 
-      // If relative path with locale, use it directly
-      if (url.startsWith("/")) return `${baseUrl}${url}`;
-      // If absolute URL on same origin, use it
-      if (url.startsWith(baseUrl)) return url;
-      // Default redirect to /{locale}/app after login
-      return `${baseUrl}/${locale}/app`;
+      return `${baseUrl}${safeRelativePath(url, baseUrl, `/${locale}/app`)}`;
     },
   },
 };

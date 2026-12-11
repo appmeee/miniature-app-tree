@@ -122,6 +122,7 @@ export async function POST(request: NextRequest) {
         id: true,
         email: true,
         name: true,
+        tokenVersion: true,
       },
     });
 
@@ -167,6 +168,7 @@ export async function POST(request: NextRequest) {
         id: user.id,
         email: user.email,
         name: user.name,
+        tokenVersion: user.tokenVersion,
       },
       secret: process.env.NEXTAUTH_SECRET!,
       salt: sessionCookie.name,

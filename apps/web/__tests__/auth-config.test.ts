@@ -30,3 +30,41 @@ describe("public paths in the middleware's authorized callback", () => {
     expect(signedInRoutes.filter((name) => name.startsWith("setup"))).toEqual([]);
   });
 });
+
+describe("the redirect callback", () => {
+  const baseUrl = "http://localhost:3000";
+
+  const redirectTo = async (url: string) => {
+    const redirect = authConfig.callbacks?.redirect;
+    if (!redirect) {
+      throw new Error("auth.config has no redirect callback");
+    }
+    return redirect({ url, baseUrl });
+  };
+
+  it.each([
+    "https://other.example/",
+    "http://localhost:3000@other.example/",
+    "//other.example",
+    "/\\other.example",
+    "/.//other.example",
+  ])("sends %s to the inbox instead", async (url) => {
+    expect(await redirectTo(url)).toBe("http://localhost:3000/en/app");
+  });
+
+  it("keeps the locale of a refused target", async () => {
+    expect(await redirectTo("https://other.example/es/app")).toBe(
+      "http://localhost:3000/es/app",
+    );
+  });
+
+  it("follows a path on the same site", async () => {
+    expect(await redirectTo("/en/app")).toBe("http://localhost:3000/en/app");
+  });
+
+  it("follows an address on the same site", async () => {
+    expect(await redirectTo("http://localhost:3000/en/app?tab=inbox")).toBe(
+      "http://localhost:3000/en/app?tab=inbox",
+    );
+  });
+});

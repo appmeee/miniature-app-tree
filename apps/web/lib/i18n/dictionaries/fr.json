@@ -205,7 +205,8 @@
       "invalidEmail": "Veuillez entrer une adresse email valide.",
       "generic": "Une erreur s'est produite. Veuillez réessayer.",
       "failedToCreate": "Failed to create account",
-      "signInError": "An error occurred during sign in. Please try again."
+      "signInError": "An error occurred during sign in. Please try again.",
+      "tooManyAttempts": "Too many sign-in attempts. Wait a few minutes and try again."
     },
     "security": {
       "zeroTrust": "Sécurité Zero Trust",

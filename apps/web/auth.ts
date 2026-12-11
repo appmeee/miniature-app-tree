@@ -1,4 +1,5 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
+import type { JWT } from "next-auth/jwt";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
@@ -7,10 +8,50 @@ import { headers } from "next/headers";
 import { createHash } from "crypto";
 import { prisma } from "@/lib/db/prisma";
 import bcrypt from "bcryptjs";
+import { RateLimiter, rateLimiters } from "@/lib/security/rate-limit";
+import { validateTokenVersion } from "@/lib/security/session-guard";
+import {
+  signInAddressKey,
+  signInEmailKeyFor,
+} from "@/lib/security/sign-in-limit";
+import { isDatabaseConfigured } from "@/lib/site/database-configured";
+import { signInRateLimitedCode } from "@/lib/auth/sign-in-codes";
 import { authConfig } from "./auth.config";
 
 function hashUserAgent(ua: string): string {
   return createHash("sha256").update(ua).digest("hex").slice(0, 16);
+}
+
+class SignInRateLimited extends CredentialsSignin {
+  code = signInRateLimitedCode;
+}
+
+async function signInRefused(
+  limiter: RateLimiter,
+  key: string | null,
+): Promise<boolean> {
+  if (!key) {
+    return false;
+  }
+  const result = await limiter.check(key);
+  return !result.allowed;
+}
+
+async function tokenVersionIsCurrent(token: JWT): Promise<boolean> {
+  if (!isDatabaseConfigured()) {
+    return true;
+  }
+  if (typeof token.id !== "string") {
+    return true;
+  }
+  const tokenVersion =
+    typeof token.tokenVersion === "number" ? token.tokenVersion : 0;
+  try {
+    return await validateTokenVersion(token.id, tokenVersion);
+  } catch (error) {
+    console.error("Session version check failed:", error);
+    return true;
+  }
 }
 
 // Randomized rotation window (mirrors auth.config.ts for Node.js runtime)
@@ -46,9 +87,19 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      authorize: async (credentials) => {
-        if (!credentials?.email || !credentials?.password) {
+      authorize: async (credentials, request) => {
+        const addressKey = signInAddressKey(request);
+        if (await signInRefused(rateLimiters.signInByAddress, addressKey)) {
+          throw new SignInRateLimited();
+        }
+
+        const emailKey = signInEmailKeyFor(credentials?.email);
+        if (!emailKey || !credentials?.password) {
           return null;
+        }
+
+        if (await signInRefused(rateLimiters.auth, emailKey)) {
+          throw new SignInRateLimited();
         }
 
         try {
@@ -68,6 +119,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             return null;
           }
 
+          rateLimiters.auth.refund(emailKey);
+          if (addressKey) {
+            rateLimiters.signInByAddress.refund(addressKey);
+          }
+
           return {
             id: user.id,
             email: user.email || "",
@@ -84,6 +140,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     authorized: authConfig.callbacks!.authorized,
     redirect: authConfig.callbacks!.redirect,
     async jwt({ token, user }) {
+      if (!user && !(await tokenVersionIsCurrent(token))) {
+        return null;
+      }
+
       if (user) {
         token.id = user.id;
         token.nextRotation = Date.now() + randomRotationMs();

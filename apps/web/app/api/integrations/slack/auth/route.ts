@@ -8,6 +8,7 @@ import {
   canAddIntegrationAccount,
   canAddAnyIntegration,
 } from "@/lib/billing/subscription";
+import { safeRelativePath } from "@/lib/security/safe-relative-path";
 
 const stateSchema = z.object({
   userId: z.string(),
@@ -98,10 +99,11 @@ export async function GET(request: NextRequest) {
       // Create state parameter
       const stateData = {
         userId: session.user.id,
-        returnUrl: (() => {
-          const url = searchParams.get("returnUrl") || "/integrations";
-          return url.startsWith("/") && !url.startsWith("//") ? url : "/integrations";
-        })(),
+        returnUrl: safeRelativePath(
+          searchParams.get("returnUrl"),
+          request.url,
+          "/integrations",
+        ),
       };
 
       const authUrl = slackClient.getAuthUrl(
@@ -187,7 +189,7 @@ export async function GET(request: NextRequest) {
         // Redirect to success page
         return NextResponse.redirect(
           new URL(
-            `${stateData.returnUrl && stateData.returnUrl.startsWith("/") && !stateData.returnUrl.startsWith("//") ? stateData.returnUrl : "/integrations"}?success=slack&team=${encodeURIComponent(teamName)}`,
+            `${safeRelativePath(stateData.returnUrl, request.url, "/integrations")}?success=slack&team=${encodeURIComponent(teamName)}`,
             request.url,
           ),
         );
