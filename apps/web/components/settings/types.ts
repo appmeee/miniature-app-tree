@@ -13,16 +13,19 @@ export interface SettingsModalProps {
   initialTab?: SettingsTab;
 }
 
-export type SettingsTab =
-  | "profile"
-  | "channels"
-  | "preferences"
-  | "notifications"
-  | "security"
-  | "passkeys"
-  | "automation"
-  | "agent"
-  | "ai";
+export const SETTINGS_TABS = [
+  "profile",
+  "channels",
+  "preferences",
+  "notifications",
+  "security",
+  "passkeys",
+  "automation",
+  "agent",
+  "ai",
+] as const;
+
+export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 export interface ChannelConfig {
   id: string;
