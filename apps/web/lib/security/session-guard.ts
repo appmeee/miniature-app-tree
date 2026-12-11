@@ -91,7 +91,7 @@ export function forgetSessionVersion(userId: string): void {
 }
 
 type SecureSessionResult =
-  | { valid: true; userId: string }
+  | { valid: true; userId: string; tokenVersion: number }
   | { valid: false; response: NextResponse };
 
 /**
@@ -158,7 +158,7 @@ export async function requireSecureSession(
     // Headers not available — skip UA check
   }
 
-  return { valid: true, userId };
+  return { valid: true, userId, tokenVersion: session.tokenVersion ?? 0 };
 }
 
 // Export for testing
