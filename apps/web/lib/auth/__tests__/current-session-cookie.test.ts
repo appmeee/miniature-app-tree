@@ -18,8 +18,8 @@ vi.mock("@/lib/monitoring/audit-logger", () => ({
 
 import { authConfig } from "@/auth.config";
 import {
-  requestForSignInHandlers,
-  requestWithCurrentSessionOnly,
+  answerWithCurrentSessionOnly,
+  checkSessionCookie,
   sessionCookieReading,
   type SessionCookieReading,
 } from "@/lib/auth/current-session-cookie";
@@ -77,6 +77,17 @@ function callbackRequest(
 const sessionSeenByAuthJs = (request: NextRequest, name = cookieName) =>
   getToken({ req: request, cookieName: name, salt: name, secret });
 
+async function requestWithCurrentSessionOnly(
+  request: NextRequest,
+  withReading: SessionCookieReading,
+): Promise<NextRequest> {
+  const check = await checkSessionCookie(request, withReading);
+  if (check.kind !== "hand-on") {
+    throw new Error(`expected the request to be handed on, got ${check.kind}`);
+  }
+  return check.request;
+}
+
 function readableOnly(request: NextRequest): NextRequest {
   return new Proxy(request, {
     get(target, property) {
@@ -99,7 +110,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("requestWithCurrentSessionOnly", () => {
+describe("checkSessionCookie", () => {
   it("hands on a current session cookie untouched", async () => {
     const request = callbackRequest(
       `${cookieName}=${await sessionValue(currentToken)}`,
@@ -242,15 +253,15 @@ describe("requestWithCurrentSessionOnly", () => {
     expect(findUser).not.toHaveBeenCalled();
   });
 
-  it("removes the session cookie when the stored version cannot be looked up", async () => {
+  it("says the stored version could not be read when the lookup fails", async () => {
     findUser.mockRejectedValue(new Error("database unavailable"));
     const request = callbackRequest(
       `${cookieName}=${await sessionValue(currentToken)}`,
     );
 
-    const handedOn = await requestWithCurrentSessionOnly(request, reading);
-
-    expect(handedOn.headers.get("cookie")).toBeNull();
+    expect(await checkSessionCookie(request, reading)).toEqual({
+      kind: "version-unreadable",
+    });
   });
 
   it("removes the session cookie of a person who no longer exists", async () => {
@@ -413,14 +424,24 @@ describe("sessionCookieReading", () => {
   });
 });
 
-describe("requestForSignInHandlers", () => {
+describe("answerWithCurrentSessionOnly", () => {
+  const handle = vi.fn<(request: NextRequest) => Promise<Response>>();
+
   beforeEach(() => {
     vi.stubEnv("AUTH_SECRET", undefined);
     vi.stubEnv("NEXTAUTH_SECRET", undefined);
     vi.stubEnv("AUTH_SECRET_1", undefined);
     vi.stubEnv("AUTH_SECRET_2", undefined);
     vi.stubEnv("AUTH_SECRET_3", undefined);
+    handle.mockReset();
+    handle.mockImplementation(async () => new Response(null, { status: 204 }));
   });
+
+  const handedOnRequest = () => {
+    expect(handle).toHaveBeenCalledTimes(1);
+    const [handedOn] = handle.mock.calls[0];
+    return handedOn;
+  };
 
   it("checks a provider callback's session with the secret Auth.js reads", async () => {
     vi.stubEnv("AUTH_SECRET", secret);
@@ -429,9 +450,9 @@ describe("requestForSignInHandlers", () => {
       `${name}=${await sessionValue(endedToken, { name })}`,
     );
 
-    const handedOn = await requestForSignInHandlers(request);
+    await answerWithCurrentSessionOnly(request, handle);
 
-    expect(handedOn.headers.get("cookie")).toBeNull();
+    expect(handedOnRequest().headers.get("cookie")).toBeNull();
   });
 
   it("hands requests on untouched when no secret is set", async () => {
@@ -439,9 +460,21 @@ describe("requestForSignInHandlers", () => {
       `${cookieName}=${await sessionValue(endedToken)}`,
     );
 
-    const handedOn = await requestForSignInHandlers(request);
+    await answerWithCurrentSessionOnly(request, handle);
 
-    expect(handedOn).toBe(request);
+    expect(handedOnRequest()).toBe(request);
     expect(findUser).not.toHaveBeenCalled();
+  });
+
+  it("answers with what the handler answers", async () => {
+    vi.stubEnv("AUTH_SECRET", secret);
+    handle.mockImplementation(async () => new Response("handled"));
+
+    const response = await answerWithCurrentSessionOnly(
+      callbackRequest(null),
+      handle,
+    );
+
+    expect(await response.text()).toBe("handled");
   });
 });

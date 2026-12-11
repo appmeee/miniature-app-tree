@@ -258,3 +258,74 @@ describe("the sign-in route", () => {
     );
   });
 });
+
+describe("the sign-in route when the stored session version cannot be read", () => {
+  beforeEach(() => {
+    findUser.mockRejectedValue(new Error("database unavailable"));
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ["GET", "callback/google?code=example-code&state=example-state"],
+    ["POST", "callback/google"],
+  ] as const)(
+    "answers %s %s with the sign-in page's general error and hands nothing on",
+    async (method, path) => {
+      const request = signInRequest(method, path, await currentCookie());
+
+      const response = await (method === "POST" ? POST : GET)(request);
+
+      expect(response.status).toBe(302);
+      expect(response.headers.get("location")).toBe(
+        "http://localhost/auth/signin?error=Configuration",
+      );
+      expect(response.headers.get("set-cookie")).toBeNull();
+      expect(handleGet).not.toHaveBeenCalled();
+      expect(handlePost).not.toHaveBeenCalled();
+    },
+  );
+
+  it("sends the person to the sign-in page on the configured site address", async () => {
+    vi.stubEnv("AUTH_URL", "http://app.example.test:3119");
+    const request = signInRequest(
+      "GET",
+      "callback/google?code=example-code&state=example-state",
+      await currentCookie(),
+    );
+
+    const response = await GET(request);
+
+    expect(response.headers.get("location")).toBe(
+      "http://app.example.test:3119/auth/signin?error=Configuration",
+    );
+  });
+
+  it("answers passkey options with 503 and hands nothing on", async () => {
+    const request = signInRequest(
+      "GET",
+      "webauthn-options/passkey",
+      await currentCookie(),
+    );
+
+    const response = await GET(request);
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: expect.any(String) });
+    expect(response.headers.get("set-cookie")).toBeNull();
+    expect(handleGet).not.toHaveBeenCalled();
+  });
+
+  it("still hands on a provider callback with no session cookie", async () => {
+    const request = signInRequest(
+      "GET",
+      "callback/google?code=example-code&state=example-state",
+      "first=1",
+    );
+
+    expect(await handedOnFor(request)).toBe(request);
+  });
+});
