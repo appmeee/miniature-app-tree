@@ -28,8 +28,9 @@ const versionBumpTimestamps = new Map<string, number>();
 export async function validateTokenVersion(
   userId: string,
   tokenVersion: number,
+  { fresh = false }: { fresh?: boolean } = {},
 ): Promise<boolean> {
-  const cached = tokenVersionCache.get(userId);
+  const cached = fresh ? undefined : tokenVersionCache.get(userId);
   if (
     cached &&
     Date.now() < cached.expiresAt &&
@@ -45,6 +46,7 @@ export async function validateTokenVersion(
     return false;
   }
 
+  const bumpBeforeRead = versionBumpTimestamps.get(userId);
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: { tokenVersion: true },
@@ -52,16 +54,18 @@ export async function validateTokenVersion(
 
   if (!user) return false;
 
-  tokenVersionCache.set(userId, {
-    version: user.tokenVersion,
-    expiresAt: Date.now() + CACHE_TTL_MS,
-  });
+  if (versionBumpTimestamps.get(userId) === bumpBeforeRead) {
+    tokenVersionCache.set(userId, {
+      version: user.tokenVersion,
+      expiresAt: Date.now() + CACHE_TTL_MS,
+    });
+  }
 
   if (user.tokenVersion === tokenVersion) return true;
 
   // Check grace period for DB-fetched version too
   const bumpTime = versionBumpTimestamps.get(userId);
-  if (bumpTime && Date.now() - bumpTime < VERSION_GRACE_MS) {
+  if (!fresh && bumpTime && Date.now() - bumpTime < VERSION_GRACE_MS) {
     return user.tokenVersion - 1 === tokenVersion;
   }
   return false;
@@ -83,14 +87,15 @@ export async function invalidateUserSessions(userId: string): Promise<void> {
 
 export function forgetSessionVersion(userId: string): void {
   // Record bump timestamp for grace period
-  versionBumpTimestamps.set(userId, Date.now());
+  const previousBump = versionBumpTimestamps.get(userId) ?? 0;
+  versionBumpTimestamps.set(userId, Math.max(Date.now(), previousBump + 1));
 
   // Bust cache so this process picks up the new version on next check
   tokenVersionCache.delete(userId);
 }
 
 type SecureSessionResult =
-  | { valid: true; userId: string }
+  | { valid: true; userId: string; tokenVersion: number }
   | { valid: false; response: NextResponse };
 
 /**
@@ -157,7 +162,7 @@ export async function requireSecureSession(
     // Headers not available — skip UA check
   }
 
-  return { valid: true, userId };
+  return { valid: true, userId, tokenVersion: session.tokenVersion ?? 0 };
 }
 
 // Export for testing
