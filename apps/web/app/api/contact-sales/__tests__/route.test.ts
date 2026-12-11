@@ -1,0 +1,159 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
+
+const { sendEmail } = vi.hoisted(() => ({ sendEmail: vi.fn() }));
+
+vi.mock("resend", () => ({
+  Resend: class {
+    emails = { send: sendEmail };
+  },
+}));
+
+const pageBody = {
+  name: "Test Visitor",
+  email: "visitor@example.test",
+  company: "",
+  teamSize: "",
+  interest: "enterprise",
+  message: "",
+};
+
+const notSentBody = { error: "Your message could not be sent." };
+
+const sent = { data: { id: "email_1" }, error: null, headers: null };
+const rejected = {
+  data: null,
+  error: { name: "application_error", message: "Mail service failed", statusCode: 500 },
+  headers: null,
+};
+
+let requestNumber = 0;
+
+const contactRequest = (body: unknown) => {
+  requestNumber += 1;
+  return new NextRequest("http://localhost/api/contact-sales", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-forwarded-for": `203.0.113.${requestNumber}`,
+    },
+    body: JSON.stringify(body),
+  });
+};
+
+const submit = async (body: unknown) => {
+  const { POST } = await import("../route");
+  return POST(contactRequest(body));
+};
+
+describe("POST /api/contact-sales", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    sendEmail.mockReset();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.stubEnv("RESEND_API_KEY", undefined);
+    vi.stubEnv("SALES_EMAIL", undefined);
+    vi.stubEnv("ADMIN_EMAIL", undefined);
+    vi.stubEnv("SUPPORT_EMAIL", undefined);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  describe("when mail cannot be sent", () => {
+    it("answers 503 when no mail key is configured", async () => {
+      vi.stubEnv("SALES_EMAIL", "sales@example.test");
+      const response = await submit(pageBody);
+      expect(response.status).toBe(503);
+      expect(await response.json()).toEqual(notSentBody);
+      expect(sendEmail).not.toHaveBeenCalled();
+    });
+
+    it("gives the support address when SUPPORT_EMAIL is set", async () => {
+      vi.stubEnv("SUPPORT_EMAIL", "help@example.test");
+      const response = await submit(pageBody);
+      expect(response.status).toBe(503);
+      expect(await response.json()).toEqual({
+        ...notSentBody,
+        supportEmail: "help@example.test",
+      });
+    });
+
+    it("answers 503 when no team address is configured", async () => {
+      vi.stubEnv("RESEND_API_KEY", "mail-key-for-tests");
+      const response = await submit(pageBody);
+      expect(response.status).toBe(503);
+      expect(await response.json()).toEqual(notSentBody);
+      expect(sendEmail).not.toHaveBeenCalled();
+    });
+
+    it("answers 503 when the mail service rejects the team notification", async () => {
+      vi.stubEnv("RESEND_API_KEY", "mail-key-for-tests");
+      vi.stubEnv("SALES_EMAIL", "sales@example.test");
+      sendEmail.mockResolvedValue(rejected);
+      const response = await submit(pageBody);
+      expect(response.status).toBe(503);
+      expect(await response.json()).toEqual(notSentBody);
+      expect(sendEmail).toHaveBeenCalledTimes(1);
+    });
+
+    it("answers 503 when sending the team notification throws", async () => {
+      vi.stubEnv("RESEND_API_KEY", "mail-key-for-tests");
+      vi.stubEnv("SALES_EMAIL", "sales@example.test");
+      sendEmail.mockRejectedValue(new Error("network down"));
+      const response = await submit(pageBody);
+      expect(response.status).toBe(503);
+      expect(await response.json()).toEqual(notSentBody);
+    });
+  });
+
+  describe("when mail can be sent", () => {
+    beforeEach(() => {
+      vi.stubEnv("RESEND_API_KEY", "mail-key-for-tests");
+      vi.stubEnv("SALES_EMAIL", "sales@example.test");
+    });
+
+    it("sends the team notification first, then the confirmation", async () => {
+      sendEmail.mockResolvedValue(sent);
+      const response = await submit(pageBody);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ success: true });
+      expect(sendEmail.mock.calls.map(([email]) => email.to)).toEqual([
+        "sales@example.test",
+        "visitor@example.test",
+      ]);
+    });
+
+    it("still answers 200 when only the confirmation fails", async () => {
+      sendEmail.mockResolvedValueOnce(sent).mockResolvedValueOnce(rejected);
+      const response = await submit(pageBody);
+      expect(response.status).toBe(200);
+    });
+
+    it("accepts the form with no team size picked", async () => {
+      sendEmail.mockResolvedValue(sent);
+      const response = await submit(pageBody);
+      expect(response.status).toBe(200);
+      expect(sendEmail.mock.calls[0][0].subject).toContain(
+        "Team size not specified",
+      );
+    });
+
+    it("sends to ADMIN_EMAIL when SALES_EMAIL is not set", async () => {
+      vi.stubEnv("SALES_EMAIL", undefined);
+      vi.stubEnv("ADMIN_EMAIL", "admin@example.test");
+      sendEmail.mockResolvedValue(sent);
+      const response = await submit(pageBody);
+      expect(response.status).toBe(200);
+      expect(sendEmail.mock.calls[0][0].to).toBe("admin@example.test");
+    });
+
+    it("still rejects an invalid email address", async () => {
+      const response = await submit({ ...pageBody, email: "not-an-address" });
+      expect(response.status).toBe(400);
+      expect(sendEmail).not.toHaveBeenCalled();
+    });
+  });
+});

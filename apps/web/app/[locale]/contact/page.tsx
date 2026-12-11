@@ -19,6 +19,7 @@ import {
 import { PublicNav } from "@/components/public/public-nav";
 import { PublicFooter } from "@/components/public/public-footer";
 import { displayHeadingClass } from "@/components/public/display-heading";
+import { useTranslation } from "@/lib/i18n";
 
 const teamSizes = [
   { value: "1-10", label: "1-10" },
@@ -35,7 +36,18 @@ const interests = [
   { value: "partnership", label: "Partnership", icon: CuteUsersIcon },
 ];
 
+const supportEmailFrom = (body: unknown): string | null => {
+  if (typeof body !== "object" || body === null || !("supportEmail" in body)) {
+    return null;
+  }
+  const { supportEmail } = body;
+  return typeof supportEmail === "string" && supportEmail.length > 0
+    ? supportEmail
+    : null;
+};
+
 export default function ContactPage() {
+  const { t } = useTranslation();
   const [formState, setFormState] = useState({
     name: "",
     email: "",
@@ -61,6 +73,16 @@ export default function ContactPage() {
       });
 
       const data = await response.json();
+
+      if (response.status === 503) {
+        const supportEmail = supportEmailFrom(data);
+        setError(
+          supportEmail
+            ? t("contact.sendFailedWriteTo", { email: supportEmail })
+            : t("contact.sendFailed"),
+        );
+        return;
+      }
 
       if (!response.ok) {
         throw new Error(data.error || "Something went wrong");

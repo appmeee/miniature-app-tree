@@ -13,12 +13,19 @@ import { prisma } from "@/lib/db/prisma";
  * This adds an additional layer of security (pepper) to API key storage.
  * Even if the database is compromised, keys cannot be verified without this secret.
  */
-const API_KEY_SECRET =
-  process.env.API_KEY_HMAC_SECRET ||
-  process.env.ENCRYPTION_KEY ||
-  (process.env.NODE_ENV === "production"
-    ? (() => { throw new Error("API_KEY_HMAC_SECRET or ENCRYPTION_KEY must be set in production"); })()
-    : "dev-only-insecure-key");
+function apiKeySecret(): string {
+  const secret =
+    process.env.API_KEY_HMAC_SECRET || process.env.ENCRYPTION_KEY;
+  if (secret) {
+    return secret;
+  }
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "API_KEY_HMAC_SECRET or ENCRYPTION_KEY must be set in production",
+    );
+  }
+  return "dev-only-insecure-key";
+}
 
 /**
  * Available API scopes for granular permissions
@@ -87,7 +94,7 @@ export function generateApiKey(): {
  * need bcrypt/argon2 which are designed for low-entropy user passwords.
  */
 export function hashApiKey(rawKey: string): string {
-  return createHmac("sha256", API_KEY_SECRET).update(rawKey).digest("hex");
+  return createHmac("sha256", apiKeySecret()).update(rawKey).digest("hex");
 }
 
 /**

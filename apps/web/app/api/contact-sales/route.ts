@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Resend } from "resend";
+import { Resend, type CreateEmailOptions } from "resend";
 import { z } from "zod";
 import {
   contactSalesConfirmationEmail,
@@ -19,12 +19,44 @@ const contactSchema = z.object({
   name: z.string().min(1, "Name is required").max(100),
   email: z.string().email("Please enter a valid email address"),
   company: z.string().max(100).optional(),
-  teamSize: z.enum(["1-10", "11-50", "51-200", "201-500", "500+"]).optional(),
+  teamSize: z.preprocess(
+    (teamSize) => (teamSize === "" ? undefined : teamSize),
+    z.enum(["1-10", "11-50", "51-200", "201-500", "500+"]).optional(),
+  ),
   message: z.string().max(2000).optional(),
   interest: z
     .enum(["enterprise", "business", "demo", "partnership"])
     .optional(),
 });
+
+async function sendEmail(
+  client: Resend,
+  email: CreateEmailOptions,
+  failureMessage: string,
+): Promise<boolean> {
+  try {
+    const { error } = await client.emails.send(email);
+    if (!error) {
+      return true;
+    }
+    console.error(failureMessage, error);
+    return false;
+  } catch (sendError) {
+    console.error(failureMessage, sendError);
+    return false;
+  }
+}
+
+function messageNotSent(): NextResponse {
+  const supportEmail = process.env.SUPPORT_EMAIL;
+  return NextResponse.json(
+    {
+      error: "Your message could not be sent.",
+      ...(supportEmail ? { supportEmail } : {}),
+    },
+    { status: 503 },
+  );
+}
 
 export async function POST(request: NextRequest) {
   // Rate limit by IP - use waitlist limiter (similar use case)
@@ -47,43 +79,47 @@ export async function POST(request: NextRequest) {
 
     const { name, email, company, teamSize, message, interest } = result.data;
 
-    // Send confirmation email to user
-    if (resend) {
-      try {
-        await resend.emails.send({
-          from: "AppMeee Sales <sales@mail.appmeee.com>",
-          to: email,
-          subject: "We received your inquiry - AppMeee",
-          html: contactSalesConfirmationEmail(name),
-        });
-      } catch (emailError) {
-        console.error("Failed to send contact confirmation email:", emailError);
-      }
-    }
-
     // Send notification email to sales team
     const salesEmail = process.env.SALES_EMAIL || process.env.ADMIN_EMAIL;
 
-    if (resend && salesEmail) {
-      try {
-        await resend.emails.send({
-          from: "AppMeee <sales@mail.appmeee.com>",
-          to: salesEmail,
-          replyTo: email,
-          subject: `Enterprise Inquiry: ${company || name} (${teamSize || "Team size not specified"})`,
-          html: contactSalesAdminEmail({
-            name,
-            email,
-            company,
-            teamSize,
-            message,
-            currentPlan: interest,
-          }),
-        });
-      } catch (emailError) {
-        console.error("Failed to send sales notification email:", emailError);
-      }
+    if (!resend || !salesEmail) {
+      return messageNotSent();
     }
+
+    const salesTeamNotified = await sendEmail(
+      resend,
+      {
+        from: "AppMeee <sales@mail.appmeee.com>",
+        to: salesEmail,
+        replyTo: email,
+        subject: `Enterprise Inquiry: ${company || name} (${teamSize || "Team size not specified"})`,
+        html: contactSalesAdminEmail({
+          name,
+          email,
+          company,
+          teamSize,
+          message,
+          currentPlan: interest,
+        }),
+      },
+      "Failed to send sales notification email:",
+    );
+
+    if (!salesTeamNotified) {
+      return messageNotSent();
+    }
+
+    // Send confirmation email to user
+    await sendEmail(
+      resend,
+      {
+        from: "AppMeee Sales <sales@mail.appmeee.com>",
+        to: email,
+        subject: "We received your inquiry - AppMeee",
+        html: contactSalesConfirmationEmail(name),
+      },
+      "Failed to send contact confirmation email:",
+    );
 
     return NextResponse.json({
       success: true,

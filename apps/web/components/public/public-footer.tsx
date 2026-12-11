@@ -5,6 +5,7 @@ import { CuteExternalLinkIcon } from "@/components/icons/cute-icons";
 import { AppLogo } from "@/components/icons/app-logo";
 import { repositoryUrl } from "@/lib/site/links";
 import { useTranslation } from "@/lib/i18n";
+import { useDatabaseConfigured } from "@/hooks/use-database-configured";
 
 const footerLinkClass =
   "block text-sm text-muted-foreground hover:text-foreground transition-colors";
@@ -14,6 +15,7 @@ const groupHeadingClass =
 
 export function PublicFooter() {
   const { t } = useTranslation();
+  const databaseConfigured = useDatabaseConfigured();
   const copyrightLine = t("footer.copyright", {
     year: new Date().getFullYear(),
   });
@@ -40,9 +42,11 @@ export function PublicFooter() {
             <Link href="/download" className={footerLinkClass}>
               Download
             </Link>
-            <Link href="/status" className={footerLinkClass}>
-              Status
-            </Link>
+            {databaseConfigured && (
+              <Link href="/status" className={footerLinkClass}>
+                Status
+              </Link>
+            )}
             <a href={repositoryUrl} className={footerLinkClass}>
               GitHub <CuteExternalLinkIcon className="w-3 h-3 inline" />
             </a>

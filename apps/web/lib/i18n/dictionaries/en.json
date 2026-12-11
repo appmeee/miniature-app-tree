@@ -2418,5 +2418,9 @@
       "formalDesc": "Structured and respectful"
     },
     "templates": "Templates"
+  },
+  "contact": {
+    "sendFailed": "Your message could not be sent.",
+    "sendFailedWriteTo": "Your message could not be sent. Please write to {{email}} instead."
   }
 }
