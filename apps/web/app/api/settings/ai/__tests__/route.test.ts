@@ -164,6 +164,23 @@ describe("/api/settings/ai", () => {
         connection: { state: "unusable", savedAt: "2026-12-10T12:01:00.000Z" },
       });
     });
+
+    it("says a stored connection can no longer be used when the server has no encryption key", async () => {
+      await PUT(request({ provider: "anthropic", apiKey: FAKE_KEY }));
+      const stored = fakeAIConnectionDb.rows.get(person);
+      if (!stored?.credentials) throw new Error("row was not stored");
+      vi.stubEnv("ENCRYPTION_KEY", undefined);
+
+      const response = await GET(request());
+      const text = await response.clone().text();
+
+      expect(response.status).toBe(200);
+      await expect(readBody(response)).resolves.toEqual({
+        connection: { state: "unusable", savedAt: "2026-12-10T12:01:00.000Z" },
+      });
+      expect(text).not.toContain(stored.credentials);
+      expect(text).not.toContain(FAKE_KEY.slice(-4));
+    });
   });
 
   describe("saving", () => {
