@@ -175,24 +175,35 @@ function hasStoredPassword(value: unknown): value is { password: string } {
   );
 }
 
+type StoredCredentialsReading =
+  | { state: "usable"; storedCreds: StoredCredentials }
+  | { state: "missing" }
+  | { state: "unreadable" };
+
 async function readStoredCredentials(
   credentials: unknown,
-): Promise<StoredCredentials | null> {
+): Promise<StoredCredentialsReading> {
   if (typeof credentials !== "string") {
     return hasStoredPassword(credentials)
-      ? { password: credentials.password }
-      : null;
+      ? { state: "usable", storedCreds: { password: credentials.password } }
+      : { state: "missing" };
   }
 
   try {
     const decrypted = await decryptCredentials(credentials);
-    return hasStoredPassword(decrypted) ? decrypted : null;
+    return hasStoredPassword(decrypted)
+      ? { state: "usable", storedCreds: decrypted }
+      : { state: "missing" };
   } catch {
-    return null;
+    return { state: "unreadable" };
   }
 }
 
-async function findMatrixAccount(userId: string) {
+async function confirmCredentialsCanBeEncrypted(password: string) {
+  await encryptCredentials({ password });
+}
+
+async function lookUpMatrixAccount(userId: string) {
   const channels = await prisma.channel.findMany({
     where: { userId, type: "MATRIX" },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -204,14 +215,26 @@ async function findMatrixAccount(userId: string) {
     },
   });
 
+  let credentialsUnreadable = false;
   for (const channel of channels) {
-    const storedCreds = await readStoredCredentials(channel.credentials);
-    if (storedCreds) {
-      return { channel, storedCreds };
+    const reading = await readStoredCredentials(channel.credentials);
+    if (reading.state === "usable") {
+      return {
+        account: { channel, storedCreds: reading.storedCreds },
+        credentialsUnreadable,
+      };
+    }
+    if (reading.state === "unreadable") {
+      credentialsUnreadable = true;
     }
   }
 
-  return null;
+  return { account: null, credentialsUnreadable };
+}
+
+async function findMatrixAccount(userId: string) {
+  const { account } = await lookUpMatrixAccount(userId);
+  return account;
 }
 
 /**
@@ -530,36 +553,16 @@ export async function POST(request: Request) {
   }
 
   try {
-    const matrixChannel = await prisma.channel.findFirst({
-      where: {
-        userId: session.user.id,
-        type: "MATRIX",
-      },
-      select: {
-        id: true,
-        matrixUserId: true,
-        matrixHomeserver: true,
-        credentials: true,
-      },
-    });
+    const matrixAccount = await findMatrixAccount(session.user.id);
 
-    if (!matrixChannel) {
+    if (!matrixAccount) {
       return NextResponse.json(
         { error: "No Matrix account found" },
         { status: 404 },
       );
     }
 
-    // Decrypt credentials
-    let storedCreds: StoredCredentials;
-    try {
-      storedCreds = (await decryptCredentials(
-        matrixChannel.credentials as string,
-      )) as StoredCredentials;
-    } catch {
-      const legacy = matrixChannel.credentials as { password?: string };
-      storedCreds = { password: legacy?.password || "" };
-    }
+    const { channel: matrixChannel, storedCreds } = matrixAccount;
 
     if (!storedCreds.password) {
       return NextResponse.json(
@@ -695,36 +698,16 @@ async function handleResetDevice(request: Request, clientType: ClientType) {
   }
 
   try {
-    const matrixChannel = await prisma.channel.findFirst({
-      where: {
-        userId: session.user.id,
-        type: "MATRIX",
-      },
-      select: {
-        id: true,
-        matrixUserId: true,
-        matrixHomeserver: true,
-        credentials: true,
-      },
-    });
+    const matrixAccount = await findMatrixAccount(session.user.id);
 
-    if (!matrixChannel) {
+    if (!matrixAccount) {
       return NextResponse.json(
         { error: "No Matrix account found" },
         { status: 404 },
       );
     }
 
-    // Decrypt credentials
-    let storedCreds: StoredCredentials;
-    try {
-      storedCreds = (await decryptCredentials(
-        matrixChannel.credentials as string,
-      )) as StoredCredentials;
-    } catch {
-      const legacy = matrixChannel.credentials as { password?: string };
-      storedCreds = { password: legacy?.password || "" };
-    }
+    const { channel: matrixChannel, storedCreds } = matrixAccount;
 
     if (!storedCreds.password) {
       return NextResponse.json(
@@ -858,6 +841,7 @@ async function provisionMatrixAccount(userId: string, clientType: ClientType) {
   const password = generatePassword();
 
   try {
+    await confirmCredentialsCanBeEncrypted(password);
     console.log(`[Matrix Provision] Registering ${username}...`);
 
     // Try to register
@@ -884,7 +868,8 @@ async function provisionMatrixAccount(userId: string, clientType: ClientType) {
       const error = await registerResponse.json().catch(() => ({}));
 
       if (error.errcode === "M_USER_IN_USE") {
-        const heldAccount = await findMatrixAccount(userId);
+        const { account: heldAccount, credentialsUnreadable } =
+          await lookUpMatrixAccount(userId);
         if (heldAccount) {
           console.log(
             `[Matrix Provision] User exists, using stored credentials`,
@@ -900,6 +885,11 @@ async function provisionMatrixAccount(userId: string, clientType: ClientType) {
         }
 
         const matrixUserId = `@${username}:${MATRIX_CONFIG.serverName}`;
+        if (credentialsUnreadable) {
+          console.warn(
+            `[Matrix Provision] Stored credentials for user ${userId} could not be read; recovering the account`,
+          );
+        }
         const resetResponse = await fetch(
           `${MATRIX_CONFIG.homeserverUrl}/_appmeee/admin/reset-password`,
           {
