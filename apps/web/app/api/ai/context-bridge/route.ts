@@ -7,6 +7,7 @@ import {
   BRIDGEABLE_PLATFORMS,
 } from "@/lib/agent/capabilities/context-bridge";
 import { z } from "zod";
+import { aiConnectionFailureResponse } from "@/lib/ai/connection-failure-response";
 
 const bridgeSchema = z.object({
   query: z.string().min(1).max(500),
@@ -184,6 +185,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(response);
   } catch (error) {
+    const connectionFailure = aiConnectionFailureResponse(error);
+    if (connectionFailure) return connectionFailure;
     console.error("[Context Bridge] Error:", error);
 
     if (error instanceof z.ZodError) {

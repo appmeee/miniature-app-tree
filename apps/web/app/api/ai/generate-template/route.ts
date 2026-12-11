@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { z } from "zod";
 import { generateTemplate } from "@/lib/ai/template-generator";
+import { aiConnectionFailureResponse } from "@/lib/ai/connection-failure-response";
 
 const schema = z.object({
   description: z.string().min(5).max(1000),
@@ -41,6 +42,8 @@ export async function POST(request: NextRequest) {
     );
     return NextResponse.json({ template });
   } catch (error) {
+    const connectionFailure = aiConnectionFailureResponse(error);
+    if (connectionFailure) return connectionFailure;
     console.error("[AI] Template generation failed:", error);
     const message =
       error instanceof Error ? error.message : "Failed to generate template";

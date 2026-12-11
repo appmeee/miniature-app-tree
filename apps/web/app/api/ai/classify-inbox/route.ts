@@ -21,6 +21,8 @@ import { getUserLabels, createLabel } from "@/lib/labels";
 import { ChannelType, MessageDirection } from "@prisma/client";
 import { GmailClient } from "@/lib/integrations/gmail/client";
 import { rateLimiters, rateLimitResponse } from "@/lib/security/rate-limit";
+import { aiConnectionFailureResponse } from "@/lib/ai/connection-failure-response";
+import { throwIfConnectionFailure } from "@/lib/ai/connection-errors";
 
 const BATCH_SIZE = 10; // Process 10 emails at a time
 
@@ -198,6 +200,7 @@ export async function POST(request: Request) {
               success: true as const,
             };
           } catch (error) {
+            throwIfConnectionFailure(error);
             console.error(
               `[AI Classify] Error classifying "${subject}":`,
               error,
@@ -293,6 +296,8 @@ export async function POST(request: Request) {
       results,
     });
   } catch (error) {
+    const connectionFailure = aiConnectionFailureResponse(error);
+    if (connectionFailure) return connectionFailure;
     console.error("Failed to classify inbox:", error);
     return NextResponse.json(
       { error: "Failed to classify inbox" },

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prioritizeMessages, Message } from "@/lib/ai/gemini-service";
 import { z } from "zod";
+import { aiConnectionFailureResponse } from "@/lib/ai/connection-failure-response";
 
 const prioritizeSchema = z.object({
   messages: z.array(
@@ -34,6 +35,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ priorities });
   } catch (error) {
+    const connectionFailure = aiConnectionFailureResponse(error);
+    if (connectionFailure) return connectionFailure;
     console.error("Prioritization error:", error);
     return NextResponse.json(
       { error: "Prioritization failed" },

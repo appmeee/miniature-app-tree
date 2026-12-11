@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { z } from "zod";
 import { suggestVariableValues } from "@/lib/ai/template-generator";
+import { aiConnectionFailureResponse } from "@/lib/ai/connection-failure-response";
 
 const schema = z.object({
   variables: z.array(z.string()).min(1).max(20),
@@ -37,6 +38,8 @@ export async function POST(request: NextRequest) {
     );
     return NextResponse.json({ suggestions });
   } catch (error) {
+    const connectionFailure = aiConnectionFailureResponse(error);
+    if (connectionFailure) return connectionFailure;
     console.error("[AI] Variable suggestion failed:", error);
     return NextResponse.json({ suggestions: [] });
   }
