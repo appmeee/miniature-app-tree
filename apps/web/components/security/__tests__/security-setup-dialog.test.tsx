@@ -2,9 +2,39 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor, cleanup } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
+  decodeRecoveryKey,
+  encodeRecoveryKey,
+} from "matrix-js-sdk/lib/crypto-api/recovery-key";
+import {
   SecuritySetupDialog,
   SecuritySetupPhase,
 } from "../security-setup-dialog";
+
+const TYPO_LINE =
+  "That looks like a recovery key with a typo. Check it and try again.";
+const USE_AS_PASSPHRASE = "Use it as a passphrase";
+
+const passphraseOffer = () =>
+  screen.queryByRole("button", { name: USE_AS_PASSPHRASE });
+
+const fakeRecoveryKey = () =>
+  encodeRecoveryKey(
+    Uint8Array.from({ length: 32 }, (_, index) => (index * 7 + 3) % 256),
+  ) ?? "";
+
+const typoKey = () => {
+  const key = fakeRecoveryKey().replace(/ /g, "");
+  return key.slice(0, 20) + (key[20] === "a" ? "b" : "a") + key.slice(21);
+};
+
+const sdkAccepts = (text: string) => {
+  try {
+    decodeRecoveryKey(text);
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 // Mock cute icons
 vi.mock("@/components/icons/cute-icons", () => ({
@@ -715,6 +745,164 @@ describe("SecuritySetupDialog", () => {
         expect(screen.getByTestId("loader-icon")).toBeInTheDocument();
       });
     });
+
+    it("stops a recovery key with a typo and sends it nowhere", async () => {
+      const onRestoreWithRecoveryKey = vi.fn().mockResolvedValue(true);
+      const onRestoreWithPassphrase = vi.fn().mockResolvedValue(true);
+      const onPhaseChange = vi.fn();
+      const user = userEvent.setup();
+      render(
+        <SecuritySetupDialog
+          {...recoveryProps}
+          onRestoreWithRecoveryKey={onRestoreWithRecoveryKey}
+          onRestoreWithPassphrase={onRestoreWithPassphrase}
+          onPhaseChange={onPhaseChange}
+        />,
+      );
+
+      const key = fakeRecoveryKey().replace(/ /g, "");
+      const typo = key.slice(0, 20) + (key[20] === "a" ? "b" : "a") + key.slice(21);
+      expect(sdkAccepts(typo)).toBe(false);
+      await user.click(screen.getByLabelText("Recovery Key or Passphrase"));
+      await user.paste(typo);
+      await user.click(screen.getByRole("button", { name: "Restore" }));
+
+      await waitFor(() => {
+        expect(screen.queryByText(TYPO_LINE) !== null).toBe(true);
+      });
+      await user.click(screen.getByRole("button", { name: "Restore" }));
+      expect(screen.queryByText(TYPO_LINE) !== null).toBe(true);
+      expect(onRestoreWithRecoveryKey.mock.calls.length).toBe(0);
+      expect(onRestoreWithPassphrase.mock.calls.length).toBe(0);
+      expect(onPhaseChange.mock.calls.length).toBe(0);
+      expect(
+        screen.getByRole("button", { name: "Restore" }),
+      ).not.toBeDisabled();
+    });
+
+    it("offers no passphrase button until a key with a typo is entered", async () => {
+      const user = userEvent.setup();
+      render(<SecuritySetupDialog {...recoveryProps} />);
+
+      expect(passphraseOffer()).toBeNull();
+      await user.type(
+        screen.getByLabelText("Recovery Key or Passphrase"),
+        "my-passphrase",
+      );
+      expect(passphraseOffer()).toBeNull();
+    });
+
+    it("restores a key with a typo as a passphrase when asked to", async () => {
+      const onRestoreWithRecoveryKey = vi.fn().mockResolvedValue(true);
+      const onRestoreWithPassphrase = vi.fn().mockResolvedValue(true);
+      const onPhaseChange = vi.fn();
+      const user = userEvent.setup();
+      render(
+        <SecuritySetupDialog
+          {...recoveryProps}
+          onRestoreWithRecoveryKey={onRestoreWithRecoveryKey}
+          onRestoreWithPassphrase={onRestoreWithPassphrase}
+          onPhaseChange={onPhaseChange}
+        />,
+      );
+
+      const typo = typoKey();
+      await user.click(screen.getByLabelText("Recovery Key or Passphrase"));
+      await user.paste(typo);
+      await user.click(screen.getByRole("button", { name: "Restore" }));
+      const offer = passphraseOffer();
+      if (!offer) throw new Error("no passphrase button after a typo");
+      await user.click(offer);
+
+      await waitFor(() => {
+        expect(onRestoreWithPassphrase.mock.calls.length).toBe(1);
+      });
+      expect(onRestoreWithPassphrase.mock.calls[0][0] === typo).toBe(true);
+      expect(onRestoreWithRecoveryKey.mock.calls.length).toBe(0);
+      expect(onPhaseChange.mock.calls.map(([phase]) => phase)).toEqual([
+        "restoring",
+        "complete",
+      ]);
+    });
+
+    it("lets a sentence passphrase shaped like a key through the passphrase button", async () => {
+      const onRestoreWithRecoveryKey = vi.fn().mockResolvedValue(true);
+      const onRestoreWithPassphrase = vi.fn().mockResolvedValue(true);
+      const user = userEvent.setup();
+      render(
+        <SecuritySetupDialog
+          {...recoveryProps}
+          onRestoreWithRecoveryKey={onRestoreWithRecoveryKey}
+          onRestoreWithPassphrase={onRestoreWithPassphrase}
+        />,
+      );
+
+      const sentence = "EsTonia is where we went for our honeymoon in the summer";
+      await user.type(
+        screen.getByLabelText("Recovery Key or Passphrase"),
+        sentence,
+      );
+      await user.click(screen.getByRole("button", { name: "Restore" }));
+      expect(screen.getByText(TYPO_LINE)).toBeInTheDocument();
+      expect(onRestoreWithPassphrase).not.toHaveBeenCalled();
+      await user.click(screen.getByRole("button", { name: USE_AS_PASSPHRASE }));
+
+      await waitFor(() => {
+        expect(onRestoreWithPassphrase).toHaveBeenCalledWith(sentence);
+      });
+      expect(onRestoreWithRecoveryKey).not.toHaveBeenCalled();
+    });
+
+    it("clears the typo warning when the field is edited", async () => {
+      const user = userEvent.setup();
+      render(<SecuritySetupDialog {...recoveryProps} />);
+
+      const field = screen.getByLabelText("Recovery Key or Passphrase");
+      await user.click(field);
+      await user.paste(typoKey());
+      await user.click(screen.getByRole("button", { name: "Restore" }));
+      expect(screen.queryByText(TYPO_LINE) !== null).toBe(true);
+      expect(passphraseOffer() !== null).toBe(true);
+
+      await user.type(field, "x");
+
+      expect(screen.queryByText(TYPO_LINE) === null).toBe(true);
+      expect(passphraseOffer() === null).toBe(true);
+    });
+
+    it.each([
+      ["non-breaking spaces", "\u00a0"],
+      ["tabs", "\t"],
+      ["zero-width spaces", "\u200b"],
+    ])(
+      "restores with a recovery key pasted with %s between its groups",
+      async (_, gap) => {
+        const onRestoreWithRecoveryKey = vi.fn().mockResolvedValue(true);
+        const onRestoreWithPassphrase = vi.fn().mockResolvedValue(true);
+        const user = userEvent.setup();
+        render(
+          <SecuritySetupDialog
+            {...recoveryProps}
+            onRestoreWithRecoveryKey={onRestoreWithRecoveryKey}
+            onRestoreWithPassphrase={onRestoreWithPassphrase}
+          />,
+        );
+
+        const key = fakeRecoveryKey();
+        await user.click(screen.getByLabelText("Recovery Key or Passphrase"));
+        await user.paste(key.split(" ").join(gap));
+        await user.click(screen.getByRole("button", { name: "Restore" }));
+
+        await waitFor(() => {
+          expect(onRestoreWithRecoveryKey.mock.calls.length).toBe(1);
+        });
+        const forwarded = String(onRestoreWithRecoveryKey.mock.calls[0][0]);
+        expect(forwarded === key.replace(/ /g, "")).toBe(true);
+        expect(sdkAccepts(forwarded)).toBe(true);
+        expect(onRestoreWithPassphrase.mock.calls.length).toBe(0);
+        expect(screen.queryByText(TYPO_LINE) === null).toBe(true);
+      },
+    );
   });
 
   describe("show_recovery_key phase", () => {
