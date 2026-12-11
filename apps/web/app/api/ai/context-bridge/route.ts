@@ -272,6 +272,8 @@ export async function GET(request: NextRequest) {
       warnings: result.warnings || null,
     });
   } catch (error) {
+    const connectionFailure = aiConnectionFailureResponse(error);
+    if (connectionFailure) return connectionFailure;
     console.error("[Context Bridge GET] Error:", error);
     return NextResponse.json(
       { error: "Context bridge failed" },

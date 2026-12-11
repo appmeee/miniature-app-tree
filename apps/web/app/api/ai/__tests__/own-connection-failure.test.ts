@@ -118,8 +118,11 @@ import { POST as generateTemplate } from "../generate-template/route";
 import { POST as suggestVariables } from "../suggest-variables/route";
 import { POST as briefing } from "../briefing/route";
 import { POST as dashboard } from "../dashboard/route";
-import { POST as ask } from "../ask/route";
-import { POST as contextBridge } from "../context-bridge/route";
+import { GET as askByLink, POST as ask } from "../ask/route";
+import {
+  GET as contextBridgeByLink,
+  POST as contextBridge,
+} from "../context-bridge/route";
 import { POST as detectMeeting } from "../detect-meeting/route";
 import { POST as instantIntro } from "../instant-intro/route";
 import { POST as smartReply } from "../smart-reply/route";
@@ -134,6 +137,10 @@ const messages = [
     channel: "GMAIL",
   },
 ];
+
+function getRequest(query: string): NextRequest {
+  return new NextRequest(`http://localhost/?q=${encodeURIComponent(query)}`);
+}
 
 function postRequest(body: object): NextRequest {
   return new NextRequest("http://localhost/", {
@@ -311,6 +318,52 @@ describe("AI routes a person calls directly", () => {
       expect(await response.json()).toEqual({
         error: AI_CONNECTION_FAILURE_MESSAGES.invalid_key,
         reason: "invalid_key",
+        aiConnection: true,
+      });
+    },
+  );
+
+  const linkRoutes = [
+    {
+      name: "ask by link",
+      handler: askByLink,
+      ai: mocks.executeUnifiedSearch,
+      query: "What did Sam say about the contract?",
+      otherFailure: { error: "Search failed" },
+    },
+    {
+      name: "context-bridge by link",
+      handler: contextBridgeByLink,
+      ai: mocks.executeContextBridge,
+      query: "Reply to Sam's email about the contract",
+      otherFailure: { error: "Context bridge failed" },
+    },
+  ];
+
+  it.each(linkRoutes)(
+    "$name answers any other AI failure as it does today",
+    async ({ handler, ai, query, otherFailure }) => {
+      ai.mockRejectedValue(new Error("provider timed out"));
+
+      const response = await handler(getRequest(query));
+
+      expect(ai).toHaveBeenCalled();
+      expect(response.status).toBe(500);
+      expect(await response.json()).toEqual(otherFailure);
+    },
+  );
+
+  it.each(linkRoutes)(
+    "$name tells the person their own AI connection failed, and why",
+    async ({ handler, ai, query }) => {
+      ai.mockRejectedValue(new AIConnectionError("rate_limited"));
+
+      const response = await handler(getRequest(query));
+
+      expect(response.status).toBe(422);
+      expect(await response.json()).toEqual({
+        error: AI_CONNECTION_FAILURE_MESSAGES.rate_limited,
+        reason: "rate_limited",
         aiConnection: true,
       });
     },

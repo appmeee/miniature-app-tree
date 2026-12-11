@@ -232,6 +232,8 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
+    const connectionFailure = aiConnectionFailureResponse(error);
+    if (connectionFailure) return connectionFailure;
     console.error("[Ask AI GET] Error:", error);
     return NextResponse.json({ error: "Search failed" }, { status: 500 });
   }
