@@ -15,6 +15,25 @@ const resend = process.env.RESEND_API_KEY
   ? new Resend(process.env.RESEND_API_KEY)
   : null;
 
+const interestValues = [
+  "enterprise",
+  "business",
+  "demo",
+  "partnership",
+  "setup",
+  "setup-team",
+  "other",
+] as const;
+
+type Interest = (typeof interestValues)[number];
+
+const interestLabels: Partial<Record<Interest, string>> = {
+  setup: "Set it up for me",
+  "setup-team": "Set it up for my team",
+  partnership: "Partnership",
+  other: "Something else",
+};
+
 const contactSchema = z.object({
   name: z.string().min(1, "Name is required").max(100),
   email: z.string().email("Please enter a valid email address"),
@@ -24,9 +43,7 @@ const contactSchema = z.object({
     z.enum(["1-10", "11-50", "51-200", "201-500", "500+"]).optional(),
   ),
   message: z.string().max(2000).optional(),
-  interest: z
-    .enum(["enterprise", "business", "demo", "partnership"])
-    .optional(),
+  interest: z.enum(interestValues).optional(),
 });
 
 async function sendEmail(
@@ -99,7 +116,7 @@ export async function POST(request: NextRequest) {
           company,
           teamSize,
           message,
-          currentPlan: interest,
+          currentPlan: interest && (interestLabels[interest] ?? interest),
         }),
       },
       "Failed to send sales notification email:",

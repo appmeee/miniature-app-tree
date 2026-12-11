@@ -150,6 +150,33 @@ describe("POST /api/contact-sales", () => {
       expect(sendEmail.mock.calls[0][0].to).toBe("admin@example.test");
     });
 
+    it.each(["enterprise", "business", "demo", "partnership"])(
+      "still accepts the earlier interest %s",
+      async (interest) => {
+        sendEmail.mockResolvedValue(sent);
+        const response = await submit({ ...pageBody, interest });
+        expect(response.status).toBe(200);
+      },
+    );
+
+    it.each([
+      ["setup", "Set it up for me"],
+      ["setup-team", "Set it up for my team"],
+      ["partnership", "Partnership"],
+      ["other", "Something else"],
+    ])("accepts %s and names it %s in the team notification", async (interest, label) => {
+      sendEmail.mockResolvedValue(sent);
+      const response = await submit({ ...pageBody, interest });
+      expect(response.status).toBe(200);
+      expect(sendEmail.mock.calls[0][0].html).toContain(label);
+    });
+
+    it("still rejects an unknown interest", async () => {
+      const response = await submit({ ...pageBody, interest: "unknown" });
+      expect(response.status).toBe(400);
+      expect(sendEmail).not.toHaveBeenCalled();
+    });
+
     it("still rejects an invalid email address", async () => {
       const response = await submit({ ...pageBody, email: "not-an-address" });
       expect(response.status).toBe(400);
