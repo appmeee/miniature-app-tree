@@ -101,7 +101,12 @@ function withCookieHeader(
   } else {
     headers.delete("cookie");
   }
-  return new NextRequest(request, { headers });
+  return new NextRequest(request.url, {
+    method: request.method,
+    headers,
+    body: request.body,
+    signal: request.signal,
+  });
 }
 
 export async function requestWithCurrentSessionOnly(

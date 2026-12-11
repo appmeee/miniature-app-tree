@@ -77,6 +77,15 @@ function callbackRequest(
 const sessionSeenByAuthJs = (request: NextRequest, name = cookieName) =>
   getToken({ req: request, cookieName: name, salt: name, secret });
 
+function readableOnly(request: NextRequest): NextRequest {
+  return new Proxy(request, {
+    get(target, property) {
+      const value: unknown = Reflect.get(target, property, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+}
+
 beforeEach(() => {
   findUser.mockReset();
   findUser.mockResolvedValue({ tokenVersion: 2 });
@@ -290,6 +299,40 @@ describe("requestWithCurrentSessionOnly", () => {
     );
     expect(handedOn.headers.get("user-agent")).toBe("Example Agent");
     expect(handedOn.headers.get("cookie")).toBe("first=1");
+    expect(await handedOn.text()).toBe(body);
+  });
+
+  it("removes the cookie from a request it can read but not build on, as the Next server hands them over", async () => {
+    const request = readableOnly(
+      callbackRequest(
+        `first=1; ${cookieName}=${await sessionValue(endedToken)}`,
+      ),
+    );
+
+    const handedOn = await requestWithCurrentSessionOnly(request, reading);
+
+    expect(handedOn.url).toBe(callbackUrl);
+    expect(handedOn.method).toBe("GET");
+    expect(handedOn.headers.get("cookie")).toBe("first=1");
+  });
+
+  it("keeps the body of a POST it can read but not build on", async () => {
+    const body = "code=example-code&state=example-state";
+    const request = readableOnly(
+      callbackRequest(`${cookieName}=${await sessionValue(endedToken)}`, {
+        method: "POST",
+        body,
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+      }),
+    );
+
+    const handedOn = await requestWithCurrentSessionOnly(request, reading);
+
+    expect(handedOn.method).toBe("POST");
+    expect(handedOn.headers.get("cookie")).toBeNull();
+    expect(handedOn.headers.get("content-type")).toBe(
+      "application/x-www-form-urlencoded",
+    );
     expect(await handedOn.text()).toBe(body);
   });
 
