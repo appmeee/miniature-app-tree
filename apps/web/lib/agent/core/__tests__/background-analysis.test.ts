@@ -248,10 +248,14 @@ describe("background analysis when the person's own AI connection fails", () => 
       settings,
     );
 
+    const [storedCall] = storedAnalysis.mock.calls;
+    const [messageCall] = updatedMessage.mock.calls;
+    if (!storedCall || !messageCall) {
+      throw new Error("the background analysis stored nothing");
+    }
     const { analyzedAt, ...analysis } =
-      storedAnalysis.mock.calls[0]?.[0].data.metadata.agentAnalysis;
-    const { aiProcessedAt, ...messageUpdate } =
-      updatedMessage.mock.calls[0]?.[0].data;
+      storedCall[0].data.metadata.agentAnalysis;
+    const { aiProcessedAt, ...messageUpdate } = messageCall[0].data;
     return {
       analysis,
       messageUpdate,
