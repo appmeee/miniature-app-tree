@@ -830,7 +830,6 @@ async function handleResetDevice(request: Request, clientType: ClientType) {
         accessToken: loginResult.accessToken,
         deviceId: loginResult.deviceId,
         clientType,
-        password: storedCreds.password,
         wasReset: true,
       });
     } catch (loginErr) {

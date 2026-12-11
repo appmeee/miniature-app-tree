@@ -934,6 +934,62 @@ describe("POST /api/matrix/account", () => {
         initial_device_display_name: expect.stringContaining("AppMeee WEB"),
       });
     });
+
+    it("answers a device reset with only the new device details", async () => {
+      stubSession("reset-answer-user");
+      stubMatrixChannel();
+      stubDecryptedCredentials({
+        devices: {
+          WEB: {
+            deviceId: "WEB_RESET2",
+            accessToken: "reset-access-value",
+            createdAt: "2024-01-01",
+          },
+        },
+      });
+      vi.mocked(global.fetch)
+        .mockResolvedValueOnce(jsonResponse(200, {}))
+        .mockResolvedValueOnce(
+          jsonResponse(200, {
+            access_token: "fresh-access-value",
+            device_id: "WEB_RESET2",
+            user_id: "@appmeee_abc123:test.local",
+          }),
+        );
+      mockPrisma.$transaction.mockImplementation(
+        async (
+          run: (tx: {
+            channel: {
+              findUnique: () => Promise<{ credentials: string }>;
+              update: () => Promise<void>;
+            };
+          }) => Promise<unknown>,
+        ) =>
+          run({
+            channel: {
+              findUnique: async () => ({ credentials: "encrypted-blob" }),
+              update: async () => undefined,
+            },
+          }),
+      );
+
+      const response = await POST(
+        new NextRequest(
+          "http://localhost/api/matrix/account?clientType=WEB&resetDevice=true",
+          { method: "POST" },
+        ),
+      );
+
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      expect(body).toMatchObject({
+        provisioned: true,
+        userId: "@appmeee_abc123:test.local",
+        accessToken: "fresh-access-value",
+        deviceId: "WEB_RESET2",
+      });
+      expect(body).not.toHaveProperty("password");
+    });
   });
 
   describe("rate limiting", () => {
