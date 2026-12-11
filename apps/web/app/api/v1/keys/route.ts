@@ -16,7 +16,10 @@ import {
   API_SCOPES,
   type ApiScope,
 } from "@/lib/api/api-keys";
-import { requireSecureSession } from "@/lib/security/session-guard";
+import {
+  requireSecureSession,
+  validateTokenVersion,
+} from "@/lib/security/session-guard";
 
 const validScopes = Object.keys(API_SCOPES) as ApiScope[];
 
@@ -78,6 +81,14 @@ export async function POST(request: Request) {
   if (!guard.valid) return guard.response;
 
   try {
+    if (
+      !(await validateTokenVersion(guard.userId, guard.tokenVersion, {
+        fresh: true,
+      }))
+    ) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const body = await request.json();
     const parsed = createKeySchema.safeParse(body);
 

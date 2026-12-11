@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db/prisma";
+import { validateTokenVersion } from "@/lib/security/session-guard";
 import {
   generatePasskeyRegistrationOptions,
   parseTransports,
@@ -22,6 +23,14 @@ export async function POST() {
     }
 
     const userId = session.user.id;
+
+    if (
+      !(await validateTokenVersion(userId, session.tokenVersion ?? 0, {
+        fresh: true,
+      }))
+    ) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
     // 2. Get user details for registration
     const user = await prisma.user.findUnique({

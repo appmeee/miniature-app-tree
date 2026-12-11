@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db/prisma";
+import { validateTokenVersion } from "@/lib/security/session-guard";
 import {
   verifyPasskeyRegistration,
   serializeTransports,
@@ -24,6 +25,14 @@ export async function POST(request: NextRequest) {
     }
 
     const userId = session.user.id;
+
+    if (
+      !(await validateTokenVersion(userId, session.tokenVersion ?? 0, {
+        fresh: true,
+      }))
+    ) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
     // 2. Get the challenge from the cookie
     const cookieStore = await cookies();
