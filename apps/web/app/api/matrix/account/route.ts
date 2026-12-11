@@ -165,6 +165,55 @@ async function validateToken(accessToken: string): Promise<boolean> {
   }
 }
 
+function hasStoredPassword(value: unknown): value is { password: string } {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "password" in value &&
+    typeof value.password === "string" &&
+    value.password !== ""
+  );
+}
+
+async function readStoredCredentials(
+  credentials: unknown,
+): Promise<StoredCredentials | null> {
+  if (typeof credentials !== "string") {
+    return hasStoredPassword(credentials)
+      ? { password: credentials.password }
+      : null;
+  }
+
+  try {
+    const decrypted = await decryptCredentials(credentials);
+    return hasStoredPassword(decrypted) ? decrypted : null;
+  } catch {
+    return null;
+  }
+}
+
+async function findMatrixAccount(userId: string) {
+  const channels = await prisma.channel.findMany({
+    where: { userId, type: "MATRIX" },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: {
+      id: true,
+      matrixUserId: true,
+      matrixHomeserver: true,
+      credentials: true,
+    },
+  });
+
+  for (const channel of channels) {
+    const storedCreds = await readStoredCredentials(channel.credentials);
+    if (storedCreds) {
+      return { channel, storedCreds };
+    }
+  }
+
+  return null;
+}
+
 /**
  * ATOMIC: Update credentials with optimistic locking
  * This uses a Prisma transaction to ensure read-modify-write is atomic
@@ -262,56 +311,25 @@ export async function GET(request: Request) {
 
   try {
     // Find existing Matrix channel
-    const matrixChannel = await prisma.channel.findFirst({
-      where: {
-        userId: session.user.id,
-        type: "MATRIX",
-      },
-      select: {
-        id: true,
-        matrixUserId: true,
-        matrixHomeserver: true,
-        credentials: true,
-      },
-    });
+    let matrixAccount = await findMatrixAccount(session.user.id);
 
     // No channel exists - need to provision
-    if (!matrixChannel) {
+    if (!matrixAccount) {
       console.log("[Matrix API] No channel found, provisioning...");
       const result = await provisionMatrixAccount(session.user.id, clientType);
-      if (result.error || !result.credentials) {
+      if (result.credentials) {
+        return NextResponse.json(result.credentials);
+      }
+      if (!result.heldAccount) {
         return NextResponse.json(
           { error: result.error || "Provisioning failed" },
           { status: result.status || 500 },
         );
       }
-      return NextResponse.json(result.credentials);
+      matrixAccount = result.heldAccount;
     }
 
-    // Decrypt stored credentials
-    let storedCreds: StoredCredentials;
-    try {
-      storedCreds = (await decryptCredentials(
-        matrixChannel.credentials as string,
-      )) as StoredCredentials;
-    } catch {
-      // Legacy format - just password
-      const legacy = matrixChannel.credentials as { password?: string };
-      storedCreds = { password: legacy?.password || "" };
-    }
-
-    if (!storedCreds.password) {
-      // No password stored - delete and re-provision
-      await prisma.channel.delete({ where: { id: matrixChannel.id } });
-      const result = await provisionMatrixAccount(session.user.id, clientType);
-      if (result.error || !result.credentials) {
-        return NextResponse.json(
-          { error: result.error || "Provisioning failed" },
-          { status: result.status || 500 },
-        );
-      }
-      return NextResponse.json(result.credentials);
-    }
+    const { channel: matrixChannel, storedCreds } = matrixAccount;
 
     // Check if we have a device for this client type
     const deviceInfo = storedCreds.devices?.[clientType];
@@ -837,11 +855,6 @@ async function handleResetDevice(request: Request, clientType: ClientType) {
 
 // Provision a new Matrix account
 async function provisionMatrixAccount(userId: string, clientType: ClientType) {
-  // Clean up any existing channels
-  await prisma.channel.deleteMany({
-    where: { userId, type: "MATRIX" },
-  });
-
   const username = generateMatrixUsername(userId);
   const password = generatePassword();
 
@@ -872,6 +885,14 @@ async function provisionMatrixAccount(userId: string, clientType: ClientType) {
       const error = await registerResponse.json().catch(() => ({}));
 
       if (error.errcode === "M_USER_IN_USE") {
+        const heldAccount = await findMatrixAccount(userId);
+        if (heldAccount) {
+          console.log(
+            `[Matrix Provision] User exists, using stored credentials`,
+          );
+          return { heldAccount };
+        }
+
         // User exists - reset password and login
         console.log(`[Matrix Provision] User exists, recovering...`);
         const adminProxyKey = process.env.MATRIX_ADMIN_PROXY_KEY;
@@ -929,16 +950,28 @@ async function provisionMatrixAccount(userId: string, clientType: ClientType) {
       } as Record<ClientType, DeviceInfo>,
     };
 
-    await prisma.channel.create({
-      data: {
+    const channelData = {
+      name: "Matrix",
+      matrixUserId: data.user_id,
+      matrixHomeserver: MATRIX_CONFIG.homeserverUrl,
+      credentials: await encryptCredentials(storedCreds),
+    };
+
+    await prisma.channel.upsert({
+      where: {
+        userId_type_accountId: {
+          userId,
+          type: "MATRIX",
+          accountId: data.user_id,
+        },
+      },
+      create: {
         userId,
         type: "MATRIX",
-        name: "Matrix",
         accountId: data.user_id,
-        matrixUserId: data.user_id,
-        matrixHomeserver: MATRIX_CONFIG.homeserverUrl,
-        credentials: await encryptCredentials(storedCreds),
+        ...channelData,
       },
+      update: channelData,
     });
 
     // Track new device

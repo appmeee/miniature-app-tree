@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
+import crypto from "crypto";
+import { NextRequest } from "next/server";
 
 // ── Mocks (must be before imports) ──────────────────────────────────────────
 
@@ -10,7 +12,9 @@ vi.mock("@/lib/db/prisma", () => ({
   prisma: {
     channel: {
       findFirst: vi.fn(),
+      findMany: vi.fn(),
       create: vi.fn(),
+      upsert: vi.fn(),
       update: vi.fn(),
       delete: vi.fn(),
       deleteMany: vi.fn(),
@@ -50,7 +54,9 @@ const mockDecrypt = vi.mocked(decryptCredentials);
 const mockPrisma = prisma as unknown as {
   channel: {
     findFirst: ReturnType<typeof vi.fn>;
+    findMany: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
+    upsert: ReturnType<typeof vi.fn>;
     update: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
     deleteMany: ReturnType<typeof vi.fn>;
@@ -103,13 +109,15 @@ function stubSession(userId = "test-user-123") {
 }
 
 function stubMatrixChannel(overrides: Record<string, unknown> = {}) {
-  mockPrisma.channel.findFirst.mockResolvedValue({
+  const channel = {
     id: "channel-1",
     matrixUserId: "@appmeee_abc123:test.local",
     matrixHomeserver: "https://matrix.test.local",
     credentials: "encrypted-blob",
     ...overrides,
-  });
+  };
+  mockPrisma.channel.findFirst.mockResolvedValue(channel);
+  mockPrisma.channel.findMany.mockResolvedValue([channel]);
 }
 
 function stubDecryptedCredentials(
@@ -237,6 +245,7 @@ describe("GET /api/matrix/account", () => {
     it("sends correct registration payload with username, password, and auth type", async () => {
       stubSession();
       mockPrisma.channel.findFirst.mockResolvedValue(null); // no existing channel
+      mockPrisma.channel.findMany.mockResolvedValue([]);
       mockPrisma.channel.deleteMany.mockResolvedValue({ count: 0 });
       mockPrisma.channel.create.mockResolvedValue({});
 
@@ -268,6 +277,7 @@ describe("GET /api/matrix/account", () => {
     it("sends admin password reset with userId and password when user exists", async () => {
       stubSession();
       mockPrisma.channel.findFirst.mockResolvedValue(null);
+      mockPrisma.channel.findMany.mockResolvedValue([]);
       mockPrisma.channel.deleteMany.mockResolvedValue({ count: 0 });
       mockPrisma.channel.create.mockResolvedValue({});
 
@@ -306,6 +316,451 @@ describe("GET /api/matrix/account", () => {
         "https://matrix.test.local/_appmeee/admin/reset-password",
       );
     });
+  });
+});
+
+interface ChannelRow {
+  id: string;
+  userId: string;
+  type: string;
+  name: string;
+  accountId: string | null;
+  matrixUserId: string | null;
+  matrixHomeserver: string | null;
+  credentials: string | null;
+}
+
+type NewChannel = Omit<ChannelRow, "id">;
+
+interface ChannelFilter {
+  id?: string;
+  userId?: string;
+  type?: string;
+}
+
+interface ChannelKey {
+  userId: string;
+  type: string;
+  accountId: string;
+}
+
+type MatrixHandler = () => Response | Promise<Response>;
+
+interface RegistrationFailure {
+  label: string;
+  adminKey: string;
+  handlers: Record<string, MatrixHandler>;
+  status: number;
+  error: string;
+}
+
+const WHOAMI_PATH = "/_matrix/client/v3/account/whoami";
+const REGISTER_PATH = "/_matrix/client/v3/register";
+const LOGIN_PATH = "/_matrix/client/v3/login";
+const ADMIN_RESET_PATH = "/_appmeee/admin/reset-password";
+
+const storedUserId = "user-with-stored-account";
+const storedMatrixUserId = `@appmeee_${crypto
+  .createHash("sha256")
+  .update(storedUserId)
+  .digest("hex")
+  .slice(0, 12)}:test.local`;
+
+const heldRow: ChannelRow = {
+  id: "channel-held",
+  userId: storedUserId,
+  type: "MATRIX",
+  name: "Matrix",
+  accountId: storedMatrixUserId,
+  matrixUserId: storedMatrixUserId,
+  matrixHomeserver: "https://matrix.test.local",
+  credentials: "blob-held",
+};
+
+const syncedRow: ChannelRow = {
+  id: "channel-synced",
+  userId: storedUserId,
+  type: "MATRIX",
+  name: "Matrix",
+  accountId: `matrix-${storedUserId}`,
+  matrixUserId: null,
+  matrixHomeserver: null,
+  credentials: null,
+};
+
+const unreadableRow: ChannelRow = {
+  ...heldRow,
+  id: "channel-unreadable",
+  credentials: "blob-unreadable",
+};
+
+const heldCredentials = {
+  password: "held-password",
+  devices: {
+    WEB: {
+      deviceId: "WEB_HELD",
+      accessToken: "held-token",
+      createdAt: "2026-01-01T00:00:00.000Z",
+    },
+  },
+};
+
+function matchesFilter(row: ChannelRow, where: ChannelFilter): boolean {
+  return (
+    (where.id === undefined || row.id === where.id) &&
+    (where.userId === undefined || row.userId === where.userId) &&
+    (where.type === undefined || row.type === where.type)
+  );
+}
+
+function useChannelTable(initialRows: ChannelRow[]): ChannelRow[] {
+  const rows = initialRows.map((row) => ({ ...row }));
+
+  const findByKey = (key: ChannelKey) =>
+    rows.find(
+      (row) =>
+        row.userId === key.userId &&
+        row.type === key.type &&
+        row.accountId === key.accountId,
+    );
+
+  const insert = (data: NewChannel): ChannelRow => {
+    if (
+      data.accountId &&
+      findByKey({
+        userId: data.userId,
+        type: data.type,
+        accountId: data.accountId,
+      })
+    ) {
+      throw new Error("Unique constraint failed on (userId, type, accountId)");
+    }
+    const row = { id: `created-${rows.length + 1}`, ...data };
+    rows.push(row);
+    return row;
+  };
+
+  const remove = (where: ChannelFilter): number => {
+    const removed = rows.filter((row) => matchesFilter(row, where));
+    removed.forEach((row) => rows.splice(rows.indexOf(row), 1));
+    return removed.length;
+  };
+
+  mockPrisma.channel.findFirst.mockImplementation(
+    async ({ where }: { where: ChannelFilter }) =>
+      rows.find((row) => matchesFilter(row, where)) ?? null,
+  );
+  mockPrisma.channel.findMany.mockImplementation(
+    async ({ where }: { where: ChannelFilter }) =>
+      rows.filter((row) => matchesFilter(row, where)),
+  );
+  mockPrisma.channel.create.mockImplementation(
+    async ({ data }: { data: NewChannel }) => insert(data),
+  );
+  mockPrisma.channel.upsert.mockImplementation(
+    async ({
+      where,
+      create,
+      update,
+    }: {
+      where: { userId_type_accountId: ChannelKey };
+      create: NewChannel;
+      update: Partial<NewChannel>;
+    }) => {
+      const existing = findByKey(where.userId_type_accountId);
+      if (!existing) return insert(create);
+      Object.assign(existing, update);
+      return existing;
+    },
+  );
+  mockPrisma.channel.update.mockImplementation(
+    async ({
+      where,
+      data,
+    }: {
+      where: { id: string };
+      data: Partial<NewChannel>;
+    }) => {
+      const existing = rows.find((row) => row.id === where.id);
+      if (!existing) throw new Error("Record to update not found");
+      Object.assign(existing, data);
+      return existing;
+    },
+  );
+  mockPrisma.channel.delete.mockImplementation(
+    async ({ where }: { where: { id: string } }) => {
+      if (remove(where) === 0) {
+        throw new Error("Record to delete does not exist");
+      }
+    },
+  );
+  mockPrisma.channel.deleteMany.mockImplementation(
+    async ({ where }: { where: ChannelFilter }) => ({ count: remove(where) }),
+  );
+
+  return rows;
+}
+
+function stubStoredCredentials() {
+  mockDecrypt.mockImplementation(async (blob: string) => {
+    if (blob === heldRow.credentials) return heldCredentials;
+    throw new Error("Failed to decrypt data");
+  });
+}
+
+function jsonResponse(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+const userNameTaken = () =>
+  jsonResponse(400, {
+    errcode: "M_USER_IN_USE",
+    error: "User ID already taken.",
+  });
+
+function stubMatrixServer(handlers: Record<string, MatrixHandler>) {
+  vi.mocked(global.fetch).mockImplementation(async (input) => {
+    const path = new URL(String(input)).pathname;
+    const handler = handlers[path];
+    if (!handler) throw new Error(`Unexpected request to ${path}`);
+    return handler();
+  });
+}
+
+function requestedPaths(): string[] {
+  return vi
+    .mocked(global.fetch)
+    .mock.calls.map(([input]) => new URL(String(input)).pathname);
+}
+
+function accountRequest(): NextRequest {
+  return new NextRequest("http://localhost/api/matrix/account?clientType=WEB");
+}
+
+function expectNoChannelWrites() {
+  expect(mockPrisma.channel.delete).not.toHaveBeenCalled();
+  expect(mockPrisma.channel.deleteMany).not.toHaveBeenCalled();
+  expect(mockPrisma.channel.create).not.toHaveBeenCalled();
+  expect(mockPrisma.channel.upsert).not.toHaveBeenCalled();
+  expect(mockPrisma.channel.update).not.toHaveBeenCalled();
+}
+
+describe("GET /api/matrix/account with stored message-server rows", () => {
+  beforeEach(() => {
+    stubSession(storedUserId);
+    stubStoredCredentials();
+  });
+
+  it.each([
+    {
+      label: "the synced-room row is listed first",
+      order: [syncedRow, heldRow],
+    },
+    {
+      label: "the credentialed row is listed first",
+      order: [heldRow, syncedRow],
+    },
+  ])("returns the stored credentials when $label", async ({ order }) => {
+    const rows = useChannelTable(order);
+    stubMatrixServer({
+      [WHOAMI_PATH]: () => jsonResponse(200, { user_id: storedMatrixUserId }),
+      [REGISTER_PATH]: userNameTaken,
+    });
+
+    const response = await GET(accountRequest());
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      userId: storedMatrixUserId,
+      accessToken: "held-token",
+      deviceId: "WEB_HELD",
+      password: "held-password",
+    });
+    expect(requestedPaths()).toEqual([WHOAMI_PATH]);
+    expectNoChannelWrites();
+    expect(rows).toEqual(order);
+    expect(mockPrisma.channel.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: storedUserId, type: "MATRIX" },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      }),
+    );
+  });
+
+  it.each<RegistrationFailure>([
+    {
+      label: "the user name is taken and no admin key is set",
+      adminKey: "",
+      handlers: { [REGISTER_PATH]: userNameTaken },
+      status: 409,
+      error: "MATRIX_ACCOUNT_CONFLICT",
+    },
+    {
+      label: "the admin password reset is refused",
+      adminKey: "admin-key-123",
+      handlers: {
+        [REGISTER_PATH]: userNameTaken,
+        [ADMIN_RESET_PATH]: () => jsonResponse(500, {}),
+      },
+      status: 500,
+      error: "Failed to recover account",
+    },
+    {
+      label: "the server refuses the registration",
+      adminKey: "admin-key-123",
+      handlers: {
+        [REGISTER_PATH]: () =>
+          jsonResponse(403, {
+            errcode: "M_FORBIDDEN",
+            error: "Registration is disabled",
+          }),
+      },
+      status: 500,
+      error: "Registration is disabled",
+    },
+    {
+      label: "the server cannot be reached",
+      adminKey: "admin-key-123",
+      handlers: {
+        [REGISTER_PATH]: () => {
+          throw new TypeError("fetch failed");
+        },
+      },
+      status: 500,
+      error: "Provisioning failed",
+    },
+  ])(
+    "leaves every row as it was when $label",
+    async ({ adminKey, handlers, status, error }) => {
+      vi.stubEnv("MATRIX_ADMIN_PROXY_KEY", adminKey);
+      const rows = useChannelTable([syncedRow, unreadableRow]);
+      stubMatrixServer(handlers);
+
+      const response = await GET(accountRequest());
+
+      expect(response.status).toBe(status);
+      expect((await response.json()).error).toBe(error);
+      expectNoChannelWrites();
+      expect(rows).toEqual([syncedRow, unreadableRow]);
+    },
+  );
+
+  it("uses stored credentials that appear while the user name is reported taken", async () => {
+    const rows = useChannelTable([]);
+    stubMatrixServer({
+      [REGISTER_PATH]: () => {
+        rows.push({ ...heldRow });
+        return userNameTaken();
+      },
+      [WHOAMI_PATH]: () => jsonResponse(200, { user_id: storedMatrixUserId }),
+    });
+
+    const response = await GET(accountRequest());
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      userId: storedMatrixUserId,
+      accessToken: "held-token",
+      deviceId: "WEB_HELD",
+    });
+    expect(requestedPaths()).toEqual([REGISTER_PATH, WHOAMI_PATH]);
+    expectNoChannelWrites();
+    expect(rows).toEqual([heldRow]);
+  });
+
+  it("creates exactly one row on the first load", async () => {
+    const rows = useChannelTable([]);
+    stubMatrixServer({
+      [REGISTER_PATH]: () =>
+        jsonResponse(200, {
+          user_id: storedMatrixUserId,
+          access_token: "fresh-token",
+          device_id: "WEB_FRESH",
+        }),
+    });
+
+    const response = await GET(accountRequest());
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      userId: storedMatrixUserId,
+      accessToken: "fresh-token",
+      deviceId: "WEB_FRESH",
+    });
+    expect(rows).toEqual([
+      {
+        id: expect.any(String),
+        userId: storedUserId,
+        type: "MATRIX",
+        name: "Matrix",
+        accountId: storedMatrixUserId,
+        matrixUserId: storedMatrixUserId,
+        matrixHomeserver: "https://matrix.test.local",
+        credentials: "encrypted-blob",
+      },
+    ]);
+  });
+
+  it("keeps the synced-room row when it creates the account", async () => {
+    const rows = useChannelTable([syncedRow]);
+    stubMatrixServer({
+      [REGISTER_PATH]: () =>
+        jsonResponse(200, {
+          user_id: storedMatrixUserId,
+          access_token: "fresh-token",
+          device_id: "WEB_FRESH",
+        }),
+    });
+
+    const response = await GET(accountRequest());
+
+    expect(response.status).toBe(200);
+    expect(mockPrisma.channel.delete).not.toHaveBeenCalled();
+    expect(mockPrisma.channel.deleteMany).not.toHaveBeenCalled();
+    expect(rows).toEqual([
+      syncedRow,
+      expect.objectContaining({
+        accountId: storedMatrixUserId,
+        credentials: "encrypted-blob",
+      }),
+    ]);
+  });
+
+  it("stores recovered credentials on the existing row when the admin key recovers the account", async () => {
+    const rows = useChannelTable([syncedRow, unreadableRow]);
+    stubMatrixServer({
+      [REGISTER_PATH]: userNameTaken,
+      [ADMIN_RESET_PATH]: () => jsonResponse(200, {}),
+      [LOGIN_PATH]: () =>
+        jsonResponse(200, {
+          user_id: storedMatrixUserId,
+          access_token: "recovered-token",
+          device_id: "WEB_RECOVERED",
+        }),
+    });
+
+    const response = await GET(accountRequest());
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      userId: storedMatrixUserId,
+      accessToken: "recovered-token",
+      deviceId: "WEB_RECOVERED",
+    });
+    expect(requestedPaths()).toEqual([
+      REGISTER_PATH,
+      ADMIN_RESET_PATH,
+      LOGIN_PATH,
+    ]);
+    expect(mockPrisma.channel.delete).not.toHaveBeenCalled();
+    expect(mockPrisma.channel.deleteMany).not.toHaveBeenCalled();
+    expect(rows).toEqual([
+      syncedRow,
+      { ...unreadableRow, credentials: "encrypted-blob" },
+    ]);
   });
 });
 
