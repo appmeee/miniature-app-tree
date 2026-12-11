@@ -11,7 +11,13 @@
  */
 
 import { prisma } from "@/lib/db/prisma";
-import { detectUrgency, categorizeMessage } from "@/lib/ai/gemini-service";
+import {
+  detectUrgency,
+  categorizeMessage,
+  uncategorized,
+  urgencyUnknown,
+} from "@/lib/ai/gemini-service";
+import { fallBackOnConnectionFailure } from "@/lib/ai/connection-failure-log";
 import type {
   AgentContext,
   AgentEvent,
@@ -426,7 +432,7 @@ export class ContextManager {
           senderName: event.payload.sender.name,
           timestamp: event.payload.timestamp,
           channel: event.source.platform,
-        }),
+        }).catch(fallBackOnConnectionFailure(event.userId, urgencyUnknown)),
         categorizeMessage(requester, {
           id: event.id,
           content: event.payload.content,
@@ -434,7 +440,7 @@ export class ContextManager {
           senderName: event.payload.sender.name,
           timestamp: event.payload.timestamp,
           channel: event.source.platform,
-        }),
+        }).catch(fallBackOnConnectionFailure(event.userId, uncategorized)),
       ]);
 
       return {

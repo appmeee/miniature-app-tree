@@ -12,6 +12,7 @@ import type { AgentAction, ChannelType } from "@prisma/client";
 import type { AgentContext, AgentEvent, AgentCapability } from "../core/types";
 import { prisma } from "@/lib/db/prisma";
 import { complete } from "@/lib/ai/provider";
+import { throwIfConnectionFailure } from "@/lib/ai/connection-errors";
 
 /**
  * Supported platforms for search
@@ -301,6 +302,7 @@ Be thorough in extracting ALL relevant entities. Include synonyms and related te
         questionType: parsed.questionType || "general",
       };
     } catch (error) {
+      throwIfConnectionFailure(error);
       console.error("[UnifiedSearch] Intent parsing failed:", error);
       // Fallback: use original query as topic
       return {
@@ -659,6 +661,7 @@ Include up to 15 most relevant results.`;
 
       return rankedResults.slice(0, 15);
     } catch (error) {
+      throwIfConnectionFailure(error);
       console.error("[UnifiedSearch] AI ranking failed:", error);
       return this.heuristicRank(results, intent);
     }
@@ -781,6 +784,7 @@ Answer:`;
         confidence,
       };
     } catch (error) {
+      throwIfConnectionFailure(error);
       console.error("[UnifiedSearch] Synthesis failed:", error);
       // Fallback: list top results
       const fallbackText =

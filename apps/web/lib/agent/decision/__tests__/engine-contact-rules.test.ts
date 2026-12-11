@@ -10,6 +10,10 @@ import type {
   AgentSettingsWithRelations,
 } from "@/types/agent";
 import { DecisionEngine } from "../engine";
+import {
+  AI_CONNECTION_FAILURE_MESSAGES,
+  AIConnectionError,
+} from "@/lib/ai/connection-errors";
 
 const createdAt = new Date("2026-01-01T00:00:00Z");
 
@@ -228,5 +232,45 @@ describe("DecisionEngine stored contact rules", () => {
     expect(decision?.action).toBe("AUTO_REPLY");
     expect(decision?.requiresApproval).toBe(false);
     expect(decision?.proposedContent).toBe("Sending it now.");
+  });
+});
+
+describe("DecisionEngine when the person's own AI connection fails", () => {
+  it("decides as it does when drafting the reply fails for any other reason, and logs the reason once", async () => {
+    const rule = makeRule({
+      ruleType: "TRUSTED",
+      allowAutoReply: true,
+      requireApproval: false,
+    });
+    const errorLog = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+    execute.mockRejectedValueOnce(new Error("provider timed out"));
+    const asToday = await makeEngine().decide(
+      event,
+      makeContext([rule], "TRUSTED"),
+    );
+    errorLog.mockClear();
+    warn.mockClear();
+
+    execute.mockRejectedValueOnce(new AIConnectionError("invalid_key"));
+    const withConnectionFailure = await makeEngine().decide(
+      event,
+      makeContext([rule], "TRUSTED"),
+    );
+
+    expect(asToday?.proposedContent).toBeUndefined();
+    expect(withConnectionFailure).toEqual(asToday);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]?.[0])).toContain("user-1");
+    expect(String(warn.mock.calls[0]?.[0])).toContain("invalid_key");
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(
+      AI_CONNECTION_FAILURE_MESSAGES.invalid_key,
+    );
+    expect(errorLog).not.toHaveBeenCalled();
+    errorLog.mockRestore();
+    warn.mockRestore();
   });
 });

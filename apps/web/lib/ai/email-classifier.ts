@@ -13,6 +13,7 @@
  */
 
 import { complete, type AIRequester } from "./provider";
+import { throwIfConnectionFailure } from "./connection-errors";
 import { getCachedEmailClassifierPrompt } from "./system-prompt-cache";
 import {
   scanContent,
@@ -153,6 +154,10 @@ Provide exactly ${emails.length} results in order.`;
  * @param email - Email content to classify
  * @returns Classification result with category and confidence
  */
+export function unclassified(): ClassificationResult {
+  return { category: null, confidence: 0 };
+}
+
 export async function classifyEmail(
   requester: AIRequester,
   email: EmailInput,
@@ -244,8 +249,9 @@ export async function classifyEmail(
 
     return result;
   } catch (error) {
+    throwIfConnectionFailure(error);
     console.error("Error classifying email:", error);
-    return { category: null, confidence: 0 };
+    return unclassified();
   }
 }
 
@@ -405,6 +411,7 @@ async function processChunk(
 
     return fullResults;
   } catch (error) {
+    throwIfConnectionFailure(error);
     console.error("Error processing email batch:", error);
     // Fall back to individual classification
     return await fallbackToIndividualClassification(requester, emails);
@@ -424,7 +431,8 @@ async function fallbackToIndividualClassification(
     try {
       const result = await classifyEmail(requester, email);
       results.push(result);
-    } catch {
+    } catch (error) {
+      throwIfConnectionFailure(error);
       results.push({ category: null, confidence: 0 });
     }
   }

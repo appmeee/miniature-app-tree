@@ -13,6 +13,7 @@
 
 import type { ConversationMessage } from "../core/types";
 import { complete, type AIRequester } from "@/lib/ai/provider";
+import { throwIfConnectionFailure } from "@/lib/ai/connection-errors";
 
 export interface CommitmentExtraction {
   /** Scheduled meetings or events */
@@ -101,6 +102,7 @@ Example output:
       deadlines: Array.isArray(parsed.deadlines) ? parsed.deadlines : [],
     };
   } catch (error) {
+    throwIfConnectionFailure(error);
     console.error("[CommitmentTracker] Extraction failed:", error);
     return { meetings: [], promises: [], actionItems: [], deadlines: [] };
   }

@@ -1,4 +1,5 @@
 import { complete, type AIRequester } from "./provider";
+import { throwIfConnectionFailure } from "./connection-errors";
 import { htmlToText } from "@/lib/utils";
 
 /**
@@ -246,6 +247,7 @@ Return only valid JSON array, no markdown code blocks.`;
         }),
       );
   } catch (error) {
+    throwIfConnectionFailure(error);
     console.error("Error prioritizing messages:", error);
     return limitedMessages.map((m) => ({
       messageId: m.id,
@@ -369,6 +371,7 @@ Return only valid JSON.`;
 
     return parsed;
   } catch (error) {
+    throwIfConnectionFailure(error);
     console.error("Error summarizing conversation:", error);
     const participants = [
       ...new Set(messages.map((m) => m.senderName || m.sender)),
@@ -439,6 +442,7 @@ Keep replies concise (1-2 sentences max). Return only valid JSON array.`;
       return JSON.parse(repairJSON(jsonMatch[0]));
     }
   } catch (error) {
+    throwIfConnectionFailure(error);
     console.error("Error generating smart replies:", error);
     return [];
   }
@@ -447,14 +451,20 @@ Keep replies concise (1-2 sentences max). Return only valid JSON array.`;
 /**
  * Detect if message requires urgent attention
  */
-export async function detectUrgency(
-  requester: AIRequester,
-  message: Message,
-): Promise<{
+export interface UrgencyAssessment {
   isUrgent: boolean;
   confidence: number;
   indicators: string[];
-}> {
+}
+
+export function urgencyUnknown(): UrgencyAssessment {
+  return { isUrgent: false, confidence: 0, indicators: [] };
+}
+
+export async function detectUrgency(
+  requester: AIRequester,
+  message: Message,
+): Promise<UrgencyAssessment> {
   const prompt = `Analyze if this message requires urgent attention.
 
 From: ${message.senderName || message.sender}
@@ -490,12 +500,9 @@ Return only valid JSON.`;
       return JSON.parse(repairJSON(jsonMatch[0]));
     }
   } catch (error) {
+    throwIfConnectionFailure(error);
     console.error("Error detecting urgency:", error);
-    return {
-      isUrgent: false,
-      confidence: 0,
-      indicators: [],
-    };
+    return urgencyUnknown();
   }
 }
 
@@ -559,6 +566,7 @@ Return only valid JSON.`;
       return JSON.parse(repairJSON(jsonMatch[0]));
     }
   } catch (error) {
+    throwIfConnectionFailure(error);
     console.error("Error extracting action items:", error);
     return { actionItems: [] };
   }
@@ -567,13 +575,19 @@ Return only valid JSON.`;
 /**
  * Categorize/tag a message
  */
+export interface MessageCategories {
+  categories: string[];
+  tags: string[];
+}
+
+export function uncategorized(): MessageCategories {
+  return { categories: [], tags: [] };
+}
+
 export async function categorizeMessage(
   requester: AIRequester,
   message: Message,
-): Promise<{
-  categories: string[];
-  tags: string[];
-}> {
+): Promise<MessageCategories> {
   const prompt = `Categorize this message and suggest tags.
 
 From: ${message.senderName || message.sender}
@@ -609,7 +623,8 @@ Return only valid JSON.`;
       return JSON.parse(repairJSON(jsonMatch[0]));
     }
   } catch (error) {
+    throwIfConnectionFailure(error);
     console.error("Error categorizing message:", error);
-    return { categories: [], tags: [] };
+    return uncategorized();
   }
 }

@@ -22,6 +22,7 @@ import {
   SEARCHABLE_PLATFORMS,
 } from "./unified-search";
 import { complete } from "@/lib/ai/provider";
+import { throwIfConnectionFailure } from "@/lib/ai/connection-errors";
 
 /**
  * Supported action types for context bridging
@@ -339,6 +340,7 @@ Be thorough - extract ALL people mentioned and relevant topics. Set high confide
         confidence: parsed.confidence || 0.5,
       };
     } catch (error) {
+      throwIfConnectionFailure(error);
       console.error("[ContextBridge] Intent parsing failed:", error);
       // Fallback: basic keyword extraction
       return this.fallbackIntentParse(query);
@@ -739,7 +741,8 @@ Keep it professional and concise. Do NOT write the full reply, just the opening.
       });
 
       return responseText.trim() + "\n\n";
-    } catch {
+    } catch (error) {
+      throwIfConnectionFailure(error);
       // Fallback generic opening
       return `Regarding your message about ${sourceContent.message.conversationTitle || "the previous discussion"}:\n\n`;
     }
@@ -830,6 +833,7 @@ Provide a concise summary (2-4 sentences) focusing on:
 
       return responseText.trim();
     } catch (error) {
+      throwIfConnectionFailure(error);
       console.error("[ContextBridge] Summary generation failed:", error);
       return `${sourceContent.message.sender} discussed: ${sourceContent.message.content.substring(0, 200)}...`;
     }

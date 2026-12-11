@@ -11,6 +11,8 @@
 import type { AgentAction } from "@prisma/client";
 import type { AgentContext, AgentEvent, AgentCapability } from "../core/types";
 import { complete } from "@/lib/ai/provider";
+import { AIConnectionError } from "@/lib/ai/connection-errors";
+import { noteConnectionFailure } from "@/lib/ai/connection-failure-log";
 
 /**
  * Output from the summarize capability
@@ -222,7 +224,11 @@ Guidelines:
         timeline: parsed.timeline || [],
       };
     } catch (error) {
-      console.error("[SummarizeCapability] AI analysis failed:", error);
+      if (error instanceof AIConnectionError) {
+        noteConnectionFailure(context.user.id, error);
+      } else {
+        console.error("[SummarizeCapability] AI analysis failed:", error);
+      }
 
       // Return basic fallback
       return {

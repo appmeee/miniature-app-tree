@@ -52,3 +52,7 @@ export class AIConnectionError extends Error {
     this.retryable = RETRYABLE_FAILURES.has(reason);
   }
 }
+
+export function throwIfConnectionFailure(error: unknown): void {
+  if (error instanceof AIConnectionError) throw error;
+}

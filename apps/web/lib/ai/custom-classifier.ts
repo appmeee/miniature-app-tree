@@ -1,4 +1,5 @@
 import { complete, type AIRequester } from "./provider";
+import { throwIfConnectionFailure } from "./connection-errors";
 import { scanContent, validateOutput } from "./security";
 import type { EmailInput } from "./email-classifier";
 
@@ -40,6 +41,10 @@ Return empty labels array if no categories match.`;
  * Classify an email against user-defined custom labels.
  * Returns labels that match above the confidence threshold.
  */
+export function noCustomLabelMatches(): CustomLabelMatch[] {
+  return [];
+}
+
 export async function classifyWithCustomLabels(
   requester: AIRequester,
   email: EmailInput,
@@ -102,6 +107,7 @@ Respond with JSON: {"labels": [{"name": "CategoryName", "confidence": 0.0-1.0}, 
 
     return parseCustomLabelResponse(safeResponse, customLabels, threshold);
   } catch (error) {
+    throwIfConnectionFailure(error);
     console.error("[CustomClassifier] Error:", error);
     return [];
   }

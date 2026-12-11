@@ -42,8 +42,13 @@ import type { PrioritizeOutput } from "../capabilities/prioritize";
 import type { SummarizeOutput } from "../capabilities/summarize";
 import {
   categorizeMessage,
+  uncategorized,
   type Message as AIMessage,
 } from "@/lib/ai/gemini-service";
+import {
+  fallBackOnConnectionFailure,
+  inBackgroundRun,
+} from "@/lib/ai/connection-failure-log";
 
 import { getUserLimits } from "@/lib/billing/subscription";
 import { isUnlimited, type PlanLimits } from "@/lib/billing/plans";
@@ -520,7 +525,11 @@ export class AgentOrchestrator {
   /**
    * Process an incoming event through the full agent pipeline
    */
-  async process(event: AgentEvent): Promise<{
+  process(event: AgentEvent) {
+    return inBackgroundRun(() => this.processEvent(event));
+  }
+
+  private async processEvent(event: AgentEvent): Promise<{
     decision: AgentDecision | null;
     action: "executed" | "queued" | "skipped" | "blocked";
     result?: ActionResult;
@@ -1235,7 +1244,17 @@ export class AgentOrchestrator {
    * - Relevance filter: Only analyze DMs, mentions, high-intent messages
    * - Date filter: Only summarize messages within last 30 days
    */
-  async runBackgroundAnalysis(
+  runBackgroundAnalysis(
+    event: AgentEvent,
+    context: AgentContext,
+    settings: AgentSettingsWithRelations,
+  ): Promise<void> {
+    return inBackgroundRun(() =>
+      this.analyseInBackground(event, context, settings),
+    );
+  }
+
+  private async analyseInBackground(
     event: AgentEvent,
     context: AgentContext,
     settings: AgentSettingsWithRelations,
@@ -1362,7 +1381,7 @@ export class AgentOrchestrator {
           const result = await categorizeMessage(
             { userId: event.userId },
             aiMessage,
-          );
+          ).catch(fallBackOnConnectionFailure(event.userId, uncategorized));
           console.log("[Orchestrator] Categorization complete:", result);
           // Record usage for categorization (category-specific billing)
           if (platform) {

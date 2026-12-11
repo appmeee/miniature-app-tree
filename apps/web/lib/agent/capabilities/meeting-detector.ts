@@ -13,6 +13,7 @@
 import type { AgentAction, ChannelType } from "@prisma/client";
 import type { AgentContext, AgentEvent, AgentCapability } from "../core/types";
 import { complete } from "@/lib/ai/provider";
+import { throwIfConnectionFailure } from "@/lib/ai/connection-errors";
 
 /**
  * Detected meeting from a message
@@ -277,6 +278,7 @@ Guidelines:
         senderEmail: input.senderEmail,
       };
     } catch (error) {
+      throwIfConnectionFailure(error);
       console.error("[MeetingDetector] Detection failed:", error);
 
       return {
