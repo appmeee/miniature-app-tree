@@ -245,10 +245,33 @@ export const rateLimiters = {
     maxRequests: 2,
     windowMs: 24 * 60 * 60 * 1000,
   }),
+
+  signupWithoutAddress: new RateLimiter("signup-without-address", {
+    maxRequests: 30,
+    windowMs: 15 * 60 * 1000,
+  }),
+
+  contactSalesWithoutAddress: new RateLimiter("contact-sales-without-address", {
+    maxRequests: 20,
+    windowMs: 60 * 60 * 1000,
+  }),
+
+  waitlistWithoutAddress: new RateLimiter("waitlist-without-address", {
+    maxRequests: 20,
+    windowMs: 60 * 60 * 1000,
+  }),
 };
 
-export function addressOrRouteKey(address: string, routeKey: string): string {
-  return address === CLIENT_ADDRESS_NOT_AVAILABLE ? routeKey : address;
+export async function refusalWithoutAddress(
+  address: string,
+  limiter: RateLimiter,
+  sharedKey: string,
+): Promise<Response | null> {
+  if (address !== CLIENT_ADDRESS_NOT_AVAILABLE) {
+    return null;
+  }
+  const result = await limiter.check(sharedKey);
+  return result.allowed ? null : rateLimitResponse(result.resetAt);
 }
 
 export async function confirmationMailAllowed(

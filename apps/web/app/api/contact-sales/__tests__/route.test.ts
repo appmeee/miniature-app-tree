@@ -29,22 +29,29 @@ const rejected = {
 
 let requestNumber = 0;
 
-const contactRequest = (body: unknown) => {
+const postRaw = async (body: string, address?: string) => {
   requestNumber += 1;
-  return new NextRequest("http://localhost/api/contact-sales", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-forwarded-for": `203.0.113.${requestNumber}`,
-    },
-    body: JSON.stringify(body),
-  });
+  const { POST } = await import("../route");
+  return POST(
+    new NextRequest("http://localhost/api/contact-sales", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-forwarded-for": address ?? `203.0.113.${requestNumber}`,
+      },
+      body,
+    }),
+  );
 };
 
-const submit = async (body: unknown) => {
-  const { POST } = await import("../route");
-  return POST(contactRequest(body));
-};
+const submit = (body: unknown, address?: string) =>
+  postRaw(JSON.stringify(body), address);
+
+const unvalidatedBodies = [
+  ["malformed JSON", "{"],
+  ["an empty body", ""],
+  ["a body that fails validation", JSON.stringify({ name: "Visitor" })],
+];
 
 describe("POST /api/contact-sales", () => {
   beforeEach(() => {
@@ -212,8 +219,8 @@ describe("POST /api/contact-sales", () => {
       sendEmail.mockResolvedValue(sent);
     });
 
-    it("counts every such caller together, three an hour", async () => {
-      for (let count = 0; count < 3; count += 1) {
+    it("counts every such caller together, twenty an hour", async () => {
+      for (let count = 0; count < 20; count += 1) {
         const response = await submit({
           ...pageBody,
           email: `visitor-${count}@example.test`,
@@ -221,15 +228,62 @@ describe("POST /api/contact-sales", () => {
         expect(response.status).toBe(200);
       }
 
-      const fourth = await submit({
+      const twentyFirst = await submit({
         ...pageBody,
-        email: "visitor-3@example.test",
+        email: "visitor-20@example.test",
       });
 
-      expect(fourth.status).toBe(429);
-      expect(await fourth.json()).toMatchObject({
+      expect(twentyFirst.status).toBe(429);
+      expect(await twentyFirst.json()).toMatchObject({
         error: "Too many requests. Please try again later.",
       });
+    });
+
+    it.each(unvalidatedBodies)(
+      "uses none of the shared count for requests with %s",
+      async (_label, body) => {
+        for (let count = 0; count < 40; count += 1) {
+          expect((await postRaw(body)).status).not.toBe(429);
+        }
+
+        for (let count = 0; count < 20; count += 1) {
+          const response = await submit({
+            ...pageBody,
+            email: `visitor-${count}@example.test`,
+          });
+          expect(response.status).toBe(200);
+        }
+        const twentyFirst = await submit({
+          ...pageBody,
+          email: "visitor-20@example.test",
+        });
+        expect(twentyFirst.status).toBe(429);
+      },
+    );
+  });
+
+  describe("when the caller has an address", () => {
+    beforeEach(() => {
+      vi.stubEnv("RESEND_API_KEY", "mail-key-for-tests");
+      vi.stubEnv("SALES_EMAIL", "sales@example.test");
+      sendEmail.mockResolvedValue(sent);
+    });
+
+    it("keeps three requests an hour from one address", async () => {
+      for (let count = 0; count < 3; count += 1) {
+        const response = await submit(
+          { ...pageBody, email: `visitor-${count}@example.test` },
+          "198.51.100.7",
+        );
+        expect(response.status).toBe(200);
+      }
+
+      const fourth = await submit(
+        { ...pageBody, email: "visitor-3@example.test" },
+        "198.51.100.7",
+      );
+
+      expect(fourth.status).toBe(429);
     });
   });
 

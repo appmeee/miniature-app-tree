@@ -8,7 +8,7 @@ import {
   rateLimiters,
   getClientIP,
   rateLimitResponse,
-  addressOrRouteKey,
+  refusalWithoutAddress,
 } from "@/lib/security/rate-limit";
 
 const resend = process.env.RESEND_API_KEY
@@ -25,9 +25,7 @@ const signUpSchema = z.object({
 export async function POST(request: NextRequest) {
   // Rate limit by IP
   const ip = getClientIP(request);
-  const rateLimit = await rateLimiters.auth.check(
-    addressOrRouteKey(ip, "signup:address-not-available"),
-  );
+  const rateLimit = await rateLimiters.auth.check(ip);
   if (!rateLimit.allowed) {
     return rateLimitResponse(rateLimit.resetAt);
   }
@@ -51,6 +49,15 @@ export async function POST(request: NextRequest) {
     );
     if (!emailLimit.allowed) {
       return rateLimitResponse(emailLimit.resetAt);
+    }
+
+    const sharedRefusal = await refusalWithoutAddress(
+      ip,
+      rateLimiters.signupWithoutAddress,
+      "signup:address-not-available",
+    );
+    if (sharedRefusal) {
+      return sharedRefusal;
     }
 
     // Check if user already exists
