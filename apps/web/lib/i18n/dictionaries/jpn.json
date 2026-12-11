@@ -1019,7 +1019,7 @@
         "unreadable": "Your saved AI connection could not be read. Connect your AI again.",
         "empty_reply": "The AI sent back an empty answer. Try again.",
         "invalidRequest": "Choose a provider and paste the whole key.",
-        "tooManyAttempts": "Too many tries in a short time. Wait a minute and try again.",
+        "tooManyAttempts": "Too many tries in a short time. Wait ten minutes and try again.",
         "signedOut": "Your session has ended. Sign in again to change your AI connection.",
         "databaseUpdateNeeded": "This server's database needs its update step before you can connect your own AI: whoever runs this server should run pnpm db:push in apps/web.",
         "generic": "Something went wrong. Try again."

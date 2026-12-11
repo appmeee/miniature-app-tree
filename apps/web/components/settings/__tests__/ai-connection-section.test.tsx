@@ -395,6 +395,24 @@ describe("AIConnectionSection", () => {
     expect(screen.getByText(/Not connected/)).toBeInTheDocument();
   });
 
+  it("says how long to wait after too many key tries", async () => {
+    const user = userEvent.setup();
+    respondWith((request) =>
+      request.url === "/api/settings/ai/test"
+        ? jsonResponse({ error: "Too many requests." }, 429)
+        : jsonResponse({ connection: null }),
+    );
+    render(<AIConnectionSection />);
+    await screen.findByText(/Not connected/);
+
+    await user.type(screen.getByLabelText("API key"), FAKE_KEY);
+    await user.click(screen.getByRole("button", { name: "Test connection" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Too many tries in a short time. Wait ten minutes and try again.",
+    );
+  });
+
   it("keeps the saved connection and says why when a new key fails", async () => {
     const user = userEvent.setup();
     respondWith((request) =>
