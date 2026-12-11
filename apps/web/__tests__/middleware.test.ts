@@ -122,6 +122,8 @@ describe("middleware", () => {
       "/api/auth/csrf",
       "/api/messages",
       "/api/unfurl",
+      "/api/settings/ai",
+      "/api/settings/ai/test",
     ])("answers %s with 503 and a JSON reason", async (path) => {
       const response = await respond(path);
       expect(response.status).toBe(503);
@@ -130,6 +132,17 @@ describe("middleware", () => {
       );
       expect(await response.json()).toEqual(noDatabaseBody);
       expectSecurityHeaders(response);
+    });
+
+    it.each([
+      ["/api/settings/ai", "PUT"],
+      ["/api/settings/ai", "DELETE"],
+      ["/api/settings/ai/test", "POST"],
+    ])("answers %s %s with 503 before any route runs", async (path, method) => {
+      const response = await respond(path, method);
+      expect(response.status).toBe(503);
+      expect(await response.json()).toEqual(noDatabaseBody);
+      expect(response.headers.get("x-middleware-next")).toBeNull();
     });
 
     it("answers a session request as signed out", async () => {
