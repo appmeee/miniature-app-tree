@@ -196,6 +196,10 @@ export const rateLimiters = {
     maxRequests: 10, // 10 AI requests
     windowMs: 60 * 1000, // per minute
   }),
+  aiConnectionKeys: new RateLimiter("ai-connection-keys", {
+    maxRequests: 5,
+    windowMs: 10 * 60 * 1000,
+  }),
 };
 
 // Helper to get client IP from request

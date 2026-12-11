@@ -41,7 +41,11 @@ export async function PUT(request: Request) {
   const guard = await requireSecureSession(request);
   if (!guard.valid) return guard.response;
 
-  const limited = await checkRateLimit(request, rateLimiters.ai, guard.userId);
+  const limited = await checkRateLimit(
+    request,
+    rateLimiters.aiConnectionKeys,
+    guard.userId,
+  );
   if (limited) return limited;
 
   const connection = await readConnectionRequest(request);

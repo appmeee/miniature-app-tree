@@ -25,6 +25,7 @@ vi.mock("@/lib/monitoring/audit-logger", () => ({
 
 import { fakeAIConnectionDb } from "@/lib/ai/__tests__/fake-ai-connection-db";
 import { AIConnectionError } from "@/lib/ai/connection-errors";
+import { rateLimiters } from "@/lib/security/rate-limit";
 import { GET, PUT, DELETE } from "../route";
 import { POST as TEST } from "../test/route";
 
@@ -419,18 +420,69 @@ describe("/api/settings/ai", () => {
 
     it("limits how often one person can test keys", async () => {
       const statuses: number[] = [];
-      for (let attempt = 0; attempt < 11; attempt += 1) {
+      for (let attempt = 0; attempt < 6; attempt += 1) {
         const response = await TEST(
           request({ provider: "anthropic", apiKey: FAKE_KEY }),
         );
         statuses.push(response.status);
       }
 
-      expect(statuses.slice(0, 10).every((status) => status === 200)).toBe(
-        true,
-      );
-      expect(statuses[10]).toBe(429);
-      expect(checkAIConnectionMock).toHaveBeenCalledTimes(10);
+      expect(statuses).toEqual([200, 200, 200, 200, 200, 429]);
+      expect(checkAIConnectionMock).toHaveBeenCalledTimes(5);
+    });
+  });
+
+  describe("how often keys can be tried", () => {
+    const tryKey = () =>
+      TEST(request({ provider: "anthropic", apiKey: FAKE_KEY }));
+    const saveKey = () =>
+      PUT(request({ provider: "anthropic", apiKey: FAKE_KEY }));
+
+    it("counts testing and saving together, five in ten minutes", async () => {
+      const statuses: number[] = [];
+      for (const send of [tryKey, saveKey, tryKey, saveKey, tryKey]) {
+        statuses.push((await send()).status);
+      }
+
+      const sixthTest = await tryKey();
+      const sixthSave = await saveKey();
+
+      expect(statuses).toEqual([200, 200, 200, 200, 200]);
+      expect(sixthTest.status).toBe(429);
+      expect(sixthSave.status).toBe(429);
+      expect(checkAIConnectionMock).toHaveBeenCalledTimes(5);
+    });
+
+    it("allows five more once ten minutes have passed", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      try {
+        vi.setSystemTime(new Date("2026-12-10T12:00:00.000Z"));
+        for (let attempt = 0; attempt < 5; attempt += 1) await tryKey();
+
+        vi.setSystemTime(new Date("2026-12-10T12:09:59.000Z"));
+        expect((await tryKey()).status).toBe(429);
+
+        vi.setSystemTime(new Date("2026-12-10T12:10:01.000Z"));
+        expect((await tryKey()).status).toBe(200);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("keeps each person's allowance separate", async () => {
+      for (let attempt = 0; attempt < 5; attempt += 1) await tryKey();
+      signIn(`${person}-other`);
+
+      expect((await tryKey()).status).toBe(200);
+    });
+
+    it("still saves a key while the person's other AI work has used up its allowance", async () => {
+      for (let attempt = 0; attempt < 10; attempt += 1) {
+        await rateLimiters.ai.check(person);
+      }
+
+      expect((await saveKey()).status).toBe(200);
+      expect((await tryKey()).status).toBe(200);
     });
   });
 
