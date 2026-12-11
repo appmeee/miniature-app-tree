@@ -106,7 +106,11 @@ const steps = [
   {
     name: "unified search ranking",
     run: () =>
-      new UnifiedSearchCapability().rankResults("user-1", results, searchIntent),
+      new UnifiedSearchCapability().rankResults(
+        "user-1",
+        results,
+        searchIntent,
+      ),
   },
   {
     name: "unified search answer",

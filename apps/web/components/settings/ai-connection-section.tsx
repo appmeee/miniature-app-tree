@@ -74,7 +74,9 @@ function ConnectionStatus({
 
   if (summary.state === "unusable") {
     return (
-      <SettingsRow label={t("settings.ai.unusable")}>{removeButton}</SettingsRow>
+      <SettingsRow label={t("settings.ai.unusable")}>
+        {removeButton}
+      </SettingsRow>
     );
   }
 

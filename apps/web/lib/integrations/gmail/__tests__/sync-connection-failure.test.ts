@@ -138,9 +138,7 @@ describe("Gmail sync when the person's own AI connection fails", () => {
   });
 
   it("syncs and labels each message as it does after any other AI failure, and logs the reason once", async () => {
-    const asToday = await syncWhileAIFailsWith(
-      new Error("provider timed out"),
-    );
+    const asToday = await syncWhileAIFailsWith(new Error("provider timed out"));
     expect(asToday.result).toEqual({ synced: 2, errors: 0 });
     expect(completeMock).toHaveBeenCalledTimes(6);
     warn.mockClear();

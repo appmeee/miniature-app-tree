@@ -51,7 +51,10 @@ describe("clients for a person's own key", () => {
 
   describe("Anthropic", () => {
     it("sends to Anthropic's own address without the server owner's extra headers", async () => {
-      vi.stubEnv("ANTHROPIC_BASE_URL", "https://anthropic-gateway.example.test");
+      vi.stubEnv(
+        "ANTHROPIC_BASE_URL",
+        "https://anthropic-gateway.example.test",
+      );
       vi.stubEnv(
         "ANTHROPIC_CUSTOM_HEADERS",
         `X-Gateway-Token: ${SERVER_TOKEN}\nX-Team: operations`,

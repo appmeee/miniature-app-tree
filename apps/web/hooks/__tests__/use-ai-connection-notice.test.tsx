@@ -125,15 +125,12 @@ describe("telling a person their own AI connection failed", () => {
 
     act(() => result.current.notice.show("unreadable"));
 
-    expect(toastError).toHaveBeenCalledWith(
-      en.settings.ai.errors.unreadable,
-      {
-        action: {
-          label: "Go to AI settings",
-          onClick: expect.any(Function),
-        },
+    expect(toastError).toHaveBeenCalledWith(en.settings.ai.errors.unreadable, {
+      action: {
+        label: "Go to AI settings",
+        onClick: expect.any(Function),
       },
-    );
+    });
     expect(result.current.requestedTab).toBeUndefined();
 
     act(() => toastError.mock.calls[0]?.[1].action.onClick());

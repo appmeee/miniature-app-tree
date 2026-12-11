@@ -68,10 +68,7 @@ describe("background work that meets a person's failing AI connection", () => {
     await inBackgroundRun(async () => {
       noteConnectionFailure("person-a", new AIConnectionError("invalid_key"));
       await inBackgroundRun(async () =>
-        noteConnectionFailure(
-          "person-a",
-          new AIConnectionError("invalid_key"),
-        ),
+        noteConnectionFailure("person-a", new AIConnectionError("invalid_key")),
       );
     });
 

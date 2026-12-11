@@ -377,7 +377,9 @@ describe("checkAIConnection", () => {
           (_input, init) =>
             new Promise<Response>((_resolve, reject) => {
               init?.signal?.addEventListener("abort", () =>
-                reject(new DOMException("The operation was aborted.", "AbortError")),
+                reject(
+                  new DOMException("The operation was aborted.", "AbortError"),
+                ),
               );
             }),
         );
