@@ -11,6 +11,7 @@ import {
   getClientIP,
   rateLimitResponse,
   addressOrRouteKey,
+  confirmationMailAllowed,
 } from "@/lib/security/rate-limit";
 
 const resend = process.env.RESEND_API_KEY
@@ -75,7 +76,7 @@ export async function POST(request: NextRequest) {
     });
 
     // Send confirmation email to user with position
-    if (resend) {
+    if (resend && (await confirmationMailAllowed(email))) {
       try {
         await resend.emails.send({
           from: "AppMeee <welcome@mail.appmeee.com>",

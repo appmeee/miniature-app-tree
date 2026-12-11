@@ -233,4 +233,45 @@ describe("POST /api/contact-sales", () => {
     });
   });
 
+  describe("confirmations to the address typed in the form", () => {
+    beforeEach(() => {
+      vi.stubEnv("RESEND_API_KEY", "mail-key-for-tests");
+      vi.stubEnv("SALES_EMAIL", "sales@example.test");
+      sendEmail.mockResolvedValue(sent);
+    });
+
+    const confirmationsSent = () =>
+      sendEmail.mock.calls.filter(([email]) => email.to !== "sales@example.test")
+        .length;
+
+    it("goes out at most twice a day to one recipient", async () => {
+      const spellings = [
+        "visitor@example.test",
+        "Visitor@Example.test",
+        "VISITOR@EXAMPLE.TEST",
+      ];
+      for (const email of spellings) {
+        const response = await submit({ ...pageBody, email });
+        expect(response.status).toBe(200);
+        expect(await response.json()).toMatchObject({ success: true });
+      }
+
+      expect(confirmationsSent()).toBe(2);
+      expect(
+        sendEmail.mock.calls.filter(([email]) => email.to === "sales@example.test"),
+      ).toHaveLength(3);
+    });
+
+    it("still goes out to another recipient", async () => {
+      for (let count = 0; count < 3; count += 1) {
+        await submit(pageBody);
+      }
+
+      await submit({ ...pageBody, email: "someone-else@example.test" });
+
+      expect(sendEmail.mock.calls.at(-1)?.[0].to).toBe(
+        "someone-else@example.test",
+      );
+    });
+  });
 });

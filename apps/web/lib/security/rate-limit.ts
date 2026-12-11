@@ -235,10 +235,24 @@ export const rateLimiters = {
     maxRequests: 5,
     windowMs: 60 * 60 * 1000,
   }),
+
+  confirmationMail: new RateLimiter("confirmation-mail", {
+    maxRequests: 2,
+    windowMs: 24 * 60 * 60 * 1000,
+  }),
 };
 
 export function addressOrRouteKey(address: string, routeKey: string): string {
   return address === CLIENT_ADDRESS_NOT_AVAILABLE ? routeKey : address;
+}
+
+export async function confirmationMailAllowed(
+  recipient: string,
+): Promise<boolean> {
+  const result = await rateLimiters.confirmationMail.check(
+    `confirmation-mail:${recipient.trim().toLowerCase()}`,
+  );
+  return result.allowed;
 }
 
 function forwardingHeadersTrusted(): boolean {

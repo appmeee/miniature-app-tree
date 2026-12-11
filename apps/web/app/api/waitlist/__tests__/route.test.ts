@@ -63,4 +63,29 @@ describe("POST /api/waitlist", () => {
     });
   });
 
+  it("sends the confirmation at most twice a day to one recipient", async () => {
+    for (const email of [
+      "person@example.test",
+      "Person@Example.test",
+      "PERSON@EXAMPLE.TEST",
+    ]) {
+      const response = await join(email);
+      expect(response.status).toBe(200);
+    }
+
+    expect(sendEmail).toHaveBeenCalledTimes(2);
+  });
+
+  it("still sends the confirmation to another recipient", async () => {
+    for (let count = 0; count < 3; count += 1) {
+      await join("person@example.test");
+    }
+
+    await join("someone-else@example.test");
+
+    expect(sendEmail).toHaveBeenCalledTimes(3);
+    expect(sendEmail.mock.calls.at(-1)?.[0].to).toBe(
+      "someone-else@example.test",
+    );
+  });
 });

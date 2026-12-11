@@ -10,6 +10,7 @@ import {
   getClientIP,
   rateLimitResponse,
   addressOrRouteKey,
+  confirmationMailAllowed,
 } from "@/lib/security/rate-limit";
 
 const resend = process.env.RESEND_API_KEY
@@ -133,16 +134,18 @@ export async function POST(request: NextRequest) {
     }
 
     // Send confirmation email to user
-    await sendEmail(
-      resend,
-      {
-        from: "AppMeee Sales <sales@mail.appmeee.com>",
-        to: email,
-        subject: "We received your inquiry - AppMeee",
-        html: contactSalesConfirmationEmail(name),
-      },
-      "Failed to send contact confirmation email:",
-    );
+    if (await confirmationMailAllowed(email)) {
+      await sendEmail(
+        resend,
+        {
+          from: "AppMeee Sales <sales@mail.appmeee.com>",
+          to: email,
+          subject: "We received your inquiry - AppMeee",
+          html: contactSalesConfirmationEmail(name),
+        },
+        "Failed to send contact confirmation email:",
+      );
+    }
 
     return NextResponse.json({
       success: true,
