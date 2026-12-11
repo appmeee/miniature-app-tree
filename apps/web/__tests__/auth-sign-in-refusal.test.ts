@@ -2,11 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import type { CredentialsConfig } from "next-auth/providers/credentials";
 
-const { credentialsConfigs, findUser, comparePassword } = vi.hoisted(() => ({
-  credentialsConfigs: [] as Partial<CredentialsConfig>[],
-  findUser: vi.fn(),
-  comparePassword: vi.fn(),
-}));
+const { credentialsConfigs, findUser, comparePassword } = vi.hoisted(() => {
+  const configs: Partial<CredentialsConfig>[] = [];
+  return {
+    credentialsConfigs: configs,
+    findUser: vi.fn(),
+    comparePassword: vi.fn(),
+  };
+});
 
 vi.mock("next-auth/providers/credentials", async (importOriginal) => {
   const actual =
