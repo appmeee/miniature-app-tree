@@ -171,6 +171,26 @@ describe("POST /api/contact-sales", () => {
       expect(sendEmail.mock.calls[0][0].html).toContain(label);
     });
 
+    it.each([
+      ["enterprise", "Enterprise Plan"],
+      ["business", "Business Plan"],
+      ["demo", "Request a Demo"],
+    ])("names the earlier interest %s as %s", async (interest, label) => {
+      sendEmail.mockResolvedValue(sent);
+      await submit({ ...pageBody, interest });
+      expect(sendEmail.mock.calls[0][0].html).toContain(label);
+    });
+
+    it("words the subject and heading as a contact request", async () => {
+      sendEmail.mockResolvedValue(sent);
+      await submit({ ...pageBody, company: "Acme", teamSize: "1-10" });
+      const [team] = sendEmail.mock.calls[0];
+      expect(team.subject).toBe("Contact request: Acme (1-10)");
+      expect(team.html).toContain("New contact request");
+      expect(team.html).not.toContain("Enterprise Inquiry");
+      expect(team.from).toBe("AppMeee <sales@mail.appmeee.com>");
+    });
+
     it("still rejects an unknown interest", async () => {
       const response = await submit({ ...pageBody, interest: "unknown" });
       expect(response.status).toBe(400);

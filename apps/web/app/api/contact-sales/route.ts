@@ -27,7 +27,10 @@ const interestValues = [
 
 type Interest = (typeof interestValues)[number];
 
-const interestLabels: Partial<Record<Interest, string>> = {
+const interestLabels: Record<Interest, string> = {
+  enterprise: "Enterprise Plan",
+  business: "Business Plan",
+  demo: "Request a Demo",
   setup: "Set it up for me",
   "setup-team": "Set it up for my team",
   partnership: "Partnership",
@@ -109,14 +112,14 @@ export async function POST(request: NextRequest) {
         from: "AppMeee <sales@mail.appmeee.com>",
         to: salesEmail,
         replyTo: email,
-        subject: `Enterprise Inquiry: ${company || name} (${teamSize || "Team size not specified"})`,
+        subject: `Contact request: ${company || name} (${teamSize || "Team size not specified"})`,
         html: contactSalesAdminEmail({
           name,
           email,
           company,
           teamSize,
           message,
-          currentPlan: interest && (interestLabels[interest] ?? interest),
+          currentPlan: interest && interestLabels[interest],
         }),
       },
       "Failed to send sales notification email:",
