@@ -10,7 +10,7 @@ import { encode } from "next-auth/jwt";
 type SignInHandler = (request: NextRequest) => Promise<Response>;
 
 const { findUser, handlersInUse } = vi.hoisted(() => {
-  const holder: { GET?: SignInHandler } = {};
+  const holder: { GET?: SignInHandler; POST?: SignInHandler } = {};
   return { findUser: vi.fn(), handlersInUse: holder };
 });
 
@@ -23,7 +23,12 @@ vi.mock("@/auth", () => ({
       }
       return handlersInUse.GET(request);
     },
-    POST: vi.fn(),
+    POST: (request: NextRequest) => {
+      if (!handlersInUse.POST) {
+        throw new Error("no sign-in handlers set up for this test");
+      }
+      return handlersInUse.POST(request);
+    },
   },
 }));
 
@@ -40,7 +45,7 @@ import {
   tokenVersionCache,
   versionBumpTimestamps,
 } from "@/lib/security/session-guard";
-import { GET } from "@/app/api/auth/[...nextauth]/route";
+import { GET, POST } from "@/app/api/auth/[...nextauth]/route";
 
 interface ExampleProfile {
   id: string;
@@ -84,7 +89,13 @@ const answerProviderRequest: typeof fetch = async (input) => {
   }
 };
 
-function exampleProvider(): OAuthConfig<ExampleProfile> {
+interface ProviderOptions {
+  answersWithAFormPost?: boolean;
+}
+
+function exampleProvider({
+  answersWithAFormPost = false,
+}: ProviderOptions = {}): OAuthConfig<ExampleProfile> {
   return {
     id: "example",
     name: "Example",
@@ -92,7 +103,9 @@ function exampleProvider(): OAuthConfig<ExampleProfile> {
     clientId: "example-client",
     clientSecret: "example-client-secret",
     checks: ["none"],
-    authorization: "https://provider.example.test/authorize",
+    authorization: answersWithAFormPost
+      ? "https://provider.example.test/authorize?response_mode=form_post"
+      : "https://provider.example.test/authorize",
     token: "https://provider.example.test/token",
     userinfo: "https://provider.example.test/userinfo",
     profile: (profile) => ({
@@ -124,10 +137,10 @@ function recordingAdapter() {
   return { adapter, getUser, createUser, linkAccount };
 }
 
-function signInHandlers(adapter: Adapter) {
+function signInHandlers(adapter: Adapter, providerOptions?: ProviderOptions) {
   return NextAuth({
     adapter,
-    providers: [exampleProvider()],
+    providers: [exampleProvider(providerOptions)],
     session: { strategy: "jwt" },
     cookies: authConfig.cookies,
     pages: authConfig.pages,
@@ -135,11 +148,13 @@ function signInHandlers(adapter: Adapter) {
   }).handlers;
 }
 
-function useHandlers(adapter: Adapter) {
-  handlersInUse.GET = signInHandlers(adapter).GET;
+function useHandlers(adapter: Adapter, providerOptions?: ProviderOptions) {
+  const handlers = signInHandlers(adapter, providerOptions);
+  handlersInUse.GET = handlers.GET;
+  handlersInUse.POST = handlers.POST;
 }
 
-async function providerCallback(tokenVersion: number): Promise<NextRequest> {
+async function sessionCookie(tokenVersion: number): Promise<string> {
   const value = await encode({
     token: {
       sub: cookieOwner.id,
@@ -151,10 +166,27 @@ async function providerCallback(tokenVersion: number): Promise<NextRequest> {
     secret,
     salt: cookieName,
   });
+  return `${cookieName}=${value}`;
+}
+
+async function providerCallback(tokenVersion: number): Promise<NextRequest> {
   return new NextRequest(
     "http://localhost/api/auth/callback/example?code=example-code",
-    { headers: { cookie: `${cookieName}=${value}` } },
+    { headers: { cookie: await sessionCookie(tokenVersion) } },
   );
+}
+
+async function providerFormPostCallback(
+  tokenVersion: number,
+): Promise<NextRequest> {
+  return new NextRequest("http://localhost/api/auth/callback/example", {
+    method: "POST",
+    headers: {
+      cookie: await sessionCookie(tokenVersion),
+      "content-type": "application/x-www-form-urlencoded",
+    },
+    body: "code=example-code",
+  });
 }
 
 beforeEach(() => {
@@ -165,6 +197,7 @@ beforeEach(() => {
   findUser.mockReset();
   findUser.mockResolvedValue({ tokenVersion: 2 });
   handlersInUse.GET = undefined;
+  handlersInUse.POST = undefined;
   tokenVersionCache.clear();
   versionBumpTimestamps.clear();
   vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -253,5 +286,32 @@ describe("a provider callback through real Auth.js handlers", () => {
     expect(getUser).not.toHaveBeenCalled();
     expect(createUser).not.toHaveBeenCalled();
     expect(linkAccount).not.toHaveBeenCalled();
+  });
+
+  it("gives the account from a form post callback to a new person, without looking up the owner, once the cookie's version has moved on", async () => {
+    const { adapter, getUser, linkAccount } = recordingAdapter();
+    useHandlers(adapter, { answersWithAFormPost: true });
+
+    const response = await POST(await providerFormPostCallback(1));
+
+    expect(response.status).toBe(302);
+    expect(getUser).not.toHaveBeenCalled();
+    expect(linkAccount).toHaveBeenCalledTimes(1);
+    expect(linkAccount).toHaveBeenCalledWith(
+      expect.objectContaining({ provider: "example", userId: newPersonId }),
+    );
+  });
+
+  it("still links the account from a form post callback to the owner of a current session", async () => {
+    const { adapter, getUser, linkAccount } = recordingAdapter();
+    useHandlers(adapter, { answersWithAFormPost: true });
+
+    const response = await POST(await providerFormPostCallback(2));
+
+    expect(response.status).toBe(302);
+    expect(getUser).toHaveBeenCalledWith(cookieOwner.id);
+    expect(linkAccount).toHaveBeenCalledWith(
+      expect.objectContaining({ provider: "example", userId: cookieOwner.id }),
+    );
   });
 });
