@@ -123,6 +123,23 @@ describe("checkAIConnection", () => {
       });
     });
 
+    it("checks the key against Anthropic's own address", async () => {
+      anthropicCreate.mockResolvedValue({ content: [] });
+
+      await checkAIConnection({
+        provider: "anthropic",
+        model: "claude-haiku-5-5",
+        apiKey: ANTHROPIC_KEY,
+      });
+
+      expect(anthropicClientOptions).toEqual([
+        expect.objectContaining({
+          apiKey: ANTHROPIC_KEY,
+          baseURL: "https://api.anthropic.com",
+        }),
+      ]);
+    });
+
     it("says the key was not accepted when Anthropic rejects it", async () => {
       anthropicCreate.mockRejectedValue(
         new AnthropicAuthenticationError(
@@ -186,6 +203,25 @@ describe("checkAIConnection", () => {
         max_tokens: 1,
         messages: [{ role: "user", content: "ping" }],
       });
+    });
+
+    it("checks the key against OpenAI's own address, with nothing of the server owner's", async () => {
+      openAICreate.mockResolvedValue({ choices: [] });
+
+      await checkAIConnection({
+        provider: "openai",
+        model: "gpt-4o-mini",
+        apiKey: OPENAI_KEY,
+      });
+
+      expect(openAIClientOptions).toEqual([
+        expect.objectContaining({
+          apiKey: OPENAI_KEY,
+          baseURL: "https://api.openai.com/v1",
+          organization: null,
+          project: null,
+        }),
+      ]);
     });
 
     it("says the key was not accepted when OpenAI rejects it", async () => {

@@ -435,6 +435,7 @@ describe("who an AI call is for", () => {
 
 describe("a person's own connection", () => {
   const PERSON_OPENAI_KEY = "fake-person-openai-key-0001";
+  const PERSON_ANTHROPIC_KEY = "fake-person-anthropic-key-0005";
   const PERSON_GEMINI_KEY = "fake-person-gemini-key-0002";
   const SERVER_OPENAI_KEY = "fake-server-openai-key-9999";
   const SERVER_GEMINI_KEY = "fake-server-gemini-key-8888";
@@ -467,6 +468,52 @@ describe("a person's own connection", () => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it("builds the person's OpenAI client for OpenAI's own address, with nothing of the server owner's", async () => {
+    createMock.mockResolvedValue({
+      choices: [{ message: { content: "Reply text" } }],
+    });
+    const { completeWithConnection } = await loadProvider();
+
+    await completeWithConnection(
+      { provider: "openai", model: "gpt-4o-mini", apiKey: PERSON_OPENAI_KEY },
+      "Message text",
+    );
+
+    expect(openAIClientOptions).toEqual([
+      expect.objectContaining({
+        apiKey: PERSON_OPENAI_KEY,
+        baseURL: "https://api.openai.com/v1",
+        organization: null,
+        project: null,
+      }),
+    ]);
+  });
+
+  it("builds the person's Anthropic client for Anthropic's own address", async () => {
+    anthropicCreateMock.mockResolvedValue({
+      content: [{ type: "text", text: "Reply text" }],
+      stop_reason: "end_turn",
+      stop_details: null,
+    });
+    const { completeWithConnection } = await loadProvider();
+
+    await completeWithConnection(
+      {
+        provider: "anthropic",
+        model: "claude-opus-5-5",
+        apiKey: PERSON_ANTHROPIC_KEY,
+      },
+      "Message text",
+    );
+
+    expect(anthropicClientOptions).toEqual([
+      expect.objectContaining({
+        apiKey: PERSON_ANTHROPIC_KEY,
+        baseURL: "https://api.anthropic.com",
+      }),
+    ]);
   });
 
   it("sends to OpenAI with the person's key and model, not the server's key", async () => {

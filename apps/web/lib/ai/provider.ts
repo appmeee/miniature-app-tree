@@ -35,6 +35,7 @@ import {
   type InstanceAISettings,
   type PersonAIConnection,
 } from "./connection-resolver";
+import { openAIClientFor } from "./person-clients";
 import { geminiFailure, openAIFailure } from "./provider-failures";
 import { requireReplyText } from "./reply-text";
 
@@ -497,7 +498,7 @@ async function generateWithConnection(
           withPlainFailures(
             () =>
               generateWithOpenAI(
-                new OpenAI({ apiKey: connection.apiKey }),
+                openAIClientFor(connection.apiKey),
                 connection.model,
                 prompt,
                 options,

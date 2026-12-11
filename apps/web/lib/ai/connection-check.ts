@@ -1,10 +1,9 @@
-import Anthropic from "@anthropic-ai/sdk";
-import OpenAI from "openai";
 import {
   AIConnectionError,
   type AIConnectionFailure,
 } from "./connection-errors";
 import type { PersonAIConnection } from "./connection-store";
+import { anthropicClientFor, openAIClientFor } from "./person-clients";
 import {
   anthropicFailure,
   geminiFailure,
@@ -16,10 +15,7 @@ const CHECK_PROMPT = "ping";
 async function sendCheckRequest(connection: PersonAIConnection): Promise<void> {
   switch (connection.provider) {
     case "anthropic": {
-      const client = new Anthropic({
-        apiKey: connection.apiKey,
-        maxRetries: 0,
-      });
+      const client = anthropicClientFor(connection.apiKey, { maxRetries: 0 });
       await client.messages.create({
         model: connection.model,
         max_tokens: 1,
@@ -28,7 +24,7 @@ async function sendCheckRequest(connection: PersonAIConnection): Promise<void> {
       return;
     }
     case "openai": {
-      const client = new OpenAI({ apiKey: connection.apiKey, maxRetries: 0 });
+      const client = openAIClientFor(connection.apiKey, { maxRetries: 0 });
       await client.chat.completions.create({
         model: connection.model,
         max_tokens: 1,

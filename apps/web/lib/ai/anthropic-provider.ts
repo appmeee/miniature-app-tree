@@ -1,4 +1,3 @@
-import Anthropic from "@anthropic-ai/sdk";
 import type { AnthropicBeta } from "@anthropic-ai/sdk/resources/beta/beta";
 import type {
   BetaFallbacksParam,
@@ -6,6 +5,7 @@ import type {
 } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import { AIConnectionError } from "./connection-errors";
 import { modelHasProviderFallback } from "./connection-options";
+import { anthropicClientFor } from "./person-clients";
 import type { AICompletionOptions } from "./provider";
 import { anthropicFailure } from "./provider-failures";
 import { requireReplyText } from "./reply-text";
@@ -41,7 +41,7 @@ export async function generateWithAnthropic(
   prompt: string,
   options: AICompletionOptions = {},
 ): Promise<string> {
-  const client = new Anthropic({ apiKey: credentials.apiKey });
+  const client = anthropicClientFor(credentials.apiKey);
 
   let response: BetaMessage;
   try {
