@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
 import {
+  AI_CONNECTION_DATABASE_UPDATE_NEEDED,
   AI_CONNECTION_FAILURES,
   type AIConnectionFailure,
 } from "@/lib/ai/connection-errors";
@@ -27,16 +28,22 @@ export type AIConnectionFailureKey =
   | "invalidRequest"
   | "tooManyAttempts"
   | "signedOut"
+  | "databaseUpdateNeeded"
   | "generic";
 
 export type AIConnectionOutcome =
   | { ok: true }
   | { ok: false; failure: AIConnectionFailureKey };
 
-export type AIConnectionLoadState = "loading" | "loaded" | "failed";
+export type AIConnectionLoadState =
+  | "loading"
+  | "loaded"
+  | "failed"
+  | "databaseUpdateNeeded";
 
 const connectionBodySchema = z.object({
   connection: aiConnectionSummarySchema.nullable(),
+  databaseUpdateNeeded: z.literal(true).optional(),
 });
 
 const failureBodySchema = z.object({ reason: z.string().optional() });
@@ -57,6 +64,12 @@ async function failureFrom(
   if (response.status === 429) return "tooManyAttempts";
   const body = failureBodySchema.safeParse(await readJson(response));
   if (!body.success) return "generic";
+  if (
+    response.status === 503 &&
+    body.data.reason === AI_CONNECTION_DATABASE_UPDATE_NEEDED
+  ) {
+    return "databaseUpdateNeeded";
+  }
   const reason = AI_CONNECTION_FAILURES.find(
     (failure) => failure === body.data.reason,
   );
@@ -94,7 +107,9 @@ export function useAIConnection() {
           return;
         }
         setSummary(body.data.connection);
-        setLoadState("loaded");
+        setLoadState(
+          body.data.databaseUpdateNeeded ? "databaseUpdateNeeded" : "loaded",
+        );
       } catch {
         if (active) setLoadState("failed");
       }

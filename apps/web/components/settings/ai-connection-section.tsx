@@ -211,6 +211,19 @@ export function AIConnectionSection() {
     );
   }
 
+  if (loadState === "databaseUpdateNeeded") {
+    return (
+      <SettingsSection
+        title={t("settings.ai.title")}
+        description={t("settings.ai.description")}
+      >
+        <p role="alert" className="py-3 text-sm text-destructive">
+          {t("settings.ai.errors.databaseUpdateNeeded")}
+        </p>
+      </SettingsSection>
+    );
+  }
+
   return (
     <SettingsSection
       title={t("settings.ai.title")}

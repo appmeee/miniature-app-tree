@@ -25,6 +25,9 @@ const savedAnthropic = {
   savedAt: "2026-12-10T12:01:00.000Z",
 };
 
+const DATABASE_UPDATE_NEEDED =
+  "This server's database needs its update step before you can connect your own AI: whoever runs this server should run pnpm db:push in apps/web.";
+
 const WithI18n = ({ children }: { children: ReactNode }) => (
   <I18nProvider locale="en" dictionary={en}>
     {children}
@@ -354,6 +357,52 @@ describe("AIConnectionSection", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Your AI connection could not be loaded. Try again later.",
+    );
+  });
+
+  it("asks for the database update step instead of showing a form that cannot save", async () => {
+    respondWith(() =>
+      jsonResponse({ connection: null, databaseUpdateNeeded: true }),
+    );
+
+    render(<AIConnectionSection />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      DATABASE_UPDATE_NEEDED,
+    );
+    expect(
+      screen.getByRole("heading", { name: "Connect your AI" }),
+    ).toBeVisible();
+    expect(screen.queryByLabelText("API key")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Connect" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Test connection" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("asks for the database update step when saving finds the table missing", async () => {
+    const user = userEvent.setup();
+    respondWith((request) =>
+      request.method === "PUT"
+        ? jsonResponse(
+            {
+              error: DATABASE_UPDATE_NEEDED,
+              reason: "database_update_needed",
+            },
+            503,
+          )
+        : jsonResponse({ connection: null }),
+    );
+    render(<AIConnectionSection />);
+    await screen.findByText(/Not connected/);
+
+    await user.type(screen.getByLabelText("API key"), FAKE_KEY);
+    await user.click(screen.getByRole("button", { name: "Connect" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      DATABASE_UPDATE_NEEDED,
     );
   });
 });
