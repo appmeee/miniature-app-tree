@@ -359,6 +359,35 @@ describe("MissedItemsBriefing", () => {
       useAppStore.getState().closeModal();
     });
 
+    it.each(["empty_reply", "refused"] as const)(
+      "says why for %s without a way to the AI settings, which cannot fix it",
+      async (reason) => {
+        mockFetch.mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              error: "The AI could not answer.",
+              reason,
+              aiConnection: true,
+            }),
+            { status: 422 },
+          ),
+        );
+
+        const messages = Array.from({ length: 3 }, () =>
+          createUnreadMessage(),
+        );
+        render(<MissedItemsBriefing unreadMessages={messages} />);
+
+        expect(
+          await screen.findByText(en.settings.ai.errors[reason]),
+        ).toBeInTheDocument();
+        expect(
+          screen.queryByText("Go to AI settings"),
+        ).not.toBeInTheDocument();
+        expect(screen.getByText("Retry")).toBeInTheDocument();
+      },
+    );
+
     it("retries fetch when retry button is clicked", async () => {
       mockFetch
         .mockResolvedValueOnce({ ok: false, status: 500 })

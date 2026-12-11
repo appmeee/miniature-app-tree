@@ -18,6 +18,13 @@ const connectionFailureAnswerSchema = z.object({
 
 const requestedSettingsSchema = z.object({ tab: z.enum(SETTINGS_TABS) });
 
+const FIXED_IN_SETTINGS: ReadonlySet<AIConnectionFailure> = new Set([
+  "invalid_key",
+  "no_model_access",
+  "rejected",
+  "unreadable",
+]);
+
 export function aiConnectionFailureIn(
   answer: unknown,
 ): AIConnectionFailure | null {
@@ -62,11 +69,17 @@ export function useAIConnectionNotice() {
       t(`settings.ai.errors.${reason}`);
     const actionLabel = t("settings.ai.goToSettings");
     const openAISettings = () => openModal("settings", { tab: "ai" });
+    const offersSettings = (reason: AIConnectionFailure) =>
+      FIXED_IN_SETTINGS.has(reason);
     const show = (reason: AIConnectionFailure) => {
+      if (!offersSettings(reason)) {
+        toast.error(messageFor(reason));
+        return;
+      }
       toast.error(messageFor(reason), {
         action: { label: actionLabel, onClick: openAISettings },
       });
     };
-    return { messageFor, actionLabel, openAISettings, show };
+    return { messageFor, actionLabel, openAISettings, offersSettings, show };
   }, [t, openModal]);
 }

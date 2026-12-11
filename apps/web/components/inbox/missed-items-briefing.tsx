@@ -178,16 +178,17 @@ export function MissedItemsBriefing({
                         ? aiConnectionNotice.messageFor(connectionFailure)
                         : "Couldn't generate briefing."}
                     </span>
-                    {connectionFailure && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-6 text-xs text-brand-500"
-                        onClick={aiConnectionNotice.openAISettings}
-                      >
-                        {aiConnectionNotice.actionLabel}
-                      </Button>
-                    )}
+                    {connectionFailure &&
+                      aiConnectionNotice.offersSettings(connectionFailure) && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 text-xs text-brand-500"
+                          onClick={aiConnectionNotice.openAISettings}
+                        >
+                          {aiConnectionNotice.actionLabel}
+                        </Button>
+                      )}
                     <Button
                       variant="ghost"
                       size="sm"

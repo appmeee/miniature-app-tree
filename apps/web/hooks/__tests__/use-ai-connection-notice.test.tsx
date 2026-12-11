@@ -139,6 +139,48 @@ describe("telling a person their own AI connection failed", () => {
     expect(result.current.requestedTab).toBe("ai");
   });
 
+  it.each([
+    "invalid_key",
+    "no_model_access",
+    "rejected",
+    "unreadable",
+  ] as const)(
+    "offers the AI settings for %s, which the person fixes there",
+    (reason) => {
+      const { result } = renderHook(() => useAIConnectionNotice(), {
+        wrapper: WithI18n,
+      });
+
+      act(() => result.current.show(reason));
+
+      expect(result.current.offersSettings(reason)).toBe(true);
+      expect(toastError).toHaveBeenCalledWith(en.settings.ai.errors[reason], {
+        action: { label: "Go to AI settings", onClick: expect.any(Function) },
+      });
+    },
+  );
+
+  it.each([
+    "empty_reply",
+    "refused",
+    "rate_limited",
+    "unreachable",
+    "provider_unavailable",
+  ] as const)(
+    "shows %s without a way to the AI settings, which cannot fix it",
+    (reason) => {
+      const { result } = renderHook(() => useAIConnectionNotice(), {
+        wrapper: WithI18n,
+      });
+
+      act(() => result.current.show(reason));
+
+      expect(result.current.offersSettings(reason)).toBe(false);
+      expect(toastError).toHaveBeenCalledTimes(1);
+      expect(toastError.mock.calls[0]).toEqual([en.settings.ai.errors[reason]]);
+    },
+  );
+
   it("asks for no particular tab once Settings closes", () => {
     const { result } = renderHook(() => useRequestedSettingsTab());
 
