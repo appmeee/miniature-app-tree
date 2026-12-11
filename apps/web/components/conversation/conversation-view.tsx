@@ -393,8 +393,10 @@ export function ConversationView({
 
   // Debounce for Matrix message loading (persists across effect re-runs)
   const matrixLoadTimeRef = useRef(0);
+  const shownConversationIdRef = useRef(conversationId);
 
   useEffect(() => {
+    shownConversationIdRef.current = conversationId;
     // CRITICAL: Clear stale state immediately when conversation changes
     // This prevents showing messages from the previous conversation
     setMessages([]);
@@ -1279,6 +1281,7 @@ export function ConversationView({
         const endParse = perf.startTiming("parse conversation JSON", "compute");
         const data = await response.json();
         endParse();
+        if (convId !== shownConversationIdRef.current) return;
         if (data.conversation) {
           setConversation({
             id: data.conversation.id,
