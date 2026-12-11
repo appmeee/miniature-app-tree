@@ -1,5 +1,14 @@
-import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeEach,
+  afterAll,
+  onTestFinished,
+} from "vitest";
 import crypto from "crypto";
+import { inspect } from "util";
 import { NextRequest } from "next/server";
 
 // ── Mocks (must be before imports) ──────────────────────────────────────────
@@ -348,6 +357,7 @@ type MatrixHandler = () => Response | Promise<Response>;
 
 interface RegistrationFailure {
   label: string;
+  initialRows: ChannelRow[];
   adminKey: string;
   handlers: Record<string, MatrixHandler>;
   status: number;
@@ -392,6 +402,12 @@ const unreadableRow: ChannelRow = {
   ...heldRow,
   id: "channel-unreadable",
   credentials: "blob-unreadable",
+};
+
+const credentiallessRow: ChannelRow = {
+  ...heldRow,
+  id: "channel-without-credentials",
+  credentials: null,
 };
 
 const heldCredentials = {
@@ -540,6 +556,19 @@ function accountRequest(): NextRequest {
   return new NextRequest("http://localhost/api/matrix/account?clientType=WEB");
 }
 
+function captureConsoleOutput(): () => string {
+  const methods: Array<"log" | "warn" | "error"> = ["log", "warn", "error"];
+  const spies = methods.map((method) =>
+    vi.spyOn(console, method).mockImplementation(() => {}),
+  );
+  onTestFinished(() => spies.forEach((spy) => spy.mockRestore()));
+  return () =>
+    spies
+      .flatMap((spy) => spy.mock.calls.flat())
+      .map((value) => inspect(value))
+      .join("\n");
+}
+
 function expectNoChannelWrites() {
   expect(mockPrisma.channel.delete).not.toHaveBeenCalled();
   expect(mockPrisma.channel.deleteMany).not.toHaveBeenCalled();
@@ -593,6 +622,7 @@ describe("GET /api/matrix/account with stored message-server rows", () => {
   it.each<RegistrationFailure>([
     {
       label: "the user name is taken and no admin key is set",
+      initialRows: [syncedRow, credentiallessRow],
       adminKey: "",
       handlers: { [REGISTER_PATH]: userNameTaken },
       status: 409,
@@ -600,6 +630,7 @@ describe("GET /api/matrix/account with stored message-server rows", () => {
     },
     {
       label: "the admin password reset is refused",
+      initialRows: [syncedRow, credentiallessRow],
       adminKey: "admin-key-123",
       handlers: {
         [REGISTER_PATH]: userNameTaken,
@@ -610,6 +641,7 @@ describe("GET /api/matrix/account with stored message-server rows", () => {
     },
     {
       label: "the server refuses the registration",
+      initialRows: [syncedRow, unreadableRow],
       adminKey: "admin-key-123",
       handlers: {
         [REGISTER_PATH]: () =>
@@ -623,6 +655,7 @@ describe("GET /api/matrix/account with stored message-server rows", () => {
     },
     {
       label: "the server cannot be reached",
+      initialRows: [syncedRow, unreadableRow],
       adminKey: "admin-key-123",
       handlers: {
         [REGISTER_PATH]: () => {
@@ -634,9 +667,9 @@ describe("GET /api/matrix/account with stored message-server rows", () => {
     },
   ])(
     "leaves every row as it was when $label",
-    async ({ adminKey, handlers, status, error }) => {
+    async ({ initialRows, adminKey, handlers, status, error }) => {
       vi.stubEnv("MATRIX_ADMIN_PROXY_KEY", adminKey);
-      const rows = useChannelTable([syncedRow, unreadableRow]);
+      const rows = useChannelTable(initialRows);
       stubMatrixServer(handlers);
 
       const response = await GET(accountRequest());
@@ -644,9 +677,38 @@ describe("GET /api/matrix/account with stored message-server rows", () => {
       expect(response.status).toBe(status);
       expect((await response.json()).error).toBe(error);
       expectNoChannelWrites();
-      expect(rows).toEqual([syncedRow, unreadableRow]);
+      expect(rows).toEqual(initialRows);
     },
   );
+
+  it("answers that the stored credentials cannot be read and leaves the account alone when the user name is taken", async () => {
+    const consoleOutput = captureConsoleOutput();
+    const rows = useChannelTable([syncedRow, unreadableRow]);
+    stubMatrixServer({
+      [REGISTER_PATH]: userNameTaken,
+      [ADMIN_RESET_PATH]: () => jsonResponse(200, {}),
+      [LOGIN_PATH]: () =>
+        jsonResponse(200, {
+          user_id: storedMatrixUserId,
+          access_token: "recovered-token",
+          device_id: "WEB_RECOVERED",
+        }),
+    });
+
+    const response = await GET(accountRequest());
+
+    expect(response.status).toBe(500);
+    const body = await response.json();
+    expect(body).toEqual({
+      error:
+        "Stored Matrix credentials could not be read; check the server configuration",
+    });
+    expect(JSON.stringify(body)).not.toContain("blob-unreadable");
+    expect(consoleOutput()).not.toContain("blob-unreadable");
+    expect(requestedPaths()).toEqual([REGISTER_PATH]);
+    expectNoChannelWrites();
+    expect(rows).toEqual([syncedRow, unreadableRow]);
+  });
 
   it("uses stored credentials that appear while the user name is reported taken", async () => {
     const rows = useChannelTable([]);
@@ -730,7 +792,7 @@ describe("GET /api/matrix/account with stored message-server rows", () => {
   });
 
   it("stores recovered credentials on the existing row when the admin key recovers the account", async () => {
-    const rows = useChannelTable([syncedRow, unreadableRow]);
+    const rows = useChannelTable([syncedRow, credentiallessRow]);
     stubMatrixServer({
       [REGISTER_PATH]: userNameTaken,
       [ADMIN_RESET_PATH]: () => jsonResponse(200, {}),
@@ -759,7 +821,7 @@ describe("GET /api/matrix/account with stored message-server rows", () => {
     expect(mockPrisma.channel.deleteMany).not.toHaveBeenCalled();
     expect(rows).toEqual([
       syncedRow,
-      { ...unreadableRow, credentials: "encrypted-blob" },
+      { ...credentiallessRow, credentials: "encrypted-blob" },
     ]);
   });
 });

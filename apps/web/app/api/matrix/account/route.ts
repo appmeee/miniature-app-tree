@@ -175,24 +175,34 @@ function hasStoredPassword(value: unknown): value is { password: string } {
   );
 }
 
+type StoredCredentialsReading =
+  | { state: "usable"; storedCreds: StoredCredentials }
+  | { state: "missing" }
+  | { state: "unreadable" };
+
+const STORED_CREDENTIALS_UNREADABLE =
+  "Stored Matrix credentials could not be read; check the server configuration";
+
 async function readStoredCredentials(
   credentials: unknown,
-): Promise<StoredCredentials | null> {
+): Promise<StoredCredentialsReading> {
   if (typeof credentials !== "string") {
     return hasStoredPassword(credentials)
-      ? { password: credentials.password }
-      : null;
+      ? { state: "usable", storedCreds: { password: credentials.password } }
+      : { state: "missing" };
   }
 
   try {
     const decrypted = await decryptCredentials(credentials);
-    return hasStoredPassword(decrypted) ? decrypted : null;
+    return hasStoredPassword(decrypted)
+      ? { state: "usable", storedCreds: decrypted }
+      : { state: "missing" };
   } catch {
-    return null;
+    return { state: "unreadable" };
   }
 }
 
-async function findMatrixAccount(userId: string) {
+async function lookUpMatrixAccount(userId: string) {
   const channels = await prisma.channel.findMany({
     where: { userId, type: "MATRIX" },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -204,14 +214,26 @@ async function findMatrixAccount(userId: string) {
     },
   });
 
+  let credentialsUnreadable = false;
   for (const channel of channels) {
-    const storedCreds = await readStoredCredentials(channel.credentials);
-    if (storedCreds) {
-      return { channel, storedCreds };
+    const reading = await readStoredCredentials(channel.credentials);
+    if (reading.state === "usable") {
+      return {
+        account: { channel, storedCreds: reading.storedCreds },
+        credentialsUnreadable,
+      };
+    }
+    if (reading.state === "unreadable") {
+      credentialsUnreadable = true;
     }
   }
 
-  return null;
+  return { account: null, credentialsUnreadable };
+}
+
+async function findMatrixAccount(userId: string) {
+  const { account } = await lookUpMatrixAccount(userId);
+  return account;
 }
 
 /**
@@ -885,12 +907,20 @@ async function provisionMatrixAccount(userId: string, clientType: ClientType) {
       const error = await registerResponse.json().catch(() => ({}));
 
       if (error.errcode === "M_USER_IN_USE") {
-        const heldAccount = await findMatrixAccount(userId);
+        const { account: heldAccount, credentialsUnreadable } =
+          await lookUpMatrixAccount(userId);
         if (heldAccount) {
           console.log(
             `[Matrix Provision] User exists, using stored credentials`,
           );
           return { heldAccount };
+        }
+
+        if (credentialsUnreadable) {
+          console.error(
+            "[Matrix Provision] User exists but its stored credentials could not be read; leaving the account unchanged",
+          );
+          return { error: STORED_CREDENTIALS_UNREADABLE, status: 500 };
         }
 
         // User exists - reset password and login
