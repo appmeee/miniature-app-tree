@@ -10,6 +10,7 @@ import {
   canAddIntegrationAccount,
   canAddAnyIntegration,
 } from "@/lib/billing/subscription";
+import { safeRelativePath } from "@/lib/security/safe-relative-path";
 
 // Gmail OAuth configuration
 const GMAIL_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
@@ -107,10 +108,11 @@ export async function GET(request: NextRequest) {
       // Create state parameter
       const stateData = {
         userId: session.user.id,
-        returnUrl: (() => {
-          const url = searchParams.get("returnUrl") || "/app?success=gmail";
-          return url.startsWith("/") && !url.startsWith("//") ? url : "/app?success=gmail";
-        })(),
+        returnUrl: safeRelativePath(
+          searchParams.get("returnUrl"),
+          request.url,
+          "/app?success=gmail",
+        ),
       };
 
       const authUrl = await gmailClient.getAuthUrl(
@@ -235,9 +237,11 @@ export async function GET(request: NextRequest) {
         // Redirect to app on success
         return NextResponse.redirect(
           new URL(
-            stateData.returnUrl && stateData.returnUrl.startsWith("/") && !stateData.returnUrl.startsWith("//")
-              ? stateData.returnUrl
-              : "/app?success=gmail",
+            safeRelativePath(
+              stateData.returnUrl,
+              request.url,
+              "/app?success=gmail",
+            ),
             request.url,
           ),
         );

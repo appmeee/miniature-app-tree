@@ -22,6 +22,7 @@ import {
 import { GmailIcon, DiscordIcon } from "@/components/icons/channel-icons";
 import { useTranslation } from "@/lib/i18n";
 import { useWebAuthn } from "@/hooks/use-webauthn";
+import { safeRelativePath } from "@/lib/security/safe-relative-path";
 import { Fingerprint } from "lucide-react";
 
 function SignInForm() {
@@ -29,6 +30,8 @@ function SignInForm() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const callbackUrl = searchParams.get("callbackUrl") || "/app";
+  const destination = () =>
+    safeRelativePath(callbackUrl, window.location.origin);
   const error = searchParams.get("error");
 
   const {
@@ -59,7 +62,7 @@ function SignInForm() {
 
   const handleSignIn = async (provider: string) => {
     setIsLoading(true);
-    await signIn(provider, { callbackUrl });
+    await signIn(provider, { callbackUrl: destination() });
   };
 
   const handleEmailSignIn = async (e: React.FormEvent) => {
@@ -72,14 +75,14 @@ function SignInForm() {
         email,
         password,
         redirect: false,
-        callbackUrl,
+        callbackUrl: destination(),
       });
 
       if (result?.error) {
         setAuthError(t("auth.errors.invalidCredentials"));
         setIsLoading(false);
       } else if (result?.ok) {
-        router.push(callbackUrl);
+        router.push(destination());
       }
     } catch {
       setAuthError(t("auth.errors.generic"));
@@ -90,7 +93,7 @@ function SignInForm() {
   const handlePasskeySignIn = async () => {
     const result = await authenticateWithPasskey();
     if (result?.ok) {
-      router.push(callbackUrl);
+      router.push(destination());
     }
   };
 
