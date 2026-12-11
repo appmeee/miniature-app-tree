@@ -53,13 +53,17 @@ vi.mock("@/lib/matrix/client", () => ({
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db/prisma";
-import { decryptCredentials } from "@/lib/security/encryption";
+import {
+  decryptCredentials,
+  encryptCredentials,
+} from "@/lib/security/encryption";
 import { GET, POST } from "../route";
 
 // ── Typed mock references ───────────────────────────────────────────────────
 
 const mockAuth = vi.mocked(auth);
 const mockDecrypt = vi.mocked(decryptCredentials);
+const mockEncrypt = vi.mocked(encryptCredentials);
 const mockPrisma = prisma as unknown as {
   channel: {
     findFirst: ReturnType<typeof vi.fn>;
@@ -708,6 +712,31 @@ describe("GET /api/matrix/account with stored message-server rows", () => {
     expect(requestedPaths()).toEqual([REGISTER_PATH]);
     expectNoChannelWrites();
     expect(rows).toEqual([syncedRow, unreadableRow]);
+  });
+
+  it("asks the message server for no account change when credentials cannot be encrypted", async () => {
+    mockEncrypt.mockRejectedValueOnce(
+      new Error("ENCRYPTION_KEY not configured"),
+    );
+    const rows = useChannelTable([syncedRow]);
+    stubMatrixServer({
+      [REGISTER_PATH]: userNameTaken,
+      [ADMIN_RESET_PATH]: () => jsonResponse(200, {}),
+      [LOGIN_PATH]: () =>
+        jsonResponse(200, {
+          user_id: storedMatrixUserId,
+          access_token: "recovered-token",
+          device_id: "WEB_RECOVERED",
+        }),
+    });
+
+    const response = await GET(accountRequest());
+
+    expect(requestedPaths()).toEqual([REGISTER_PATH]);
+    expect(response.status).toBe(500);
+    expect((await response.json()).error).toBe("Provisioning failed");
+    expectNoChannelWrites();
+    expect(rows).toEqual([syncedRow]);
   });
 
   it("uses stored credentials that appear while the user name is reported taken", async () => {

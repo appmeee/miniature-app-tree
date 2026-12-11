@@ -202,6 +202,10 @@ async function readStoredCredentials(
   }
 }
 
+async function confirmCredentialsCanBeEncrypted(password: string) {
+  await encryptCredentials({ password });
+}
+
 async function lookUpMatrixAccount(userId: string) {
   const channels = await prisma.channel.findMany({
     where: { userId, type: "MATRIX" },
@@ -931,6 +935,7 @@ async function provisionMatrixAccount(userId: string, clientType: ClientType) {
         }
 
         const matrixUserId = `@${username}:${MATRIX_CONFIG.serverName}`;
+        await confirmCredentialsCanBeEncrypted(password);
         const resetResponse = await fetch(
           `${MATRIX_CONFIG.homeserverUrl}/_appmeee/admin/reset-password`,
           {
