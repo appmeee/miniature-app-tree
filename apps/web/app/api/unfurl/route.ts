@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { auth } from "@/auth";
+import { safeFetch } from "@/lib/security/safe-fetch";
 import {
   rateLimiters,
   getClientIP,
@@ -28,6 +30,11 @@ const batchUnfurlSchema = z.object({
  * Supports single URL or batch of up to 5 URLs.
  */
 export async function POST(request: NextRequest) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   // Rate limit by IP (more permissive since this is for UX)
   const ip = getClientIP(request);
   const rateLimit = await rateLimiters.apiRead.check(ip);
@@ -97,49 +104,14 @@ async function fetchPreview(url: string): Promise<LinkPreviewData | null> {
   }
 
   try {
-    // Fetch the URL with a timeout
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
-
-    let response = await fetch(url, {
-      signal: controller.signal,
+    const response = await safeFetch(url, {
+      timeoutMs: 5000,
       headers: {
         "User-Agent":
           "Mozilla/5.0 (compatible; AppMeeeBot/1.0; +https://appmeee.com/bot)",
         Accept: "text/html,application/xhtml+xml",
       },
-      redirect: "manual",
     });
-
-    // Follow redirects manually with SSRF check on each hop (max 5)
-    let redirectCount = 0;
-    while (
-      redirectCount < 5 &&
-      response.status >= 300 &&
-      response.status < 400
-    ) {
-      const location = response.headers.get("location");
-      if (!location) break;
-
-      const redirectUrl = new URL(location, url).href;
-      if (shouldSkipPreview(redirectUrl)) {
-        clearTimeout(timeoutId);
-        return null;
-      }
-
-      response = await fetch(redirectUrl, {
-        signal: controller.signal,
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (compatible; AppMeeeBot/1.0; +https://appmeee.com/bot)",
-          Accept: "text/html,application/xhtml+xml",
-        },
-        redirect: "manual",
-      });
-      redirectCount++;
-    }
-
-    clearTimeout(timeoutId);
 
     if (!response.ok) {
       return null;

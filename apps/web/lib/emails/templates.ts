@@ -493,7 +493,7 @@ export function contactSalesAdminEmail(data: {
   return emailWrapper(`
     <tr>
       <td align="center" style="padding-bottom: 16px;">
-        <h1 style="${baseStyles.heading}">New Enterprise Inquiry</h1>
+        <h1 style="${baseStyles.heading}">New contact request</h1>
       </td>
     </tr>
     <tr>

@@ -245,5 +245,5 @@ export function parseComposeFile(text: string): ComposeFile {
 }
 
 export function parseEnvExampleNames(text: string): ReadonlySet<string> {
-  return new Set([...text.matchAll(/^([A-Z][A-Z0-9_]*)=/gm)].map((match) => match[1]));
+  return new Set([...text.matchAll(/^(?:#\s*)?([A-Z][A-Z0-9_]*)=/gm)].map((match) => match[1]));
 }
