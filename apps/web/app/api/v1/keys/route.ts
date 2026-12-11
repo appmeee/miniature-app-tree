@@ -79,15 +79,16 @@ export async function GET() {
 export async function POST(request: Request) {
   const guard = await requireSecureSession(request);
   if (!guard.valid) return guard.response;
-  if (
-    !(await validateTokenVersion(guard.userId, guard.tokenVersion, {
-      fresh: true,
-    }))
-  ) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
 
   try {
+    if (
+      !(await validateTokenVersion(guard.userId, guard.tokenVersion, {
+        fresh: true,
+      }))
+    ) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const body = await request.json();
     const parsed = createKeySchema.safeParse(body);
 

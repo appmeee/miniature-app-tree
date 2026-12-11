@@ -109,6 +109,21 @@ describe("POST /api/v1/keys", () => {
     expect(createKey).not.toHaveBeenCalled();
   });
 
+  it("answers its own error when the stored version cannot be read, and creates no key", async () => {
+    signedInAt(2);
+    cacheSaysCurrent(2);
+    findUser.mockRejectedValue(new Error("database unavailable"));
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    const response = await POST(newKeyRequest());
+
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({
+      error: "Failed to create API key",
+    });
+    expect(createKey).not.toHaveBeenCalled();
+  });
+
   it("refuses a session with no version once the stored version is above 0", async () => {
     signedInAt(undefined);
 
