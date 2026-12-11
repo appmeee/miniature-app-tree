@@ -46,6 +46,7 @@ export async function validateTokenVersion(
     return false;
   }
 
+  const bumpBeforeRead = versionBumpTimestamps.get(userId);
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: { tokenVersion: true },
@@ -53,10 +54,12 @@ export async function validateTokenVersion(
 
   if (!user) return false;
 
-  tokenVersionCache.set(userId, {
-    version: user.tokenVersion,
-    expiresAt: Date.now() + CACHE_TTL_MS,
-  });
+  if (versionBumpTimestamps.get(userId) === bumpBeforeRead) {
+    tokenVersionCache.set(userId, {
+      version: user.tokenVersion,
+      expiresAt: Date.now() + CACHE_TTL_MS,
+    });
+  }
 
   if (user.tokenVersion === tokenVersion) return true;
 
@@ -84,7 +87,8 @@ export async function invalidateUserSessions(userId: string): Promise<void> {
 
 export function forgetSessionVersion(userId: string): void {
   // Record bump timestamp for grace period
-  versionBumpTimestamps.set(userId, Date.now());
+  const previousBump = versionBumpTimestamps.get(userId) ?? 0;
+  versionBumpTimestamps.set(userId, Math.max(Date.now(), previousBump + 1));
 
   // Bust cache so this process picks up the new version on next check
   tokenVersionCache.delete(userId);

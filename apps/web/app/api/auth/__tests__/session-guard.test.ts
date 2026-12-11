@@ -34,6 +34,7 @@ import { prisma } from "@/lib/db/prisma";
 import {
   validateTokenVersion,
   invalidateUserSessions,
+  forgetSessionVersion,
   requireSecureSession,
   tokenVersionCache,
   versionBumpTimestamps,
@@ -240,6 +241,65 @@ describe("the cached session version", () => {
 
     expect(await validateTokenVersion("user-cached", 3)).toBe(false);
     expect(mockPrisma.user.findUnique).toHaveBeenCalledTimes(2);
+  });
+
+  function deferredLookup() {
+    const lookup: { finish: (row: { tokenVersion: number }) => void } = {
+      finish: () => undefined,
+    };
+    mockPrisma.user.findUnique.mockImplementationOnce(
+      () =>
+        new Promise<{ tokenVersion: number }>((resolve) => {
+          lookup.finish = resolve;
+        }),
+    );
+    return lookup;
+  }
+
+  it.each([
+    ["an ordinary", false],
+    ["a fresh", true],
+  ])(
+    "is not kept from %s read that began before a bump, so the old version is refused once the grace is over",
+    async (_kind, fresh) => {
+      const lookup = deferredLookup();
+
+      const straddling = validateTokenVersion("user-cached", 3, { fresh });
+      forgetSessionVersion("user-cached");
+      lookup.finish({ tokenVersion: 3 });
+
+      expect(await straddling).toBe(true);
+      expect(tokenVersionCache.has("user-cached")).toBe(false);
+
+      mockPrisma.user.findUnique.mockResolvedValue({ tokenVersion: 4 });
+      vi.advanceTimersByTime(11_000);
+
+      expect(await validateTokenVersion("user-cached", 3)).toBe(false);
+      expect(mockPrisma.user.findUnique).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it("is not kept from a read when a second bump lands in the same millisecond as the first", async () => {
+    forgetSessionVersion("user-cached");
+    const lookup = deferredLookup();
+
+    const straddling = validateTokenVersion("user-cached", 4);
+    forgetSessionVersion("user-cached");
+    lookup.finish({ tokenVersion: 4 });
+    await straddling;
+
+    expect(tokenVersionCache.has("user-cached")).toBe(false);
+  });
+
+  it("is still kept from a read with no bump in between, so two calls need one lookup", async () => {
+    const lookup = deferredLookup();
+
+    const first = validateTokenVersion("user-cached", 3);
+    lookup.finish({ tokenVersion: 3 });
+
+    expect(await first).toBe(true);
+    expect(await validateTokenVersion("user-cached", 3)).toBe(true);
+    expect(mockPrisma.user.findUnique).toHaveBeenCalledTimes(1);
   });
 });
 
