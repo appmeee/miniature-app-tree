@@ -265,7 +265,7 @@ export function AIConnectionSection() {
         <SettingsRow label={t("settings.ai.provider")}>
           <Select value={provider} onValueChange={handleProviderChange}>
             <SelectTrigger
-              className="w-60"
+              className="w-72"
               aria-label={t("settings.ai.provider")}
             >
               <SelectValue />
