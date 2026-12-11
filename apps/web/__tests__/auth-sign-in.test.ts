@@ -134,29 +134,83 @@ describe("credentials sign-in limits", () => {
     expect(comparePassword).toHaveBeenCalledTimes(8);
   });
 
-  it.each<Record<string, string>>([
-    { "x-forwarded-for": "unknown" },
-    { "x-real-ip": "unknown" },
-    { "cf-connecting-ip": "rubbish" },
-  ])("counts callers whose headers hold no address together: %j", async (headers) => {
-    comparePassword.mockResolvedValue(false);
-    const authorize = await loadAuthorize();
+  const callersWithNoAddress: [string, string | undefined, Record<string, string>][] = [
+    ["no forwarding header", undefined, {}],
+    ["a forwarding header that is not an address", undefined, { "x-forwarded-for": "not an address" }],
+    ["the word unknown as the address", undefined, { "x-forwarded-for": "unknown" }],
+    ["an x-real-ip that is not an address", undefined, { "x-real-ip": "unknown" }],
+    ["a cf-connecting-ip that is not an address", undefined, { "cf-connecting-ip": "rubbish" }],
+    ["forwarding headers switched off", "false", { "x-forwarded-for": "198.51.100.4" }],
+  ];
 
-    for (let count = 0; count < 5; count += 1) {
+  it.each(callersWithNoAddress)(
+    "lets a person sign in after many strangers fail with %s",
+    async (_label, trustProxy, headers) => {
+      vi.stubEnv("TRUST_PROXY", trustProxy);
+      const authorize = await loadAuthorize();
+      comparePassword.mockImplementation(
+        async (password: string) => password === "right",
+      );
+
+      for (let count = 0; count < 25; count += 1) {
+        expect(
+          await authorize(
+            { email: `stranger-${count}@example.test`, password: "wrong" },
+            signInRequest(headers),
+          ),
+        ).toBeNull();
+      }
+
+      expect(
+        await authorize(
+          { email: "person@example.test", password: "right" },
+          signInRequest(headers),
+        ),
+      ).toMatchObject({ id: "user-1" });
+      expect(comparePassword).toHaveBeenCalledTimes(26);
+    },
+  );
+
+  it.each(callersWithNoAddress)(
+    "still refuses the sixth failed sign-in for one email with %s",
+    async (_label, trustProxy, headers) => {
+      vi.stubEnv("TRUST_PROXY", trustProxy);
+      comparePassword.mockResolvedValue(false);
+      const authorize = await loadAuthorize();
+      const attempt = () =>
+        authorize(
+          { email: "person@example.test", password: "wrong" },
+          signInRequest(headers),
+        );
+
+      for (let count = 0; count < 5; count += 1) {
+        expect(await attempt()).toBeNull();
+      }
+
+      await expectRateLimited(attempt());
+      expect(comparePassword).toHaveBeenCalledTimes(5);
+    },
+  );
+
+  it.each(callersWithNoAddress)(
+    "keeps no address count for sign-ins with %s",
+    async (_label, trustProxy, headers) => {
+      vi.stubEnv("TRUST_PROXY", trustProxy);
+      comparePassword.mockResolvedValue(false);
+      const authorize = await loadAuthorize();
+      const limiter = await loadAuthLimiter();
+      const check = vi.spyOn(limiter, "check");
+
       await authorize(
-        { email: `person-${count}@example.test`, password: "wrong" },
+        { email: "person@example.test", password: "wrong" },
         signInRequest(headers),
       );
-    }
-    await expectRateLimited(
-      authorize(
-        { email: "person-5@example.test", password: "wrong" },
-        signInRequest(headers),
-      ),
-    );
 
-    expect(comparePassword).toHaveBeenCalledTimes(5);
-  });
+      expect(check.mock.calls.map(([key]) => key)).toEqual([
+        "signin:email:person@example.test",
+      ]);
+    },
+  );
 
   it("refuses the sixth sign-in from one trusted address as rate limited without checking the password", async () => {
     vi.stubEnv("TRUST_PROXY", "true");
