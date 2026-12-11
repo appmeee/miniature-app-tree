@@ -129,7 +129,7 @@ function ModelChoice({
       }
     >
       <Select value={model} onValueChange={onModelChange}>
-        <SelectTrigger className="w-60" aria-label={t("settings.ai.model")}>
+        <SelectTrigger className="w-72" aria-label={t("settings.ai.model")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
