@@ -231,6 +231,11 @@ export const rateLimiters = {
     windowMs: 60 * 60 * 1000,
   }),
 
+  signInByAddress: new RateLimiter("sign-in-by-address", {
+    maxRequests: 20,
+    windowMs: 15 * 60 * 1000,
+  }),
+
   signupByEmail: new RateLimiter("signup-by-email", {
     maxRequests: 5,
     windowMs: 60 * 60 * 1000,
@@ -240,10 +245,33 @@ export const rateLimiters = {
     maxRequests: 2,
     windowMs: 24 * 60 * 60 * 1000,
   }),
+
+  signupWithoutAddress: new RateLimiter("signup-without-address", {
+    maxRequests: 30,
+    windowMs: 15 * 60 * 1000,
+  }),
+
+  contactSalesWithoutAddress: new RateLimiter("contact-sales-without-address", {
+    maxRequests: 20,
+    windowMs: 60 * 60 * 1000,
+  }),
+
+  waitlistWithoutAddress: new RateLimiter("waitlist-without-address", {
+    maxRequests: 20,
+    windowMs: 60 * 60 * 1000,
+  }),
 };
 
-export function addressOrRouteKey(address: string, routeKey: string): string {
-  return address === CLIENT_ADDRESS_NOT_AVAILABLE ? routeKey : address;
+export async function refusalWithoutAddress(
+  address: string,
+  limiter: RateLimiter,
+  sharedKey: string,
+): Promise<Response | null> {
+  if (address !== CLIENT_ADDRESS_NOT_AVAILABLE) {
+    return null;
+  }
+  const result = await limiter.check(sharedKey);
+  return result.allowed ? null : rateLimitResponse(result.resetAt);
 }
 
 export async function confirmationMailAllowed(
@@ -260,9 +288,29 @@ function forwardingHeadersTrusted(): boolean {
   return setting !== "false" && setting !== "0";
 }
 
+const LONGEST_ADDRESS_LENGTH = 45;
+const BRACKETED_ADDRESS = /^\[([^\]]*)\](?::\d{1,5})?$/;
+const IPV4_WITH_PORT = /^(\d{1,3}(?:\.\d{1,3}){3}):\d{1,5}$/;
+
+function withoutPortOrBrackets(value: string): string {
+  const bracketed = BRACKETED_ADDRESS.exec(value);
+  if (bracketed) {
+    return bracketed[1];
+  }
+  const ipv4WithPort = IPV4_WITH_PORT.exec(value);
+  return ipv4WithPort ? ipv4WithPort[1] : value;
+}
+
 function wellFormedAddress(value: string | null | undefined): string | null {
   const candidate = value?.trim() ?? "";
-  return isIP(candidate) === 0 ? null : candidate;
+  if (candidate.includes("%")) {
+    return null;
+  }
+  const address = withoutPortOrBrackets(candidate);
+  if (address.length > LONGEST_ADDRESS_LENGTH) {
+    return null;
+  }
+  return isIP(address) === 0 ? null : address;
 }
 
 // Helper to get client IP from request

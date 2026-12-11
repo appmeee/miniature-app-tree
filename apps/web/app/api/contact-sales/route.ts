@@ -9,7 +9,7 @@ import {
   rateLimiters,
   getClientIP,
   rateLimitResponse,
-  addressOrRouteKey,
+  refusalWithoutAddress,
   confirmationMailAllowed,
 } from "@/lib/security/rate-limit";
 
@@ -41,7 +41,7 @@ const interestLabels: Record<Interest, string> = {
 
 const contactSchema = z.object({
   name: z.string().min(1, "Name is required").max(100),
-  email: z.string().email("Please enter a valid email address"),
+  email: z.string().max(254).email("Please enter a valid email address"),
   company: z.string().max(100).optional(),
   teamSize: z.preprocess(
     (teamSize) => (teamSize === "" ? undefined : teamSize),
@@ -83,9 +83,7 @@ function messageNotSent(): NextResponse {
 export async function POST(request: NextRequest) {
   // Rate limit by IP - use waitlist limiter (similar use case)
   const ip = getClientIP(request);
-  const rateLimit = await rateLimiters.waitlist.check(
-    addressOrRouteKey(ip, "contact-sales:address-not-available"),
-  );
+  const rateLimit = await rateLimiters.waitlist.check(ip);
   if (!rateLimit.allowed) {
     return rateLimitResponse(rateLimit.resetAt);
   }
@@ -99,6 +97,15 @@ export async function POST(request: NextRequest) {
         { error: result.error.issues[0]?.message || "Invalid input" },
         { status: 400 },
       );
+    }
+
+    const sharedRefusal = await refusalWithoutAddress(
+      ip,
+      rateLimiters.contactSalesWithoutAddress,
+      "contact-sales:address-not-available",
+    );
+    if (sharedRefusal) {
+      return sharedRefusal;
     }
 
     const { name, email, company, teamSize, message, interest } = result.data;

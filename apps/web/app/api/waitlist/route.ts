@@ -10,7 +10,7 @@ import {
   rateLimiters,
   getClientIP,
   rateLimitResponse,
-  addressOrRouteKey,
+  refusalWithoutAddress,
   confirmationMailAllowed,
 } from "@/lib/security/rate-limit";
 
@@ -19,7 +19,7 @@ const resend = process.env.RESEND_API_KEY
   : null;
 
 const waitlistSchema = z.object({
-  email: z.string().email("Please enter a valid email address"),
+  email: z.string().max(254).email("Please enter a valid email address"),
   name: z.string().min(1).max(100).optional(),
   source: z.string().max(50).optional(),
 });
@@ -27,9 +27,7 @@ const waitlistSchema = z.object({
 export async function POST(request: NextRequest) {
   // Rate limit by IP
   const ip = getClientIP(request);
-  const rateLimit = await rateLimiters.waitlist.check(
-    addressOrRouteKey(ip, "waitlist:address-not-available"),
-  );
+  const rateLimit = await rateLimiters.waitlist.check(ip);
   if (!rateLimit.allowed) {
     return rateLimitResponse(rateLimit.resetAt);
   }
@@ -43,6 +41,15 @@ export async function POST(request: NextRequest) {
         { error: result.error.issues[0]?.message || "Invalid input" },
         { status: 400 },
       );
+    }
+
+    const sharedRefusal = await refusalWithoutAddress(
+      ip,
+      rateLimiters.waitlistWithoutAddress,
+      "waitlist:address-not-available",
+    );
+    if (sharedRefusal) {
+      return sharedRefusal;
     }
 
     const { email, name, source } = result.data;

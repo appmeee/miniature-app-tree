@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { CLIENT_ADDRESS_NOT_AVAILABLE, getClientIP } from "./rate-limit";
+import {
+  CLIENT_ADDRESS_NOT_AVAILABLE,
+  UNKNOWN_CLIENT_IP,
+  getClientIP,
+} from "./rate-limit";
 
 const signInEmail = z.string().trim().max(254).email();
 
@@ -14,7 +18,10 @@ export function signInEmailKeyFor(value: unknown): string | null {
 
 export function signInAddressKey(request: Request): string | null {
   const address = getClientIP(request);
-  if (address === CLIENT_ADDRESS_NOT_AVAILABLE) {
+  if (
+    address === CLIENT_ADDRESS_NOT_AVAILABLE ||
+    address === UNKNOWN_CLIENT_IP
+  ) {
     return null;
   }
   return `signin:address:${address}`;

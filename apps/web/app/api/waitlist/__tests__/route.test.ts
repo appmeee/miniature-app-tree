@@ -16,7 +16,7 @@ vi.mock("@/lib/db/prisma", () => ({ prisma: { waitlist: waitlistStore } }));
 
 let requestNumber = 0;
 
-const join = async (email: string) => {
+const post = async (body: string, address?: string) => {
   requestNumber += 1;
   const { POST } = await import("../route");
   return POST(
@@ -24,12 +24,21 @@ const join = async (email: string) => {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        "x-forwarded-for": `203.0.113.${requestNumber}`,
+        "x-forwarded-for": address ?? `203.0.113.${requestNumber}`,
       },
-      body: JSON.stringify({ email }),
+      body,
     }),
   );
 };
+
+const join = (email: string, address?: string) =>
+  post(JSON.stringify({ email }), address);
+
+const unvalidatedBodies = [
+  ["malformed JSON", "{"],
+  ["an empty body", ""],
+  ["a body that fails validation", JSON.stringify({ email: "person" })],
+];
 
 describe("POST /api/waitlist", () => {
   beforeEach(() => {
@@ -49,18 +58,56 @@ describe("POST /api/waitlist", () => {
     vi.unstubAllEnvs();
   });
 
-  it("counts every caller whose address is not available together, three an hour", async () => {
+  it("counts every caller whose address is not available together, twenty an hour", async () => {
     vi.stubEnv("TRUST_PROXY", "false");
-    for (let count = 0; count < 3; count += 1) {
+    for (let count = 0; count < 20; count += 1) {
       expect((await join(`person-${count}@example.test`)).status).toBe(200);
     }
 
-    const fourth = await join("person-3@example.test");
+    const twentyFirst = await join("person-20@example.test");
 
-    expect(fourth.status).toBe(429);
-    expect(await fourth.json()).toMatchObject({
+    expect(twentyFirst.status).toBe(429);
+    expect(await twentyFirst.json()).toMatchObject({
       error: "Too many requests. Please try again later.",
     });
+  });
+
+  it.each(unvalidatedBodies)(
+    "uses none of the shared count for requests with %s",
+    async (_label, body) => {
+      vi.stubEnv("TRUST_PROXY", "false");
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      for (let count = 0; count < 40; count += 1) {
+        expect((await post(body)).status).not.toBe(429);
+      }
+
+      for (let count = 0; count < 20; count += 1) {
+        expect((await join(`person-${count}@example.test`)).status).toBe(200);
+      }
+      expect((await join("person-20@example.test")).status).toBe(429);
+    },
+  );
+
+  it("keeps three requests an hour from one address", async () => {
+    for (let count = 0; count < 3; count += 1) {
+      expect(
+        (await join(`person-${count}@example.test`, "198.51.100.7")).status,
+      ).toBe(200);
+    }
+
+    expect((await join("person-3@example.test", "198.51.100.7")).status).toBe(
+      429,
+    );
+  });
+
+  it("rejects an email longer than 254 characters", async () => {
+    const response = await join(
+      `${"a".repeat(64)}@${"b".repeat(63)}.${"c".repeat(63)}.${"d".repeat(57)}.test`,
+    );
+
+    expect(response.status).toBe(400);
+    expect(waitlistStore.create).not.toHaveBeenCalled();
+    expect(sendEmail).not.toHaveBeenCalled();
   });
 
   it("sends the confirmation at most twice a day to one recipient", async () => {
