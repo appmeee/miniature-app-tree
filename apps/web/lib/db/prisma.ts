@@ -1,18 +1,39 @@
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { Pool } from "pg";
+import { Pool, type PoolClient } from "pg";
+import { isDatabaseConfigured } from "@/lib/site/database-configured";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
 
-function createPrismaClient() {
+type ConnectCallback = (
+  err: Error | undefined,
+  client: PoolClient | undefined,
+  done: (release?: unknown) => void,
+) => void;
+
+const missingAddressError = () =>
+  new Error("DATABASE_URL environment variable is not set");
+
+class PoolWithoutAddress extends Pool {
+  override connect(): Promise<PoolClient>;
+  override connect(callback: ConnectCallback): void;
+  override connect(callback?: ConnectCallback): Promise<PoolClient> | void {
+    if (!callback) {
+      return Promise.reject(missingAddressError());
+    }
+    callback(missingAddressError(), undefined, () => undefined);
+  }
+}
+
+function createPool() {
   const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) {
-    throw new Error("DATABASE_URL environment variable is not set");
+  if (!isDatabaseConfigured()) {
+    return new PoolWithoutAddress();
   }
 
-  const pool = new Pool({
+  return new Pool({
     connectionString,
     max: 50, // Increase connection pool size (default was 10)
     idleTimeoutMillis: 30000, // Close idle connections after 30s
@@ -21,7 +42,10 @@ function createPrismaClient() {
       rejectUnauthorized: false, // For development with self-signed certs
     },
   });
-  const adapter = new PrismaPg(pool);
+}
+
+function createPrismaClient() {
+  const adapter = new PrismaPg(createPool());
   return new PrismaClient({ adapter });
 }
 

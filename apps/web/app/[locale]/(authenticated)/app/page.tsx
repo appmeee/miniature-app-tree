@@ -16,7 +16,7 @@ import { ContactsModal } from "@/components/header/contacts-modal";
 import { OmniSearch } from "@/components/search/omni-search";
 import { SettingsModal } from "@/components/settings/settings-modal";
 import { IntegrationsModal } from "@/components/integrations/integrations-modal";
-import { OnboardingGuide } from "@/components/onboarding/onboarding-guide";
+import { SecurityGatedOnboarding } from "@/components/onboarding/security-gated-onboarding";
 import { SnippetsPanel } from "@/components/snippets/snippets-panel";
 import { RecentOpens } from "@/components/inbox/recent-opens";
 import { AgentActivityFeed } from "@/components/agent/activity/agent-activity-feed";
@@ -830,7 +830,7 @@ export default function Home() {
             />
 
             {/* Onboarding Guide */}
-            <OnboardingGuide
+            <SecurityGatedOnboarding
               open={onboardingOpen}
               onOpenChange={setOnboardingOpen}
               onComplete={() => {

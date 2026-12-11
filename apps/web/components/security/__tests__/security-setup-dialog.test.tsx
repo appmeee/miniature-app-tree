@@ -32,6 +32,12 @@ vi.mock("@/components/icons/cute-icons", () => ({
   CuteXIcon: ({ className }: { className?: string }) => (
     <span data-testid="x-icon" className={className} />
   ),
+  CuteEyeIcon: ({ className }: { className?: string }) => (
+    <span data-testid="eye-icon" className={className} />
+  ),
+  CuteEyeOffIcon: ({ className }: { className?: string }) => (
+    <span data-testid="eye-off-icon" className={className} />
+  ),
 }));
 
 // Mock clipboard API
@@ -456,6 +462,8 @@ describe("SecuritySetupDialog", () => {
   });
 
   describe("enter_recovery phase", () => {
+    const realRecoveryKey =
+      "EsT1 t3bE JPZs Bz9H xApv jfQh PY9X gmGM bhbN Kz2L 2t9n aeKB";
     const recoveryProps = {
       ...defaultProps,
       phase: "enter_recovery" as SecuritySetupPhase,
@@ -537,16 +545,61 @@ describe("SecuritySetupDialog", () => {
         />,
       );
 
-      // Recovery keys start with 'E' and are > 40 chars
-      const recoveryKey = "E" + "a".repeat(50);
       await user.type(
         screen.getByLabelText("Recovery Key or Passphrase"),
-        recoveryKey,
+        realRecoveryKey,
       );
       await user.click(screen.getByRole("button", { name: "Restore" }));
 
       await waitFor(() => {
-        expect(onRestoreWithRecoveryKey).toHaveBeenCalledWith(recoveryKey);
+        expect(onRestoreWithRecoveryKey).toHaveBeenCalledWith(realRecoveryKey);
+      });
+    });
+
+    it("treats a long passphrase starting with E as a passphrase", async () => {
+      const onRestoreWithRecoveryKey = vi.fn().mockResolvedValue(true);
+      const onRestoreWithPassphrase = vi.fn().mockResolvedValue(true);
+      const user = userEvent.setup();
+      render(
+        <SecuritySetupDialog
+          {...recoveryProps}
+          onRestoreWithRecoveryKey={onRestoreWithRecoveryKey}
+          onRestoreWithPassphrase={onRestoreWithPassphrase}
+        />,
+      );
+
+      const longPassphrase = "E" + "a".repeat(50);
+      await user.type(
+        screen.getByLabelText("Recovery Key or Passphrase"),
+        longPassphrase,
+      );
+      await user.click(screen.getByRole("button", { name: "Restore" }));
+
+      await waitFor(() => {
+        expect(onRestoreWithPassphrase).toHaveBeenCalledWith(longPassphrase);
+      });
+      expect(onRestoreWithRecoveryKey).not.toHaveBeenCalled();
+    });
+
+    it("recognises a recovery key typed without spaces", async () => {
+      const onRestoreWithRecoveryKey = vi.fn().mockResolvedValue(true);
+      const user = userEvent.setup();
+      render(
+        <SecuritySetupDialog
+          {...recoveryProps}
+          onRestoreWithRecoveryKey={onRestoreWithRecoveryKey}
+        />,
+      );
+
+      const unspaced = realRecoveryKey.replace(/ /g, "");
+      await user.type(
+        screen.getByLabelText("Recovery Key or Passphrase"),
+        unspaced,
+      );
+      await user.click(screen.getByRole("button", { name: "Restore" }));
+
+      await waitFor(() => {
+        expect(onRestoreWithRecoveryKey).toHaveBeenCalledWith(unspaced);
       });
     });
 
@@ -767,6 +820,262 @@ describe("SecuritySetupDialog", () => {
       expect(
         screen.getByRole("button", { name: "I've saved my recovery key" }),
       ).toBeInTheDocument();
+    });
+  });
+
+  describe("saving the generated recovery key", () => {
+    const generatedKey = "KEY-TO-SAVE";
+
+    const reachSaveKeyScreen = async (
+      clipboardWrite: () => Promise<void>,
+    ) => {
+      const onComplete = vi.fn();
+      const props = {
+        ...defaultProps,
+        onComplete,
+        onCreateWithGeneratedKey: vi
+          .fn()
+          .mockResolvedValue({ recoveryKey: generatedKey }),
+      };
+      const user = userEvent.setup();
+      const writeText = vi
+        .spyOn(navigator.clipboard, "writeText")
+        .mockImplementation(clipboardWrite);
+      const view = render(
+        <SecuritySetupDialog {...props} phase="choose_method" />,
+      );
+      await user.click(screen.getByText("Generate Recovery Key"));
+      await waitFor(() => {
+        expect(props.onCreateWithGeneratedKey).toHaveBeenCalled();
+      });
+      view.rerender(
+        <SecuritySetupDialog {...props} phase="show_recovery_key" />,
+      );
+      return { user, onComplete, writeText };
+    };
+
+    it("keeps Continue disabled when the clipboard write fails", async () => {
+      const { user, writeText } = await reachSaveKeyScreen(() =>
+        Promise.reject(new Error("denied")),
+      );
+
+      await user.click(screen.getByRole("button", { name: "Copy" }));
+
+      await waitFor(() => {
+        expect(writeText).toHaveBeenCalledWith(generatedKey);
+      });
+      expect(screen.queryByText("Copied!")).not.toBeInTheDocument();
+      expect(
+        await screen.findByText(
+          "Could not copy the key. Download it or copy it by hand.",
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "I've saved my recovery key" }),
+      ).toBeDisabled();
+    });
+
+    it("enables Continue only after the clipboard write succeeds", async () => {
+      const { user } = await reachSaveKeyScreen(() => Promise.resolve());
+
+      await user.click(screen.getByRole("button", { name: "Copy" }));
+
+      expect(await screen.findByText("Copied!")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "I've saved my recovery key" }),
+      ).toBeEnabled();
+    });
+  });
+
+  describe("Continue after saving the generated recovery key", () => {
+    it("stays enabled after the Copied label resets", async () => {
+      const onCreateWithGeneratedKey = vi
+        .fn()
+        .mockResolvedValue({ recoveryKey: "KEY-TO-SAVE" });
+      const props = { ...defaultProps, onCreateWithGeneratedKey };
+      const user = userEvent.setup();
+      vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
+      const view = render(
+        <SecuritySetupDialog {...props} phase="choose_method" />,
+      );
+      await user.click(screen.getByText("Generate Recovery Key"));
+      await waitFor(() => {
+        expect(onCreateWithGeneratedKey).toHaveBeenCalled();
+      });
+      view.rerender(
+        <SecuritySetupDialog {...props} phase="show_recovery_key" />,
+      );
+      await user.click(screen.getByRole("button", { name: "Copy" }));
+      await screen.findByText("Copied!");
+
+      await waitFor(
+        () => {
+          expect(screen.queryByText("Copied!")).not.toBeInTheDocument();
+        },
+        { timeout: 3000 },
+      );
+
+      expect(
+        screen.getByRole("button", { name: "I've saved my recovery key" }),
+      ).toBeEnabled();
+    }, 10000);
+  });
+
+  describe("closing the dialog", () => {
+    const closeButton = () => screen.getByRole("button", { name: "Close" });
+
+    const reachSaveKeyScreen = async (props: typeof defaultProps) => {
+      const onCreateWithGeneratedKey = vi
+        .fn()
+        .mockResolvedValue({ recoveryKey: "KEY-TO-SAVE" });
+      const merged = { ...props, onCreateWithGeneratedKey };
+      const user = userEvent.setup();
+      vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
+      const view = render(
+        <SecuritySetupDialog {...merged} phase="choose_method" />,
+      );
+      await user.click(screen.getByText("Generate Recovery Key"));
+      await waitFor(() => {
+        expect(onCreateWithGeneratedKey).toHaveBeenCalled();
+      });
+      view.rerender(
+        <SecuritySetupDialog {...merged} phase="show_recovery_key" />,
+      );
+      return user;
+    };
+
+    it.each([
+      "choose_method",
+      "enter_passphrase",
+      "enter_recovery",
+      "error",
+    ] as const)("skips setup when closed during %s", async (phase) => {
+      const onSkip = vi.fn();
+      const onComplete = vi.fn();
+      const user = userEvent.setup();
+      render(
+        <SecuritySetupDialog
+          {...defaultProps}
+          phase={phase}
+          onSkip={onSkip}
+          onComplete={onComplete}
+        />,
+      );
+
+      await user.click(closeButton());
+
+      expect(onSkip).toHaveBeenCalledTimes(1);
+      expect(onComplete).not.toHaveBeenCalled();
+    });
+
+    it("completes when closed after setup finished", async () => {
+      const onSkip = vi.fn();
+      const onComplete = vi.fn();
+      const user = userEvent.setup();
+      render(
+        <SecuritySetupDialog
+          {...defaultProps}
+          phase="complete"
+          onSkip={onSkip}
+          onComplete={onComplete}
+        />,
+      );
+
+      await user.click(closeButton());
+
+      expect(onComplete).toHaveBeenCalledTimes(1);
+      expect(onSkip).not.toHaveBeenCalled();
+    });
+
+    it("ignores closing while keys are being restored", async () => {
+      const onSkip = vi.fn();
+      const onComplete = vi.fn();
+      const user = userEvent.setup();
+      render(
+        <SecuritySetupDialog
+          {...defaultProps}
+          phase="restoring"
+          onSkip={onSkip}
+          onComplete={onComplete}
+        />,
+      );
+
+      await user.click(closeButton());
+
+      expect(onSkip).not.toHaveBeenCalled();
+      expect(onComplete).not.toHaveBeenCalled();
+    });
+
+    it("ignores closing while a key is being created", async () => {
+      const onSkip = vi.fn();
+      const onCreateWithGeneratedKey = vi.fn(() => new Promise<never>(() => {}));
+      const user = userEvent.setup();
+      render(
+        <SecuritySetupDialog
+          {...defaultProps}
+          phase="choose_method"
+          onSkip={onSkip}
+          onCreateWithGeneratedKey={onCreateWithGeneratedKey}
+        />,
+      );
+      await user.click(screen.getByText("Generate Recovery Key"));
+
+      await user.click(closeButton());
+
+      expect(onSkip).not.toHaveBeenCalled();
+    });
+
+    it("warns before closing a recovery key that was not saved", async () => {
+      const onComplete = vi.fn();
+      const user = await reachSaveKeyScreen({ ...defaultProps, onComplete });
+
+      await user.click(closeButton());
+
+      expect(
+        screen.getByText(
+          "If you close now you will lose this recovery key and cannot get it back.",
+        ),
+      ).toBeInTheDocument();
+      expect(onComplete).not.toHaveBeenCalled();
+    });
+
+    it("returns to the key when the warning is dismissed", async () => {
+      const onComplete = vi.fn();
+      const user = await reachSaveKeyScreen({ ...defaultProps, onComplete });
+      await user.click(closeButton());
+
+      await user.click(screen.getByRole("button", { name: "Keep my key" }));
+
+      expect(screen.getByText("KEY-TO-SAVE")).toBeInTheDocument();
+      expect(
+        screen.queryByText(
+          "If you close now you will lose this recovery key and cannot get it back.",
+        ),
+      ).not.toBeInTheDocument();
+      expect(onComplete).not.toHaveBeenCalled();
+    });
+
+    it("completes when the warning is confirmed", async () => {
+      const onComplete = vi.fn();
+      const user = await reachSaveKeyScreen({ ...defaultProps, onComplete });
+      await user.click(closeButton());
+
+      await user.click(
+        screen.getByRole("button", { name: "Close without saving" }),
+      );
+
+      expect(onComplete).toHaveBeenCalledTimes(1);
+    });
+
+    it("closes without a warning once the key was copied", async () => {
+      const onComplete = vi.fn();
+      const user = await reachSaveKeyScreen({ ...defaultProps, onComplete });
+      await user.click(screen.getByRole("button", { name: "Copy" }));
+      await screen.findByText("Copied!");
+
+      await user.click(closeButton());
+
+      expect(onComplete).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -1216,12 +1525,22 @@ describe("SecuritySetupDialog", () => {
       );
     });
 
-    it("recovery key input has text type", () => {
+    it("recovery key input hides what is typed until shown", async () => {
+      const user = userEvent.setup();
       render(<SecuritySetupDialog {...defaultProps} phase="enter_recovery" />);
+      const input = screen.getByLabelText("Recovery Key or Passphrase");
 
-      expect(
-        screen.getByLabelText("Recovery Key or Passphrase"),
-      ).toHaveAttribute("type", "text");
+      expect(input).toHaveAttribute("type", "password");
+
+      await user.click(
+        screen.getByRole("button", { name: "Show recovery key or passphrase" }),
+      );
+      expect(input).toHaveAttribute("type", "text");
+
+      await user.click(
+        screen.getByRole("button", { name: "Hide recovery key or passphrase" }),
+      );
+      expect(input).toHaveAttribute("type", "password");
     });
 
     it("recovery key input has monospace font class", () => {

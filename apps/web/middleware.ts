@@ -1,8 +1,13 @@
 import NextAuth from "next-auth";
 import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
+import type { NextFetchEvent, NextMiddleware, NextRequest } from "next/server";
 import { authConfig } from "./auth.config";
 import { locales, defaultLocale, type Locale } from "@/lib/i18n/config";
+import { isDatabaseConfigured } from "@/lib/site/database-configured";
+import {
+  siteDatabaseHeader,
+  siteWithoutDatabase,
+} from "@/lib/site/site-database-header";
 
 // Get locale from pathname (e.g., /en/app -> 'en')
 function getLocaleFromPathname(pathname: string): Locale | null {
@@ -81,11 +86,8 @@ function applySecurityHeaders(
   return response;
 }
 
-// Create NextAuth middleware instance (Edge-compatible, no database access)
-const { auth } = NextAuth(authConfig);
-
 // Zero Trust Security Middleware
-export default auth(async function middleware(request) {
+function handleRequest(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;
 
   // Skip locale handling for API routes, static files, and Vercel system paths
@@ -124,10 +126,116 @@ export default auth(async function middleware(request) {
   // User identity available via session API, not exposed in HTTP headers
 
   return response;
-});
+}
+
+const handleRequestAfterSessionCheck: NextMiddleware = (request) =>
+  handleRequest(request);
+
+let middlewareWithSessionCheck: NextMiddleware | null = null;
+
+function sessionCheckedMiddleware(): NextMiddleware {
+  if (middlewareWithSessionCheck) {
+    return middlewareWithSessionCheck;
+  }
+  // Create NextAuth middleware instance (Edge-compatible, no database access)
+  const { auth } = NextAuth(authConfig);
+  middlewareWithSessionCheck = auth(handleRequestAfterSessionCheck);
+  return middlewareWithSessionCheck;
+}
+
+const databaseFreeApiRoutes = ["/api/contact-sales"];
+
+function respondWithoutDatabase(request: NextRequest): NextResponse {
+  return applySecurityHeaders(
+    request,
+    NextResponse.json(
+      { error: "This site has no database configured." },
+      { status: 503 },
+    ),
+  );
+}
+
+function isSessionRequest(request: NextRequest): boolean {
+  return (
+    request.method === "GET" && request.nextUrl.pathname === "/api/auth/session"
+  );
+}
+
+function respondSignedOut(request: NextRequest): NextResponse {
+  return applySecurityHeaders(
+    request,
+    NextResponse.json(null, {
+      headers: { [siteDatabaseHeader]: siteWithoutDatabase },
+    }),
+  );
+}
+
+const publicPagesThatNeedADatabase = ["auth", "status"];
+
+async function needsADatabase(
+  request: NextRequest,
+  locale: Locale,
+): Promise<boolean> {
+  const { pathname } = request.nextUrl;
+  const isPublicPageThatNeedsADatabase = publicPagesThatNeedADatabase.some(
+    (page) => {
+      const pagePath = `/${locale}/${page}`;
+      return pathname === pagePath || pathname.startsWith(`${pagePath}/`);
+    },
+  );
+  if (isPublicPageThatNeedsADatabase) {
+    return true;
+  }
+  const signedOutVisitorAllowed = await authConfig.callbacks?.authorized?.({
+    auth: null,
+    request,
+  });
+  return signedOutVisitorAllowed !== true;
+}
+
+function redirectToSetup(request: NextRequest, locale: Locale): NextResponse {
+  const setupUrl = request.nextUrl.clone();
+  setupUrl.pathname = `/${locale}/setup`;
+  setupUrl.search = "";
+  return applySecurityHeaders(request, NextResponse.redirect(setupUrl));
+}
+
+async function handleRequestWithoutDatabase(
+  request: NextRequest,
+): Promise<NextResponse> {
+  const { pathname } = request.nextUrl;
+
+  if (isSessionRequest(request)) {
+    return respondSignedOut(request);
+  }
+
+  if (
+    pathname.startsWith("/api/") &&
+    !databaseFreeApiRoutes.includes(pathname)
+  ) {
+    return respondWithoutDatabase(request);
+  }
+
+  const locale = getLocaleFromPathname(pathname);
+  if (locale && (await needsADatabase(request, locale))) {
+    return redirectToSetup(request, locale);
+  }
+
+  return applySecurityHeaders(request, handleRequest(request));
+}
+
+export default function middleware(
+  request: NextRequest,
+  event: NextFetchEvent,
+) {
+  if (isDatabaseConfigured()) {
+    return sessionCheckedMiddleware()(request, event);
+  }
+  return handleRequestWithoutDatabase(request);
+}
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|robots.txt$|sitemap.xml$|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

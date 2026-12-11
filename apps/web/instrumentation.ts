@@ -1,3 +1,5 @@
+import { isDatabaseConfigured } from "@/lib/site/database-configured";
+
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
     // Skip BridgeManager in serverless environments (Vercel, AWS Lambda)
@@ -10,6 +12,11 @@ export async function register() {
       console.log(
         "[BridgeManager] Skipping background sync in serverless environment",
       );
+      return;
+    }
+
+    if (!isDatabaseConfigured()) {
+      console.log("[BridgeManager] Skipping background sync without a database");
       return;
     }
 

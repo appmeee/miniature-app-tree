@@ -566,7 +566,7 @@ export class DecisionEngine {
     // This improves performance when rule evaluators become async in the future
     const [modeResult, contactResult, platformResult] = [
       evaluateModeRules(action, context.controlMode, context),
-      evaluateContactRules(context, event),
+      evaluateContactRules(context, event, action),
       evaluatePlatformRules(context, event),
     ];
 

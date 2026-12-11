@@ -12,6 +12,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordToggle } from "@/components/auth/auth-field";
+import { isRecoveryKey } from "./recovery-key-format";
 import {
   CuteShieldIcon,
   CuteKeyIcon,
@@ -71,6 +73,10 @@ export function SecuritySetupDialog({
   >(null);
   const [copied, setCopied] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
+  const [keySaved, setKeySaved] = useState(false);
+  const [confirmingClose, setConfirmingClose] = useState(false);
+  const [recoveryInputVisible, setRecoveryInputVisible] = useState(false);
   const [loading, setLoading] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -83,6 +89,10 @@ export function SecuritySetupDialog({
       setGeneratedRecoveryKey(null);
       setCopied(false);
       setDownloaded(false);
+      setCopyFailed(false);
+      setKeySaved(false);
+      setConfirmingClose(false);
+      setRecoveryInputVisible(false);
       setLoading(false);
       setLocalError(null);
     }
@@ -145,12 +155,9 @@ export function SecuritySetupDialog({
     onPhaseChange("restoring");
 
     try {
-      // Try as recovery key first (they typically start with a specific pattern)
-      const isRecoveryKey = input.startsWith("E") && input.length > 40;
-
       let success = false;
       let restoreError: string | null = null;
-      if (isRecoveryKey) {
+      if (isRecoveryKey(input)) {
         try {
           success = await onRestoreWithRecoveryKey(input);
           if (!success) restoreError = "Restore returned false (check console)";
@@ -187,12 +194,18 @@ export function SecuritySetupDialog({
     onPhaseChange,
   ]);
 
-  const handleCopyKey = useCallback(() => {
-    if (generatedRecoveryKey) {
-      navigator.clipboard.writeText(generatedRecoveryKey);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+  const handleCopyKey = useCallback(async () => {
+    if (!generatedRecoveryKey) return;
+    try {
+      await navigator.clipboard.writeText(generatedRecoveryKey);
+    } catch {
+      setCopyFailed(true);
+      return;
     }
+    setCopyFailed(false);
+    setKeySaved(true);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   }, [generatedRecoveryKey]);
 
   const handleDownloadKey = useCallback(() => {
@@ -209,6 +222,7 @@ export function SecuritySetupDialog({
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
       setDownloaded(true);
+      setKeySaved(true);
     }
   }, [generatedRecoveryKey]);
 
@@ -216,6 +230,29 @@ export function SecuritySetupDialog({
     onPhaseChange("complete");
     onComplete();
   }, [onPhaseChange, onComplete]);
+
+  const handleOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      if (nextOpen || loading) return;
+      switch (phase) {
+        case "restoring":
+          return;
+        case "complete":
+          onComplete();
+          return;
+        case "show_recovery_key":
+          if (keySaved) {
+            handleContinueAfterKey();
+            return;
+          }
+          setConfirmingClose(true);
+          return;
+        default:
+          onSkip();
+      }
+    },
+    [phase, loading, keySaved, onSkip, onComplete, handleContinueAfterKey],
+  );
 
   const displayError = localError || error;
 
@@ -440,18 +477,27 @@ export function SecuritySetupDialog({
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="recovery-key">Recovery Key or Passphrase</Label>
-                <Input
-                  id="recovery-key"
-                  type="text"
-                  placeholder="Enter your recovery key or passphrase"
-                  value={recoveryKeyInput}
-                  onChange={(e) => setRecoveryKeyInput(e.target.value)}
-                  autoFocus
-                  autoCapitalize="off"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  className="font-mono h-12 text-base"
-                />
+                <div className="relative">
+                  <Input
+                    id="recovery-key"
+                    type={recoveryInputVisible ? "text" : "password"}
+                    placeholder="Enter your recovery key or passphrase"
+                    value={recoveryKeyInput}
+                    onChange={(e) => setRecoveryKeyInput(e.target.value)}
+                    autoFocus
+                    autoComplete="off"
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    className="font-mono h-12 pr-11 text-base"
+                  />
+                  <PasswordToggle
+                    visible={recoveryInputVisible}
+                    onToggle={() => setRecoveryInputVisible((v) => !v)}
+                    showLabel="Show recovery key or passphrase"
+                    hideLabel="Hide recovery key or passphrase"
+                  />
+                </div>
               </div>
             </div>
 
@@ -524,16 +570,44 @@ export function SecuritySetupDialog({
                   {downloaded ? "Saved!" : "Download"}
                 </Button>
               </div>
+
+              {copyFailed && (
+                <p role="alert" className="text-sm text-destructive">
+                  Could not copy the key. Download it or copy it by hand.
+                </p>
+              )}
             </div>
 
+            {confirmingClose && (
+              <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+                <CuteAlertIcon className="h-4 w-4 shrink-0" />
+                If you close now you will lose this recovery key and cannot get
+                it back.
+              </div>
+            )}
+
             <DialogFooter>
-              <Button
-                onClick={handleContinueAfterKey}
-                disabled={!copied && !downloaded}
-                className="w-full"
-              >
-                I've saved my recovery key
-              </Button>
+              {confirmingClose ? (
+                <>
+                  <Button
+                    variant="outline"
+                    onClick={handleContinueAfterKey}
+                  >
+                    Close without saving
+                  </Button>
+                  <Button onClick={() => setConfirmingClose(false)}>
+                    Keep my key
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  onClick={handleContinueAfterKey}
+                  disabled={!keySaved}
+                  className="w-full"
+                >
+                  I've saved my recovery key
+                </Button>
+              )}
             </DialogFooter>
           </>
         );
@@ -607,7 +681,7 @@ export function SecuritySetupDialog({
   };
 
   return (
-    <Dialog open={open && phase !== "idle"}>
+    <Dialog open={open && phase !== "idle"} onOpenChange={handleOpenChange}>
       <DialogContent
         className="w-[calc(100%-2rem)] max-w-md mx-4 sm:mx-auto"
         onPointerDownOutside={(e) => e.preventDefault()}

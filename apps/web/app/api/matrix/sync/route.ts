@@ -94,8 +94,7 @@ async function syncMessage(userId: string, data: unknown) {
   console.log("[Matrix Sync] Syncing message:", {
     eventId: message.matrixEventId.substring(0, 20) + "...",
     direction: message.direction,
-    contentPreview: message.content.substring(0, 30),
-    sender: message.sender.substring(0, 30),
+    contentLength: message.content.length,
   });
 
   // Check if already synced
@@ -108,8 +107,19 @@ async function syncMessage(userId: string, data: unknown) {
     // and the new content is real decrypted text, update it
     const existingMessage = await prisma.message.findUnique({
       where: { id: existing.messageId },
-      select: { content: true },
+      select: {
+        content: true,
+        userId: true,
+        conversation: { select: { userId: true } },
+      },
     });
+
+    if (
+      existingMessage?.userId !== userId ||
+      existingMessage.conversation.userId !== userId
+    ) {
+      return NextResponse.json({ synced: false, reason: "already_synced" });
+    }
 
     const isDecryptedUpdate =
       existingMessage &&
@@ -156,6 +166,10 @@ async function syncMessage(userId: string, data: unknown) {
     );
   }
 
+  if (roomMapping.conversation.userId !== userId) {
+    return NextResponse.json({ error: "Room not found" }, { status: 404 });
+  }
+
   // Upsert the message (avoid unique constraint errors)
   const newMessage = await prisma.message.upsert({
     where: {
@@ -192,7 +206,7 @@ async function syncMessage(userId: string, data: unknown) {
   // Upsert the event sync record (avoid duplicate constraint errors)
   await prisma.matrixEventSync.upsert({
     where: { matrixEventId: message.matrixEventId },
-    update: { messageId: newMessage.id },
+    update: {},
     create: {
       matrixEventId: message.matrixEventId,
       messageId: newMessage.id,
@@ -279,6 +293,10 @@ async function syncRoom(userId: string, data: unknown) {
     include: { conversation: true },
   });
 
+  if (existingMapping && existingMapping.conversation.userId !== userId) {
+    return NextResponse.json({ error: "Room not found" }, { status: 404 });
+  }
+
   if (existingMapping) {
     // Update conversation title if provided
     if (room.name && room.name !== existingMapping.conversation.title) {
@@ -361,18 +379,19 @@ async function syncRoom(userId: string, data: unknown) {
   });
 
   // Upsert room mapping
-  await prisma.matrixRoomMapping.upsert({
+  const mapping = await prisma.matrixRoomMapping.upsert({
     where: { matrixRoomId: room.matrixRoomId },
-    update: {
-      conversationId: conversation.id,
-      bridgeType: bridgeType || "DISCORD",
-    },
+    update: {},
     create: {
       conversationId: conversation.id,
       matrixRoomId: room.matrixRoomId,
       bridgeType: bridgeType || "DISCORD", // Default to DISCORD if unknown
     },
   });
+
+  if (mapping.conversationId !== conversation.id) {
+    return NextResponse.json({ error: "Room not found" }, { status: 404 });
+  }
 
   return NextResponse.json({ synced: true, conversationId: conversation.id });
 }
@@ -585,7 +604,7 @@ async function triggerAgentForMessage(
       bridgeType: bridgeType || "native",
       conversationId,
       isDM: isDirect,
-      contentPreview: message.content.substring(0, 50),
+      contentLength: message.content.length,
     });
 
     // Process through orchestrator

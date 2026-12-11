@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { beforeEach, describe, it, expect, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { I18nProvider } from "@/lib/i18n";
 import en from "@/lib/i18n/dictionaries/en.json";
@@ -20,6 +20,14 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+const { databaseConfigured } = vi.hoisted(() => ({
+  databaseConfigured: vi.fn(() => true),
+}));
+
+vi.mock("@/hooks/use-database-configured", () => ({
+  useDatabaseConfigured: databaseConfigured,
+}));
+
 const renderFooter = () =>
   render(
     <I18nProvider locale="en" dictionary={en}>
@@ -32,6 +40,10 @@ const year = new Date().getFullYear();
 const getFooter = () => screen.getByRole("contentinfo");
 
 describe("PublicFooter", () => {
+  beforeEach(() => {
+    databaseConfigured.mockReturnValue(true);
+  });
+
   describe("brand", () => {
     it("shows the landing footer brand label and tagline", () => {
       renderFooter();
@@ -66,6 +78,16 @@ describe("PublicFooter", () => {
         "href",
         "https://github.com/appmeee/miniature-app-tree",
       );
+    });
+  });
+
+  describe("on a site with no database", () => {
+    it("leaves out the Status link and keeps the rest", () => {
+      databaseConfigured.mockReturnValue(false);
+      renderFooter();
+      expect(within(getFooter()).queryByRole("link", { name: "Status" })).not.toBeInTheDocument();
+      expect(within(getFooter()).getByRole("link", { name: "Pricing" })).toBeInTheDocument();
+      expect(within(getFooter()).getByRole("link", { name: "Download" })).toBeInTheDocument();
     });
   });
 
