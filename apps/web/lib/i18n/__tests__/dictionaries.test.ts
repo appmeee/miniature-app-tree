@@ -97,4 +97,14 @@ describe("dictionaries", () => {
       });
     }
   });
+
+  it.each(dictionaryFiles)("%s says when sign-in attempts are over the limit", (file) => {
+    const dictionary = loadDictionary(file);
+    const auth = isRecord(dictionary) ? dictionary.auth : undefined;
+    const errors = isRecord(auth) ? auth.errors : undefined;
+
+    expect(isRecord(errors) ? errors.tooManyAttempts : undefined).toBe(
+      "Too many sign-in attempts. Wait a few minutes and try again.",
+    );
+  });
 });

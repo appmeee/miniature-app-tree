@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // ── Mocks (must be before imports) ──────────────────────────────────────────
 
@@ -124,6 +124,63 @@ describe("validateTokenVersion", () => {
 
     const result = await validateTokenVersion("user-1", 1);
     expect(result).toBe(false);
+  });
+
+  it("looks again when the token is newer than the cached version", async () => {
+    tokenVersionCache.set("user-1", {
+      version: 1,
+      expiresAt: Date.now() + 60_000,
+    });
+    mockPrisma.user.findUnique.mockResolvedValue({ tokenVersion: 2 });
+
+    const result = await validateTokenVersion("user-1", 2);
+
+    expect(result).toBe(true);
+    expect(mockPrisma.user.findUnique).toHaveBeenCalledTimes(1);
+    expect(tokenVersionCache.get("user-1")?.version).toBe(2);
+  });
+
+  it("still rejects a token newer than the stored version", async () => {
+    tokenVersionCache.set("user-1", {
+      version: 1,
+      expiresAt: Date.now() + 60_000,
+    });
+    mockPrisma.user.findUnique.mockResolvedValue({ tokenVersion: 1 });
+
+    const result = await validateTokenVersion("user-1", 2);
+
+    expect(result).toBe(false);
+  });
+});
+
+describe("the cached session version", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("is used for up to 30 seconds", async () => {
+    mockPrisma.user.findUnique.mockResolvedValue({ tokenVersion: 3 });
+    await validateTokenVersion("user-cached", 3);
+
+    vi.advanceTimersByTime(29_000);
+    await validateTokenVersion("user-cached", 3);
+
+    expect(mockPrisma.user.findUnique).toHaveBeenCalledTimes(1);
+  });
+
+  it("is looked up again after 30 seconds, so a version moved on elsewhere ends the session", async () => {
+    mockPrisma.user.findUnique.mockResolvedValue({ tokenVersion: 3 });
+    await validateTokenVersion("user-cached", 3);
+    mockPrisma.user.findUnique.mockResolvedValue({ tokenVersion: 4 });
+
+    vi.advanceTimersByTime(31_000);
+
+    expect(await validateTokenVersion("user-cached", 3)).toBe(false);
+    expect(mockPrisma.user.findUnique).toHaveBeenCalledTimes(2);
   });
 });
 

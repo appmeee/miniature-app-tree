@@ -10,6 +10,8 @@ import {
   rateLimiters,
   getClientIP,
   rateLimitResponse,
+  refusalWithoutAddress,
+  confirmationMailAllowed,
 } from "@/lib/security/rate-limit";
 
 const resend = process.env.RESEND_API_KEY
@@ -17,7 +19,7 @@ const resend = process.env.RESEND_API_KEY
   : null;
 
 const waitlistSchema = z.object({
-  email: z.string().email("Please enter a valid email address"),
+  email: z.string().max(254).email("Please enter a valid email address"),
   name: z.string().min(1).max(100).optional(),
   source: z.string().max(50).optional(),
 });
@@ -39,6 +41,15 @@ export async function POST(request: NextRequest) {
         { error: result.error.issues[0]?.message || "Invalid input" },
         { status: 400 },
       );
+    }
+
+    const sharedRefusal = await refusalWithoutAddress(
+      ip,
+      rateLimiters.waitlistWithoutAddress,
+      "waitlist:address-not-available",
+    );
+    if (sharedRefusal) {
+      return sharedRefusal;
     }
 
     const { email, name, source } = result.data;
@@ -72,7 +83,7 @@ export async function POST(request: NextRequest) {
     });
 
     // Send confirmation email to user with position
-    if (resend) {
+    if (resend && (await confirmationMailAllowed(email))) {
       try {
         await resend.emails.send({
           from: "AppMeee <welcome@mail.appmeee.com>",

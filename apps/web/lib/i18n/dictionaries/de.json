@@ -204,7 +204,8 @@
       "invalidEmail": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
       "generic": "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
       "failedToCreate": "Konto konnte nicht erstellt werden",
-      "signInError": "Bei der Anmeldung ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut."
+      "signInError": "Bei der Anmeldung ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut.",
+      "tooManyAttempts": "Too many sign-in attempts. Wait a few minutes and try again."
     },
     "security": {
       "zeroTrust": "Zero-Trust-Sicherheit",

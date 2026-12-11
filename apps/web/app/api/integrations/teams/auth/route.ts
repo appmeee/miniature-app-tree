@@ -8,6 +8,7 @@ import {
   canAddIntegrationAccount,
   canAddAnyIntegration,
 } from "@/lib/billing/subscription";
+import { safeRelativePath } from "@/lib/security/safe-relative-path";
 
 const stateSchema = z.object({
   userId: z.string(),
@@ -106,10 +107,11 @@ export async function GET(request: NextRequest) {
       // Create state parameter
       const stateData = {
         userId: session.user.id,
-        returnUrl: (() => {
-          const url = searchParams.get("returnUrl") || "/app?success=teams";
-          return url.startsWith("/") && !url.startsWith("//") ? url : "/app?success=teams";
-        })(),
+        returnUrl: safeRelativePath(
+          searchParams.get("returnUrl"),
+          request.url,
+          "/app?success=teams",
+        ),
       };
 
       const authUrl = teamsClient.getAuthUrl(
@@ -215,9 +217,7 @@ export async function GET(request: NextRequest) {
         const baseUrl = process.env.NEXTAUTH_URL || request.nextUrl.origin;
         return NextResponse.redirect(
           new URL(
-            stateData.returnUrl && stateData.returnUrl.startsWith("/") && !stateData.returnUrl.startsWith("//")
-              ? stateData.returnUrl
-              : "/app?success=teams",
+            safeRelativePath(stateData.returnUrl, baseUrl, "/app?success=teams"),
             baseUrl,
           ),
         );

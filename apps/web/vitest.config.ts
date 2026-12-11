@@ -11,6 +11,11 @@ export default defineConfig({
     setupFiles: ["./vitest.setup.ts"],
     include: ["**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"],
     exclude: ["node_modules", "e2e", ".next"],
+    server: {
+      deps: {
+        inline: ["next-auth"],
+      },
+    },
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html"],

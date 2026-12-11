@@ -9,6 +9,8 @@ import {
   rateLimiters,
   getClientIP,
   rateLimitResponse,
+  refusalWithoutAddress,
+  confirmationMailAllowed,
 } from "@/lib/security/rate-limit";
 
 const resend = process.env.RESEND_API_KEY
@@ -39,7 +41,7 @@ const interestLabels: Record<Interest, string> = {
 
 const contactSchema = z.object({
   name: z.string().min(1, "Name is required").max(100),
-  email: z.string().email("Please enter a valid email address"),
+  email: z.string().max(254).email("Please enter a valid email address"),
   company: z.string().max(100).optional(),
   teamSize: z.preprocess(
     (teamSize) => (teamSize === "" ? undefined : teamSize),
@@ -97,6 +99,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const sharedRefusal = await refusalWithoutAddress(
+      ip,
+      rateLimiters.contactSalesWithoutAddress,
+      "contact-sales:address-not-available",
+    );
+    if (sharedRefusal) {
+      return sharedRefusal;
+    }
+
     const { name, email, company, teamSize, message, interest } = result.data;
 
     // Send notification email to sales team
@@ -130,16 +141,18 @@ export async function POST(request: NextRequest) {
     }
 
     // Send confirmation email to user
-    await sendEmail(
-      resend,
-      {
-        from: "AppMeee Sales <sales@mail.appmeee.com>",
-        to: email,
-        subject: "We received your inquiry - AppMeee",
-        html: contactSalesConfirmationEmail(name),
-      },
-      "Failed to send contact confirmation email:",
-    );
+    if (await confirmationMailAllowed(email)) {
+      await sendEmail(
+        resend,
+        {
+          from: "AppMeee Sales <sales@mail.appmeee.com>",
+          to: email,
+          subject: "We received your inquiry - AppMeee",
+          html: contactSalesConfirmationEmail(name),
+        },
+        "Failed to send contact confirmation email:",
+      );
+    }
 
     return NextResponse.json({
       success: true,

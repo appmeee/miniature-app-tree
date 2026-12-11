@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { Resend } from "resend";
 import { z } from "zod";
-import { randomBytes, timingSafeEqual } from "crypto";
+import { createHash, randomBytes, timingSafeEqual } from "crypto";
 import bcrypt from "bcryptjs";
 import {
   passwordResetEmail,
@@ -13,19 +13,25 @@ import {
   getClientIP,
   rateLimitResponse,
 } from "@/lib/security/rate-limit";
+import { forgetSessionVersion } from "@/lib/security/session-guard";
+import { signInEmailKey } from "@/lib/security/sign-in-limit";
 
 const resend = process.env.RESEND_API_KEY
   ? new Resend(process.env.RESEND_API_KEY)
   : null;
 
+function hashResetToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
+
 // Request password reset
 const requestSchema = z.object({
-  email: z.string().email("Invalid email address"),
+  email: z.string().max(254).email("Invalid email address"),
 });
 
 // Reset password with token
 const resetSchema = z.object({
-  email: z.string().email("Invalid email address"),
+  email: z.string().max(254).email("Invalid email address"),
   token: z.string().min(32),
   password: z.string().min(8, "Password must be at least 8 characters"),
 });
@@ -51,6 +57,13 @@ export async function POST(request: NextRequest) {
     }
 
     const { email } = validation.data;
+
+    const emailLimit = await rateLimiters.passwordResetByEmail.check(
+      `password-reset:${email.trim().toLowerCase()}`,
+    );
+    if (!emailLimit.allowed) {
+      return rateLimitResponse(emailLimit.resetAt);
+    }
 
     // Check if user exists
     const user = await prisma.user.findUnique({
@@ -79,7 +92,7 @@ export async function POST(request: NextRequest) {
     await prisma.verificationToken.create({
       data: {
         email,
-        token,
+        token: hashResetToken(token),
         type: "PASSWORD_RESET",
         expires,
       },
@@ -150,11 +163,12 @@ export async function PUT(request: NextRequest) {
       },
     });
 
+    const tokenHash = hashResetToken(token);
     if (
       !resetToken ||
-      token.length !== resetToken.token.length ||
+      tokenHash.length !== resetToken.token.length ||
       !timingSafeEqual(
-        Buffer.from(token),
+        Buffer.from(tokenHash),
         Buffer.from(resetToken.token),
       )
     ) {
@@ -181,15 +195,33 @@ export async function PUT(request: NextRequest) {
     const hashedPassword = await bcrypt.hash(password, 10);
 
     // Update user's password by ID (not by user-supplied email)
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { password: hashedPassword },
+    const linkUsedUp = await prisma.$transaction(async (transaction) => {
+      const usedLink = await transaction.verificationToken.deleteMany({
+        where: {
+          id: resetToken.id,
+          token: resetToken.token,
+          expires: { gt: new Date() },
+        },
+      });
+      if (usedLink.count !== 1) {
+        return false;
+      }
+      await transaction.user.update({
+        where: { id: user.id },
+        data: { password: hashedPassword, tokenVersion: { increment: 1 } },
+      });
+      return true;
     });
 
-    // Delete the token
-    await prisma.verificationToken.delete({
-      where: { id: resetToken.id },
-    });
+    if (!linkUsedUp) {
+      return NextResponse.json(
+        { error: "Invalid or expired reset link" },
+        { status: 400 },
+      );
+    }
+
+    forgetSessionVersion(user.id);
+    rateLimiters.auth.clear(signInEmailKey(resetToken.email));
 
     // Send confirmation email
     if (resend) {

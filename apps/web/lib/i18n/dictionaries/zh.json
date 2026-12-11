@@ -204,7 +204,8 @@
       "invalidEmail": "请输入有效的邮箱地址。",
       "generic": "发生错误，请重试。",
       "failedToCreate": "创建账户失败",
-      "signInError": "登录时发生错误，请重试。"
+      "signInError": "登录时发生错误，请重试。",
+      "tooManyAttempts": "Too many sign-in attempts. Wait a few minutes and try again."
     },
     "security": {
       "zeroTrust": "零信任安全",

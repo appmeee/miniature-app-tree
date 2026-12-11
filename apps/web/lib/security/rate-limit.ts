@@ -1,6 +1,8 @@
 // In-memory rate limiter for DDoS protection
 // For production with multiple instances, consider using Redis
 
+import { isIP } from "node:net";
+
 interface RateLimitEntry {
   count: number;
   resetAt: number;
@@ -16,6 +18,9 @@ interface RateLimitResult {
   remaining: number;
   resetAt: number;
 }
+
+export const UNKNOWN_CLIENT_IP = "unknown";
+export const CLIENT_ADDRESS_NOT_AVAILABLE = "not-available";
 
 const stores = new Map<string, Map<string, RateLimitEntry>>();
 const locks = new Map<string, Map<string, Promise<RateLimitResult>>>();
@@ -63,6 +68,13 @@ export class RateLimiter {
    */
   private checkAndIncrement(key: string): RateLimitResult {
     const now = Date.now();
+    if (key === CLIENT_ADDRESS_NOT_AVAILABLE) {
+      return {
+        allowed: true,
+        remaining: this.maxRequests,
+        resetAt: now + this.windowMs,
+      };
+    }
     const entry = this.store.get(key);
 
     if (!entry || entry.resetAt < now) {
@@ -132,6 +144,18 @@ export class RateLimiter {
     return this.checkAndIncrement(key);
   }
 
+  clear(key: string): void {
+    this.store.delete(key);
+  }
+
+  refund(key: string): void {
+    const entry = this.store.get(key);
+    if (!entry || entry.resetAt < Date.now() || entry.count === 0) {
+      return;
+    }
+    entry.count -= 1;
+  }
+
   /**
    * Get rate limit headers for response
    */
@@ -196,29 +220,129 @@ export const rateLimiters = {
     maxRequests: 10, // 10 AI requests
     windowMs: 60 * 1000, // per minute
   }),
+
+  passwordResetByEmail: new RateLimiter("password-reset-by-email", {
+    maxRequests: 3,
+    windowMs: 60 * 60 * 1000,
+  }),
+
+  verificationEmailByEmail: new RateLimiter("verification-email-by-email", {
+    maxRequests: 3,
+    windowMs: 60 * 60 * 1000,
+  }),
+
+  signInByAddress: new RateLimiter("sign-in-by-address", {
+    maxRequests: 20,
+    windowMs: 15 * 60 * 1000,
+  }),
+
+  signupByEmail: new RateLimiter("signup-by-email", {
+    maxRequests: 5,
+    windowMs: 60 * 60 * 1000,
+  }),
+
+  confirmationMail: new RateLimiter("confirmation-mail", {
+    maxRequests: 2,
+    windowMs: 24 * 60 * 60 * 1000,
+  }),
+
+  signupWithoutAddress: new RateLimiter("signup-without-address", {
+    maxRequests: 30,
+    windowMs: 15 * 60 * 1000,
+  }),
+
+  contactSalesWithoutAddress: new RateLimiter("contact-sales-without-address", {
+    maxRequests: 20,
+    windowMs: 60 * 60 * 1000,
+  }),
+
+  waitlistWithoutAddress: new RateLimiter("waitlist-without-address", {
+    maxRequests: 20,
+    windowMs: 60 * 60 * 1000,
+  }),
 };
+
+export async function refusalWithoutAddress(
+  address: string,
+  limiter: RateLimiter,
+  sharedKey: string,
+): Promise<Response | null> {
+  if (address !== CLIENT_ADDRESS_NOT_AVAILABLE) {
+    return null;
+  }
+  const result = await limiter.check(sharedKey);
+  return result.allowed ? null : rateLimitResponse(result.resetAt);
+}
+
+export async function confirmationMailAllowed(
+  recipient: string,
+): Promise<boolean> {
+  const result = await rateLimiters.confirmationMail.check(
+    `confirmation-mail:${recipient.trim().toLowerCase()}`,
+  );
+  return result.allowed;
+}
+
+function forwardingHeadersTrusted(): boolean {
+  const setting = (process.env.TRUST_PROXY ?? "").trim().toLowerCase();
+  return setting !== "false" && setting !== "0";
+}
+
+const LONGEST_ADDRESS_LENGTH = 45;
+const BRACKETED_ADDRESS = /^\[([^\]]*)\](?::\d{1,5})?$/;
+const IPV4_WITH_PORT = /^(\d{1,3}(?:\.\d{1,3}){3}):\d{1,5}$/;
+
+function withoutPortOrBrackets(value: string): string {
+  const bracketed = BRACKETED_ADDRESS.exec(value);
+  if (bracketed) {
+    return bracketed[1];
+  }
+  const ipv4WithPort = IPV4_WITH_PORT.exec(value);
+  return ipv4WithPort ? ipv4WithPort[1] : value;
+}
+
+function wellFormedAddress(value: string | null | undefined): string | null {
+  const candidate = value?.trim() ?? "";
+  if (candidate.includes("%")) {
+    return null;
+  }
+  const address = withoutPortOrBrackets(candidate);
+  if (address.length > LONGEST_ADDRESS_LENGTH) {
+    return null;
+  }
+  return isIP(address) === 0 ? null : address;
+}
 
 // Helper to get client IP from request
 export function getClientIP(request: Request): string {
+  if (!forwardingHeadersTrusted()) {
+    return CLIENT_ADDRESS_NOT_AVAILABLE;
+  }
+
   // Check various headers (in order of preference)
   const forwardedFor = request.headers.get("x-forwarded-for");
   if (forwardedFor) {
     // Take first IP if multiple
-    return forwardedFor.split(",")[0].trim();
+    const firstForwarded = wellFormedAddress(forwardedFor.split(",")[0]);
+    if (firstForwarded) {
+      return firstForwarded;
+    }
   }
 
-  const realIP = request.headers.get("x-real-ip");
+  const realIP = wellFormedAddress(request.headers.get("x-real-ip"));
   if (realIP) {
     return realIP;
   }
 
-  const cfConnectingIP = request.headers.get("cf-connecting-ip");
+  const cfConnectingIP = wellFormedAddress(
+    request.headers.get("cf-connecting-ip"),
+  );
   if (cfConnectingIP) {
     return cfConnectingIP;
   }
 
   // Fallback
-  return "unknown";
+  return UNKNOWN_CLIENT_IP;
 }
 
 /**

@@ -9,6 +9,7 @@ import {
   canAddAnyIntegration,
 } from "@/lib/billing/subscription";
 import { getMatrixAccessTokenFromCredentials } from "@/lib/matrix/client";
+import { safeRelativePath } from "@/lib/security/safe-relative-path";
 
 const stateSchema = z.object({
   userId: z.string(),
@@ -109,10 +110,7 @@ export async function GET(request: NextRequest) {
       // Create state parameter
       const stateData = {
         userId: session.user.id,
-        returnUrl: (() => {
-          const url = searchParams.get("returnUrl") || "/app";
-          return url.startsWith("/") && !url.startsWith("//") ? url : "/app";
-        })(),
+        returnUrl: safeRelativePath(searchParams.get("returnUrl"), request.url),
       };
 
       const state = Buffer.from(JSON.stringify(stateData)).toString("base64");
@@ -241,7 +239,7 @@ export async function GET(request: NextRequest) {
         // Redirect to success page
         return NextResponse.redirect(
           new URL(
-            `${stateData.returnUrl && stateData.returnUrl.startsWith("/") && !stateData.returnUrl.startsWith("//") ? stateData.returnUrl : "/app"}?success=discord${username ? `&username=${encodeURIComponent(username)}` : ""}${guildName ? `&guild=${encodeURIComponent(guildName)}` : ""}`,
+            `${safeRelativePath(stateData.returnUrl, request.url)}?success=discord${username ? `&username=${encodeURIComponent(username)}` : ""}${guildName ? `&guild=${encodeURIComponent(guildName)}` : ""}`,
             request.url,
           ),
         );
