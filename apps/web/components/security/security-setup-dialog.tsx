@@ -16,6 +16,7 @@ import { PasswordToggle } from "@/components/auth/auth-field";
 import {
   classifyRestoreInput,
   withPlainSpacesOnly,
+  type RestoreInputKind,
 } from "./recovery-key-format";
 import {
   CuteShieldIcon,
@@ -80,6 +81,7 @@ export function SecuritySetupDialog({
   const [keySaved, setKeySaved] = useState(false);
   const [confirmingClose, setConfirmingClose] = useState(false);
   const [recoveryInputVisible, setRecoveryInputVisible] = useState(false);
+  const [mistypedKeyWarning, setMistypedKeyWarning] = useState(false);
   const [loading, setLoading] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -96,6 +98,7 @@ export function SecuritySetupDialog({
       setKeySaved(false);
       setConfirmingClose(false);
       setRecoveryInputVisible(false);
+      setMistypedKeyWarning(false);
       setLoading(false);
       setLocalError(null);
     }
@@ -146,6 +149,52 @@ export function SecuritySetupDialog({
     }
   }, [onCreateWithGeneratedKey, onPhaseChange]);
 
+  const restoreAs = useCallback(
+    async (
+      input: string,
+      inputKind: Exclude<RestoreInputKind, "mistyped-recovery-key">,
+    ) => {
+      setLoading(true);
+      setLocalError(null);
+      onPhaseChange("restoring");
+
+      try {
+        let success = false;
+        let restoreError: string | null = null;
+        if (inputKind === "recovery-key") {
+          try {
+            success = await onRestoreWithRecoveryKey(withPlainSpacesOnly(input));
+            if (!success) restoreError = "Restore returned false (check console)";
+          } catch (innerErr) {
+            restoreError = innerErr instanceof Error ? innerErr.message : String(innerErr);
+            success = false;
+          }
+        } else {
+          try {
+            success = await onRestoreWithPassphrase(input);
+            if (!success) restoreError = "Passphrase restore returned false";
+          } catch (innerErr) {
+            restoreError = innerErr instanceof Error ? innerErr.message : String(innerErr);
+            success = false;
+          }
+        }
+
+        if (success) {
+          onPhaseChange("complete");
+        } else {
+          setLocalError(restoreError || "Invalid recovery key or passphrase");
+          onPhaseChange("enter_recovery");
+        }
+      } catch (err) {
+        setLocalError(err instanceof Error ? err.message : "Failed to restore");
+        onPhaseChange("enter_recovery");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [onRestoreWithRecoveryKey, onRestoreWithPassphrase, onPhaseChange],
+  );
+
   const handleRestore = useCallback(async () => {
     const input = recoveryKeyInput.trim();
     if (!input) {
@@ -155,53 +204,20 @@ export function SecuritySetupDialog({
 
     const inputKind = classifyRestoreInput(input);
     if (inputKind === "mistyped-recovery-key") {
-      setLocalError("That recovery key has a typo. Check it and try again.");
+      setLocalError(null);
+      setMistypedKeyWarning(true);
       return;
     }
 
-    setLoading(true);
-    setLocalError(null);
-    onPhaseChange("restoring");
+    await restoreAs(input, inputKind);
+  }, [recoveryKeyInput, restoreAs]);
 
-    try {
-      let success = false;
-      let restoreError: string | null = null;
-      if (inputKind === "recovery-key") {
-        try {
-          success = await onRestoreWithRecoveryKey(withPlainSpacesOnly(input));
-          if (!success) restoreError = "Restore returned false (check console)";
-        } catch (innerErr) {
-          restoreError = innerErr instanceof Error ? innerErr.message : String(innerErr);
-          success = false;
-        }
-      } else {
-        try {
-          success = await onRestoreWithPassphrase(input);
-          if (!success) restoreError = "Passphrase restore returned false";
-        } catch (innerErr) {
-          restoreError = innerErr instanceof Error ? innerErr.message : String(innerErr);
-          success = false;
-        }
-      }
-
-      if (success) {
-        onPhaseChange("complete");
-      } else {
-        setLocalError(restoreError || "Invalid recovery key or passphrase");
-        onPhaseChange("enter_recovery");
-      }
-    } catch (err) {
-      setLocalError(err instanceof Error ? err.message : "Failed to restore");
-      onPhaseChange("enter_recovery");
-    } finally {
-      setLoading(false);
-    }
-  }, [
-    recoveryKeyInput,
-    onRestoreWithRecoveryKey,
-    onRestoreWithPassphrase,
-    onPhaseChange,
-  ]);
+  const handleRestoreAsPassphrase = useCallback(async () => {
+    const input = recoveryKeyInput.trim();
+    if (!input) return;
+    setMistypedKeyWarning(false);
+    await restoreAs(input, "passphrase");
+  }, [recoveryKeyInput, restoreAs]);
 
   const handleCopyKey = useCallback(async () => {
     if (!generatedRecoveryKey) return;
@@ -483,6 +499,14 @@ export function SecuritySetupDialog({
               </div>
             )}
 
+            {mistypedKeyWarning && (
+              <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+                <CuteAlertIcon className="h-4 w-4" />
+                That looks like a recovery key with a typo. Check it and try
+                again.
+              </div>
+            )}
+
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="recovery-key">Recovery Key or Passphrase</Label>
@@ -492,7 +516,10 @@ export function SecuritySetupDialog({
                     type={recoveryInputVisible ? "text" : "password"}
                     placeholder="Enter your recovery key or passphrase"
                     value={recoveryKeyInput}
-                    onChange={(e) => setRecoveryKeyInput(e.target.value)}
+                    onChange={(e) => {
+                      setRecoveryKeyInput(e.target.value);
+                      setMistypedKeyWarning(false);
+                    }}
                     autoFocus
                     autoComplete="off"
                     autoCapitalize="off"
@@ -517,6 +544,15 @@ export function SecuritySetupDialog({
               >
                 Back
               </Button>
+              {mistypedKeyWarning && (
+                <Button
+                  variant="outline"
+                  onClick={handleRestoreAsPassphrase}
+                  disabled={loading}
+                >
+                  Use it as a passphrase
+                </Button>
+              )}
               <Button
                 onClick={handleRestore}
                 disabled={loading || !recoveryKeyInput.trim()}
