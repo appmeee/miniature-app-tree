@@ -2431,6 +2431,8 @@
       "other": "Something else"
     },
     "sendFailed": "Your message could not be sent.",
-    "sendFailedWriteTo": "Your message could not be sent. Please write to {{email}} instead."
+    "sendFailedWriteTo": "Your message could not be sent. Please write to {{email}} instead.",
+    "sentMessage": "Thanks for reaching out. We will get back to you within 1 business day. We've sent a confirmation to your email.",
+    "sentSetupAction": "Set it up yourself"
   }
 }

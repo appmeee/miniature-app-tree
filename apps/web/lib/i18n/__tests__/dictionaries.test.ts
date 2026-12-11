@@ -61,6 +61,8 @@ describe("dictionaries", () => {
         "interests.other",
         "sendFailed",
         "sendFailedWriteTo",
+        "sentMessage",
+        "sentSetupAction",
       ].sort(),
     );
     if (!isRecord(contact)) return;
@@ -80,6 +82,9 @@ describe("dictionaries", () => {
       const dictionary = loadDictionary(file);
       const contact = isRecord(dictionary) ? dictionary.contact : undefined;
       expect(contact).toMatchObject({
+        sentMessage:
+          "Thanks for reaching out. We will get back to you within 1 business day. We've sent a confirmation to your email.",
+        sentSetupAction: "Set it up yourself",
         eyebrow: "Setup & contact",
         intro:
           "Tell us what you want set up, or ask us anything about running AppMeee yourself.",

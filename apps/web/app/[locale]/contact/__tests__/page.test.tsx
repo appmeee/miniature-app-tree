@@ -43,7 +43,7 @@ const submitForm = async () => {
     </I18nProvider>,
   );
   await user.type(screen.getByLabelText("Name *"), "Test Visitor");
-  await user.type(screen.getByLabelText("Work Email *"), "visitor@example.test");
+  await user.type(screen.getByLabelText("Email *"), "visitor@example.test");
   await user.click(screen.getByRole("button", { name: /send message/i }));
 };
 
@@ -161,10 +161,48 @@ describe("ContactPage", () => {
     );
     await user.click(screen.getByRole("button", { name: "Set it up for my team" }));
     await user.type(screen.getByLabelText("Name *"), "Test Visitor");
-    await user.type(screen.getByLabelText("Work Email *"), "visitor@example.test");
+    await user.type(screen.getByLabelText("Email *"), "visitor@example.test");
     await user.click(screen.getByRole("button", { name: /send message/i }));
     await screen.findByText("Message Sent!");
     const [, init] = fetchMock.mock.calls[0];
     expect(JSON.parse(init.body)).toMatchObject({ interest: "setup-team" });
+  });
+
+  it("labels the address field Email", () => {
+    render(
+      <I18nProvider locale="en" dictionary={en}>
+        <ContactPage />
+      </I18nProvider>,
+    );
+    expect(screen.getByLabelText("Email *")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Work Email *")).not.toBeInTheDocument();
+  });
+
+  it("keeps the company field optional", () => {
+    render(
+      <I18nProvider locale="en" dictionary={en}>
+        <ContactPage />
+      </I18nProvider>,
+    );
+    expect(screen.getByLabelText("Company")).not.toBeRequired();
+  });
+
+  it("tells the visitor we will reply and points to setup after sending", async () => {
+    fetchMock.mockResolvedValue(contactResponse(200, { success: true }));
+    await submitForm();
+    await screen.findByText("Message Sent!");
+    expect(
+      screen.getByText(/We will get back to you within 1 business day\./),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/sales team/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("Start Free Trial")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Set it up yourself" })).toHaveAttribute(
+      "href",
+      "/setup",
+    );
+    expect(screen.getByRole("link", { name: "View Pricing" })).toHaveAttribute(
+      "href",
+      "/pricing",
+    );
   });
 });

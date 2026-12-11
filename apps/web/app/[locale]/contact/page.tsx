@@ -120,18 +120,15 @@ export default function ContactPage() {
               </div>
               <h1 className={`${displayHeadingClass} mb-4`}>Message Sent!</h1>
               <p className="text-muted-foreground mb-8 max-w-md mx-auto">
-                Thanks for reaching out. Our sales team will get back to you
-                within 1 business day. We've sent a confirmation to your email.
+                {t("contact.sentMessage")}
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <Link href="/pricing">
                   <Button variant="outline">View Pricing</Button>
                 </Link>
-                <Link href="/auth/signup">
-                  <Button>
-                    Start Free Trial
-                  </Button>
-                </Link>
+                <Button asChild>
+                  <Link href="/setup">{t("contact.sentSetupAction")}</Link>
+                </Button>
               </div>
             </motion.div>
           ) : (
@@ -216,7 +213,7 @@ export default function ContactPage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="email">Work Email *</Label>
+                    <Label htmlFor="email">Email *</Label>
                     <Input
                       id="email"
                       type="email"
