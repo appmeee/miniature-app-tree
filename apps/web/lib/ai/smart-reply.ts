@@ -7,6 +7,7 @@ import {
   validateOutput,
   type ContentScanResult,
 } from "./security";
+import { throwIfConnectionFailure } from "./connection-errors";
 
 interface SmartReplyOptions {
   tone?: "professional" | "friendly" | "casual" | "formal";
@@ -324,6 +325,7 @@ export class SmartReplyService {
 
       return replies;
     } catch (error) {
+      throwIfConnectionFailure(error);
       console.error("Error generating smart replies:", error);
       throw error;
     }
@@ -652,6 +654,7 @@ Important guidelines:
 
       return replies;
     } catch (error) {
+      throwIfConnectionFailure(error);
       console.error("Error generating smart replies from content:", error);
       throw error;
     }
