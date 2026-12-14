@@ -77,6 +77,7 @@ describe("PrioritizeCapability AI routing", () => {
 
     expect(completeMock).toHaveBeenCalledTimes(1);
     expect(completeMock).toHaveBeenCalledWith(
+      { userId: "user-1" },
       expect.stringContaining(`Message:\n"${ambiguousContent}"`),
       { temperature: 0.3, maxTokens: 1024, jsonMode: true },
     );

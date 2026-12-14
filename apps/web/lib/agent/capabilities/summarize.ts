@@ -11,6 +11,8 @@
 import type { AgentAction } from "@prisma/client";
 import type { AgentContext, AgentEvent, AgentCapability } from "../core/types";
 import { complete } from "@/lib/ai/provider";
+import { AIConnectionError } from "@/lib/ai/connection-errors";
+import { noteConnectionFailure } from "@/lib/ai/connection-failure-log";
 
 /**
  * Output from the summarize capability
@@ -205,7 +207,7 @@ Guidelines:
 - Focus on information the user needs to know`;
 
     try {
-      const responseText = await complete(prompt, {
+      const responseText = await complete({ userId: context.user.id }, prompt, {
         temperature: 0.3,
         maxTokens: 1024,
         jsonMode: true,
@@ -222,7 +224,11 @@ Guidelines:
         timeline: parsed.timeline || [],
       };
     } catch (error) {
-      console.error("[SummarizeCapability] AI analysis failed:", error);
+      if (error instanceof AIConnectionError) {
+        noteConnectionFailure(context.user.id, error);
+      } else {
+        console.error("[SummarizeCapability] AI analysis failed:", error);
+      }
 
       // Return basic fallback
       return {

@@ -47,10 +47,11 @@ describe("extractCommitments AI routing", () => {
       }),
     );
 
-    const result = await extractCommitments(messages);
+    const result = await extractCommitments({ userId: "user-1" }, messages);
 
     expect(completeMock).toHaveBeenCalledTimes(1);
     expect(completeMock).toHaveBeenCalledWith(
+      { userId: "user-1" },
       expect.stringContaining(
         "CONVERSATION:\nSarah: I will send the report by Monday\nAlex: Great, let's review it at the Tuesday meeting\n",
       ),
@@ -69,7 +70,7 @@ describe("extractCommitments AI routing", () => {
     stubNoAIProvider();
     completeMock.mockRejectedValue(providerNotConfiguredError());
 
-    const result = await extractCommitments(messages);
+    const result = await extractCommitments({ userId: "user-1" }, messages);
 
     expect(requestedUrls(fetchMock)).toEqual([]);
     expect(completeMock).toHaveBeenCalledTimes(1);

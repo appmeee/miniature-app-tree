@@ -103,7 +103,7 @@ export class InstantIntroService {
 
     // Generate using AI provider
     const fullPrompt = `${this.getSystemPrompt(options)}\n\n${prompt}`;
-    const responseText = await complete(fullPrompt, {
+    const responseText = await complete({ userId }, fullPrompt, {
       temperature: 0.7,
       maxTokens: 2048,
       jsonMode: true,

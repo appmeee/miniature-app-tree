@@ -8,6 +8,7 @@ import {
   SEARCHABLE_PLATFORMS,
 } from "@/lib/agent/capabilities/unified-search";
 import { z } from "zod";
+import { aiConnectionFailureResponse } from "@/lib/ai/connection-failure-response";
 
 const askSchema = z.object({
   query: z.string().min(1).max(500),
@@ -129,6 +130,8 @@ export async function POST(request: NextRequest) {
       query,
     });
   } catch (error) {
+    const connectionFailure = aiConnectionFailureResponse(error);
+    if (connectionFailure) return connectionFailure;
     console.error("[Ask AI] Error:", error);
 
     if (error instanceof z.ZodError) {
@@ -229,6 +232,8 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
+    const connectionFailure = aiConnectionFailureResponse(error);
+    if (connectionFailure) return connectionFailure;
     console.error("[Ask AI GET] Error:", error);
     return NextResponse.json({ error: "Search failed" }, { status: 500 });
   }

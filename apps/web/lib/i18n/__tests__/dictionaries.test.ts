@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { AI_CONNECTION_FAILURES } from "@/lib/ai/connection-errors";
 
 const dictionaryDirectory = path.join(__dirname, "..", "dictionaries");
 const dictionaryFiles = readdirSync(dictionaryDirectory).filter((file) => file.endsWith(".json"));
@@ -22,6 +23,18 @@ const loadPricingKeys = (file: string): string[] => {
   const dictionary = loadDictionary(file);
   if (!isRecord(dictionary)) return [];
   return collectKeys(dictionary.pricing).sort();
+};
+
+const loadAIConnectionSection = (file: string): unknown => {
+  const dictionary = loadDictionary(file);
+  if (!isRecord(dictionary) || !isRecord(dictionary.settings)) return undefined;
+  return dictionary.settings.ai;
+};
+
+const collectValues = (value: unknown): string[] => {
+  if (typeof value === "string") return [value];
+  if (!isRecord(value)) return [];
+  return Object.values(value).flatMap(collectValues);
 };
 
 describe("dictionaries", () => {
@@ -47,6 +60,33 @@ describe("dictionaries", () => {
       expect(keys.some((key) => key.startsWith(`${removed}.`))).toBe(false);
     }
   });
+
+  it.each(dictionaryFiles.filter((file) => file !== "en.json"))(
+    "%s has the same AI connection keys as en.json",
+    (file) => {
+      expect(collectKeys(loadAIConnectionSection(file)).sort()).toEqual(
+        collectKeys(loadAIConnectionSection("en.json")).sort(),
+      );
+    },
+  );
+
+  it("en.json explains every reason the server gives for a failed AI connection", () => {
+    const keys = collectKeys(loadAIConnectionSection("en.json"));
+    for (const reason of AI_CONNECTION_FAILURES) {
+      expect(keys).toContain(`errors.${reason}`);
+    }
+  });
+
+  it.each(dictionaryFiles)(
+    "%s words connecting an AI without plan or hosting terms",
+    (file) => {
+      const values = collectValues(loadAIConnectionSection(file));
+      expect(values.length).toBeGreaterThan(0);
+      for (const value of values) {
+        expect(value).not.toMatch(/\b(pro|plan|plans|upgrade|cloud)\b/i);
+      }
+    },
+  );
 
   it.each(dictionaryFiles)("%s has the contact form failure lines", (file) => {
     const dictionary = loadDictionary(file);

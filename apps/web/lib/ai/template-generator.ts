@@ -1,4 +1,4 @@
-import { complete } from "./provider";
+import { complete, type AIRequester } from "./provider";
 import { scanContent, validateOutput } from "./security";
 import { extractAllVariables } from "@/lib/email/templates.shared";
 
@@ -39,6 +39,7 @@ export interface VariableSuggestion {
 }
 
 export async function generateTemplate(
+  requester: AIRequester,
   input: GenerateTemplateInput,
 ): Promise<GeneratedTemplate> {
   const scanResult = scanContent({
@@ -71,7 +72,7 @@ export async function generateTemplate(
     prompt += `\n\nPrevious template:\n${JSON.stringify(input.previousTemplate, null, 2)}\n\nUser feedback: ${input.refinementFeedback}\nRevise the template based on the feedback.`;
   }
 
-  const responseText = await complete(prompt, {
+  const responseText = await complete(requester, prompt, {
     jsonMode: true,
     temperature: 0.7,
     maxTokens: 2048,
@@ -109,6 +110,7 @@ export async function generateTemplate(
 }
 
 export async function suggestVariableValues(
+  requester: AIRequester,
   input: SuggestVariablesInput,
 ): Promise<VariableSuggestion[]> {
   if (input.variables.length === 0) return [];
@@ -153,7 +155,7 @@ Rules:
 - Keep values concise and natural
 - For names, use proper capitalization`;
 
-  const responseText = await complete(prompt, {
+  const responseText = await complete(requester, prompt, {
     jsonMode: true,
     temperature: 0.3,
     maxTokens: 1024,

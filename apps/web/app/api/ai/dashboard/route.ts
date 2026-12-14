@@ -3,6 +3,8 @@ import { auth } from "@/auth";
 import { z } from "zod";
 import { complete } from "@/lib/ai/provider";
 import { isContentSafe, wrapUntrustedContent } from "@/lib/ai/security";
+import { aiConnectionFailureResponse } from "@/lib/ai/connection-failure-response";
+import { throwIfConnectionFailure } from "@/lib/ai/connection-errors";
 
 // Message type for this endpoint
 interface DashboardMessage {
@@ -207,7 +209,7 @@ export async function POST(req: Request) {
             Return ONLY valid JSON.
             `;
 
-      const text = await complete(prompt);
+      const text = await complete({ userId: session.user.id }, prompt);
 
       // Clean JSON (remove markdown code blocks if present)
       const cleanText = text
@@ -239,6 +241,7 @@ export async function POST(req: Request) {
 
       return NextResponse.json({ config: aiConfig });
     } catch (error) {
+      throwIfConnectionFailure(error);
       console.error("AI generation failed, falling back to heuristic:", error);
       // Fallthrough to heuristic
     }
@@ -246,6 +249,8 @@ export async function POST(req: Request) {
     const config = generateHeuristicDashboard();
     return NextResponse.json({ config });
   } catch (error) {
+    const connectionFailure = aiConnectionFailureResponse(error);
+    if (connectionFailure) return connectionFailure;
     console.error("Dashboard API Error:", error);
     return NextResponse.json(
       { error: "Internal Server Error" },

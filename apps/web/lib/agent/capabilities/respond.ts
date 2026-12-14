@@ -380,6 +380,7 @@ export class RespondCapability implements AgentCapability<
 
     // Generate replies using the existing service
     const replies = await this.smartReplyService.generateRepliesFromContent(
+      { userId: context.user.id },
       event.payload.content,
       event.payload.sender.name,
       conversationContext,

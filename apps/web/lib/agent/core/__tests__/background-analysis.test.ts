@@ -21,7 +21,8 @@ vi.mock("@/lib/agent/capabilities/prioritize", () => ({
   prioritizeCapability: { execute: mockPrioritize },
 }));
 
-vi.mock("@/lib/ai/gemini-service", () => ({
+vi.mock("@/lib/ai/gemini-service", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/ai/gemini-service")>()),
   categorizeMessage: mockCategorize,
 }));
 
@@ -52,6 +53,10 @@ vi.mock("@/lib/monitoring/audit-logger", () => ({ auditLogger: {} }));
 vi.mock("@/lib/api/webhook-dispatcher", () => ({ dispatchWebhook: vi.fn() }));
 
 import { AgentOrchestrator } from "../orchestrator";
+import {
+  AI_CONNECTION_FAILURE_MESSAGES,
+  AIConnectionError,
+} from "@/lib/ai/connection-errors";
 
 const sixtyDaysAgo = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000);
 
@@ -152,6 +157,24 @@ describe("AgentOrchestrator background analysis", () => {
     });
   });
 
+  it("categorizes the message with the AI connection of the person it belongs to", async () => {
+    mockUsageCount.mockResolvedValue(0);
+    const orchestrator = new AgentOrchestrator();
+
+    await orchestrator.runBackgroundAnalysis(
+      makeEvent("conversation-owner"),
+      makeContext("conversation-owner"),
+      settings,
+    );
+
+    expect(mockCategorize).toHaveBeenCalledWith(
+      { userId: "user-1" },
+      expect.objectContaining({
+        content: "Can you send me the contract before the deadline?",
+      }),
+    );
+  });
+
   it("waits a minute before analysing the same conversation again", async () => {
     mockUsageCount.mockResolvedValue(0);
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -191,5 +214,76 @@ describe("AgentOrchestrator background analysis", () => {
     }
 
     expect(mockPrioritize).toHaveBeenCalledTimes(12);
+  });
+});
+
+describe("background analysis when the person's own AI connection fails", () => {
+  const storedAnalysis = vi.fn();
+  const updatedMessage = vi.fn();
+
+  beforeEach(() => {
+    mockUsageCount.mockResolvedValue(0);
+    mockTransaction.mockImplementation(
+      async (write: (tx: unknown) => Promise<void>) =>
+        write({
+          message: { update: updatedMessage },
+          conversation: {
+            findUnique: async () => ({ metadata: {} }),
+            update: storedAnalysis,
+          },
+        }),
+    );
+  });
+
+  async function analyse(conversationId: string) {
+    storedAnalysis.mockClear();
+    updatedMessage.mockClear();
+    mockUsageCreate.mockClear();
+    const event = makeEvent(conversationId);
+    event.payload.messageId = `message-${conversationId}`;
+
+    await new AgentOrchestrator().runBackgroundAnalysis(
+      event,
+      makeContext(conversationId),
+      settings,
+    );
+
+    const [storedCall] = storedAnalysis.mock.calls;
+    const [messageCall] = updatedMessage.mock.calls;
+    if (!storedCall || !messageCall) {
+      throw new Error("the background analysis stored nothing");
+    }
+    const { analyzedAt, ...analysis } =
+      storedCall[0].data.metadata.agentAnalysis;
+    const { aiProcessedAt, ...messageUpdate } = messageCall[0].data;
+    return {
+      analysis,
+      messageUpdate,
+      stampedAt: [typeof analyzedAt, aiProcessedAt instanceof Date],
+      usage: mockUsageCreate.mock.calls.map(([call]) => call.data.operation),
+    };
+  }
+
+  it("stores what a failed categorization stores today, and logs the reason once", async () => {
+    mockCategorize.mockResolvedValue({ categories: [], tags: [] });
+    const asToday = await analyse("conversation-generic-failure");
+
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockCategorize.mockRejectedValue(new AIConnectionError("invalid_key"));
+    const withConnectionFailure = await analyse(
+      "conversation-connection-failure",
+    );
+
+    expect(withConnectionFailure).toEqual(asToday);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]?.[0])).toContain("user-1");
+    expect(String(warn.mock.calls[0]?.[0])).toContain("invalid_key");
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(
+      AI_CONNECTION_FAILURE_MESSAGES.invalid_key,
+    );
+    expect(error).not.toHaveBeenCalled();
+    warn.mockRestore();
+    error.mockRestore();
   });
 });

@@ -21,6 +21,7 @@ import {
   CuteZapIcon,
   CuteBotIcon,
   CuteKeyIcon,
+  CuteSparklesIcon,
 } from "@/components/icons";
 import { useTranslation } from "@/lib/i18n";
 import {
@@ -32,6 +33,7 @@ import {
   PasskeysTab,
   AutomationTab,
   AgentTab,
+  AITab,
 } from "./tabs";
 import type { SettingsModalProps, SettingsTab } from "./types";
 
@@ -99,6 +101,7 @@ export function SettingsModal({
     { value: "security", Icon: CuteShieldIcon, label: "Security" },
     { value: "passkeys", Icon: CuteKeyIcon, label: "Passkeys" },
     { value: "automation", Icon: CuteZapIcon, label: "Automation" },
+    { value: "ai", Icon: CuteSparklesIcon, label: t("settings.ai.tab") },
     { value: "agent", Icon: CuteBotIcon, label: "Agent" },
   ];
 
@@ -175,6 +178,7 @@ export function SettingsModal({
               <SecurityTab />
               <PasskeysTab />
               <AutomationTab />
+              <AITab />
               <AgentTab />
             </div>
           </ScrollArea>

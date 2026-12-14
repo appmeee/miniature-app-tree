@@ -12,7 +12,8 @@
  * - null: no clear category / personal communication
  */
 
-import { complete } from "./provider";
+import { complete, type AIRequester } from "./provider";
+import { throwIfConnectionFailure } from "./connection-errors";
 import { getCachedEmailClassifierPrompt } from "./system-prompt-cache";
 import {
   scanContent,
@@ -147,6 +148,10 @@ Provide exactly ${emails.length} results in order.`;
 // Classification Functions
 // ═══════════════════════════════════════════════════════════════════════════
 
+export function unclassified(): ClassificationResult {
+  return { category: null, confidence: 0 };
+}
+
 /**
  * Classify a single email into a category
  *
@@ -154,6 +159,7 @@ Provide exactly ${emails.length} results in order.`;
  * @returns Classification result with category and confidence
  */
 export async function classifyEmail(
+  requester: AIRequester,
   email: EmailInput,
 ): Promise<ClassificationResult> {
   try {
@@ -203,7 +209,7 @@ export async function classifyEmail(
     const classificationPrompt = buildClassificationPrompt(safeEmail);
     const fullPrompt = `${systemPrompt}\n\n${classificationPrompt}`;
 
-    const responseText = await complete(fullPrompt, {
+    const responseText = await complete(requester, fullPrompt, {
       temperature: 0.3,
       maxTokens: 256,
       jsonMode: true,
@@ -243,8 +249,9 @@ export async function classifyEmail(
 
     return result;
   } catch (error) {
+    throwIfConnectionFailure(error);
     console.error("Error classifying email:", error);
-    return { category: null, confidence: 0 };
+    return unclassified();
   }
 }
 
@@ -258,6 +265,7 @@ export async function classifyEmail(
  * @returns Batch classification results
  */
 export async function classifyEmailBatch(
+  requester: AIRequester,
   emails: EmailInput[],
 ): Promise<BatchClassificationResult> {
   if (emails.length === 0) {
@@ -270,7 +278,7 @@ export async function classifyEmailBatch(
   // Process in chunks
   for (let i = 0; i < emails.length; i += MAX_BATCH_SIZE) {
     const chunk = emails.slice(i, i + MAX_BATCH_SIZE);
-    const chunkResults = await processChunk(chunk);
+    const chunkResults = await processChunk(requester, chunk);
 
     for (let j = 0; j < chunk.length; j++) {
       if (chunkResults[j]) {
@@ -293,6 +301,7 @@ export async function classifyEmailBatch(
  * Process a chunk of emails in a single API call
  */
 async function processChunk(
+  requester: AIRequester,
   emails: EmailInput[],
 ): Promise<ClassificationResult[]> {
   try {
@@ -354,7 +363,7 @@ async function processChunk(
     const batchPrompt = buildBatchClassificationPrompt(emailsToProcess);
     const fullPrompt = `${systemPrompt}\n\n${batchPrompt}`;
 
-    const responseText = await complete(fullPrompt, {
+    const responseText = await complete(requester, fullPrompt, {
       temperature: 0.3,
       maxTokens: 1024,
       jsonMode: true,
@@ -402,9 +411,10 @@ async function processChunk(
 
     return fullResults;
   } catch (error) {
+    throwIfConnectionFailure(error);
     console.error("Error processing email batch:", error);
     // Fall back to individual classification
-    return await fallbackToIndividualClassification(emails);
+    return await fallbackToIndividualClassification(requester, emails);
   }
 }
 
@@ -412,15 +422,17 @@ async function processChunk(
  * Fall back to classifying emails individually if batch fails
  */
 async function fallbackToIndividualClassification(
+  requester: AIRequester,
   emails: EmailInput[],
 ): Promise<ClassificationResult[]> {
   const results: ClassificationResult[] = [];
 
   for (const email of emails) {
     try {
-      const result = await classifyEmail(email);
+      const result = await classifyEmail(requester, email);
       results.push(result);
-    } catch {
+    } catch (error) {
+      throwIfConnectionFailure(error);
       results.push({ category: null, confidence: 0 });
     }
   }

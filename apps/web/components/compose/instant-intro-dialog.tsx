@@ -49,6 +49,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
+import {
+  aiConnectionFailureIn,
+  useAIConnectionNotice,
+} from "@/hooks/use-ai-connection-notice";
 
 /**
  * Contact type matching the API response
@@ -138,6 +142,7 @@ export function InstantIntroDialog({
 }: InstantIntroDialogProps) {
   const { t } = useTranslation();
   const TONE_OPTIONS = getToneOptions(t);
+  const aiConnectionNotice = useAIConnectionNotice();
 
   // State
   const [step, setStep] = useState<Step>("select");
@@ -267,6 +272,11 @@ export function InstantIntroDialog({
 
       if (!response.ok) {
         const error = await response.json();
+        const connectionFailure = aiConnectionFailureIn(error);
+        if (connectionFailure) {
+          aiConnectionNotice.show(connectionFailure);
+          return;
+        }
         throw new Error(error.error || "Failed to generate intro");
       }
 

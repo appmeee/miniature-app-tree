@@ -11,10 +11,16 @@ import {
 import {
   classifyEmail,
   isConfidentClassification,
+  unclassified,
   type EmailCategory,
 } from "@/lib/ai/email-classifier";
 import {
+  fallBackOnConnectionFailure,
+  inBackgroundRun,
+} from "@/lib/ai/connection-failure-log";
+import {
   classifyWithCustomLabels,
+  noCustomLabelMatches,
   type CustomLabel,
 } from "@/lib/ai/custom-classifier";
 import {
@@ -42,7 +48,11 @@ export class GmailSyncService {
     this.client = new GmailClient(userId);
   }
 
-  async syncMessages(since?: Date): Promise<SyncResult> {
+  syncMessages(since?: Date): Promise<SyncResult> {
+    return inBackgroundRun(() => this.syncNewMessages(since));
+  }
+
+  private async syncNewMessages(since?: Date): Promise<SyncResult> {
     const result: SyncResult = { synced: 0, errors: 0 };
 
     try {
@@ -397,11 +407,14 @@ export class GmailSyncService {
 
     // Built-in category classification
     if (hasBuiltInEnabled) {
-      const classification = await classifyEmail({
-        subject: gmailMessage.subject,
-        body: gmailMessage.body || gmailMessage.snippet,
-        sender: gmailMessage.from,
-      });
+      const classification = await classifyEmail(
+        { userId },
+        {
+          subject: gmailMessage.subject,
+          body: gmailMessage.body || gmailMessage.snippet,
+          sender: gmailMessage.from,
+        },
+      ).catch(fallBackOnConnectionFailure(userId, unclassified));
 
       if (
         isConfidentClassification(classification) &&
@@ -466,13 +479,14 @@ export class GmailSyncService {
   ): Promise<void> {
     try {
       const matches = await classifyWithCustomLabels(
+        { userId },
         {
           subject: gmailMessage.subject,
           body: gmailMessage.body || gmailMessage.snippet,
           sender: gmailMessage.from,
         },
         customLabels,
-      );
+      ).catch(fallBackOnConnectionFailure(userId, noCustomLabelMatches));
 
       if (matches.length === 0) return;
 

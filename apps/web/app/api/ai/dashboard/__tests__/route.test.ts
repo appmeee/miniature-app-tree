@@ -85,6 +85,7 @@ describe("POST /api/ai/dashboard AI routing", () => {
 
     expect(completeMock).toHaveBeenCalledTimes(1);
     expect(completeMock).toHaveBeenCalledWith(
+      { userId: "user-1" },
       expect.stringContaining(
         'Message Context: [{"id":"m1","content":"Quarterly budget review is due Friday","priority":1},{"id":"m2","content":"Lunch on Thursday?","priority":3},{"id":"m3","content":"Weekly newsletter","priority":5}]',
       ),

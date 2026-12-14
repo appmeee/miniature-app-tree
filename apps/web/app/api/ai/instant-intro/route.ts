@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { instantIntroService } from "@/lib/ai/instant-intro";
 import { z } from "zod";
+import { aiConnectionFailureResponse } from "@/lib/ai/connection-failure-response";
 
 /**
  * Schema for generating an intro
@@ -182,6 +183,8 @@ export async function POST(request: NextRequest) {
       recipients: [contact1.email, contact2.email],
     });
   } catch (error) {
+    const connectionFailure = aiConnectionFailureResponse(error);
+    if (connectionFailure) return connectionFailure;
     console.error("Instant intro error:", error);
 
     if (error instanceof z.ZodError) {

@@ -87,10 +87,11 @@ describe("ContextBridgeCapability AI routing", () => {
         }),
       );
 
-      const result = await capability.parseIntent(query, "gmail");
+      const result = await capability.parseIntent("user-1", query, "gmail");
 
       expect(completeMock).toHaveBeenCalledTimes(1);
       expect(completeMock).toHaveBeenCalledWith(
+        { userId: "user-1" },
         expect.stringContaining(
           `User request: "${query}"\nCurrent platform: gmail`,
         ),
@@ -113,7 +114,7 @@ describe("ContextBridgeCapability AI routing", () => {
       stubNoAIProvider();
       completeMock.mockRejectedValue(providerNotConfiguredError());
 
-      const result = await capability.parseIntent(query, "gmail");
+      const result = await capability.parseIntent("user-1", query, "gmail");
 
       expect(requestedUrls(fetchMock)).toEqual([]);
       expect(completeMock).toHaveBeenCalledTimes(1);
@@ -143,6 +144,7 @@ describe("ContextBridgeCapability AI routing", () => {
 
       expect(completeMock).toHaveBeenCalledTimes(1);
       expect(completeMock).toHaveBeenCalledWith(
+        { userId: "user-1" },
         expect.stringContaining(
           'Original message from John:\n"The Q3 budget needs your sign-off before Friday."',
         ),
@@ -188,12 +190,14 @@ describe("ContextBridgeCapability AI routing", () => {
       );
 
       const result = await capability.generateSummary(
+        "user-1",
         sourceContent,
         summaryIntent,
       );
 
       expect(completeMock).toHaveBeenCalledTimes(1);
       expect(completeMock).toHaveBeenCalledWith(
+        { userId: "user-1" },
         expect.stringContaining(
           "Messages:\nJohn: The Q3 budget needs your sign-off before Friday.\n\nMaria: Sharing the draft budget numbers.\n",
         ),
@@ -210,6 +214,7 @@ describe("ContextBridgeCapability AI routing", () => {
       completeMock.mockRejectedValue(providerNotConfiguredError());
 
       const result = await capability.generateSummary(
+        "user-1",
         sourceContent,
         summaryIntent,
       );

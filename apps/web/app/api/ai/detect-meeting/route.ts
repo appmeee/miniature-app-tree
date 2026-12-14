@@ -6,6 +6,7 @@ import {
 } from "@/lib/agent/capabilities/meeting-detector";
 import { z } from "zod";
 import type { ChannelType } from "@prisma/client";
+import { aiConnectionFailureResponse } from "@/lib/ai/connection-failure-response";
 
 const detectMeetingSchema = z.object({
   messageId: z.string(),
@@ -110,6 +111,8 @@ export async function POST(request: NextRequest) {
         result.confidence < 0.6 ? "Low confidence" : "Not a meeting request",
     });
   } catch (error) {
+    const connectionFailure = aiConnectionFailureResponse(error);
+    if (connectionFailure) return connectionFailure;
     console.error("[Detect Meeting] Error:", error);
 
     if (error instanceof z.ZodError) {

@@ -13,6 +13,10 @@ import type {
 } from "@/components/app/priority-radar";
 import type { DashboardConfig } from "@/hooks/use-ai";
 import type { EmailThread } from "@/hooks/use-gmail-threads";
+import {
+  AIConnectionFailureAnswer,
+  useAIConnectionNotice,
+} from "@/hooks/use-ai-connection-notice";
 
 // Placeholder patterns for filtering out empty/placeholder messages
 const PLACEHOLDER_PATTERNS = [
@@ -195,6 +199,7 @@ export function useAICommands({
   const [aiProcessing, setAiProcessing] = React.useState(false);
   const [aiProcessingLabel, setAiProcessingLabel] = React.useState("");
   const [agentInsight, setAgentInsight] = React.useState<AgentInsight | null>(null);
+  const aiConnectionNotice = useAIConnectionNotice();
   const dismissInsight = React.useCallback(() => setAgentInsight(null), []);
 
   // Radar state
@@ -661,8 +666,12 @@ export function useAICommands({
                 toast.dismiss();
                 setAiProcessing(false);
                 setSmartReplies([]);
-                toast.error("Failed to generate replies");
-                console.error("Smart reply error:", replyError);
+                if (replyError instanceof AIConnectionFailureAnswer) {
+                  aiConnectionNotice.show(replyError.reason);
+                } else {
+                  toast.error("Failed to generate replies");
+                  console.error("Smart reply error:", replyError);
+                }
               }
             } else {
               toast.dismiss();
@@ -732,8 +741,13 @@ export function useAICommands({
               toast.dismiss();
               toast.success("Dashboard Generated");
             } catch (e) {
-              console.error(e);
-              toast.error("Failed to generate dashboard");
+              if (e instanceof AIConnectionFailureAnswer) {
+                toast.dismiss();
+                aiConnectionNotice.show(e.reason);
+              } else {
+                console.error(e);
+                toast.error("Failed to generate dashboard");
+              }
             }
             break;
 
@@ -753,6 +767,16 @@ export function useAICommands({
             toast.error(`Unknown AI command: ${command}`);
         }
       } catch (error) {
+        if (error instanceof AIConnectionFailureAnswer) {
+          setAiProcessing(false);
+          setAgentInsight({
+            type: "info",
+            message: aiConnectionNotice.messageFor(error.reason),
+          });
+          toast.dismiss();
+          aiConnectionNotice.show(error.reason);
+          return null;
+        }
         console.error("AI Command Error:", error);
         setAiProcessing(false);
         setAgentInsight({ type: "info", message: "Something went wrong. Try again?" });
@@ -762,6 +786,7 @@ export function useAICommands({
       return null;
     },
     [
+      aiConnectionNotice,
       prioritizeMessages,
       summarizeConversation,
       extractActionItems,

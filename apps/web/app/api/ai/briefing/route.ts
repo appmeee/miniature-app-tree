@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { complete } from "@/lib/ai/provider";
 import { z } from "zod";
+import { aiConnectionFailureResponse } from "@/lib/ai/connection-failure-response";
 
 const briefingSchema = z.object({
   messages: z.array(
@@ -80,7 +81,7 @@ Respond with JSON:
 
 actionCount = number of action_required items. Return only valid JSON.`;
 
-    let response = await complete(prompt, {
+    let response = await complete({ userId: session.user.id }, prompt, {
       maxTokens: 4096,
       jsonMode: true,
     });
@@ -127,6 +128,8 @@ actionCount = number of action_required items. Return only valid JSON.`;
 
     return NextResponse.json(result);
   } catch (error) {
+    const connectionFailure = aiConnectionFailureResponse(error);
+    if (connectionFailure) return connectionFailure;
     console.error("Briefing error:", error);
     return NextResponse.json(
       { error: "Briefing generation failed" },

@@ -12,6 +12,11 @@ import {
 } from "@/components/icons/cute-icons";
 import type { UnifiedMessage } from "@/stores/inbox-store";
 import type { BriefingItem, BriefingResponse } from "@/app/api/ai/briefing/route";
+import type { AIConnectionFailure } from "@/lib/ai/connection-errors";
+import {
+  aiConnectionFailureFrom,
+  useAIConnectionNotice,
+} from "@/hooks/use-ai-connection-notice";
 
 const BRIEFING_DISMISSED_KEY = "appmeee-briefing-dismissed";
 
@@ -35,6 +40,9 @@ export function MissedItemsBriefing({
   const [dismissed, setDismissed] = useState(true);
   const [collapsed, setCollapsed] = useState(false);
   const [error, setError] = useState(false);
+  const [connectionFailure, setConnectionFailure] =
+    useState<AIConnectionFailure | null>(null);
+  const aiConnectionNotice = useAIConnectionNotice();
 
   // Check session storage on mount
   useEffect(() => {
@@ -51,6 +59,7 @@ export function MissedItemsBriefing({
 
     setLoading(true);
     setError(false);
+    setConnectionFailure(null);
     try {
       const payload = unreadMessages.slice(0, 50).map((m) => ({
         id: m.id,
@@ -67,7 +76,10 @@ export function MissedItemsBriefing({
         body: JSON.stringify({ messages: payload }),
       });
 
-      if (!res.ok) throw new Error("Briefing request failed");
+      if (!res.ok) {
+        setConnectionFailure(await aiConnectionFailureFrom(res));
+        throw new Error("Briefing request failed");
+      }
 
       const data: BriefingResponse = await res.json();
       setBriefing(data);
@@ -161,7 +173,22 @@ export function MissedItemsBriefing({
                 {error && (
                   <div className="flex items-center gap-2 py-2 text-sm text-muted-foreground">
                     <CuteAlertIcon className="h-4 w-4 text-amber-500" />
-                    <span>Couldn&apos;t generate briefing.</span>
+                    <span>
+                      {connectionFailure
+                        ? aiConnectionNotice.messageFor(connectionFailure)
+                        : "Couldn't generate briefing."}
+                    </span>
+                    {connectionFailure &&
+                      aiConnectionNotice.offersSettings(connectionFailure) && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 text-xs text-brand-500"
+                          onClick={aiConnectionNotice.openAISettings}
+                        >
+                          {aiConnectionNotice.actionLabel}
+                        </Button>
+                      )}
                     <Button
                       variant="ghost"
                       size="sm"

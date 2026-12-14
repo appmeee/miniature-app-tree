@@ -3,6 +3,18 @@
 import { useState, useCallback, useMemo } from "react";
 import { createDebugLogger } from "@/lib/debug";
 import { HOOK_ERROR_CODES } from "./error-codes";
+import {
+  AIConnectionFailureAnswer,
+  aiConnectionFailureIn,
+} from "./use-ai-connection-notice";
+
+function failedAnswer(answer: { error?: string }, fallback: string): Error {
+  const reason = aiConnectionFailureIn(answer);
+  if (reason) {
+    return new AIConnectionFailureAnswer(reason, answer.error || fallback);
+  }
+  return new Error(answer.error || fallback);
+}
 
 const log = createDebugLogger("SmartReply");
 
@@ -81,7 +93,7 @@ export function useAI() {
 
         if (!response.ok) {
           const data = await response.json();
-          throw new Error(data.error || HOOK_ERROR_CODES.AI.PRIORITIZE_FAILED);
+          throw failedAnswer(data, HOOK_ERROR_CODES.AI.PRIORITIZE_FAILED);
         }
 
         const data = await response.json();
@@ -122,7 +134,7 @@ export function useAI() {
 
         if (!response.ok) {
           const data = await response.json();
-          throw new Error(data.error || HOOK_ERROR_CODES.AI.SUMMARIZE_FAILED);
+          throw failedAnswer(data, HOOK_ERROR_CODES.AI.SUMMARIZE_FAILED);
         }
 
         const data = await response.json();
@@ -163,7 +175,7 @@ export function useAI() {
 
         if (!response.ok) {
           const data = await response.json();
-          throw new Error(data.error || HOOK_ERROR_CODES.AI.EXTRACT_FAILED);
+          throw failedAnswer(data, HOOK_ERROR_CODES.AI.EXTRACT_FAILED);
         }
 
         const data = await response.json();
@@ -236,7 +248,7 @@ export function useAI() {
 
         if (!response.ok) {
           const data = await response.json();
-          throw new Error(data.error || HOOK_ERROR_CODES.AI.REPLY_FAILED);
+          throw failedAnswer(data, HOOK_ERROR_CODES.AI.REPLY_FAILED);
         }
 
         const data = await response.json();
@@ -284,7 +296,7 @@ export function useAI() {
 
         if (!response.ok) {
           const data = await response.json();
-          throw new Error(data.error || HOOK_ERROR_CODES.AI.DASHBOARD_FAILED);
+          throw failedAnswer(data, HOOK_ERROR_CODES.AI.DASHBOARD_FAILED);
         }
 
         const data = await response.json();

@@ -260,6 +260,10 @@ export const rateLimiters = {
     maxRequests: 20,
     windowMs: 60 * 60 * 1000,
   }),
+  aiConnectionKeys: new RateLimiter("ai-connection-keys", {
+    maxRequests: 5,
+    windowMs: 10 * 60 * 1000,
+  }),
 };
 
 export async function refusalWithoutAddress(

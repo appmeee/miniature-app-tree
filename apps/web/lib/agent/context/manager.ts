@@ -11,7 +11,13 @@
  */
 
 import { prisma } from "@/lib/db/prisma";
-import { detectUrgency, categorizeMessage } from "@/lib/ai/gemini-service";
+import {
+  detectUrgency,
+  categorizeMessage,
+  uncategorized,
+  urgencyUnknown,
+} from "@/lib/ai/gemini-service";
+import { fallBackOnConnectionFailure } from "@/lib/ai/connection-failure-log";
 import type {
   AgentContext,
   AgentEvent,
@@ -417,23 +423,24 @@ export class ContextManager {
       console.log("[ContextManager] Running AI signal analysis");
 
       // Run urgency detection and categorization in parallel
+      const requester = { userId: event.userId };
       const [urgencyResult, categoryResult] = await Promise.all([
-        detectUrgency({
+        detectUrgency(requester, {
           id: event.id,
           content: event.payload.content,
           sender: event.payload.sender.id,
           senderName: event.payload.sender.name,
           timestamp: event.payload.timestamp,
           channel: event.source.platform,
-        }),
-        categorizeMessage({
+        }).catch(fallBackOnConnectionFailure(event.userId, urgencyUnknown)),
+        categorizeMessage(requester, {
           id: event.id,
           content: event.payload.content,
           sender: event.payload.sender.id,
           senderName: event.payload.sender.name,
           timestamp: event.payload.timestamp,
           channel: event.source.platform,
-        }),
+        }).catch(fallBackOnConnectionFailure(event.userId, uncategorized)),
       ]);
 
       return {

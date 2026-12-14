@@ -12,6 +12,7 @@ import type { AgentAction, ChannelType } from "@prisma/client";
 import type { AgentContext, AgentEvent, AgentCapability } from "../core/types";
 import { prisma } from "@/lib/db/prisma";
 import { complete } from "@/lib/ai/provider";
+import { throwIfConnectionFailure } from "@/lib/ai/connection-errors";
 
 /**
  * Supported platforms for search
@@ -152,7 +153,7 @@ export class UnifiedSearchCapability implements AgentCapability<
     const startTime = Date.now();
 
     // Step 1: Parse intent from natural language
-    const intent = await this.parseSearchIntent(query);
+    const intent = await this.parseSearchIntent(userId, query);
 
     // Apply option overrides to intent
     if (options?.platforms) {
@@ -166,10 +167,15 @@ export class UnifiedSearchCapability implements AgentCapability<
     const rawResults = await this.searchAllPlatformsParallel(userId, intent);
 
     // Step 3: Rank and score results with AI
-    const rankedResults = await this.rankResults(rawResults, intent);
+    const rankedResults = await this.rankResults(userId, rawResults, intent);
 
     // Step 4: Synthesize answer with AI
-    const answer = await this.synthesizeAnswer(query, rankedResults, intent);
+    const answer = await this.synthesizeAnswer(
+      userId,
+      query,
+      rankedResults,
+      intent,
+    );
 
     const searchDurationMs = Date.now() - startTime;
 
@@ -230,7 +236,10 @@ export class UnifiedSearchCapability implements AgentCapability<
   /**
    * Parse natural language query into structured intent
    */
-  async parseSearchIntent(query: string): Promise<SearchIntent> {
+  async parseSearchIntent(
+    userId: string,
+    query: string,
+  ): Promise<SearchIntent> {
     const prompt = `Parse this search query into structured intent for a unified messaging search.
 
 Query: "${query}"
@@ -265,7 +274,7 @@ Examples:
 Be thorough in extracting ALL relevant entities. Include synonyms and related terms.`;
 
     try {
-      const responseText = await complete(prompt, {
+      const responseText = await complete({ userId }, prompt, {
         temperature: 0.1,
         maxTokens: 512,
         jsonMode: true,
@@ -293,6 +302,7 @@ Be thorough in extracting ALL relevant entities. Include synonyms and related te
         questionType: parsed.questionType || "general",
       };
     } catch (error) {
+      throwIfConnectionFailure(error);
       console.error("[UnifiedSearch] Intent parsing failed:", error);
       // Fallback: use original query as topic
       return {
@@ -563,6 +573,7 @@ Be thorough in extracting ALL relevant entities. Include synonyms and related te
    * Rank results by relevance using AI
    */
   async rankResults(
+    userId: string,
     results: SearchResultWithCitation[],
     intent: SearchIntent,
   ): Promise<SearchResultWithCitation[]> {
@@ -611,7 +622,7 @@ Ranking criteria:
 Include up to 15 most relevant results.`;
 
     try {
-      const responseText = await complete(prompt, {
+      const responseText = await complete({ userId }, prompt, {
         temperature: 0.1,
         maxTokens: 1024,
         jsonMode: true,
@@ -650,6 +661,7 @@ Include up to 15 most relevant results.`;
 
       return rankedResults.slice(0, 15);
     } catch (error) {
+      throwIfConnectionFailure(error);
       console.error("[UnifiedSearch] AI ranking failed:", error);
       return this.heuristicRank(results, intent);
     }
@@ -709,6 +721,7 @@ Include up to 15 most relevant results.`;
    * Synthesize answer from results using AI
    */
   async synthesizeAnswer(
+    userId: string,
     query: string,
     results: SearchResultWithCitation[],
     intent: SearchIntent,
@@ -751,7 +764,7 @@ Instructions:
 Answer:`;
 
     try {
-      const answerText = await complete(prompt, {
+      const answerText = await complete({ userId }, prompt, {
         temperature: 0.3,
         maxTokens: 1024,
       });
@@ -771,6 +784,7 @@ Answer:`;
         confidence,
       };
     } catch (error) {
+      throwIfConnectionFailure(error);
       console.error("[UnifiedSearch] Synthesis failed:", error);
       // Fallback: list top results
       const fallbackText =

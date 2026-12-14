@@ -12,3 +12,4 @@ export { SecurityTab } from "./security-tab";
 export { AutomationTab } from "./automation-tab";
 export { AgentTab } from "./agent-tab";
 export { PasskeysTab } from "./passkeys-tab";
+export { AITab } from "./ai-tab";

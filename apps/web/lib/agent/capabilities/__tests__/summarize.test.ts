@@ -111,6 +111,7 @@ describe("SummarizeCapability AI routing", () => {
 
     expect(completeMock).toHaveBeenCalledTimes(1);
     expect(completeMock).toHaveBeenCalledWith(
+      { userId: "user-1" },
       expect.stringContaining(
         "Conversation:\n[Maria]: Can you own the launch checklist?\n[alex@example.com]: Yes, I will have it done by Thursday.\n[Maria]: Great, we ship on Monday then.\n",
       ),

@@ -9,6 +9,8 @@
  */
 
 import type { AgentAction } from "@prisma/client";
+import { AIConnectionError } from "@/lib/ai/connection-errors";
+import { noteConnectionFailure } from "@/lib/ai/connection-failure-log";
 import type {
   AgentContext,
   AgentEvent,
@@ -379,7 +381,11 @@ export class DecisionEngine {
         proposedContent?.substring(0, 100),
       );
     } catch (error) {
-      console.error("[DecisionEngine] Failed to execute capability:", error);
+      if (error instanceof AIConnectionError) {
+        noteConnectionFailure(event.userId, error);
+      } else {
+        console.error("[DecisionEngine] Failed to execute capability:", error);
+      }
       // Continue with decision but without content - will need manual input
     }
 

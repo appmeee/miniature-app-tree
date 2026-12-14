@@ -22,6 +22,7 @@ import { RecentOpens } from "@/components/inbox/recent-opens";
 import { AgentActivityFeed } from "@/components/agent/activity/agent-activity-feed";
 import { useKeyboardNavigation } from "@/hooks/use-keyboard-navigation";
 import { useAI } from "@/hooks/use-ai";
+import { useRequestedSettingsTab } from "@/hooks/use-ai-connection-notice";
 import { useInboxStore } from "@/stores/inbox-store";
 import { ActionOverlay } from "@/components/inbox/action-overlay";
 import { GenerativeDashboard } from "@/components/dashboard/generative-dashboard";
@@ -134,6 +135,7 @@ export default function Home() {
   // Derived modal states from activeModal
   const omniSearchOpen = activeModal === "command" || activeModal === "search";
   const settingsOpen = activeModal === "settings";
+  const requestedSettingsTab = useRequestedSettingsTab();
   const calendarOpen = activeModal === "calendar";
   const integrationsOpen = activeModal === "integrations";
 
@@ -811,7 +813,7 @@ export default function Home() {
             <SettingsModal
               open={settingsOpen}
               onOpenChange={setSettingsOpen}
-              initialTab={settingsTab}
+              initialTab={requestedSettingsTab ?? settingsTab}
             />
 
             {/* Integrations Modal */}

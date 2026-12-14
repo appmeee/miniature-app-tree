@@ -30,6 +30,10 @@ import {
 } from "@/components/icons/cute-icons";
 import { format } from "date-fns";
 import { toast } from "sonner";
+import {
+  aiConnectionFailureFrom,
+  useAIConnectionNotice,
+} from "@/hooks/use-ai-connection-notice";
 import { useTranslation } from "@/lib/i18n";
 import { useMatrixCore } from "@/components/providers/matrix/core-provider";
 import { usePerformance } from "@/hooks/use-performance";
@@ -255,6 +259,7 @@ export function ConversationView({
   log.log("Render:", conversationId);
 
   const { t } = useTranslation();
+  const aiConnectionNotice = useAIConnectionNotice();
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [conversation, setConversation] = useState<ConversationDetails | null>(
@@ -2135,13 +2140,22 @@ export function ConversationView({
         const summaryData = await summaryRes.value.json();
         setInsightsSummary(summaryData);
       }
+
+      for (const settled of [priorityRes, summaryRes]) {
+        if (settled.status !== "fulfilled" || settled.value.ok) continue;
+        const connectionFailure = await aiConnectionFailureFrom(settled.value);
+        if (connectionFailure) {
+          aiConnectionNotice.show(connectionFailure);
+          break;
+        }
+      }
     } catch (error) {
       log.error("Error fetching insights", error);
       toast.error(t("conversation.insights.analyzeFailed"));
     } finally {
       setInsightsLoading(false);
     }
-  }, [conversationId, messages, insightsLoading, conversation]);
+  }, [conversationId, messages, insightsLoading, conversation, aiConnectionNotice]);
 
   // Get typing users for current room
   const matrixRoomId = conversationId?.startsWith("matrix:")

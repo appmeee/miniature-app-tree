@@ -1,4 +1,5 @@
-import { complete } from "./provider";
+import { complete, type AIRequester } from "./provider";
+import { throwIfConnectionFailure } from "./connection-errors";
 import { htmlToText } from "@/lib/utils";
 
 /**
@@ -118,6 +119,7 @@ export interface SmartReply {
  * Limited to 20 messages to avoid response truncation
  */
 export async function prioritizeMessages(
+  requester: AIRequester,
   messages: Message[],
 ): Promise<MessagePriority[]> {
   if (messages.length === 0) return [];
@@ -158,7 +160,10 @@ Return only valid JSON array, no markdown code blocks.`;
 
   try {
     // Use higher maxTokens - with 30 messages, JSON can be 4000+ tokens
-    let response = await complete(prompt, { maxTokens: 4096, jsonMode: true });
+    let response = await complete(requester, prompt, {
+      maxTokens: 4096,
+      jsonMode: true,
+    });
 
     // Strip markdown code blocks if present
     response = response
@@ -242,6 +247,7 @@ Return only valid JSON array, no markdown code blocks.`;
         }),
       );
   } catch (error) {
+    throwIfConnectionFailure(error);
     console.error("Error prioritizing messages:", error);
     return limitedMessages.map((m) => ({
       messageId: m.id,
@@ -255,6 +261,7 @@ Return only valid JSON array, no markdown code blocks.`;
  * Summarize messages - adapts prompt for emails vs conversations
  */
 export async function summarizeConversation(
+  requester: AIRequester,
   messages: Message[],
 ): Promise<ConversationSummary> {
   console.log("[AI Summarize] Input messages count:", messages.length);
@@ -329,7 +336,10 @@ Return only valid JSON.`;
 
   try {
     // Use higher maxTokens for detailed summaries
-    const response = await complete(prompt, { maxTokens: 4096, jsonMode: true });
+    const response = await complete(requester, prompt, {
+      maxTokens: 4096,
+      jsonMode: true,
+    });
 
     console.log("[AI Summarize] Raw AI response:", response);
 
@@ -361,6 +371,7 @@ Return only valid JSON.`;
 
     return parsed;
   } catch (error) {
+    throwIfConnectionFailure(error);
     console.error("Error summarizing conversation:", error);
     const participants = [
       ...new Set(messages.map((m) => m.senderName || m.sender)),
@@ -379,6 +390,7 @@ Return only valid JSON.`;
  * Generate smart reply suggestions
  */
 export async function generateSmartReplies(
+  requester: AIRequester,
   messages: Message[],
   userContext?: { name?: string; role?: string },
 ): Promise<SmartReply[]> {
@@ -412,7 +424,7 @@ Respond with JSON array:
 Keep replies concise (1-2 sentences max). Return only valid JSON array.`;
 
   try {
-    let response = await complete(prompt, { jsonMode: true });
+    let response = await complete(requester, prompt, { jsonMode: true });
 
     response = response
       .replace(/```json\n?/gi, "")
@@ -430,19 +442,29 @@ Keep replies concise (1-2 sentences max). Return only valid JSON array.`;
       return JSON.parse(repairJSON(jsonMatch[0]));
     }
   } catch (error) {
+    throwIfConnectionFailure(error);
     console.error("Error generating smart replies:", error);
     return [];
   }
 }
 
-/**
- * Detect if message requires urgent attention
- */
-export async function detectUrgency(message: Message): Promise<{
+export interface UrgencyAssessment {
   isUrgent: boolean;
   confidence: number;
   indicators: string[];
-}> {
+}
+
+export function urgencyUnknown(): UrgencyAssessment {
+  return { isUrgent: false, confidence: 0, indicators: [] };
+}
+
+/**
+ * Detect if message requires urgent attention
+ */
+export async function detectUrgency(
+  requester: AIRequester,
+  message: Message,
+): Promise<UrgencyAssessment> {
   const prompt = `Analyze if this message requires urgent attention.
 
 From: ${message.senderName || message.sender}
@@ -460,7 +482,7 @@ Urgent indicators: deadlines, emergencies, explicit urgency words, time-sensitiv
 Return only valid JSON.`;
 
   try {
-    let response = await complete(prompt, { jsonMode: true });
+    let response = await complete(requester, prompt, { jsonMode: true });
 
     response = response
       .replace(/```json\n?/gi, "")
@@ -478,19 +500,19 @@ Return only valid JSON.`;
       return JSON.parse(repairJSON(jsonMatch[0]));
     }
   } catch (error) {
+    throwIfConnectionFailure(error);
     console.error("Error detecting urgency:", error);
-    return {
-      isUrgent: false,
-      confidence: 0,
-      indicators: [],
-    };
+    return urgencyUnknown();
   }
 }
 
 /**
  * Extract action items from messages
  */
-export async function extractActionItems(messages: Message[]): Promise<{
+export async function extractActionItems(
+  requester: AIRequester,
+  messages: Message[],
+): Promise<{
   actionItems: Array<{
     task: string;
     assignee?: string;
@@ -523,7 +545,10 @@ Respond with JSON:
 Return only valid JSON.`;
 
   try {
-    let response = await complete(prompt, { maxTokens: 4096, jsonMode: true });
+    let response = await complete(requester, prompt, {
+      maxTokens: 4096,
+      jsonMode: true,
+    });
 
     response = response
       .replace(/```json\n?/gi, "")
@@ -541,18 +566,28 @@ Return only valid JSON.`;
       return JSON.parse(repairJSON(jsonMatch[0]));
     }
   } catch (error) {
+    throwIfConnectionFailure(error);
     console.error("Error extracting action items:", error);
     return { actionItems: [] };
   }
 }
 
+export interface MessageCategories {
+  categories: string[];
+  tags: string[];
+}
+
+export function uncategorized(): MessageCategories {
+  return { categories: [], tags: [] };
+}
+
 /**
  * Categorize/tag a message
  */
-export async function categorizeMessage(message: Message): Promise<{
-  categories: string[];
-  tags: string[];
-}> {
+export async function categorizeMessage(
+  requester: AIRequester,
+  message: Message,
+): Promise<MessageCategories> {
   const prompt = `Categorize this message and suggest tags.
 
 From: ${message.senderName || message.sender}
@@ -570,7 +605,7 @@ Respond with JSON:
 Return only valid JSON.`;
 
   try {
-    let response = await complete(prompt, { jsonMode: true });
+    let response = await complete(requester, prompt, { jsonMode: true });
 
     response = response
       .replace(/```json\n?/gi, "")
@@ -588,7 +623,8 @@ Return only valid JSON.`;
       return JSON.parse(repairJSON(jsonMatch[0]));
     }
   } catch (error) {
+    throwIfConnectionFailure(error);
     console.error("Error categorizing message:", error);
-    return { categories: [], tags: [] };
+    return uncategorized();
   }
 }

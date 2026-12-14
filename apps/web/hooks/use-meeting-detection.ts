@@ -16,7 +16,7 @@
  */
 
 import { useState, useCallback, useRef, useEffect } from "react";
-import { mightContainMeeting } from "@/lib/agent/capabilities/meeting-detector";
+import { mightContainMeeting } from "@/lib/agent/capabilities/meeting-signals";
 import type { DetectedMeeting } from "@/lib/agent/capabilities/meeting-detector";
 import type { ChannelType } from "@prisma/client";
 import { HOOK_ERROR_CODES } from "./error-codes";

@@ -11,6 +11,8 @@
 import type { AgentAction } from "@prisma/client";
 import type { AgentContext, AgentEvent, AgentCapability } from "../core/types";
 import { complete } from "@/lib/ai/provider";
+import { AIConnectionError } from "@/lib/ai/connection-errors";
+import { noteConnectionFailure } from "@/lib/ai/connection-failure-log";
 
 /**
  * Priority levels with numeric values for comparison
@@ -157,7 +159,11 @@ export class PrioritizeCapability implements AgentCapability<
       try {
         aiResult = await this.analyzeWithAI(content, context);
       } catch (error) {
-        console.error("[PrioritizeCapability] AI analysis failed:", error);
+        if (error instanceof AIConnectionError) {
+          noteConnectionFailure(context.user.id, error);
+        } else {
+          console.error("[PrioritizeCapability] AI analysis failed:", error);
+        }
       }
     }
 
@@ -325,7 +331,7 @@ Consider:
 - Financial/legal/business impact
 - Emotional urgency vs. actual urgency`;
 
-    const responseText = await complete(prompt, {
+    const responseText = await complete({ userId: context.user.id }, prompt, {
       temperature: 0.3,
       maxTokens: 1024,
       jsonMode: true,

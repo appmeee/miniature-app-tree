@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { SmartReplyService } from "@/lib/ai/smart-reply";
 import { z } from "zod";
+import { aiConnectionFailureResponse } from "@/lib/ai/connection-failure-response";
 
 const generateReplySchema = z.object({
   messageId: z.string().optional(),
@@ -78,6 +79,7 @@ export async function POST(request: NextRequest) {
     // If messageContent is provided (Matrix/client-side), use direct generation
     if (messageContent && messageContent.trim().length > 0) {
       const replies = await smartReplyService.generateRepliesFromContent(
+        { userId: session.user.id },
         messageContent,
         senderName || "Unknown",
         conversationContext || [],
@@ -102,6 +104,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ replies });
   } catch (error) {
+    const connectionFailure = aiConnectionFailureResponse(error);
+    if (connectionFailure) return connectionFailure;
     console.error("Smart reply error:", error);
     return NextResponse.json(
       { error: "Generation failed" },

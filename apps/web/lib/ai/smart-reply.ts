@@ -1,12 +1,13 @@
 import { prisma } from "@/lib/db/prisma";
 import type { Message } from "@prisma/client";
-import { complete } from "./provider";
+import { complete, type AIRequester } from "./provider";
 import { getCachedSmartReplyPrompt } from "./system-prompt-cache";
 import {
   scanContent,
   validateOutput,
   type ContentScanResult,
 } from "./security";
+import { throwIfConnectionFailure } from "./connection-errors";
 
 interface SmartReplyOptions {
   tone?: "professional" | "friendly" | "casual" | "formal";
@@ -245,7 +246,7 @@ export class SmartReplyService {
 
       // Generate replies using AI provider (Ollama primary, Gemini fallback)
       const fullPrompt = `${this.getSystemPrompt(options)}\n\n${prompt}`;
-      const responseText = await complete(fullPrompt, {
+      const responseText = await complete({ userId }, fullPrompt, {
         temperature: 0.7,
         maxTokens: 768,
         jsonMode: true,
@@ -324,6 +325,7 @@ export class SmartReplyService {
 
       return replies;
     } catch (error) {
+      throwIfConnectionFailure(error);
       console.error("Error generating smart replies:", error);
       throw error;
     }
@@ -501,6 +503,7 @@ Important guidelines:
    * Generate replies directly from message content (for Matrix/client-side messages)
    */
   async generateRepliesFromContent(
+    requester: AIRequester,
     messageContent: string,
     senderName: string,
     conversationContext: Array<{
@@ -593,7 +596,7 @@ Important guidelines:
 
       // Generate replies using AI provider (Ollama primary, Gemini fallback)
       const fullPrompt = `${this.getSystemPrompt(options)}\n\n${prompt}`;
-      const responseText = await complete(fullPrompt, {
+      const responseText = await complete(requester, fullPrompt, {
         temperature: 0.7,
         maxTokens: 768,
         jsonMode: true,
@@ -651,6 +654,7 @@ Important guidelines:
 
       return replies;
     } catch (error) {
+      throwIfConnectionFailure(error);
       console.error("Error generating smart replies from content:", error);
       throw error;
     }
